@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>工具调用实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -90,14 +91,24 @@ td.num{text-align:right}
 .good{font-size:13.5px;font-family:var(--mono);color:var(--ok);margin:3px 0}
 .clip{margin:20px 0}
 .clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}.toggle input{accent-color:var(--warn)}
+.toks{display:flex;flex-wrap:wrap;gap:3px;font-family:var(--mono);font-size:12px;line-height:1.5}
+.tk{padding:0 4px;border-radius:3px;border:1px solid var(--line);color:var(--muted);white-space:pre}
+.tk.who-u{color:var(--fg);border-color:var(--fg)}
+.tk.who-m{color:#fff;background:var(--accent);border-color:var(--accent)}
+.tk.who-t{color:var(--ok);border-color:var(--ok)}
+.toks.tool-on .tk.who-t{color:#fff;background:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+input[type=range]:disabled{opacity:.4}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <div class="wrap">
 <header class="lab-intro">
-  <div class="eyebrow">tool call · JSON Schema · 参数校验 · 并行调用</div>
+  <div class="eyebrow">tool call · JSON Schema · 参数校验 · Toolformer · SFT</div>
   <h1>工具调用实验室</h1>
-  <p class="lede">模型只会生成文本，「调用工具」是程序替它跑的。下面的工具都在这个页面里真实执行，token 数用真实分词器数出来。</p>
+  <p class="lede">模型只会生成文本，「调用工具」是它按约定写一张便条，程序照着去办。前六个实验看一次调用里发生了什么，工具都在页面里真实执行；后三个实验看模型是怎么学会写便条的。</p>
 </header>
 
 <section id="s0">
@@ -106,11 +117,11 @@ td.num{text-align:right}
   <p>右上角可以切换 Anthropic Messages API 和 OpenAI Chat Completions 两种报文形态：字段名不同，流程完全一样。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>工具</label><div class="seg" id="t0"><button data-v="calc" aria-pressed="true">计算器</button><button data-v="weather" aria-pressed="false">查天气</button><button data-v="unit" aria-pressed="false">单位换算</button></div></div>
+      <div class="ctrl"><label>工具</label><div class="seg" id="t0"><button data-v="weather" aria-pressed="true">查天气</button><button data-v="calc" aria-pressed="false">计算器</button><button data-v="unit" aria-pressed="false">单位换算</button></div></div>
       <div class="ctrl"><label>报文形态</label><div class="seg" id="w0"><button data-v="anthropic" aria-pressed="true">Anthropic</button><button data-v="openai" aria-pressed="false">OpenAI</button></div></div>
     </div>
     <div class="ctrls">
-      <div class="ctrl"><label for="q0">用户这句话</label><input id="q0" type="text" value="(123 + 877) * 4 / 8 等于多少？"></div>
+      <div class="ctrl"><label for="q0">用户这句话</label><input id="q0" type="text" value="上海现在天气怎么样？"></div>
       <div class="btns"><button class="btn pri" id="next0">下一步</button><button class="btn" id="reset0">回到第一步</button></div>
     </div>
     <div class="steps" id="st0"></div>
@@ -237,7 +248,76 @@ td.num{text-align:right}
   </div>
 </section>
 
+<section id="s6">
+  <h2><span class="n">06</span>Toolformer 的筛选：这次调用留不留</h2>
+  <p>前面五个实验看的是「一次调用里发生了什么」。从这里开始看模型是怎么学会的。第一步是找数据：在一句普通的话中间插入一次调用和结果，如果后面的 token 变得好猜了，这次调用就有用。</p>
+  <p>只看插入位置后面的 5 个 token，越近权重越大：\(\tilde w_t = \max(0,\,1-0.2\,t)\)，再除以总和 3.0。加权损失是</p>
+  <div class="eq">\[ L=\sum_{t=0}^{4} w_t\cdot(-\ln p_t) \]</div>
+  <p>在三种前缀下各算一次：不插调用、只插调用没有结果、调用加结果。\(L^-\) 取前两个里较小的，\(L^+\) 是第三个。\(L^- - L^+\) 不小于门槛 \(\tau_f\) 就留下。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>插在哪</label><div class="seg" id="pos6"><button data-v="a" aria-pressed="true">上海现在的气温是 ▮ 24 ℃，多云。</button><button data-v="b" aria-pressed="false">上海是 ▮ 中国人口最多的城市之一。</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="p6a">没有结果时猜中「24」的概率</label><input id="p6a" type="range" min="0.01" max="0.9" step="0.01" value="0.02"><b id="p6av"></b></div>
+      <div class="ctrl"><label for="p6b">有结果时猜中「24」的概率</label><input id="p6b" type="range" min="0.05" max="0.99" step="0.01" value="0.9"><b id="p6bv"></b></div>
+      <div class="ctrl"><label for="tau6">门槛</label><input id="tau6" type="range" min="0" max="2" step="0.1" value="1"><b id="tau6v"></b></div>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 220" role="img" aria-label="三种前缀下的加权损失，以及有结果后少了多少"></svg>
+    <div class="tw"><table id="t6"><thead><tr><th>后面的 token</th><th class="num">权重</th><th class="num">不插调用</th><th class="num">只插调用</th><th class="num">调用 + 结果</th></tr></thead><tbody></tbody></table></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>L⁻（没有结果时较小的那个）</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>L⁺（调用 + 结果）</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>少了多少</span></div>
+      <div class="ro ok"><b id="r6d">–</b><span>结论</span></div>
+    </div>
+    <p class="note">把「没有结果时」的概率往右拖：模型本来就猜得中，结果带来的好处变小，调用被筛掉。切到第二句话：天气对后文没有帮助，怎么调门槛都留不下（门槛拖到 0 除外）。表里每格是该 token 的概率，三列概率是示意数字，损失按公式真实计算。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">07</span>教时机：只给该调的例子会怎样</h2>
+  <p>把决定缩成两类：写便条，或者直接答。写便条的分数是 \(z=b+w\cdot x\)：\(x=1\) 表示问题需要外面的实时信息（天气），\(x=0\) 表示不需要（沸点）；\(b\) 是不看问题的底分，\(w\) 是「需要实时信息」这件事的权重。概率是 \(p=e^{z}/(e^{z}+1)\)。</p>
+  <p>每一步把所有样本的梯度加起来，学习率 1。\(b\) 的梯度是 \(p-y\)，\(w\) 的梯度是 \((p-y)\cdot x\)，所以 \(x=0\) 的样本只能改 \(b\)。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="np7">该调的例子（天气）</label><input id="np7" type="range" min="0" max="3" step="1" value="1"><b id="np7v"></b></div>
+      <div class="ctrl"><label for="nn7">不该调的例子（沸点）</label><input id="nn7" type="range" min="0" max="3" step="1" value="0"><b id="nn7v"></b></div>
+      <div class="ctrl"><label for="st7">训练到第几步</label><input id="st7" type="range" min="0" max="50" step="1" value="10"><b id="st7v"></b></div>
+    </div>
+    <svg id="fig7" viewBox="0 0 800 300" role="img" aria-label="两个问题写便条的概率随训练步数的变化"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r7a">–</b><span>天气问题写便条的概率</span></div>
+      <div class="ro warn"><b id="r7b">–</b><span>沸点问题写便条的概率</span></div>
+      <div class="ro"><b id="r7c">–</b><span>权重 w</span></div>
+      <div class="ro"><b id="r7d">–</b><span>底分 b</span></div>
+    </div>
+    <p class="note">默认只有 1 条该调的例子：两条线一起涨，沸点问题也越来越想调工具。把「不该调的例子」拖到 1：橙线先涨后落，底分 b 被拉回去，区分的任务交给了 w。再试试 0 条该调、3 条不该调：模型学成了什么都不查。</p>
+  </div>
+</section>
+
+<section id="s8">
+  <h2><span class="n">08</span>一条训练样本：哪些 token 算损失</h2>
+  <p>下面是「上海现在天气怎么样？」整段对话按 Qwen 模板写成的全部 token，一个小块是一个 token，颜色表示是谁写的。当训练样本用时，只有模型写的 token 计入损失。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="tool8">把工具结果也算进损失</label>
+      <div class="legend" id="lg8"></div>
+    </div>
+    <div class="toks" id="tk8"></div>
+    <div class="readout">
+      <div class="ro"><b id="r8a">–</b><span>全部 token</span></div>
+      <div class="ro acc"><b id="r8b">–</b><span>计入损失的 token</span></div>
+      <div class="ro"><b id="r8c">–</b><span>损失总和</span></div>
+      <div class="ro warn"><b id="r8d">–</b><span>其中来自工具结果</span></div>
+    </div>
+    <p class="note">把鼠标放在蓝色或绿色的 token 上，能看到模型给它的概率和损失。打开开关：工具结果里的数字（24、71）模型猜不到，损失很大，一下子占了总损失的大头，训练的力气就花在「猜工具会返回什么」上，学到的是自己编结果。所以环境写的 token 一律不算。模型与工具部分的概率是示意数字；token 的切分用 o200k 分词器，特殊 token 各算 1 个。</p>
+  </div>
+</section>
+
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 const $ = (s) => document.getElementById(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -310,7 +390,7 @@ const TOOLDEF = {
     seed: '上海现在天气怎么样？',
     parse(q) { const city = Object.keys(WX).find((c) => q.includes(c)) || '上海'; return { city, unit: /华氏|fahrenheit|F\b/.test(q) ? 'fahrenheit' : 'celsius' }; },
     run(a) { return wxTool(a.city, a.unit); },
-    say(a, r) { return `${r.city}现在${r.condition}，${r.temperature} °${r.unit}，湿度 ${r.humidity}%。`; }
+    say(a, r) { return `${r.city}现在${r.condition}，气温 ${r.temperature} ${r.unit === 'F' ? '℉' : '℃'}，相对湿度 ${r.humidity}%。`; }
   },
   unit: {
     name: 'convert_unit', desc: '长度或质量单位换算。支持 km、m、mi、ft、kg、lb、g，不同量纲之间会报错。',
@@ -325,7 +405,7 @@ const TOOLDEF = {
     say(a, r) { return `${a.value} ${a.from} = ${r.value} ${r.unit}。`; }
   }
 };
-const S0 = { step: 0, tool: 'calc', wire: 'anthropic' };
+const S0 = { step: 0, tool: 'weather', wire: 'anthropic' };
 const ID_A = 'toolu_01A09q90qw90lq917835lq9', ID_O = 'call_9x7K2mQpLs4';
 const STEPNAMES = ['① 发请求', '② 模型回复 tool_use', '③ 程序执行', '④ 回填 tool_result', '⑤ 模型最终回答'];
 const get0t = seg('t0', (v) => { S0.tool = v; $('q0').value = TOOLDEF[v].seed; S0.step = 0; draw0(); });
@@ -663,14 +743,89 @@ function draw5() {
   $('r5b').textContent = r.why;
 }
 
+/* ================= 06–08：模型是怎么学会的 =================
+   这组数来自 labs-src/tool-calling/toy.py（与文章同一组），由脚本写入，不要手改 */
+const TOY = /*TOY*/{"callPieces": ["<tool_call>", "\n", "{\"", "name", "\":", " \"", "get", "_weather", "\",", " \"", "arguments", "\":", " {\"", "city", "\":", " \"", "上海", "\"}", "}\n", "</tool_call>", "<|im_end|>"], "callP": [0.1293, 0.9, 0.85, 0.8, 0.95, 0.95, 0.6, 0.97, 0.95, 0.9, 0.85, 0.97, 0.9, 0.75, 0.97, 0.95, 0.85, 0.8, 0.9, 0.85, 0.5], "decide": {"0": "要不要调", "6": "调哪个工具", "16": "参数填什么", "20": "写完就停"}, "tokens": {"sys": 176, "tooljson": 85, "userwrap": 5, "user": 5, "hdr": 3, "call": 21, "resp": 31, "final": 19, "respwrap": 10, "notool": 27, "wraps": 21, "program": 197, "model": 40, "total": 273, "req1": 189, "req2": 254}, "tf": {"next": [" ", "24", " ℃", "，", "多"], "p": {"none": [0.95, 0.02, 0.9, 0.6, 0.25], "call": [0.95, 0.03, 0.9, 0.6, 0.25], "full": [0.97, 0.9, 0.95, 0.65, 0.9]}, "next2": ["中国", "人口", "最多", "的", "城市"], "p2": {"none": [0.4, 0.3, 0.55, 0.7, 0.6], "call": [0.4, 0.3, 0.55, 0.7, 0.6], "full": [0.38, 0.3, 0.55, 0.7, 0.6]}, "tau": 1.0}, "b0": -1.9076059644443801, "w0": 0.0, "ctx": [["<|im_start|>", "p", null], ["system", "p", null], ["\n", "p", null], ["你", "p", null], ["是", "p", null], ["一个", "p", null], ["乐", "p", null], ["于", "p", null], ["助", "p", null], ["人的", "p", null], ["助手", "p", null], ["。\n\n", "p", null], ["#", "p", null], [" Tools", "p", null], ["\n\n", "p", null], ["You", "p", null], [" may", "p", null], [" call", "p", null], [" one", "p", null], [" or", "p", null], [" more", "p", null], [" functions", "p", null], [" to", "p", null], [" assist", "p", null], [" with", "p", null], [" the", "p", null], [" user", "p", null], [" query", "p", null], [".\n\n", "p", null], ["You", "p", null], [" are", "p", null], [" provided", "p", null], [" with", "p", null], [" function", "p", null], [" signatures", "p", null], [" within", "p", null], [" <", "p", null], ["tools", "p", null], ["></", "p", null], ["tools", "p", null], [">", "p", null], [" XML", "p", null], [" tags", "p", null], [":\n", "p", null], ["<", "p", null], ["tools", "p", null], [">\n", "p", null], ["{\"", "p", null], ["type", "p", null], ["\":", "p", null], [" \"", "p", null], ["function", "p", null], ["\",", "p", null], [" \"", "p", null], ["function", "p", null], ["\":", "p", null], [" {\"", "p", null], ["name", "p", null], ["\":", "p", null], [" \"", "p", null], ["get", "p", null], ["_weather", "p", null], ["\",", "p", null], [" \"", "p", null], ["description", "p", null], ["\":", "p", null], [" \"", "p", null], ["查询", "p", null], ["某", "p", null], ["个", "p", null], ["城市", "p", null], ["当前", "p", null], ["的", "p", null], ["天气", "p", null], ["，", "p", null], ["返回", "p", null], ["温", "p", null], ["度", "p", null], ["、", "p", null], ["天气", "p", null], ["现", "p", null], ["象", "p", null], ["和", "p", null], ["湿", "p", null], ["度", "p", null], ["。", "p", null], ["city", "p", null], [" 用", "p", null], ["中文", "p", null], ["城市", "p", null], ["名", "p", null], ["。", "p", null], ["\",", "p", null], [" \"", "p", null], ["parameters", "p", null], ["\":", "p", null], [" {\"", "p", null], ["type", "p", null], ["\":", "p", null], [" \"", "p", null], ["object", "p", null], ["\",", "p", null], [" \"", "p", null], ["properties", "p", null], ["\":", "p", null], [" {\"", "p", null], ["city", "p", null], ["\":", "p", null], [" {\"", "p", null], ["type", "p", null], ["\":", "p", null], [" \"", "p", null], ["string", "p", null], ["\",", "p", null], [" \"", "p", null], ["description", "p", null], ["\":", "p", null], [" \"", "p", null], ["城市", "p", null], ["名", "p", null], ["，例如", "p", null], [" 北京", "p", null], ["\"}", "p", null], ["},", "p", null], [" \"", "p", null], ["required", "p", null], ["\":", "p", null], [" [\"", "p", null], ["city", "p", null], ["\"]", "p", null], ["}}", "p", null], ["}\n", "p", null], ["</", "p", null], ["tools", "p", null], [">\n\n", "p", null], ["For", "p", null], [" each", "p", null], [" function", "p", null], [" call", "p", null], [",", "p", null], [" return", "p", null], [" a", "p", null], [" json", "p", null], [" object", "p", null], [" with", "p", null], [" function", "p", null], [" name", "p", null], [" and", "p", null], [" arguments", "p", null], [" within", "p", null], [" ", "p", null], ["<tool_call>", "p", null], ["</tool_call>", "p", null], [" XML", "p", null], [" tags", "p", null], [":\n", "p", null], ["<tool_call>", "p", null], ["\n", "p", null], ["{\"", "p", null], ["name", "p", null], ["\":", "p", null], [" <", "p", null], ["function", "p", null], ["-name", "p", null], [">,", "p", null], [" \"", "p", null], ["arguments", "p", null], ["\":", "p", null], [" <", "p", null], ["args", "p", null], ["-json", "p", null], ["-object", "p", null], [">}\n", "p", null], ["</tool_call>", "p", null], ["<|im_end|>", "p", null], ["\n", "p", null], ["<|im_start|>", "p", null], ["user", "p", null], ["\n", "p", null], ["上海", "u", null], ["现在", "u", null], ["天气", "u", null], ["怎么样", "u", null], ["？", "u", null], ["<|im_end|>", "p", null], ["\n", "p", null], ["<|im_start|>", "p", null], ["assistant", "p", null], ["\n", "p", null], ["<tool_call>", "m", 0.1293], ["\n", "m", 0.9], ["{\"", "m", 0.85], ["name", "m", 0.8], ["\":", "m", 0.95], [" \"", "m", 0.95], ["get", "m", 0.6], ["_weather", "m", 0.97], ["\",", "m", 0.95], [" \"", "m", 0.9], ["arguments", "m", 0.85], ["\":", "m", 0.97], [" {\"", "m", 0.9], ["city", "m", 0.75], ["\":", "m", 0.97], [" \"", "m", 0.95], ["上海", "m", 0.85], ["\"}", "m", 0.8], ["}\n", "m", 0.9], ["</tool_call>", "m", 0.85], ["<|im_end|>", "m", 0.5], ["\n", "p", null], ["<|im_start|>", "p", null], ["user", "p", null], ["\n", "p", null], ["<tool_response>", "p", null], ["\n", "p", null], ["{\"", "t", 0.8], ["city", "t", 0.8], ["\":", "t", 0.8], [" \"", "t", 0.8], ["上海", "t", 0.15], ["\",", "t", 0.8], [" \"", "t", 0.8], ["temperature", "t", 0.8], ["\":", "t", 0.8], [" ", "t", 0.8], ["24", "t", 0.03], [",", "t", 0.8], [" \"", "t", 0.8], ["unit", "t", 0.8], ["\":", "t", 0.8], [" \"", "t", 0.8], ["C", "t", 0.8], ["\",", "t", 0.8], [" \"", "t", 0.8], ["condition", "t", 0.8], ["\":", "t", 0.8], [" \"", "t", 0.8], ["多", "t", 0.15], ["云", "t", 0.15], ["\",", "t", 0.8], [" \"", "t", 0.8], ["humidity", "t", 0.8], ["\":", "t", 0.8], [" ", "t", 0.8], ["71", "t", 0.03], ["}", "t", 0.8], ["\n", "p", null], ["</tool_response>", "p", null], ["<|im_end|>", "p", null], ["\n", "p", null], ["<|im_start|>", "p", null], ["assistant", "p", null], ["\n", "p", null], ["上海", "m", 0.6], ["现在", "m", 0.9], ["多", "m", 0.9], ["云", "m", 0.9], ["，", "m", 0.9], ["气", "m", 0.9], ["温", "m", 0.9], [" ", "m", 0.9], ["24", "m", 0.9], [" ℃", "m", 0.9], ["，", "m", 0.9], ["相", "m", 0.9], ["对", "m", 0.9], ["湿", "m", 0.9], ["度", "m", 0.9], [" ", "m", 0.9], ["71", "m", 0.9], ["%。", "m", 0.9], ["<|im_end|>", "m", 0.9]], "w": [0.3333333333333333, 0.26666666666666666, 0.19999999999999998, 0.1333333333333333, 0.06666666666666665]}/*END*/;
+const f3 = (v) => v.toFixed(3);
+const pct = (v) => (v * 100).toFixed(1) + '%';
+// 06 Toolformer
+const get6 = seg('pos6', () => draw6());
+['p6a', 'p6b', 'tau6'].forEach((id) => $(id).addEventListener('input', draw6));
+function draw6() {
+  const posA = get6() === 'a', W = TOY.w, tau = +$('tau6').value;
+  const next = posA ? TOY.tf.next : TOY.tf.next2;
+  const P = JSON.parse(JSON.stringify(posA ? TOY.tf.p : TOY.tf.p2));
+  $('p6a').disabled = $('p6b').disabled = !posA;
+  if (posA) { const a = +$('p6a').value, b = +$('p6b').value; P.none[1] = a; P.call[1] = Math.min(0.99, a * 1.5); P.full[1] = b; }
+  $('p6av').textContent = posA ? (+$('p6a').value).toFixed(2) : '—'; $('p6bv').textContent = posA ? (+$('p6b').value).toFixed(2) : '—'; $('tau6v').textContent = tau.toFixed(1);
+  const L = {}; for (const k of ['none', 'call', 'full']) L[k] = P[k].reduce((s, p, i) => s + W[i] * -Math.log(p), 0);
+  const Lm = Math.min(L.none, L.call), gain = Lm - L.full, keep = gain >= tau - 1e-9;
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fg = css('--fg'), ok = css('--ok');
+  const [Wd, Hd] = vb('fig6', 800, 220, 420, 230), nr = Wd < 620, x0 = nr ? 132 : 190, fs = nr ? 13 : 14;
+  const mx = Math.max(L.none, L.call, L.full, tau, 0.5) * 1.12, sc = (Wd - x0 - 70) / mx;
+  let s = '';
+  [['none', '不插调用'], ['call', '只插调用，没有结果'], ['full', '调用 + 结果']].forEach(([k, name], i) => {
+    const y = 12 + i * 46, col = k === 'full' ? ac : li;
+    s += `<text x="${x0 - 10}" y="${y + 19}" font-size="${fs}" fill="${k === 'full' ? ac : fg}" text-anchor="end">${nr && k === 'call' ? '只插调用' : name}</text>`;
+    s += `<rect x="${x0}" y="${y}" width="${Math.max(1.5, L[k] * sc)}" height="26" rx="4" fill="${col}"/>`;
+    s += `<text x="${x0 + L[k] * sc + 8}" y="${y + 19}" font-size="${fs}" fill="${k === 'full' ? ac : mu}">${f3(L[k])}</text>`;
+  });
+  const yb = 160, xa = x0 + Math.min(L.full, Lm) * sc, xb = x0 + Math.max(L.full, Lm) * sc, col = keep ? ok : wa;
+  s += `<line x1="${xa}" y1="${yb - 7}" x2="${xa}" y2="${yb + 7}" stroke="${col}" stroke-width="2"/><line x1="${xb}" y1="${yb - 7}" x2="${xb}" y2="${yb + 7}" stroke="${col}" stroke-width="2"/><line x1="${xa}" y1="${yb}" x2="${xb}" y2="${yb}" stroke="${col}" stroke-width="2"/>`;
+  s += `<text x="${x0}" y="${yb + 30}" font-size="${fs}" fill="${col}">${gain >= 0 ? '少了' : '多了'} ${f3(Math.abs(gain))}，门槛 ${tau.toFixed(1)}：${keep ? '留下' : '丢掉'}</text>`;
+  $('fig6').innerHTML = s;
+  $('t6').querySelector('tbody').innerHTML = next.map((t, i) => `<tr><td><code>${esc(t.trim() ? t.replace(/ /g, '␣') : '空格')}</code></td><td class="num">${f3(W[i])}</td><td class="num">${P.none[i].toFixed(2)}</td><td class="num">${P.call[i].toFixed(2)}</td><td class="num">${P.full[i].toFixed(2)}</td></tr>`).join('');
+  $('r6a').textContent = f3(Lm); $('r6b').textContent = f3(L.full); $('r6c').textContent = f3(gain); $('r6d').textContent = keep ? '留下' : '丢掉';
+  $('r6d').parentElement.className = 'ro ' + (keep ? 'ok' : 'warn');
+}
+// 07 教时机
+const sig7 = (z) => 1 / (1 + Math.exp(-z));
+function train7(pos, neg, steps) {
+  let w = TOY.w0, b = TOY.b0; const tr = [[w, b, sig7(w + b), sig7(b)]];
+  for (let k = 0; k < steps; k++) { const pa = sig7(w + b), pb = sig7(b); const gw = pos * (pa - 1), gb = pos * (pa - 1) + neg * pb; w -= gw; b -= gb; tr.push([w, b, sig7(w + b), sig7(b)]); }
+  return tr;
+}
+['np7', 'nn7', 'st7'].forEach((id) => $(id).addEventListener('input', draw7));
+function draw7() {
+  const pos = +$('np7').value, neg = +$('nn7').value, st = +$('st7').value, tr = train7(pos, neg, 50);
+  $('np7v').textContent = pos + ' 条'; $('nn7v').textContent = neg + ' 条'; $('st7v').textContent = st;
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
+  const [Wd, Hd] = vb('fig7', 800, 300, 420, 300), pl = 46, pr = 14, pt = 16, pb = 34, fs = Wd < 620 ? 13 : 13;
+  const X = (k) => pl + k / 50 * (Wd - pl - pr), Y = (p) => pt + (1 - p) * (Hd - pt - pb);
+  let s = `<line x1="${pl}" y1="${Y(0)}" x2="${Wd - pr}" y2="${Y(0)}" stroke="${li}"/><line x1="${pl}" y1="${Y(1)}" x2="${pl}" y2="${Y(0)}" stroke="${li}"/>`;
+  [[1, '100%'], [0.5, '50%'], [0, '0']].forEach(([p, t]) => { s += `<text x="${pl - 6}" y="${Y(p) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${t}</text>`; });
+  s += `<line x1="${pl}" y1="${Y(0.5)}" x2="${Wd - pr}" y2="${Y(0.5)}" stroke="${li}" stroke-dasharray="3 4"/>`;
+  [0, 10, 20, 30, 40, 50].forEach((k) => { s += `<text x="${X(k)}" y="${Y(0) + 18}" font-size="${fs}" fill="${mu}" text-anchor="middle">${k}</text>`; });
+  s += `<text x="${Wd - pr}" y="${Hd - 2}" font-size="${fs}" fill="${mu}" text-anchor="end">训练步数</text>`;
+  [[2, ac], [3, wa]].forEach(([i, c]) => {
+    s += `<polyline points="${tr.map((r, k) => X(k).toFixed(1) + ',' + Y(r[i]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+    s += `<circle cx="${X(st)}" cy="${Y(tr[st][i])}" r="5" fill="${c}"/>`;
+  });
+  s += `<line x1="${X(st)}" y1="${Y(1)}" x2="${X(st)}" y2="${Y(0)}" stroke="${mu}" stroke-dasharray="2 4"/>`;
+  $('fig7').innerHTML = s;
+  $('r7a').textContent = pct(tr[st][2]); $('r7b').textContent = pct(tr[st][3]); $('r7c').textContent = f3(tr[st][0]); $('r7d').textContent = f3(tr[st][1]);
+}
+// 08 一条训练样本
+const WHO8 = { p: ['程序', '--line'], u: ['用户', '--fg'], m: ['模型', '--accent'], t: ['工具', '--ok'] };
+$('lg8').innerHTML = Object.values(WHO8).map(([n, v]) => `<span><i style="background:var(${v})"></i>${n}</span>`).join('');
+$('tk8').innerHTML = TOY.ctx.map(([t, who, p]) => `<span class="tk who-${who}"${p != null ? ` title="概率 ${p.toFixed(3)}，损失 ${(-Math.log(p)).toFixed(3)}"` : ''}>${esc(t.replace(/\n/g, '↵').replace(/ /g, '␣'))}</span>`).join('');
+$('tool8').addEventListener('change', draw8);
+function draw8() {
+  const on = $('tool8').checked; let n = 0, L = 0, Lt = 0;
+  TOY.ctx.forEach(([t, who, p]) => { if (who === 'm' || (on && who === 't')) { n++; L += -Math.log(p); if (who === 't') Lt += -Math.log(p); } });
+  $('tk8').classList.toggle('tool-on', on);
+  $('r8a').textContent = TOY.ctx.length; $('r8b').textContent = n; $('r8c').textContent = L.toFixed(2); $('r8d').textContent = on ? pct(Lt / L) : '不算';
+}
+
 /* ---------- 启动与重绘 ---------- */
-$('q0').value = TOOLDEF.calc.seed;
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+$('q0').value = TOOLDEF.weather.seed;
+try{['s6','s7'].forEach((id)=>renderMathInElement($(id),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}));}catch(e){}
+const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); draw7(); draw8(); };
 all();
 onTK();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw3(); draw4(); draw5(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw3(); draw4(); draw5(); draw6(); draw7(); }, 150); });
 </script>
 <script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */

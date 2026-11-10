@@ -3,7 +3,7 @@
 > 这份文件是本项目的唯一交接入口。任何 AI 或人接手时**先读完本文件**，再动手。
 > 任何一次工作结束前，**必须**按文末「更新协议」更新本文件并提交。没有更新 HANDOFF 的工作视为未完成。
 
-最后更新：2026-10-22 13:20 America/New_York · 更新者：Claude（会话 session_017BBX6F9xKreqTAVSmrMzpE）
+最后更新：2026-11-10 13:30 America/New_York · 更新者：Claude（会话 session_01XA2mSKhhqXqAoVgJSjf8N8）
 
 ---
 
@@ -157,7 +157,7 @@ door4ai-lab/
 
 ## 5. 当前状态
 
-- [ ] **按新标准改写现有各讲**（2026-10-21 本人反馈：步骤不够细、需要读者自行推演的地方多；不要视频）：本人定为全部、按课程顺序逐讲改。样板「注意力 Q、K、V」已完成（2026-10-21），**等本人看过样板再改其余各讲**；其余约 24 讲仍有 `figure class="clip"` 视频与 `manim-src/` 源，改到哪讲删哪讲的。
+- [ ] **按新标准改写现有各讲**（2026-10-21 本人反馈：步骤不够细、需要读者自行推演的地方多；不要视频）：本人定为全部、按课程顺序逐讲改。样板「注意力 Q、K、V」已完成（2026-10-21），**等本人看过样板再改其余各讲**；「大模型怎么调用工具」（100）已按本人 2026-11-10 的要求重写；其余约 24 讲仍有 `figure class="clip"` 视频与 `manim-src/` 源，改到哪讲删哪讲的。
 
 - [x] 仓库、Pages、域名、首篇文章全部上线（2026-10-13）
 - [x] 本机 `~/Documents/Agents/door4ai-lab` 已与 GitHub 同步
@@ -212,6 +212,8 @@ door4ai-lab/
 - [ ] 哪几讲免费试听未定（在文章 frontmatter 写 `access: free` 即可）
 
 ## 6. 工作日志（倒序，每次工作追加一条）
+
+- **2026-11-10 · Claude（session_01XA2mSKhhqXqAoVgJSjf8N8）** — 本人问「预测下一个词的模型是怎么学会调用工具的」后要求写成教材，并选择**并入并按新标准重写第 100 讲** `tool-calling`（slug、order 不变；标题改为《大模型怎么调用工具：只会预测下一个 token 的模型，是怎么动手的》）。新增 `labs-src/tool-calling/`：`toy.py`（贯穿算例「上海现在天气怎么样？」+ `get_weather`，按 Qwen 的 Hermes 式模板把整段对话写成 token 串；算出全部数字、生成 11 张 SVG、填 `article.src.md` 写出文章，并把同一组数写进实验页里 `/*TOY*/…/*END*/` 之间的 TOY 常量）、`count_tokens.mjs` / `tok_pieces.mjs`（同源 o200k 计数与切分；特殊 token `<|im_start|>` `<|im_end|>` `<tool_call>` `</tool_call>` `<tool_response>` `</tool_response>` 各算 1 个）。正文：模型只会写下一个 token（四个候选，写便条 12.9%）→ 便条的约定与 21 个 token、四个决定点 → 一次来回五步 → 工具清单渲染进系统提示（176 token，其中工具 JSON 85）→ 整段 273 token 谁写了什么（模型 40 个，14.7%；两次请求读 189 + 254）→ API 报文（Anthropic / OpenAI，与模板的对照表）→ 怎么学会的六节：预训练与少样本（ReAct）/ Toolformer 的损失筛选（权重 max(0, 1 − 0.2t)，三种前缀手算 1.242 / 1.134 / 0.113，L⁻ − L⁺ = 1.021 ≥ 1.0）/ SFT 教格式（损失遮罩、便条逐 token 损失、p − y 走一步 12.9% → 35.2%）/ SFT 教时机（z = b + w·x，只有正例 10 步后沸点问题也 62.3% 想调，加反例后 86.1% 对 21.1%）/ 数据合成（APIGen、Kimi K2）/ 强化学习（四条轨迹的组内优势，细节指向第 41、42 讲）→ 校验与 is_error、strict → 工具定义的 token 开销 → 并行（3,760 对 2,080 ms）；4 个「停一下」。实验页 `public/labs/tool-calling/`：原 00–05 保留（00 默认改为查天气，回答措辞与文章一致），新增 06 Toolformer 筛选 / 07 教时机（页内真实训练）/ 08 一条训练样本逐 token 的损失遮罩；页面接入 KaTeX（只渲染 `#s6` `#s7`）。删除 `public/videos/tool-calling/` 与 `manim-src/tool-calling/`。**改这一讲：改 `article.src.md` 或 `toy.py` 后跑 `python3 labs-src/tool-calling/toy.py`（需要 node）；实验页其余部分直接改 index.html，但不要动 TOY 常量。**事实 2026-11-10 查证：Toolformer（GPT-J 6.7B、五种工具、筛选公式与权重；τ_f = 1.0 时计算器 994 条取自二手转述的表 2）、Qwen2.5 tokenizer_config（`<tool_call>` 151657 / `</tool_call>` 151658、模板文字、工具结果放 user 段的 `<tool_response>`）、Anthropic 工具文档（Claude 5.5 系列工具系统提示 286 / 406 token、`strict: true`）、OpenAI Responses 的 `function_call` / `function_call_output`、APIGen（60,000 条、3,673 个 API、21 类、三道检查）、Kimi K2（3,000+ 真实 MCP 工具、20,000+ 合成工具）、BFCL 的 irrelevance 类。便条逐 token 概率、Toolformer 三列概率、初始分数均为示意并已在文中标明。本地 build 通过；文章页与实验页 1440 浅色 / 390 深色无横向滚动、公式不溢出（长式已拆行）、KaTeX 无报错、无脚本错误，新实验逐项点过；个人信息检索 0。
 
 - **2026-10-22 · Claude（session_017BBX6F9xKreqTAVSmrMzpE，并行写课第二批）** — 新增 `distillation`（44；贯穿算例「猫图」老师 logits (4, 1, 0, −5)、学生 (2, 0, 1, −3)、T = 4；推出乘 T²；DeepSeek-R1 约 80 万条 SFT 样本与六个学生的 AIME 分数按 arXiv 2501.12948 v1 核对；Gemma 2 蒸馏；生成：`labs-src/distillation/` 先 `build.py` → `node run_lab.mjs` → `toy.py`）与 `diffusion-models`（50；两像素「图」两团数据、4 步玩具调度 ᾱ = 0.9 / 0.72 / 0.36 / 0.09；DDPM T = 1000、β 10⁻⁴–0.02，SD v1 8 倍下采样 4 通道、CFG 7.5 / 50 步，DiT、流匹配、FLUX.2 2026-10-22 核实；生成：`node labs-src/diffusion-models/mc.mjs` → `python3 labs-src/diffusion-models/toy.py`）。衔接句：model-evaluation（上一讲改称蒸馏；「模型篇的最后一讲接着讲模型怎么看图」→「后面接着讲模型怎么看图」）、vision-tokens 的 article.src.md 加一句引出扩散（重跑 toy.py）。agent-security 未完成（见第 5 节）。`npm run build` 通过；全部 43 篇文章页 1440 浅色 / 390 深色无横向滚动、无脚本错误；个人信息检索 0。
 
