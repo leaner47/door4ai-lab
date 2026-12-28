@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Git 实验室</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
   --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
   --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
-  --mono:Menlo,Consolas,"SF Mono","Courier New",monospace;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
@@ -29,25 +29,30 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:
 section{margin-top:64px}
 h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+h3.sub3{font-size:18px;margin:28px 0 6px}
 p{margin:12px 0}
-code{font-family:var(--mono);font-size:.82em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+code{font-family:var(--mono);font-size:.82em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
 ul,ol{padding-left:1.2em}
-.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside{background:var(--paper);border-radius:12px;padding:12px 18px;margin:16px 0;font-size:15.5px}
 .aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
 .ctrl label{color:var(--muted);white-space:nowrap}
+.ctrl input[type=text]{font-family:var(--mono);font-size:14px;width:11em;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
-button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{background:none;border:1px solid var(--line);border-radius:4px;padding:4px 10px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer;white-space:nowrap}
 .btn.pri{border-color:var(--accent);color:var(--accent)}
 .btn.sm{padding:1px 7px;font-size:12px}
 .btn:disabled{opacity:.35;cursor:not-allowed}
-.btn code{background:none;padding:0;font-size:12px}
+.btn code,.seg code{background:none;padding:0;font-size:12px}
 svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--sans)}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
@@ -61,76 +66,82 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
 th{font-weight:500;color:var(--muted);font-size:12px}
 td code{white-space:nowrap}
 .tw{overflow-x:auto}
-.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.key{margin-top:56px}
 
 /* 终端：两种主题下都是深色 */
-.term{background:#0d1117;color:#d6dde6;font-family:var(--mono);font-size:12.5px;line-height:1.6;border-radius:6px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;word-break:break-word;min-height:3.4em}
+.term{background:#0d1117;color:#d6dde6;font-family:var(--mono);font-size:12.5px;line-height:1.6;border-radius:6px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;word-break:break-word;min-height:3.4em;tab-size:4}
 .term .p{color:#7ee787} .term .r{color:#ff7b72} .term .y{color:#e3b341} .term .c{color:#79c0ff} .term .m{color:#8b949e}
 
 /* 实验 01：三个区域 */
 .zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.zone{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);min-width:0}
-.zone h3{font-size:15px;margin:0;font-weight:700}
-.zone .sub{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.5}
-.file{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;margin:6px 0;font-size:14px;background:var(--paper)}
-.file .nm{font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.file .v{color:var(--muted);font-size:12px;margin-left:4px}
-.file .bs{display:flex;gap:4px;flex-shrink:0}
-.file.mod{border-color:var(--warn);background:var(--warn-soft)}
-.file.stg{border-color:var(--accent);background:var(--accent-soft)}
-.empty{font-size:13px;color:var(--muted);padding:6px 2px}
+.zone{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);min-width:0}
+.zone h3{font-size:16px;margin:0;font-weight:700}
+.zone.w h3{color:var(--warn)} .zone.i h3{color:var(--accent)} .zone.r h3{color:var(--ok)}
+.file{padding:6px 9px;border:1.5px solid var(--line);border-radius:6px;margin:8px 0;background:var(--paper);font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.file .top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.file .nm{font-weight:600}
+.file .bs{display:flex;gap:4px;flex-wrap:wrap;font-family:var(--sans)}
+.file pre{margin:2px 0 0;font:inherit;color:var(--muted);white-space:pre-wrap;word-break:break-word}
+.file pre .new{color:var(--warn)} .file.stg pre .new{color:var(--accent)}
+.file.mod{border-color:var(--warn);border-width:2px}
+.file.stg{border-color:var(--accent);border-width:2px}
+.file.none{border-style:dashed;color:var(--muted)}
+.empty{font-size:14px;color:var(--muted);padding:6px 2px}
 .log{list-style:none;padding:0;margin:6px 0 0}
-.log li{display:flex;gap:8px;align-items:baseline;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:14px;line-height:1.5}
+.log li{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:14px;line-height:1.5}
 .log li:hover{background:var(--paper)}
 .log li.sel{background:var(--ok-soft)}
 .hash{font-family:var(--mono);font-size:12px;color:var(--ok)}
-.snap{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+.ndot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;flex-shrink:0;background:var(--ok);border:2px solid var(--ok);color:var(--bg);font-size:12px;font-weight:600;font-style:normal;line-height:1}
+.ndot.mate{background:var(--bg);color:var(--ok)}
+.ndot.merge{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--ok)}
+.snap{font-size:12.5px;color:var(--muted);margin-top:8px}
 .zbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 
 /* 实验 02：哈希 */
 textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);resize:vertical;min-height:70px}
-.pipe{font-size:13px;color:var(--muted);margin:10px 0 4px}
+.pipe{font-size:14px;color:var(--muted);margin:12px 0 4px}
 .bighash{font-family:var(--mono);font-size:clamp(12px,2.6vw,17px);letter-spacing:.04em;word-break:break-all;line-height:1.5;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 .bighash .d{color:var(--warn);font-weight:700}
-.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
-.cbox{border:1px solid var(--line);border-radius:4px;padding:5px 9px;font-size:13px;background:var(--bg);line-height:1.45;min-width:110px}
-.cbox .hash{display:block}
-.cbox.chg{border-color:var(--warn);background:var(--warn-soft)}
-.cbox.chg .hash{color:var(--warn)}
-.arr{color:var(--muted);font-size:14px}
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.cbox{border:2px solid var(--ok);border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:12.5px;background:var(--bg);line-height:1.6;color:var(--muted)}
+.cbox .t{display:flex;align-items:center;gap:7px;color:var(--ok);font-weight:600;font-size:13.5px}
+.cbox.chg{border-color:var(--warn)}
+.cbox.chg .t{color:var(--warn)}
+.cbox.chg .ndot{background:var(--warn);border-color:var(--warn)}
+.cbox .c{color:var(--warn)}
 
 /* 实验 04：远程 */
-.repos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.repo{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);min-width:0}
+.repos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.repo{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);min-width:0}
 .repo.gh{border-color:var(--fg)}
-.repo h3{font-size:15px;margin:0;font-weight:700;display:flex;align-items:center;gap:6px}
-.repo .st{font-size:12px;color:var(--muted);min-height:1.5em}
+.repo h3{font-size:16px;margin:0;font-weight:700}
+.repo .st{font-size:12.5px;color:var(--muted);min-height:1.8em}
 .repo .st b{font-weight:600}
-.repo .st .bh{color:var(--warn)}
-.repo .st .ah{color:var(--accent)}
 .rlog{list-style:none;padding:0;margin:8px 0;min-height:60px}
-.rlog li{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.5;padding:2px 0}
-.rlog li .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.rlog li.lo{opacity:1}
-.rlog li.lo .msg::after{content:" · 未推送";color:var(--warn);font-size:11px}
-.rlog .msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.rlog li{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.5;padding:4px 0 4px 4px;flex-wrap:wrap}
+.rlog .msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 90px}
+.rlog .lo{color:var(--warn);font-size:12px}
+.tag{font-family:var(--mono);font-size:11.5px;border:1.4px solid var(--fg);border-radius:999px;padding:0 7px;line-height:1.5}
+.tag.head{background:var(--fg);color:var(--bg)} .tag.rem{border:1.4px dashed var(--muted);color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin-top:10px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:8px}
 
 /* 实验 05：PR */
 .stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.stepper .t{font-weight:700;font-size:16px}
 .stepper .k{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .dots{display:flex;gap:4px;flex-wrap:wrap}
 .dots span{width:18px;height:4px;border-radius:2px;background:var(--line)}
 .dots span.on{background:var(--accent)}
-.prcard{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:12px;background:var(--bg);font-size:14px}
+.prcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;background:var(--bg);font-size:14px}
 .prcard .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .badge{font-size:12px;padding:1px 9px;border-radius:999px;color:#fff;font-weight:600}
-.badge.open{background:#2a8a5c} .badge.merged{background:#8250df} .badge.none{background:var(--muted)}
+.badge.open{background:#2a8a5c} .badge.merged{background:#8250df} .badge.none{background:var(--line);color:var(--fg)}
 .prcard .meta{font-size:12.5px;color:var(--muted);margin-top:2px}
-.prcard .cm{border-left:2px solid var(--line);padding-left:10px;margin-top:8px;font-size:13.5px}
-.desc{margin:10px 0 0;font-size:15px}
+.prcard .cm{background:var(--paper);border-radius:8px;padding:6px 12px;margin-top:8px;font-size:14px}
+.diff{font-family:var(--mono);font-size:12.5px;line-height:1.6;margin:8px 0 0;padding:8px 10px;border-radius:6px;background:var(--paper);white-space:pre-wrap;word-break:break-word}
+.diff .a{color:var(--ok)} .diff .d{color:var(--warn)} .diff .h{color:var(--muted)}
+.desc{margin:10px 0 6px;font-size:15.5px}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -138,79 +149,122 @@ textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;paddi
 <header class="lab-intro">
   <div class="eyebrow">git · github · commit · branch · push · pull request</div>
   <h1>Git 实验室：代码的时光机与云端仓库</h1>
-  <p class="lede">Git 是装在你电脑上的版本管理工具，GitHub 是存放 Git 仓库、方便多人协作的网站。下面五个实验背后跑的都是真实的 Git 规则，哈希也是真算出来的。从一个文件夹出发，一直讲到多人在 GitHub 上合作。</p>
+  <p class="lede">一个只有两个小文件的仓库 <code>your-name/demo</code>，从第一次提交一直走到合并 Pull Request。每个编号都按真实 Git 的规则当场算出，照着文章的顺序点，会得到和文章里完全相同的编号。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>先说清楚：Git 和 GitHub 不是一回事</h2>
   <p>没用过版本管理的人，文件夹里往往是这样的：<code>报告_v2.docx</code>、<code>报告_final.docx</code>、<code>报告_final_改.docx</code>、<code>报告_真的最终版.docx</code>。谁改了哪里、哪一版能用、想退回三天前怎么办，全靠记性。</p>
-  <p><b>Git</b> 就是来解决这个问题的。它是 Linus Torvalds（Linux 的作者）在 2005 年写的一个<b>软件</b>，装在你自己的电脑上。它把一个文件夹变成「仓库」（repository），记下这个文件夹的每一次改动：什么时候、谁、改了什么、为什么改。想回到任何一个过去的版本，一条命令就行。不联网也能用。</p>
-  <p><b>GitHub</b> 是一个<b>网站</b>（2018 年被微软收购）。它在云端替你保存 Git 仓库，并在上面加了协作功能：多人同步、在线审阅代码（Pull Request）、记录问题（Issues）、每次更新后自动测试和部署（Actions）。这个课程网站就放在 GitHub 上，每次往里推送新内容，Cloudflare 都会自动重新发布。</p>
+  <p><b>Git</b> 就是来解决这个问题的。它诞生于 2005 年，由 Linus Torvalds（Linux 的作者）带头写成，是一个装在你自己电脑上的<b>软件</b>。它把一个文件夹变成「仓库」（repository），你每说一次「存一下」，它就给整个文件夹拍一张快照，记下是谁、什么时候、为什么存的。想回到任何一张旧快照，一条命令就行。不联网也能用。</p>
+  <p><b>GitHub</b> 是一个<b>网站</b>（2018 年被微软收购）。它在云端替你存一份 Git 仓库，并在上面加了协作功能：多人同步、在线审阅（Pull Request）、记录问题（Issues）、每次更新后自动测试和部署（Actions）。这个课程网站就放在 GitHub 上，每次往里推送新内容，Cloudflare 都会自动重新发布。</p>
   <div class="aside"><b>一个比方</b>Git 像 Word 的「修订记录」，只不过记录的是整个文件夹；GitHub 像网盘，再加上一个大家一起看修订、一起评论的地方。GitLab、Bitbucket、Gitee 是和 GitHub 同类的网站，底下用的都是 Git。</div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>三个区域：工作区 → 暂存区 → 仓库</h2>
-  <p>Git 里的一个文件可能处在三个地方。<b>工作区</b>就是你看得见、正在编辑的文件。<b>暂存区</b>是「下一次提交要带上的改动」，像是装箱前的清单。<b>仓库</b>里存着一串提交（commit），每个提交是整个项目在某一刻的完整快照。</p>
-  <p>为什么中间要多一个暂存区？因为你可能同时改了三个文件，但只想把其中两个作为「修好了登录 bug」一起提交，第三个还没写完。<code>git add</code> 决定哪些改动进清单，<code>git commit</code> 把清单打包成一个快照。</p>
+  <p>同一个文件，Git 会放在三个地方。<b>工作区</b>是你看得见、正在编辑的文件夹。<b>暂存区</b>是下一张快照的草稿。<b>仓库</b>里是已经拍好的快照，每一张叫一个提交（commit）。中间多一个暂存区，是因为你可能同时改了几个文件，却只想先提交其中一个。</p>
+  <p>现在的状态是：<code>hello.txt</code> 里只有一行 <code>hello</code>，已经存成第 1 个提交，三个区域内容相同。接下来按四步走：</p>
+  <ol>
+    <li>在工作区点 <code>hello.txt</code> 的「编辑」，再点 <code>README.md</code> 的「新建」。两张卡片变成橙框：改了，但还没进暂存区。</li>
+    <li>只点 <code>hello.txt</code> 的 <code>add</code>。它的新内容被抄进暂存区，那里变成蓝框。</li>
+    <li>点 <code>git commit</code>。仓库里多出第 2 个提交，编号是 <code>a3a29af</code>。</li>
+    <li>看工作区：<code>README.md</code> 还是橙框，因为你没有 add 它，它不在这个提交里。</li>
+  </ol>
   <div class="lab" id="lab1">
     <div class="zones" id="zones"></div>
     <div class="term" id="zTerm" aria-live="polite"></div>
     <div class="readout" id="zRo"></div>
-    <p class="note">试试看：编辑 train.py 和 README.md，只 add 其中一个再提交，然后跑一下 <code>git status</code>，看另一个文件还留在工作区。点仓库里任何一个旧提交，可以看到项目在那一刻的样子，这就是「时光机」。</p>
+    <div class="ctrl" style="margin-top:12px"><button class="btn" id="zReset">回到第 1 个提交</button><button class="btn" id="zZero">从 <code>git init</code> 开始</button></div>
+    <p class="note">点仓库里任何一个旧提交，可以看到整个文件夹在那一刻的样子，这就是「时光机」。再试试改完 <code>hello.txt</code> 后点 <code>restore</code>：工作区的改动被暂存区里的内容盖掉，而且找不回来。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>每个提交都有一个指纹</h2>
-  <p>你会在 GitHub 上看到 <code>a3f9c21</code> 这样的编号，它是提交的<b>哈希</b>：Git 把内容送进 SHA-1 算法，得到 40 位十六进制数，平时只显示前 7 位。内容哪怕只差一个字符，结果也会面目全非。所以哈希可以当作内容的指纹。</p>
+  <p>编号 <code>a3a29af</code> 是怎么来的？Git 把内容送进一个叫 SHA-1 的算法，算出 40 位 16 进制数，平时只显示前 7 位。先看一个文件怎么算：Git 在文件内容前面加一小段头部，写上「blob、空格、内容有几个 byte、一个 0」，再把整串 byte 送进去。下面第一排格子就是这串 byte。</p>
+  <p>输入框里是第 1 个提交的 <code>hello.txt</code>。先看清 <code>hello</code> 加一个换行的结果是 <code>ce01362…</code>，再把 <code>h</code> 改成 <code>H</code>，看 40 位里有几位跟着变。</p>
   <div class="lab" id="lab2">
-    <div class="ctrl" style="margin-bottom:6px"><label for="hTxt">文件内容（随便改）</label><button class="btn sm" id="hReset">恢复原文</button></div>
+    <div class="ctrl" style="margin-bottom:6px"><label for="hTxt">文件内容（随便改）</label><button class="btn sm" id="hReset">恢复原文</button><button class="btn sm" id="hCap">h 改成 H</button></div>
     <textarea id="hTxt" spellcheck="false" rows="3"></textarea>
+    <div class="pipe">送进 SHA-1 的 byte：细框是头部，粗框是文件内容</div>
+    <svg id="hSvg" role="img" aria-label="送进 SHA-1 的每一个 byte"></svg>
     <div class="pipe" id="hPipe"></div>
     <div class="bighash" id="hOut"></div>
     <div class="readout" id="hRo"></div>
-    <p class="note">这里算的就是 Git 真正存文件时用的哈希，和终端里 <code>git hash-object</code> 的结果完全一致。橙色字符是和原文哈希相比变了的位置。</p>
+    <p class="note">这和终端里 <code>git hash-object</code> 的结果完全一致。橙色是和原文的编号相比变了的位置。</p>
 
-    <p style="margin-top:22px">每个提交里还记着<b>上一个提交的哈希</b>（parent）。所以提交串成了一条链：</p>
+    <p style="margin-top:22px">再看提交。一个提交里写着三样东西：<b>tree</b>（整个文件夹的编号，由每个文件的编号算出）、<b>parent</b>（上一个提交的编号）、作者时间和说明。这几行字再算一次 SHA-1，就是提交自己的编号。下面是文章里的前 4 个提交，你在上面改的正是第 1 个提交里的文件：</p>
     <div class="chain" id="chain"></div>
-    <p class="note">上面那段文件属于第 2 个提交。改动它，第 2 个提交的哈希会变；第 3 个提交记着第 2 个的哈希，所以它也变；第 4 个跟着变。历史没法悄悄改：动了一处，后面全都对不上。（为了简单，这里用文件哈希代替了 Git 真实的目录树，也省掉了作者和时间。）</p>
+    <p class="note">改动文件后看每张卡片里哪一行变橙。第 1 个提交变的是 tree；第 2、3、4 个的 tree 没有变，变的是 parent，于是编号也跟着变。历史没法悄悄改：动了一处，后面全都对不上。</p>
   </div>
+  <p>编号会不会撞车？40 位 16 进制数一共有这么多种：</p>
+  <div class="eq">\[16^{40} = 2^{160} \approx 1.46\times 10^{48}\]</div>
+  <p>两份不同的内容碰巧算出同一个编号，机会小到可以不考虑。</p>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>分支与合并：平行宇宙</h2>
-  <p>想试一个新功能，又怕把能用的代码搞坏？开一个<b>分支</b>（branch）。分支其实就是一张贴在某个提交上的标签。新提交会让当前分支的标签往前挪，其他分支纹丝不动。试成功了就<b>合并</b>（merge）回 main；试失败了，直接把分支删掉，main 不受影响。</p>
+  <h2><span class="n">03</span>分支与合并：两条线，再接到一起</h2>
+  <p>想试一个新功能，又怕把能用的版本弄坏？开一个<b>分支</b>（branch）。分支只是一个名字，贴在某个提交上。你提交一次，当前分支的名字就挪到新提交上，别的分支留在原地。试成功了就<b>合并</b>（merge）回 main；试失败了，把分支删掉就行。</p>
+  <p>图里圆点是提交，箭头指向它的上一个提交，胶囊形的是分支名，实心的是你现在所在的分支。按文章的顺序做一遍：</p>
+  <ol>
+    <li>点「新建分支」，得到 readme；点「提交」。readme 往前走了一步，main 没动。</li>
+    <li>切回 main，把 readme 合并进来。圆点没有变多，只是 main 挪了过去，这叫<b>快进</b>（fast-forward）。</li>
+    <li>再新建分支 greet，提交一次；切回 main，也提交一次。图分成了两条线。</li>
+    <li>把 greet 合并进 main。这次多出一个有两根箭头的合并提交，编号是 <code>eafd6d6</code>。</li>
+  </ol>
   <div class="lab" id="lab3">
     <div class="ctrls">
       <div class="ctrl"><label>当前分支</label><div class="seg" id="bSw"></div></div>
       <div class="ctrl"><button class="btn pri" id="bCommit">提交</button><button class="btn" id="bNew">新建分支</button></div>
       <div class="ctrl"><label>合并进当前分支</label><div class="seg" id="bMerge"></div></div>
-      <div class="ctrl"><button class="btn" id="bReset">重置</button></div>
+      <div class="ctrl"><button class="btn" id="bDel">删除已合并的分支</button><button class="btn" id="bReset">重置</button></div>
     </div>
     <svg id="bSvg" role="img" aria-label="提交图"></svg>
     <div class="term" id="bTerm" aria-live="polite"></div>
     <div class="readout" id="bRo"></div>
-    <p class="note">实心标签是你现在所在的分支（HEAD）。合并有两种结果：如果 main 在你开分支之后没动过，Git 只是把 main 标签挪到分支最新处，叫 fast-forward，不产生新提交；如果两边都有新提交，Git 会造一个有两个父提交的「合并提交」（双圈），两条线在这里汇合。</p>
+    <p class="note">合并只有两种结果：当前分支在分叉之后没动过，就只挪名字；两边都有新提交，就造一个合并提交（外面多一圈的圆点）。删除已合并的分支时，看圆点有没有少。</p>
   </div>
-  <div class="aside"><b>冲突</b>如果两条分支改了同一个文件的同一行，Git 不会替你选，它会在文件里把两种写法都标出来，叫「合并冲突」（merge conflict）。你手动改好、重新 add 和 commit 就算解决了。这个实验里假设两边改的是不同的地方。</div>
+  <h3 class="sub3">两边改了同一行：合并冲突</h3>
+  <p>上面两条线改的是不同的文件，Git 能自己合。如果两边都改了 <code>hello.txt</code> 的第 2 行（原来是 <code>world</code>），Git 不知道该听谁的，就停下来请你决定。下面分别填 main 和 greet 把第 2 行改成了什么，然后点合并；冲突时把文件改成你想要的样子，再提交。</p>
+  <div class="lab" id="lab3b">
+    <div class="ctrls">
+      <div class="ctrl"><label for="cA">main 上的第 2 行</label><input type="text" id="cA" maxlength="24" value="everyone" spellcheck="false"></div>
+      <div class="ctrl"><label for="cB">greet 上的第 2 行</label><input type="text" id="cB" maxlength="24" value="Git" spellcheck="false"></div>
+      <div class="ctrl"><button class="btn pri" id="cMerge"><code>git merge greet --no-edit</code></button><button class="btn" id="cReset">重来</button></div>
+    </div>
+    <svg id="cSvg" role="img" aria-label="两边都改了 hello.txt 的提交图"></svg>
+    <div class="pipe">工作区里的 <code>hello.txt</code>（冲突时可以直接改）</div>
+    <textarea id="cTxt" spellcheck="false" rows="7"></textarea>
+    <div class="zbar"><button class="btn sm" id="cOurs">只留 main 的</button><button class="btn sm" id="cTheirs">只留 greet 的</button><button class="btn sm" id="cBoth">合成一行</button><button class="btn sm pri" id="cDone"><code>git add hello.txt</code> 再 <code>git commit</code></button></div>
+    <div class="term" id="cTerm" aria-live="polite"></div>
+    <p class="note">三行记号是 Git 写进文件里的：<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> 到 <code>=======</code> 之间是当前分支的写法，<code>=======</code> 到 <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; greet</code> 之间是对方的写法。把两边填成一样的字再合并，看看还会不会冲突。</p>
+  </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>本地仓库与远程仓库：push 和 pull</h2>
-  <p>到这里为止，一切都发生在你自己电脑上。GitHub 上的仓库叫<b>远程仓库</b>，习惯上叫 <code>origin</code>。它和你电脑上的仓库是两份独立的副本，不会自动同步，要靠三条命令：<code>git clone</code> 第一次把整个仓库连同全部历史复制下来；<code>git push</code> 把你的新提交送上去；<code>git pull</code> 把别人的新提交拉下来。</p>
+  <p>到这里为止，一切都发生在你自己的电脑上。GitHub 上的仓库叫<b>远程仓库</b>，习惯上叫 <code>origin</code>。它和你电脑上的仓库是两份独立的副本，不会自动同步，要靠命令：<code>git clone</code> 第一次把整个仓库连同全部历史复制下来；<code>git push</code> 把你的新提交送上去；<code>git fetch</code> 把别人的新提交取下来；<code>git pull</code> 取下来再合并。</p>
+  <p>重现那个最常见的报错，按这个顺序点：</p>
+  <ol>
+    <li>同学 <code>git clone</code>，「提交」一次，<code>git push</code>。GitHub 上有了提交 7。</li>
+    <li>你「提交」一次，得到提交 8，然后 <code>git push</code>。<b>被拒绝</b>：GitHub 上有你没有的提交 7。</li>
+    <li>你 <code>git pull</code>。新版 Git 会先问你想怎么合，什么都不做就停下。</li>
+    <li>你点 <code>git pull --no-rebase</code>（用合并的方式），得到提交 9，再 <code>git push</code>，成功。</li>
+    <li>同学 <code>git pull</code>，三方重新一致。</li>
+  </ol>
   <div class="lab" id="lab4">
     <div class="repos" id="repos"></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>你的提交</span><span><i style="background:var(--warn)"></i>同学的提交</span><span><i style="background:var(--muted)"></i>合并提交</span></div>
+    <div class="legend"><span><i class="ndot">8</i>你的提交</span><span><i class="ndot mate">7</i>同学的提交</span><span><i class="ndot merge">9</i>合并提交</span></div>
     <div class="term" id="rTerm" aria-live="polite"></div>
     <div class="ctrl" style="margin-top:10px"><button class="btn" id="rReset">重置</button></div>
-    <p class="note">按这个顺序试一遍：同学先 clone → 你和同学各提交一次 → 你 push（成功）→ 同学 push（<b>被拒绝</b>，因为 GitHub 上有他没有的提交）→ 同学 pull（自动生成一个合并提交）→ 同学再 push（成功）→ 你 pull，三方重新一致。</p>
+    <p class="note">虚线标签 <code>origin/main</code> 是每台电脑自己记的账：上次联系时 GitHub 的 main 在哪里。同学 push 之后，先看你这边的 <code>origin/main</code>：它不会动，直到你 fetch、pull，或者 push 成功。做完一遍后重置，换你先 push，这次被拒绝的就是同学。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>在 GitHub 上协作：Pull Request</h2>
-  <p>多人项目一般不允许直接往 main 推送。标准流程是：开分支、提交、把分支推到 GitHub，然后开一个 <b>Pull Request</b>（简称 PR，意思是「请把我的分支合进 main」）。同事在网页上逐行审阅，提意见，你补改，通过后再合并。一步一步看：</p>
+  <p>多人项目通常不让人直接往 main 推送。标准流程是：开分支、提交、把分支推到 GitHub，然后开一个 <b>Pull Request</b>（简称 PR，意思是「请把我的分支合进 main」）。同事在网页上逐行审阅、提意见，你补改，通过后再合并。</p>
+  <p>接着上一个实验的提交 9 往下走。同学写的 README 里有个错字：<code>hello.txt</code> 写成了 <code>helo.txt</code>。点「下一步」，每一步同时看三处：提交图多了什么，终端里敲了什么，PR 页面上显示什么。</p>
   <div class="lab" id="lab5">
     <div class="stepper">
       <button class="btn" id="pPrev" aria-label="上一步">← 上一步</button>
@@ -218,10 +272,11 @@ textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;paddi
       <span class="k" id="pK"></span>
       <div class="dots" id="pDots"></div>
     </div>
-    <p class="desc"><span class="t" id="pT" style="font-weight:700"></span>　<span id="pD"></span></p>
+    <p class="desc"><span id="pT" style="font-weight:700"></span>　<span id="pD"></span></p>
     <svg id="pSvg" role="img" aria-label="Pull Request 过程的提交图"></svg>
     <div class="term" id="pTerm"></div>
     <div class="prcard" id="pCard"></div>
+    <p class="note">第 7 步值得停一下：补提交之后不用重开 PR，推到同一个分支，PR 里的改动自己就更新了。最后一步删掉分支，圆点一个都没有少。</p>
   </div>
 </section>
 
@@ -234,307 +289,399 @@ textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;paddi
       <tr><td>在哪里</td><td>你的电脑</td><td>云端</td></tr>
       <tr><td>能单独用吗</td><td>能，完全离线也行</td><td>不能，它建立在 Git 之上</td></tr>
       <tr><td>管什么</td><td>提交、分支、合并、历史</td><td>远程备份、Pull Request、Issues、Actions、权限</td></tr>
-      <tr><td>同类</td><td>基本没有对手（事实标准）</td><td>GitLab、Bitbucket、Gitee</td></tr>
+      <tr><td>同类</td><td>Mercurial、Subversion</td><td>GitLab、Bitbucket、Gitee</td></tr>
     </tbody>
   </table></div>
   <div class="tw"><table>
     <thead><tr><th>命令</th><th>做什么</th></tr></thead>
     <tbody>
-      <tr><td><code>git init</code></td><td>把当前文件夹变成仓库</td></tr>
+      <tr><td><code>git init -b main</code></td><td>把当前文件夹变成仓库，第一个分支叫 main</td></tr>
       <tr><td><code>git clone &lt;地址&gt;</code></td><td>把远程仓库连同全部历史复制到本地</td></tr>
       <tr><td><code>git status</code></td><td>看哪些文件改了、哪些已暂存</td></tr>
+      <tr><td><code>git diff</code></td><td>看工作区和暂存区差在哪几行</td></tr>
       <tr><td><code>git add &lt;文件&gt;</code> / <code>git add .</code></td><td>把改动放进暂存区</td></tr>
-      <tr><td><code>git commit -m "说明"</code></td><td>把暂存区打包成一个提交</td></tr>
-      <tr><td><code>git log --oneline</code></td><td>看提交历史</td></tr>
+      <tr><td><code>git commit -m "说明"</code></td><td>把暂存区存成一个提交</td></tr>
+      <tr><td><code>git log --oneline --graph</code></td><td>看提交历史和分叉</td></tr>
+      <tr><td><code>git show &lt;编号&gt;:&lt;文件&gt;</code></td><td>看某个文件在某个提交里的样子</td></tr>
       <tr><td><code>git switch -c &lt;分支&gt;</code></td><td>新建分支并切过去</td></tr>
       <tr><td><code>git switch &lt;分支&gt;</code></td><td>切换分支</td></tr>
       <tr><td><code>git merge &lt;分支&gt;</code></td><td>把另一个分支合并进当前分支</td></tr>
       <tr><td><code>git push</code></td><td>把本地新提交送到远程</td></tr>
-      <tr><td><code>git pull</code></td><td>把远程新提交拉到本地并合并</td></tr>
-      <tr><td><code>git restore &lt;文件&gt;</code></td><td>丢弃工作区里还没暂存的改动</td></tr>
+      <tr><td><code>git fetch</code></td><td>把远程新提交取到本地，不动你的分支和文件</td></tr>
+      <tr><td><code>git pull</code></td><td>fetch 之后再合并；两边分叉时要加 <code>--no-rebase</code></td></tr>
+      <tr><td><code>git restore &lt;文件&gt;</code></td><td>丢弃工作区里还没暂存的改动（找不回来）</td></tr>
     </tbody>
   </table></div>
   <p class="note">写好提交说明的习惯：一句话说清「为什么改」，比如「修复空输入时除零报错」，不要写「更新」「改了点东西」。三个月后翻历史的你会感谢现在的你。</p>
 </section>
 </div>
 
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 (()=>{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const enc=new TextEncoder();
-
-/* ---------- SHA-1（标准算法，输入按 UTF-8 编码） ---------- */
-function sha1(str){
-  const b=enc.encode(str),l=b.length,n=((l+8)>>6)+1<<4,w=new Uint32Array(n);
+/* 下面 CORE 与 TOY 两段由 labs-src/git-github/toy.py 写入，不要手改 */
+/*CORE*/
+/* Git 一讲的公用代码：迷你 Git（真实的 blob / tree / commit 哈希）+ 提交图画法。
+   文章的分镜图（figs.mjs）与实验页共用这一份；toy.py 把它抄进实验页的 CORE 标记之间。改这里，不要改实验页里的副本。 */
+const ENC=new TextEncoder();
+function sha1(b){
+  const l=b.length,n=((l+8)>>6)+1<<4,w=new Uint32Array(n);
   for(let i=0;i<l;i++)w[i>>2]|=b[i]<<(24-(i&3)*8);
-  w[l>>2]|=0x80<<(24-(l&3)*8);
-  w[n-1]=l*8;
+  w[l>>2]|=0x80<<(24-(l&3)*8);w[n-1]=l*8;
   let h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;
   const W=new Uint32Array(80);
   for(let i=0;i<n;i+=16){
     for(let t=0;t<16;t++)W[t]=w[i+t];
     for(let t=16;t<80;t++){const x=W[t-3]^W[t-8]^W[t-14]^W[t-16];W[t]=(x<<1)|(x>>>31)}
-    let a=h0,bb=h1,c=h2,d=h3,e=h4;
+    let a=h0,b2=h1,c=h2,d=h3,e=h4;
     for(let t=0;t<80;t++){
       let f,k;
-      if(t<20){f=(bb&c)|(~bb&d);k=0x5A827999}
-      else if(t<40){f=bb^c^d;k=0x6ED9EBA1}
-      else if(t<60){f=(bb&c)|(bb&d)|(c&d);k=0x8F1BBCDC}
-      else{f=bb^c^d;k=0xCA62C1D6}
+      if(t<20){f=(b2&c)|(~b2&d);k=0x5A827999}else if(t<40){f=b2^c^d;k=0x6ED9EBA1}
+      else if(t<60){f=(b2&c)|(b2&d)|(c&d);k=0x8F1BBCDC}else{f=b2^c^d;k=0xCA62C1D6}
       const tmp=(((a<<5)|(a>>>27))+f+e+k+W[t])>>>0;
-      e=d;d=c;c=((bb<<30)|(bb>>>2))>>>0;bb=a;a=tmp;
+      e=d;d=c;c=((b2<<30)|(b2>>>2))>>>0;b2=a;a=tmp;
     }
-    h0=(h0+a)>>>0;h1=(h1+bb)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0;
+    h0=(h0+a)>>>0;h1=(h1+b2)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0;
   }
   return [h0,h1,h2,h3,h4].map(x=>x.toString(16).padStart(8,'0')).join('');
 }
-const blobHash=s=>sha1('blob '+enc.encode(s).length+'\0'+s);
-window.__sha1=sha1;window.__blobHash=blobHash;
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+const hex2=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));
+const objId=(kind,body)=>sha1(cat(ENC.encode(kind+' '+body.length+'\0'),body));
+const blobId=s=>objId('blob',ENC.encode(s));
+const treeId=f=>objId('tree',cat(...Object.keys(f).sort().map(n=>cat(ENC.encode('100644 '+n+'\0'),hex2(blobId(f[n]))))));
+const T0=1767578400,when=k=>T0+600*(k-1);            /* 第 k 个提交的时间：2026-01-05 10:00 +0800 起，每个晚 10 min */
+const WHO={you:'your-name <you@example.com>',mate:'classmate <classmate@example.com>'};
+const commitText=c=>'tree '+c.tree+'\n'+c.parents.map(p=>'parent '+p+'\n').join('')+'author '+WHO[c.who]+' '+c.t+' +0800\ncommitter '+WHO[c.who]+' '+c.t+' +0800\n\n'+c.msg+'\n';
+/* 造一个提交：parents 是完整哈希，k 决定时间 */
+function mkCommit({files,parents,who='you',k,msg}){const c={files:{...files},parents,who,t:when(k),k,msg,tree:treeId(files)};c.h=objId('commit',ENC.encode(commitText(c)));return c}
 
+/* ---------- 逐行对比（最长公共子序列），用来生成 git 的改动统计 ---------- */
+const lines=s=>s?s.replace(/\n$/,'').split('\n'):[];
+function lineDiff(a,b){
+  const A=lines(a),B=lines(b),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const out=[];let i=0,j=0;
+  while(i<n||j<m){if(i<n&&j<m&&A[i]===B[j]){out.push([' ',A[i]]);i++;j++}else if(i<n&&(j>=m||L[i+1][j]>=L[i][j+1])){out.push(['-',A[i]]);i++}else{out.push(['+',B[j]]);j++}}
+  return out;
+}
+function stat(f0,f1){
+  const names=[...new Set([...Object.keys(f0),...Object.keys(f1)])].sort().filter(n=>f0[n]!==f1[n]);
+  const per=names.map(n=>{const d=lineDiff(f0[n],f1[n]);return {n,ins:d.filter(x=>x[0]==='+').length,del:d.filter(x=>x[0]==='-').length,neu:f0[n]===undefined}});
+  const I=per.reduce((s,x)=>s+x.ins,0),D=per.reduce((s,x)=>s+x.del,0),pl=(v,w)=>v+' '+w+(v===1?'':'s');
+  const sum=' '+pl(per.length,'file')+' changed'+(I||!D?', '+pl(I,'insertion')+'(+)':'')+(D?', '+pl(D,'deletion')+'(-)':'');
+  const made=per.filter(x=>x.neu).map(x=>'\n create mode 100644 '+x.n).join('');
+  const wn=Math.max(0,...per.map(x=>x.n.length)),wd=Math.max(0,...per.map(x=>String(x.ins+x.del).length));
+  const table=per.map(x=>' '+x.n.padEnd(wn)+' | '+String(x.ins+x.del).padStart(wd)+' '+'+'.repeat(x.ins)+'-'.repeat(x.del)).join('\n');
+  return {names,sum,made,table};
+}
+/* git status 的原样输出 */
+function statusText({work,index,head,branch='main',track=null}){
+  const all=[...new Set([...Object.keys(work),...Object.keys(index),...Object.keys(head||{})])].sort(),H=head||{};
+  const staged=all.filter(n=>index[n]!==H[n]),mod=all.filter(n=>n in index&&work[n]!==index[n]),un=all.filter(n=>!(n in index)&&n in work);
+  const o=[['','On branch '+branch]];if(track)track.forEach(x=>o.push(x));
+  if(!head)o.push(['',''],['','No commits yet'],['','']);
+  const sec=(title,hints,rows,cls)=>{o.push(['',title]);hints.forEach(h=>o.push(['m','  '+h]));rows.forEach(r=>o.push([cls,'\t'+r]));o.push(['',''])};
+  if(staged.length)sec('Changes to be committed:',[head?'(use "git restore --staged <file>..." to unstage)':'(use "git rm --cached <file>..." to unstage)'],staged.map(n=>(H[n]===undefined?'new file:   ':'modified:   ')+n),'p');
+  if(mod.length)sec('Changes not staged for commit:',['(use "git add <file>..." to update what will be committed)','(use "git restore <file>..." to discard changes in working directory)'],mod.map(n=>'modified:   '+n),'r');
+  if(un.length)sec('Untracked files:',['(use "git add <file>..." to include in what will be committed)'],un,'r');
+  if(!staged.length){
+    if(mod.length)o.push(['','no changes added to commit (use "git add" and/or "git commit -a")']);
+    else if(un.length)o.push(['','nothing added to commit but untracked files present (use "git add" to track)']);
+    else o.push(['',head?'nothing to commit, working tree clean':'nothing to commit (create/copy files and use "git add" to track)']);
+  }
+  while(o.length&&o[o.length-1][1]==='')o.pop();
+  return o;
+}
+/* ---------- 祖先、共同祖先、三方合并（commits 是 哈希 → 提交） ---------- */
+function ancestors(cs,h){const s=new Set(),st=[h];while(st.length){const x=st.pop();if(!x||s.has(x))continue;s.add(x);st.push(...cs[x].parents)}return s}
+function mergeBase(cs,a,b){const A=ancestors(cs,a),B=ancestors(cs,b);const both=[...A].filter(x=>B.has(x));return both.filter(x=>!both.some(y=>y!==x&&ancestors(cs,y).has(x)))[0]}
+function mergeFiles(o,a,b){const r={},conflicts=[];for(const n of new Set([...Object.keys(o),...Object.keys(a),...Object.keys(b)])){let v;if(a[n]===b[n])v=a[n];else if(a[n]===o[n])v=b[n];else if(b[n]===o[n])v=a[n];else{conflicts.push(n);v=a[n]}if(v!==undefined)r[n]=v}return {files:r,conflicts}}
+
+/* 每个提交画在第几行：main 沿第一个父提交走的那条线在第 0 行；别的分支只有真的分叉了才另起一行，空出来的行可以再用。
+   list 是按先后排好的哈希，branches 是 名字 → 哈希。返回 {哈希: 行号} */
+function layLanes(cs,list,branches){
+  const lane={},col=Object.fromEntries(list.map((h,i)=>[h,i])),used=[[]];
+  const walk=h=>{const c=[];while(h&&!(h in lane)){c.push(h);h=cs[h].parents[0]}return [c,h]};
+  const put=(tip,endCol)=>{const [c,stop]=walk(tip);if(!c.length)return;
+    const a=stop?col[stop]:-1,b=Math.max(col[tip],endCol??-1);
+    let l=0;const straight=!stop||(endCol==null&&!Object.keys(lane).some(h=>lane[h]===lane[stop]&&col[h]>a));
+    if(straight)l=stop?lane[stop]:0;else{l=1;while((used[l]||[]).some(([p,q])=>a<q&&p<b))l++}
+    c.forEach(h=>lane[h]=l);(used[l]=used[l]||[]).push([a,b])};
+  if(branches.main)put(branches.main);
+  Object.keys(branches).forEach(n=>put(branches[n]));
+  for(let i=list.length-1;i>=0;i--){const c=cs[list[i]];c.parents.slice(1).forEach(p=>put(p,i))}
+  list.forEach(h=>{if(!(h in lane))put(h,col[h]+1)});
+  return lane;
+}
+
+/* ---------- 画图：颜色只用 CSS 变量，文章与实验同一套 ---------- */
+const MONO='font-family:var(--mono)';
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const F=v=>(+v).toFixed(1);
+function tx(x,y,s,{col='fg',size=16,anchor='start',weight,mono}={}){return `<text x="${F(x)}" y="${F(y)}" font-size="${size}" text-anchor="${anchor}"${weight?` font-weight="${weight}"`:''} style="fill:var(--${col})${mono?';'+MONO:''}">${xesc(s)}</text>`}
+const tw=(s,size,mono)=>[...String(s)].reduce((a,c)=>a+(c.codePointAt(0)>0x2e7f?size:size*(mono?.602:.52)),0);
+function rc(x,y,w,h,{stroke='line',fill,sw=1.6,rx=6,dash}={}){return `<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" rx="${rx}" style="fill:${fill?`var(--${fill})`:'none'};stroke:${stroke?`var(--${stroke})`:'none'};stroke-width:${sw}${dash?';stroke-dasharray:'+dash:''}"/>`}
+function arrow(x1,y1,x2,y2,{col='muted',w=2,head=8,dash}={}){
+  const a=Math.atan2(y2-y1,x2-x1),k=.45,bx=x2-head*.8*Math.cos(a),by=y2-head*.8*Math.sin(a);
+  const p=s=>F(x2-head*Math.cos(a+s*k))+' '+F(y2-head*Math.sin(a+s*k));
+  return `<line x1="${F(x1)}" y1="${F(y1)}" x2="${F(bx)}" y2="${F(by)}" style="stroke:var(--${col});stroke-width:${w}${dash?';stroke-dasharray:'+dash:''}"/><path d="M${F(x2)} ${F(y2)}L${p(1)}L${p(-1)}z" style="fill:var(--${col})"/>`;
+}
+/* 分支标签：head = 你现在所在的分支（实心），branch = 其他分支（空心），remote = origin/…（虚线） */
+function pill(cx,y,name,kind,size=14,h=22){
+  const w=tw(name,size,true)+16;
+  return `<rect x="${F(cx-w/2)}" y="${F(y)}" width="${F(w)}" height="${h}" rx="${h/2}" style="fill:${kind==='head'?'var(--fg)':'none'};stroke:var(--${kind==='remote'?'muted':'fg'});stroke-width:1.5${kind==='remote'?';stroke-dasharray:4 3':''}"/>`
+    +`<text x="${F(cx)}" y="${F(y+h/2+size*.35)}" font-size="${size}" text-anchor="middle" style="fill:var(--${kind==='head'?'bg':kind==='remote'?'muted':'fg'});${MONO}">${xesc(name)}</text>`;
+}
+/* 提交的圆点：你的提交实心，同学的空心，合并提交外面多一圈 */
+function dot(x,y,n,{who='you',merge=false,r=14}={}){
+  return (merge?`<circle cx="${F(x)}" cy="${F(y)}" r="${F(r+4)}" style="fill:none;stroke:var(--ok);stroke-width:1.6"/>`:'')
+    +`<circle cx="${F(x)}" cy="${F(y)}" r="${F(r)}" style="fill:var(--${who==='you'?'ok':'bg'});stroke:var(--ok);stroke-width:2.2"/>`
+    +(r>=8?`<text x="${F(x)}" y="${F(y+r*.36)}" font-size="${F(Math.min(16,r*1.12))}" text-anchor="middle" font-weight="600" style="fill:var(--${who==='you'?'bg':'ok'})">${n}</text>`:'');
+}
+/* 提交图。
+   nodes: [{id,n,col,lane,h,who,merge,isNew}]，edges 由 parents 给出：[子, 父]；labels: [{name,at,kind}]
+   第 0 行的哈希与标签在圆点上方，其余各行在下方（避开两行之间的连线）。箭头从提交指向它的父提交。 */
+function graph({nodes,edges,labels=[],x0=40,dx=74,y0=0,gap=74,r=14,hash=true,cut=false,laneNames=null}){
+  const by=Object.fromEntries(nodes.map(o=>[o.id,o])),lanes=Math.max(...nodes.map(o=>o.lane))+1,HS=13,PH=22,LS=dx<46?12:14;
+  const X=o=>x0+o.col*dx;
+  const placed=Array.from({length:lanes},()=>[]),lab=labels.filter(l=>by[l.at]).map(l=>({...l,o:by[l.at]}));
+  lab.forEach(l=>{const w=tw(l.name,LS,true)+16,x=X(l.o);let cx=Math.max(w/2+2,x);let lv=0;while(placed[l.o.lane].some(p=>p.lv===lv&&Math.abs(p.cx-cx)<(p.w+w)/2+5))lv++;l.cx=cx;l.lv=lv;l.w=w;placed[l.o.lane].push(l)});
+  const lev=placed.map(p=>p.length?Math.max(...p.map(l=>l.lv))+1:0),hh=hash?18:0;
+  const Y=[];let y=y0+lev[0]*(PH+4)+hh+r+8;
+  for(let i=0;i<lanes;i++){Y.push(y);y+=gap+(i>0?lev[i]*(PH+4):0)}
+  const last=lanes-1,bottom=last===0?Y[0]+r+8:Y[last]+r+4+hh+lev[last]*(PH+4)+6;
+  let s='';
+  if(cut){const o=nodes[0];s+=`<line x1="${F(X(o)-r-22)}" y1="${F(Y[o.lane])}" x2="${F(X(o)-r-2)}" y2="${F(Y[o.lane])}" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:2 4"/>`}
+  edges.forEach(([c,p])=>{const a=by[c],b=by[p];if(!a||!b)return;const xa=X(a),ya=Y[a.lane],xb=X(b),yb=Y[b.lane],g=Math.atan2(yb-ya,xb-xa),ra=r+(a.merge?5:1),rb=r+(b.merge?6:2);
+    s+=arrow(xa+ra*Math.cos(g),ya+ra*Math.sin(g),xb-rb*Math.cos(g),yb-rb*Math.sin(g),a.isNew?{col:'ok',w:2.6,head:r<10?6:9}:{col:'muted',w:1.8,head:r<10?5:8})});
+  nodes.forEach(o=>{s+=dot(X(o),Y[o.lane],o.n,{who:o.who,merge:o.merge,r});
+    if(hash)s+=tx(X(o),o.lane===0?Y[0]-r-8:Y[o.lane]+r+17,o.h.slice(0,7),{col:o.isNew?'ok':'muted',size:HS,anchor:'middle',mono:true,weight:o.isNew?700:undefined})});
+  lab.forEach(l=>{const k=l.o.lane;const yy=k===0?Y[0]-r-8-hh-PH-l.lv*(PH+4)+(hash?1:-1):Y[k]+r+6+hh+l.lv*(PH+4);s+=pill(l.cx,yy,l.name,l.kind,LS,PH)});
+  return {svg:s,h:bottom,Y,X};
+}
+/* 一行一行摆出内容的小卡片：mark 是要上色的行号 */
+function card(x,y,w,title,rows,{stroke='line',titleCol='fg',sw=1.5,size=14,lh=20,fill}={}){
+  let s=rc(x,y,w,28+rows.length*lh+4,{stroke,sw,fill});
+  s+=tx(x+9,y+20,title,{size,mono:true,col:titleCol,weight:600});
+  rows.forEach((r,i)=>{const [t,c]=Array.isArray(r)?r:[r,'muted'];s+=tx(x+9,y+20+(i+1)*lh,t,{size,mono:true,col:c})});
+  return {svg:s,h:32+rows.length*lh};
+}
+/* 把要算哈希的字节一格一格画出来：头部灰色，内容前景色 */
+function byteStrip(text,{W=480,cell=33,max=40}={}){
+  const body=ENC.encode(text),head=ENC.encode('blob '+body.length+'\0'),all=[...head,...body],per=Math.max(4,Math.floor((W-4)/(cell+1)));
+  const show=all.slice(0,max);let s='';
+  const chars=[];{let i=0;for(const ch of 'blob '+body.length+'\0'+text){const n=ENC.encode(ch).length;for(let k=0;k<n;k++)chars[i++]=k===0?ch:'·'}}
+  show.forEach((b,i)=>{const x=2+(i%per)*(cell+1),y=2+Math.floor(i/per)*56,c=chars[i],g=c==='\n'?'\\n':c==='\0'?'\\0':c===' '?'␣':c;const isB=i>=head.length;
+    s+=rc(x,y,cell-1,48,{stroke:isB?'fg':'line',sw:isB?1.8:1.4,rx:4})+tx(x+(cell-1)/2,y+20,g,{size:16,anchor:'middle',mono:true,col:isB?'fg':'muted',weight:600})+tx(x+(cell-1)/2,y+40,b.toString(16).padStart(2,'0'),{size:13,anchor:'middle',mono:true,col:'muted'})});
+  const rows=Math.ceil(show.length/per);
+  return {svg:s,h:rows*56,more:all.length-show.length,headLen:head.length,bodyLen:body.length};
+}
+/*ENDCORE*/
+const TOY=/*TOY*/{"commits": {"1": {"h": "5bdc07ef8cc6f3a7b7305f106859532b5c7177ae", "tree": "aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7", "parents": [], "who": "you", "msg": "加入 hello.txt", "files": {"hello.txt": "hello\n"}}, "2": {"h": "a3a29af4dd64622fcd9bffbaafb931c224b9002a", "tree": "b2ebf159fb11cd612e1c3e62636be14ce60424ad", "parents": [1], "who": "you", "msg": "加上第二行 world", "files": {"hello.txt": "hello\nworld\n"}}, "3": {"h": "89eb15bdaee569d24aaa2335e8df7e4bd813bceb", "tree": "0b905feac70b7f39c8ca1049a572bc753f2d2672", "parents": [2], "who": "you", "msg": "加入 README", "files": {"hello.txt": "hello\nworld\n", "README.md": "# demo\n练习 Git 用的仓库\n"}}, "4": {"h": "9c8ca8187b3b6670db7e046552cfd19df9a148bb", "tree": "b509753a9b4dfc39c65b86fbdafac3e4c2c92380", "parents": [3], "who": "you", "msg": "把 world 换成 Git", "files": {"hello.txt": "hello\nGit\n", "README.md": "# demo\n练习 Git 用的仓库\n"}}, "5": {"h": "7832198f08423e7b951a99a7dbab3f070b605bb5", "tree": "8f4ce02f0939773707ca688e1586674f1f3dd0f3", "parents": [3], "who": "you", "msg": "README 写上作者", "files": {"hello.txt": "hello\nworld\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n"}}, "6": {"h": "eafd6d6987d2a4f7198d7aa08aa9762138f1ae2f", "tree": "70ce31999253d2c53cd658ff95ec48c6c8499ec6", "parents": [5, 4], "who": "you", "msg": "Merge branch 'greet'", "files": {"hello.txt": "hello\nGit\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n"}}, "7": {"h": "d24fb9ff9db71875aee566c1cf0af180eef4035c", "tree": "ca615b92d059bb79163fd83258d299c9df3b2b0b", "parents": [6], "who": "mate", "msg": "README 写上用法", "files": {"hello.txt": "hello\nGit\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n用法：打开 helo.txt\n"}}, "8": {"h": "90e345d46a312859da922b4851701e6237caa4d3", "tree": "38bbf7ec45f79add22cc7260a5e516e4a9d2af8b", "parents": [6], "who": "you", "msg": "加上第三行 bye", "files": {"hello.txt": "hello\nGit\nbye\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n"}}, "9": {"h": "1f12f590739f1563e39b092523e90be522f8689f", "tree": "76976a0383f2839e4a2926e9dbc24a24164d172f", "parents": [8, 7], "who": "you", "msg": "Merge branch 'main' of github.com:your-name/demo", "files": {"hello.txt": "hello\nGit\nbye\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n用法：打开 helo.txt\n"}}, "10": {"h": "3a36779ffb188e9c83412eac46f92ec548800e8a", "tree": "9ce528e8fc418c058939788a6fdf5cc7eadf524d", "parents": [9], "who": "you", "msg": "修正 README 的文件名", "files": {"hello.txt": "hello\nGit\nbye\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n用法：打开 hello.txt\n"}}, "11": {"h": "53aac916116084db2e3afd1a9a6c4fc2cc7d5f27", "tree": "3fede034561723d80f994e331f9f17d4e4d0fb5e", "parents": [10], "who": "you", "msg": "补上句号", "files": {"hello.txt": "hello\nGit\nbye\n", "README.md": "# demo\n练习 Git 用的仓库。\n作者：your-name\n用法：打开 hello.txt\n"}}, "12": {"h": "f5642a68cbeb8980b5aa142cfdbd1a4768cca811", "tree": "c9f1cc791d2e5ed035aabb1ed87858f32d0e64f8", "parents": [9], "who": "mate", "msg": "把 bye 换成 see you", "files": {"hello.txt": "hello\nGit\nsee you\n", "README.md": "# demo\n练习 Git 用的仓库\n作者：your-name\n用法：打开 helo.txt\n"}}, "13": {"h": "a6ef487b24bffef21fc94597e25ee0064eb6556f", "tree": "9aa38e7c8c65ac2fe8707c581aab03f9dad175bf", "parents": [12, 11], "who": "you", "msg": "Merge pull request #1 from your-name/fix-readme", "files": {"hello.txt": "hello\nGit\nsee you\n", "README.md": "# demo\n练习 Git 用的仓库。\n作者：your-name\n用法：打开 hello.txt\n"}}}, "alt": {"1": {"h": "4c123710b150e3b46d81363f7445aa6cb94dd561", "tree": "8c3c7fbcd903744b20fd7567a1fcefa99133b5bc"}, "2": {"h": "eb6c41ee1a46840ff2a2ba1dcaffd5e92be3ecb4", "tree": "b2ebf159fb11cd612e1c3e62636be14ce60424ad"}, "3": {"h": "fd02f834c6f660c3cd7e24728136e7b2022c59cf", "tree": "0b905feac70b7f39c8ca1049a572bc753f2d2672"}}, "out": {"sw_fix": "Switched to a new branch 'fix-readme'", "c10": "[fix-readme 3a36779] 修正 README 的文件名\n 1 file changed, 1 insertion(+), 1 deletion(-)", "push10": "To github.com:your-name/demo.git\n * [new branch]      fix-readme -> fix-readme\nbranch 'fix-readme' set up to track 'origin/fix-readme'.", "c11": "[fix-readme 53aac91] 补上句号\n 1 file changed, 1 insertion(+), 1 deletion(-)", "push11": "To github.com:your-name/demo.git\n   3a36779..53aac91  fix-readme -> fix-readme", "sw_main3": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'.", "pull13": "From github.com:your-name/demo\n   1f12f59..a6ef487  main       -> origin/main\nUpdating 1f12f59..a6ef487\nFast-forward\n README.md | 4 ++--\n hello.txt | 2 +-\n 2 files changed, 3 insertions(+), 3 deletions(-)", "del_fix": "Deleted branch fix-readme (was 53aac91).", "del_remote": "To github.com:your-name/demo.git\n - [deleted]         fix-readme", "rejected": "To github.com:your-name/demo.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'github.com:your-name/demo.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.", "rejected2": "To github.com:your-name/demo.git\n ! [rejected]        main -> main (non-fast-forward)\nerror: failed to push some refs to 'github.com:your-name/demo.git'\nhint: Updates were rejected because the tip of your current branch is behind\nhint: its remote counterpart. If you want to integrate the remote changes,\nhint: use 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.", "pull_bad": "hint: You have divergent branches and need to specify how to reconcile them.\nhint: You can do so by running one of the following commands sometime before\nhint: your next pull:\nhint:\nhint:   git config pull.rebase false  # merge\nhint:   git config pull.rebase true   # rebase\nhint:   git config pull.ff only       # fast-forward only\nhint:\nhint: You can replace \"git config\" with \"git config --global\" to set a default\nhint: preference for all repositories. You can also pass --rebase, --no-rebase,\nhint: or --ff-only on the command line to override the configured default per\nhint: invocation.\nfatal: Need to specify how to reconcile divergent branches.", "push1": "To github.com:your-name/demo.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'.", "diff10": "diff --git a/README.md b/README.md\nindex 71a7f98..1749d1a 100644\n--- a/README.md\n+++ b/README.md\n@@ -1,4 +1,4 @@\n # demo\n 练习 Git 用的仓库\n 作者：your-name\n-用法：打开 helo.txt\n+用法：打开 hello.txt", "prdiff": "diff --git a/README.md b/README.md\nindex 71a7f98..5df9e40 100644\n--- a/README.md\n+++ b/README.md\n@@ -1,4 +1,4 @@\n # demo\n-练习 Git 用的仓库\n+练习 Git 用的仓库。\n 作者：your-name\n-用法：打开 helo.txt\n+用法：打开 hello.txt"}}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}
+const $=s=>document.querySelector(s),esc=xesc,s7=h=>h.slice(0,7);
+const C=TOY.commits,K=Object.keys(C).map(Number);
 const P='<span class="p">$</span> ';
+const same=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
+/* 文章里有没有「接在这个父提交后面、内容相同」的提交？有就沿用它的说明 */
+const known=(parents,files)=>K.find(k=>C[k].parents.length===parents.length&&C[k].parents.every((p,i)=>C[p].h===parents[i])&&same(C[k].files,files));
+const nextOf=(tip,who,only)=>K.find(k=>only.includes(k)&&C[k].who===who&&C[k].parents.length===1&&C[C[k].parents[0]].h===tip);
+const colorStatus=o=>o.map(([c,t])=>c?`<span class="${c}">${esc(t)}</span>`:esc(t)).join('\n');
+const base=k=>{const cs={};K.filter(x=>x<=k).forEach(x=>{const c=mkCommit({files:C[x].files,parents:C[x].parents.map(p=>C[p].h),who:C[x].who,k:x,msg:C[x].msg});cs[c.h]=c});return cs};
+const ndot=c=>`<i class="ndot${c.who==='mate'?' mate':''}${c.parents.length>1?' merge':''}">${c.k}</i>`;
+/* 把图按容器宽度画出来：圆点一多就缩小 */
+function paint(svg,nodes,labels,o={}){
+  const W=Math.max(280,svg.parentElement.clientWidth-38),n=Math.max(...nodes.map(x=>x.col))+1,pad=o.cut?56:36,dx=Math.min(o.dx||86,(W-pad-44)/Math.max(n-1,1)),r=dx>=34?14:Math.max(5.5,dx*.4);
+  const x0=pad+Math.max(0,(W-pad-44-(n-1)*dx)/2);
+  const g=graph({nodes,labels,edges:nodes.flatMap(x=>x.parents.map(p=>[x.id,p])),x0,dx,gap:o.gap||72,r,hash:dx>=62,cut:o.cut});
+  svg.setAttribute('viewBox',`0 0 ${W} ${Math.ceil(g.h)}`);svg.innerHTML=g.svg;
+}
 
 /* ================= 01 三个区域 ================= */
-const FILES=['README.md','train.py','data.csv'];
-const Z={};
-function zInit(){
-  Z.commits=[];Z.sel=null;
-  const s={};FILES.forEach(f=>s[f]=1);
-  Z.work={...s};Z.index={...s};
-  zCommitRaw('初始化项目',s);
-  Z.out=P+'git init\n'+P+'git add .\n'+P+'git commit -m "初始化项目"\n[main (root-commit) '+Z.commits[0].h+'] 初始化项目\n 3 files changed';
+const F2=['hello.txt','README.md'];
+const SCRIPT={'hello.txt':[1,2,4,8,12].map(k=>C[k].files['hello.txt']),'README.md':['# demo\n',C[3].files['README.md'],C[5].files['README.md'],C[7].files['README.md'],C[10].files['README.md'],C[11].files['README.md']]};
+let Z;
+function zInit(zero){
+  Z={commits:[],work:{'hello.txt':'hello\n'},index:{},step:{'hello.txt':1,'README.md':0},sel:null};
+  if(zero){Z.out='<span class="m"># 新建文件夹 demo，写好 hello.txt</span>\n'+P+'git init -b main\nInitialized empty Git repository in /Users/your-name/demo/.git/\n'+P+'git status\n'+zStatus();return}
+  Z.index={...Z.work};const o=zCommit();Z.out=P+'git init -b main\n'+P+'git add hello.txt\n'+o;
 }
-function zCommitRaw(msg,snap){
-  const parent=Z.commits.length?Z.commits[Z.commits.length-1].h:'';
-  const h=sha1(parent+JSON.stringify(snap)+msg).slice(0,7);
-  Z.commits.push({h,msg,snap:{...snap}});
+const zHead=()=>Z.commits.length?Z.commits[Z.commits.length-1].files:null;
+const zStatus=()=>colorStatus(statusText({work:Z.work,index:Z.index,head:zHead()}));
+const zMod=f=>f in Z.work&&Z.work[f]!==Z.index[f],zStg=f=>Z.index[f]!==(zHead()||{})[f];
+function zCommit(){
+  const h0=zHead()||{},par=Z.commits.length?[Z.commits[Z.commits.length-1].h]:[],st=stat(h0,Z.index),k0=known(par,Z.index);
+  const msg=k0?C[k0].msg:(Object.values(h0).length&&st.names.every(n=>h0[n]!==undefined)?'修改 ':'加入 ')+st.names.join('、');
+  const c=mkCommit({files:Z.index,parents:par,k:Z.commits.length+1,msg});Z.commits.push(c);Z.sel=null;
+  return P+'git commit -m "'+esc(msg)+'"\n[main'+(par.length?'':' (root-commit)')+' '+s7(c.h)+'] '+esc(msg)+'\n'+st.sum+st.made;
 }
-const zHead=()=>Z.commits[Z.commits.length-1].snap;
-const zMod=f=>Z.work[f]!==Z.index[f];
-const zStg=f=>Z.index[f]!==zHead()[f];
-function zStatus(){
-  const st=FILES.filter(zStg),md=FILES.filter(zMod);
-  let s='On branch main\n';
-  if(st.length)s+='<span class="m">Changes to be committed:</span>\n'+st.map(f=>'<span class="p">\tmodified:   '+f+'</span>').join('\n')+'\n';
-  if(md.length)s+='<span class="m">Changes not staged for commit:</span>\n'+md.map(f=>'<span class="r">\tmodified:   '+f+'</span>').join('\n')+'\n';
-  if(!st.length&&!md.length)s+='nothing to commit, working tree clean';
-  return s.trimEnd();
-}
+/* 把内容一行行写出来，和参照不同的行上色 */
+const body=(t,ref)=>`<pre>${lineDiff(ref,t).filter(x=>x[0]!=='-').map(([m,l])=>m==='+'?`<span class="new">${esc(l)}</span>`:esc(l)).join('\n')}</pre>`;
 function zRender(){
-  const head=zHead();
-  const work=FILES.map(f=>{
-    const m=zMod(f);
-    return `<div class="file${m?' mod':''}"><span class="nm">${f}<span class="v">v${Z.work[f]}${m?' · 已修改':''}</span></span><span class="bs"><button class="btn sm" data-a="edit" data-f="${f}">编辑</button>${m?`<button class="btn sm pri" data-a="add" data-f="${f}">add</button>`:''}</span></div>`;
+  const work=F2.map(f=>{
+    if(!(f in Z.work))return `<div class="file none"><div class="top"><span class="nm">${f}</span><span class="bs"><button class="btn sm" data-a="edit" data-f="${f}">新建</button></span></div></div>`;
+    const m=zMod(f),tr=f in Z.index;
+    return `<div class="file${m?' mod':''}"><div class="top"><span class="nm">${f}</span><span class="bs"><button class="btn sm" data-a="edit" data-f="${f}">编辑</button>${m?`<button class="btn sm pri" data-a="add" data-f="${f}">add</button>`:''}${m&&tr?`<button class="btn sm" data-a="restore" data-f="${f}">restore</button>`:''}</span></div>${body(Z.work[f],Z.index[f])}</div>`;
   }).join('');
-  const stg=FILES.filter(zStg);
-  const stage=stg.length?stg.map(f=>`<div class="file stg"><span class="nm">${f}<span class="v">v${Z.index[f]}</span></span><span class="bs"><button class="btn sm" data-a="unstage" data-f="${f}" title="git restore --staged ${f}">撤出</button></span></div>`).join(''):'<div class="empty">（空）</div>';
-  const list=Z.commits.slice().reverse().slice(0,7);
-  const sel=Z.sel??Z.commits.length-1;
-  const log=list.map(c=>{const i=Z.commits.indexOf(c);return `<li class="${i===sel?'sel':''}" data-a="sel" data-i="${i}" tabindex="0"><span class="hash">${c.h}</span><span>${esc(c.msg)}</span></li>`}).join('');
-  const sc=Z.commits[sel];
-  $('#zones').innerHTML=`
-  <div class="zone"><h3>工作区</h3><p class="sub">你正在编辑的文件</p>${work}
-    <div class="zbar"><button class="btn sm" data-a="addall" ${FILES.some(zMod)?'':'disabled'}><code>git add .</code></button><button class="btn sm" data-a="status"><code>git status</code></button></div></div>
-  <div class="zone"><h3>暂存区</h3><p class="sub">下次提交要带上的改动</p>${stage}
-    <div class="zbar"><button class="btn sm pri" data-a="commit" ${stg.length?'':'disabled'}><code>git commit</code></button></div></div>
-  <div class="zone"><h3>仓库 <small style="font-weight:400;color:var(--muted);font-size:12px">.git</small></h3><p class="sub">所有提交，新的在上（点一下看当时的样子）</p><ul class="log">${log}</ul>
-    <div class="snap">${sel===Z.commits.length-1?'最新提交':'<code>git checkout '+sc.h+'</code>'}：${FILES.map(f=>f+' v'+sc.snap[f]).join(' · ')}</div></div>`;
+  const idx=F2.filter(f=>f in Z.index),H=zHead()||{},stg=F2.filter(zStg);
+  const stage=idx.length?idx.map(f=>{const s=zStg(f);return `<div class="file${s?' stg':''}"><div class="top"><span class="nm">${f}</span>${s?`<span class="bs"><button class="btn sm" data-a="unstage" data-f="${f}">撤出</button></span>`:''}</div>${body(Z.index[f],H[f])}</div>`}).join(''):'<div class="empty">空</div>';
+  const sel=Z.sel??Z.commits.length-1,sc=Z.commits[sel];
+  const log=Z.commits.slice().reverse().slice(0,7).map(c=>`<li class="${c.k-1===sel?'sel':''}" data-a="sel" data-i="${c.k-1}" tabindex="0">${ndot(c)}<span class="hash">${s7(c.h)}</span><span>${esc(c.msg)}</span></li>`).join('');
+  $('#zones').innerHTML=`<div class="zone w"><h3>工作区</h3>${work}<div class="zbar"><button class="btn sm" data-a="addall" ${F2.some(zMod)?'':'disabled'}><code>git add .</code></button><button class="btn sm" data-a="status"><code>git status</code></button></div></div>
+  <div class="zone i"><h3>暂存区</h3>${stage}<div class="zbar"><button class="btn sm pri" data-a="commit" ${stg.length?'':'disabled'}><code>git commit</code></button></div></div>
+  <div class="zone r"><h3>仓库</h3>${sc?`<ul class="log">${log}</ul><div class="snap">提交 ${sc.k} 里的全部文件</div>${Object.keys(sc.files).map(f=>`<div class="file"><span class="nm">${f}</span>${body(sc.files[f],sc.files[f])}</div>`).join('')}`:'<div class="empty">还没有提交</div>'}</div>`;
   $('#zTerm').innerHTML=Z.out;
-  const nm=FILES.filter(zMod).length,ns=stg.length;
-  $('#zRo').innerHTML=`<div class="ro${nm?' warn':''}"><b>${nm}</b><span>已修改、未暂存</span></div><div class="ro${ns?' acc':''}"><b>${ns}</b><span>已暂存</span></div><div class="ro ok"><b>${Z.commits.length}</b><span>提交数</span></div>`;
+  const nm=F2.filter(zMod).length;
+  $('#zRo').innerHTML=`<div class="ro${nm?' warn':''}"><b id="zN1">${nm}</b><span>工作区里还没暂存的文件</span></div><div class="ro${stg.length?' acc':''}"><b id="zN2">${stg.length}</b><span>已暂存、等着提交的文件</span></div><div class="ro ok"><b id="zN3">${Z.commits.length}</b><span>提交数</span></div>`;
 }
 $('#zones').addEventListener('click',e=>{
-  const t=e.target.closest('[data-a]');if(!t)return;
-  const a=t.dataset.a,f=t.dataset.f;
-  if(a==='edit'){Z.work[f]++;Z.out='<span class="m"># 在编辑器里修改了 '+f+' 并保存</span>\n'+P+'git status\n'+zStatus()}
-  else if(a==='add'){Z.index[f]=Z.work[f];Z.out=P+'git add '+f+'\n'+P+'git status\n'+zStatus()}
-  else if(a==='addall'){FILES.forEach(x=>Z.index[x]=Z.work[x]);Z.out=P+'git add .\n'+P+'git status\n'+zStatus()}
-  else if(a==='unstage'){Z.index[f]=zHead()[f];Z.out=P+'git restore --staged '+f+'\n'+P+'git status\n'+zStatus()}
-  else if(a==='status'){Z.out=P+'git status\n'+zStatus()}
-  else if(a==='commit'){
-    const st=FILES.filter(zStg);const msg='修改 '+st.join('、');
-    zCommitRaw(msg,{...Z.index});Z.sel=null;
-    const c=Z.commits[Z.commits.length-1];
-    Z.out=P+'git commit -m "'+msg+'"\n[main '+c.h+'] '+msg+'\n '+st.length+' file'+(st.length>1?'s':'')+' changed';
-  }
-  else if(a==='sel'){Z.sel=+t.dataset.i}
+  const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,f=t.dataset.f,st=()=>P+'git status\n'+zStatus();
+  if(a==='edit'){const neu=!(f in Z.work),i=Z.step[f]++;let v=SCRIPT[f][i];if(v===undefined||v===Z.work[f])v=(Z.work[f]||'')+'第 '+(lines(Z.work[f]).length+1)+' 行\n';Z.work[f]=v;Z.out='<span class="m"># 在编辑器里'+(neu?'新建':'修改')+'了 '+f+' 并保存</span>\n'+st()}
+  else if(a==='add'){Z.index[f]=Z.work[f];Z.out=P+'git add '+f+'\n'+st()}
+  else if(a==='addall'){Object.assign(Z.index,Z.work);Z.out=P+'git add .\n'+st()}
+  else if(a==='restore'){Z.work[f]=Z.index[f];Z.out=P+'git restore '+f+'\n'+st()}
+  else if(a==='unstage'){const H=zHead();if(H&&H[f]!==undefined)Z.index[f]=H[f];else delete Z.index[f];Z.out=P+(H?'git restore --staged '+f:'git rm --cached '+f+"\nrm '"+f+"'")+'\n'+st()}
+  else if(a==='status')Z.out=st();
+  else if(a==='commit')Z.out=zCommit();
+  else if(a==='sel'){Z.sel=+t.dataset.i;const c=Z.commits[Z.sel];Z.out=Object.keys(c.files).map(n=>P+'git show '+s7(c.h)+':'+n+'\n'+esc(c.files[n].trimEnd())).join('\n')}
   zRender();
 });
 $('#zones').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('li[data-a]')){e.preventDefault();e.target.click()}});
+$('#zReset').onclick=()=>{zInit();zRender()};$('#zZero').onclick=()=>{zInit(true);zRender()};
 zInit();zRender();
 
 /* ================= 02 哈希 ================= */
-const H0='def train(lr=0.001):\n    print("开始训练")\n';
-const hTxt=$('#hTxt');hTxt.value=H0;
-const base=blobHash(H0);
-const CH=[{msg:'初始化项目',body:'# 我的项目\n'},{msg:'写训练脚本',body:null},{msg:'加入数据',body:'x,y\n1,2\n3,4\n'},{msg:'调学习率',body:'lr = 3e-4\n'}];
-function chainOf(body2){
-  let prev=null;return CH.map((c,i)=>{
-    const b=i===1?body2:c.body;
-    const obj='tree '+blobHash(b)+'\n'+(prev?'parent '+prev+'\n':'')+'\n'+c.msg+'\n';
-    const h=sha1('commit '+enc.encode(obj).length+'\0'+obj);prev=h;return h;
-  });
-}
+const H0=C[1].files['hello.txt'],hTxt=$('#hTxt');hTxt.value=H0;
+const base0=blobId(H0);
+function chainOf(text){let prev=null;return [1,2,3,4].map(k=>{const c=mkCommit({files:k===1?{'hello.txt':text}:C[k].files,parents:prev?[prev]:[],k,msg:C[k].msg});prev=c.h;return c})}
 const chain0=chainOf(H0);
 function hRender(){
-  const v=hTxt.value,h=blobHash(v),bytes=enc.encode(v).length;
-  let diff=0;
-  $('#hOut').innerHTML=[...h].map((ch,i)=>{const d=ch!==base[i];if(d)diff++;return d?`<span class="d">${ch}</span>`:ch}).join('');
-  $('#hPipe').innerHTML=`SHA-1( <code>"blob ${bytes}\\0"</code> + 文件内容 ) =`;
+  const v=hTxt.value,h=blobId(v);let diff=0;
+  const W=Math.max(260,$('#hSvg').parentElement.clientWidth-38),b=byteStrip(v,{W,cell:35.5,max:Math.floor((W-4)/36.5)*2});
+  $('#hSvg').setAttribute('viewBox',`0 0 ${W} ${b.h}`);$('#hSvg').innerHTML=b.svg;
+  $('#hOut').innerHTML=[...h].map((ch,i)=>{const d=ch!==base0[i];if(d)diff++;return d?`<span class="d">${ch}</span>`:ch}).join('');
+  $('#hPipe').innerHTML=(b.more>0?'后面还有 '+b.more+' 个 byte 没画出来。':'')+`SHA-1 的结果：`;
   const ch=chainOf(v);let nc=0;
-  $('#chain').innerHTML=ch.map((x,i)=>{const c=x!==chain0[i];if(c)nc++;return (i?'<span class="arr" aria-hidden="true">←</span>':'')+`<div class="cbox${c?' chg':''}"><span class="hash">${x.slice(0,7)}</span>${i+1}. ${CH[i].msg}</div>`}).join('');
-  $('#hRo').innerHTML=`<div class="ro"><b>${bytes}</b><span>字节</span></div><div class="ro acc"><b>${h.slice(0,7)}</b><span>短哈希（前 7 位）</span></div><div class="ro${diff?' warn':''}"><b>${diff} / 40</b><span>和原文相比变了的字符</span></div><div class="ro${nc?' warn':''}"><b>${nc} / 4</b><span>哈希变了的提交</span></div>`;
+  $('#chain').innerHTML=ch.map((c,i)=>{const o=chain0[i],x=c.h!==o.h;if(x)nc++;const m=(a,b)=>a!==b?' class="c"':'';return `<div class="cbox${x?' chg':''}"><div class="t">${ndot(c)}${s7(c.h)}</div><div${m(c.tree,o.tree)}>tree ${s7(c.tree)}</div><div${m(c.parents[0],o.parents[0])}>${i?'parent '+s7(c.parents[0]):'没有 parent'}</div><div>${esc(c.msg)}</div></div>`}).join('');
+  $('#hRo').innerHTML=`<div class="ro"><b id="hB">${b.headLen} + ${b.bodyLen}</b><span>头部 + 内容的 byte 数</span></div><div class="ro ok"><b id="hS">${s7(h)}</b><span>短编号（前 7 位）</span></div><div class="ro${diff?' warn':''}"><b id="hD">${diff} / 40</b><span>和原文相比变了的位数</span></div><div class="ro${nc?' warn':''}"><b id="hC">${nc} / 4</b><span>编号变了的提交</span></div>`;
 }
 hTxt.addEventListener('input',hRender);
-$('#hReset').onclick=()=>{hTxt.value=H0;hRender()};
+$('#hReset').onclick=()=>{hTxt.value=H0;hRender()};$('#hCap').onclick=()=>{hTxt.value=hTxt.value.replace('h','H');hRender()};
 hRender();
 
-/* ================= 通用：提交图 ================= */
-const LANE=['var(--accent)','var(--warn)','var(--ok)','#8250df'];
-function G(){return {commits:[],branches:{},lanes:['main'],head:'main',n:{}}}
-function gAdd(g,msg,parents,lane){
-  const id=g.commits.length;
-  const h=sha1(parents.map(p=>g.commits[p].h).join(',')+'\n'+msg+'\n'+id).slice(0,7);
-  g.commits.push({id,h,parents,lane,msg});return id;
-}
-function gCommit(g,msg){
-  const tip=g.branches[g.head];
-  const id=gAdd(g,msg,tip==null?[]:[tip],g.lanes.indexOf(g.head));
-  g.branches[g.head]=id;
-  return '['+g.head+' '+g.commits[id].h+'] '+msg;
-}
-function gBranch(g,name){g.branches[name]=g.branches[g.head];if(!g.lanes.includes(name))g.lanes.push(name);g.head=name;return "Switched to a new branch '"+name+"'"}
-function gAnc(g,id){const s=new Set(),st=[id];while(st.length){const x=st.pop();if(x==null||s.has(x))continue;s.add(x);st.push(...g.commits[x].parents)}return s}
-function gMerge(g,name){
-  const a=g.branches[g.head],b=g.branches[name];
-  if(gAnc(g,a).has(b))return 'Already up to date.';
-  if(gAnc(g,b).has(a)){g.branches[g.head]=b;return 'Updating '+g.commits[a].h+'..'+g.commits[b].h+'\nFast-forward';}
-  const id=gAdd(g,"Merge branch '"+name+"'",[a,b],g.lanes.indexOf(g.head));
-  g.branches[g.head]=id;return "Merge made by the 'ort' strategy.";
-}
-function drawGraph(svg,g){
-  const W=Math.max(300,svg.parentElement.clientWidth-2);
-  const n=g.commits.length,L=g.lanes.length;
-  const padL=24,padR=70;
-  const dx=Math.min(68,(W-padL-padR)/Math.max(n-1,1));
-  const top=58,gap=70;
-  const X=i=>padL+i*dx,Y=l=>top+l*gap;
-  const Hh=top+(L-1)*gap+34;
-  let s='';
-  // 泳道底线
-  g.lanes.forEach((nm,l)=>{s+=`<line x1="${padL-10}" x2="${W-6}" y1="${Y(l)}" y2="${Y(l)}" style="stroke:var(--line)" stroke-dasharray="2 5"/>`});
-  // 边
-  g.commits.forEach(c=>c.parents.forEach(p=>{
-    const pc=g.commits[p],x1=X(p),y1=Y(pc.lane),x2=X(c.id),y2=Y(c.lane);
-    const col=LANE[Math.max(pc.lane,c.lane)%LANE.length];
-    const d=y1===y2?`M${x1} ${y1}L${x2} ${y2}`:`M${x1} ${y1}C${(x1+x2)/2} ${y1},${(x1+x2)/2} ${y2},${x2} ${y2}`;
-    s+=`<path d="${d}" fill="none" style="stroke:${col}" stroke-width="2.5"/>`;
-  }));
-  // 节点
-  g.commits.forEach(c=>{
-    const x=X(c.id),y=Y(c.lane),col=LANE[c.lane%LANE.length];
-    if(c.parents.length>1)s+=`<circle cx="${x}" cy="${y}" r="12" fill="none" style="stroke:${col}" stroke-width="2"/>`;
-    s+=`<circle cx="${x}" cy="${y}" r="8" style="fill:${col};stroke:var(--paper)" stroke-width="2"><title>${c.h} ${esc(c.msg)}</title></circle>`;
-    if(dx>=50)s+=`<text x="${x}" y="${y+26}" text-anchor="middle" font-size="11" style="fill:var(--muted);font-family:var(--mono)">${c.h}</text>`;
-  });
-  // 分支标签
-  const stack={};
-  Object.entries(g.branches).forEach(([nm,id])=>{
-    if(id==null)return;
-    const k=stack[id]=(stack[id]||0)+1;
-    const c=g.commits[id],x=X(id),y=Y(c.lane)-16-(k-1)*20;
-    const col=LANE[g.lanes.indexOf(nm)%LANE.length],cur=nm===g.head;
-    const w=nm.length*7.2+14;
-    s+=`<rect x="${x-w/2}" y="${y-15}" width="${w}" height="17" rx="8.5" style="fill:${cur?col:'var(--paper)'};stroke:${col}" stroke-width="1.4"/>`;
-    s+=`<text x="${x}" y="${y-2.5}" text-anchor="middle" font-size="12" font-weight="600" style="fill:${cur?'#fff':col};font-family:var(--mono)">${esc(nm)}</text>`;
-  });
-  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
-  svg.setAttribute('width',W);svg.setAttribute('height',Hh);
-  svg.innerHTML=s;
-}
-
 /* ================= 03 分支与合并 ================= */
-const MSG={main:['加 README','修正拼写','更新依赖','补充文档','调整配置','修复路径'],feature:['加登录页','登录页样式','接上登录接口','登录单元测试','优化登录提示'],fix:['定位除零 bug','修复除零错误','补回归测试']};
-const NAMES=['feature','fix'];
+const NAMES=['readme','greet'],MAXC=18,PLAN={main:[5],readme:[3],greet:[4]};
+const MSG={main:['修正拼写','更新依赖','补充文档','调整配置'],readme:['补一个例子','加上截图','写安装步骤'],greet:['换一种问候','加上时间','加上名字']};
 let B,bOut;
-function bInit(){B=G();gCommit(B,'初始化项目');gCommit(B,'加 README');B.n={main:1};bOut=P+'git log --oneline\n'+B.commits.slice().reverse().map(c=>'<span class="y">'+c.h+'</span> '+c.msg).join('\n')}
-const MAXC=18;
+function bInit(){const cs=base(2);B={cs,list:Object.keys(cs),branches:{main:C[2].h},head:'main',cnt:{},fresh:null};bOut=P+'git log --oneline\n'+B.list.slice().reverse().map(h=>'<span class="y">'+s7(h)+(h===C[2].h?' (HEAD -> main)':'')+'</span> '+esc(B.cs[h].msg)).join('\n')}
 function bRender(){
-  const full=B.commits.length>=MAXC;
-  $('#bSw').innerHTML=B.lanes.filter(x=>x in B.branches).map(nm=>`<button aria-pressed="${nm===B.head}" data-b="${nm}">${nm}</button>`).join('');
-  const others=B.lanes.filter(x=>x!==B.head&&x in B.branches);
-  $('#bMerge').innerHTML=others.length?others.map(nm=>`<button data-m="${nm}" ${full?'disabled':''}>${nm}</button>`).join(''):'<button disabled>（还没有别的分支）</button>';
-  $('#bCommit').disabled=full;
-  $('#bNew').disabled=full||NAMES.every(x=>x in B.branches);
-  drawGraph($('#bSvg'),B);
+  const full=B.list.length>=MAXC,names=Object.keys(B.branches);
+  $('#bSw').innerHTML=names.map(n=>`<button aria-pressed="${n===B.head}" data-b="${n}">${n}</button>`).join('');
+  const others=names.filter(n=>n!==B.head);
+  $('#bMerge').innerHTML=others.length?others.map(n=>`<button data-m="${n}" ${full?'disabled':''}>${n}</button>`).join(''):'<button disabled>还没有别的分支</button>';
+  $('#bCommit').disabled=full;$('#bNew').disabled=full||NAMES.every(n=>n in B.branches);
+  $('#bDel').disabled=!others.some(n=>n!=='main'&&ancestors(B.cs,B.branches[B.head]).has(B.branches[n]));
+  const lane=layLanes(B.cs,B.list,B.branches);
+  paint($('#bSvg'),B.list.map((h,i)=>({id:h,n:B.cs[h].k,col:i,lane:lane[h],h,who:'you',merge:B.cs[h].parents.length>1,isNew:h===B.fresh,parents:B.cs[h].parents})),names.map(n=>({name:n,at:B.branches[n],kind:n===B.head?'head':'branch'})));
   $('#bTerm').innerHTML=bOut+(full?'\n<span class="m"># 实验最多 '+MAXC+' 个提交，点「重置」重新开始</span>':'');
-  const merges=B.commits.filter(c=>c.parents.length>1).length;
-  $('#bRo').innerHTML=`<div class="ro acc"><b>${B.commits.length}</b><span>提交数</span></div><div class="ro"><b>${Object.keys(B.branches).length}</b><span>分支数</span></div><div class="ro"><b>${merges}</b><span>合并提交</span></div><div class="ro ok"><b>${B.head}</b><span>HEAD 指向</span></div>`;
+  $('#bRo').innerHTML=`<div class="ro ok"><b id="bN1">${B.list.length}</b><span>提交数</span></div><div class="ro"><b id="bN2">${names.length}</b><span>分支数</span></div><div class="ro ok"><b id="bN3">${B.list.filter(h=>B.cs[h].parents.length>1).length}</b><span>合并提交</span></div><div class="ro"><b id="bN4">${B.head}</b><span>你现在所在的分支</span></div>`;
 }
+function bAdd(files,parents,msg){const c=mkCommit({files,parents,k:B.list.length+1,msg});B.cs[c.h]=c;B.list.push(c.h);B.branches[B.head]=c.h;B.fresh=c.h;return c}
 $('#bCommit').onclick=()=>{
-  const list=MSG[B.head]||['提交'];const k=B.n[B.head]=(B.n[B.head]||0)+1;
-  const msg=list[k%list.length];
-  bOut=P+'git commit -m "'+msg+'"\n'+gCommit(B,msg);bRender();
+  const tip=B.branches[B.head],f0=B.cs[tip].files,k=nextOf(tip,'you',PLAN[B.head]||[]);let files,msg;
+  if(k){files=C[k].files;msg=C[k].msg}else{const i=B.cnt[B.head]=(B.cnt[B.head]||0)+1,n=B.head+'.txt';files={...f0,[n]:(f0[n]||'')+'第 '+i+' 次修改\n'};msg=MSG[B.head][(i-1)%MSG[B.head].length]}
+  const st=stat(f0,files),c=bAdd(files,[tip],msg);
+  bOut=P+'git add '+st.names.join(' ')+'\n'+P+'git commit -m "'+esc(msg)+'"\n['+B.head+' '+s7(c.h)+'] '+esc(msg)+'\n'+st.sum+st.made;bRender();
 };
-$('#bNew').onclick=()=>{const nm=NAMES.find(x=>!(x in B.branches));if(!nm)return;B.n[nm]=-1;bOut=P+'git switch -c '+nm+'\n'+gBranch(B,nm);bRender()};
-$('#bSw').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;B.head=b.dataset.b;bOut=P+'git switch '+B.head+"\nSwitched to branch '"+B.head+"'";bRender()};
-$('#bMerge').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;bOut=P+'git merge '+b.dataset.m+'\n'+gMerge(B,b.dataset.m);bRender()};
+$('#bNew').onclick=()=>{const n=NAMES.find(x=>!(x in B.branches)&&!(x in B.cnt))||NAMES.find(x=>!(x in B.branches));if(!n)return;B.branches[n]=B.branches[B.head];B.cnt[n]=B.cnt[n]||0;B.head=n;B.fresh=null;bOut=P+'git switch -c '+n+"\nSwitched to a new branch '"+n+"'";bRender()};
+$('#bSw').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const was=b.dataset.b===B.head;B.head=b.dataset.b;B.fresh=null;bOut=P+'git switch '+B.head+'\n'+(was?"Already on '":"Switched to branch '")+B.head+"'";bRender()};
+$('#bMerge').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const n=b.dataset.m,a=B.branches[B.head],o=B.branches[n];let out;
+  if(ancestors(B.cs,a).has(o))out='Already up to date.';
+  else{const f0=B.cs[a].files;
+    if(ancestors(B.cs,o).has(a)){const st=stat(f0,B.cs[o].files);B.branches[B.head]=o;B.fresh=null;out='Updating '+s7(a)+'..'+s7(o)+'\nFast-forward\n'+st.table+'\n'+st.sum+st.made}
+    else{const m=mergeFiles(B.cs[mergeBase(B.cs,a,o)].files,f0,B.cs[o].files),st=stat(f0,m.files);bAdd(m.files,[a,o],"Merge branch '"+n+"'"+(B.head==='main'?'':' into '+B.head));out="Merge made by the 'ort' strategy.\n"+st.table+'\n'+st.sum+st.made}}
+  bOut=P+'git merge '+n+' --no-edit\n'+out;bRender()};
+$('#bDel').onclick=()=>{const n=Object.keys(B.branches).find(x=>x!==B.head&&x!=='main'&&ancestors(B.cs,B.branches[B.head]).has(B.branches[x]));if(!n)return;const h=B.branches[n];delete B.branches[n];bOut=P+'git branch -d '+n+'\nDeleted branch '+n+' (was '+s7(h)+').';bRender()};
 $('#bReset').onclick=()=>{bInit();bRender()};
 bInit();bRender();
 
+/* ---------- 冲突 ---------- */
+let X;
+function cInit(){
+  const cs=base(3),a=$('#cA').value,b=$('#cB').value,t=C[3].h,f=C[3].files,mk=(v,k)=>{if(v==='world')return t;const c=mkCommit({files:{...f,'hello.txt':'hello\n'+v+'\n'},parents:[t],k,msg:'把 world 换成 '+v});cs[c.h]=c;return c.h};
+  const g=mk(b,4),m=mk(a,5);X={cs,a,b,m,g,main:m,state:'before',base:t};$('#cTxt').value=cs[m].files['hello.txt'];X.out='<span class="m"># 你在 main 上；两边都是从提交 3 分出来的</span>\n'+P+'cat hello.txt\n'+esc(cs[m].files['hello.txt'].trimEnd());cRender();
+}
+function cRender(){
+  const L=[...ancestors(X.cs,X.main)].concat([...ancestors(X.cs,X.g)]).filter((h,i,A)=>A.indexOf(h)===i&&X.cs[h].k>=3).sort((p,q)=>X.cs[p].k-X.cs[q].k);
+  const lane=layLanes(X.cs,L,{main:X.main,greet:X.g});
+  paint($('#cSvg'),L.map((h,i)=>({id:h,n:X.cs[h].k,col:i,lane:lane[h]||0,h,who:'you',merge:X.cs[h].parents.length>1,isNew:X.state==='done'&&h===X.main&&X.cs[h].k===6,parents:X.cs[h].parents})),[{name:'main',at:X.main,kind:'head'},{name:'greet',at:X.g,kind:'branch'}],{cut:true});
+  const conf=X.state==='conflict';$('#cTxt').readOnly=!conf;['cOurs','cTheirs','cBoth'].forEach(i=>$('#'+i).disabled=!conf);$('#cMerge').disabled=X.state!=='before';cDoneBtn();$('#cTerm').innerHTML=X.out;
+}
+const cClean=()=>!/^(<{7}|={7}|>{7})/m.test($('#cTxt').value);
+function cDoneBtn(){$('#cDone').disabled=!(X.state==='conflict'&&cClean())}
+/* 冲突之后用 --no-edit 提交时，git 会把「# Conflicts:」两行留在说明里 */
+const cCommit=(text,conf)=>{const c=mkCommit({files:{...C[3].files,'hello.txt':text},parents:[X.m,X.g],k:6,msg:"Merge branch 'greet'"+(conf?'\n\n# Conflicts:\n#\thello.txt':'')});X.cs[c.h]=c;X.main=c.h;X.state='done';return c};
+$('#cMerge').onclick=()=>{const cmd=P+'git merge greet --no-edit\n',H='hello.txt',f=h=>X.cs[h].files;
+  if(ancestors(X.cs,X.m).has(X.g)){X.out=cmd+'Already up to date.';X.state='done'}
+  else if(ancestors(X.cs,X.g).has(X.m)){const st=stat(f(X.m),f(X.g));X.out=cmd+'Updating '+s7(X.m)+'..'+s7(X.g)+'\nFast-forward\n'+st.table+'\n'+st.sum;X.main=X.g;X.state='done';$('#cTxt').value=f(X.g)[H]}
+  else if(X.a===X.b){cCommit(f(X.m)[H]);X.out=cmd+"Merge made by the 'ort' strategy.\n<span class=\"m\"># 两边改得一模一样，没有冲突</span>"}
+  else{X.state='conflict';$('#cTxt').value='hello\n<<<<<<< HEAD\n'+X.a+'\n=======\n'+X.b+'\n>>>>>>> greet\n';X.out=cmd+'Auto-merging hello.txt\n<span class="r">CONFLICT (content): Merge conflict in hello.txt</span>\nAutomatic merge failed; fix conflicts and then commit the result.'}
+  cRender()};
+$('#cTxt').addEventListener('input',cDoneBtn);
+const cPut=v=>{$('#cTxt').value='hello\n'+v+'\n';cDoneBtn()};
+$('#cOurs').onclick=()=>cPut(X.a);$('#cTheirs').onclick=()=>cPut(X.b);$('#cBoth').onclick=()=>cPut(X.b+' '+X.a);
+$('#cDone').onclick=()=>{let v=$('#cTxt').value;if(v&&!v.endsWith('\n'))v+='\n';const c=cCommit(v,true);X.out=P+'git add hello.txt\n'+P+'git commit --no-edit\n[main '+s7(c.h)+"] Merge branch 'greet'";cRender()};
+$('#cReset').onclick=()=>{$('#cA').value='everyone';$('#cB').value='Git';cInit()};$('#cA').addEventListener('input',cInit);$('#cB').addEventListener('input',cInit);
+cInit();
+
 /* ================= 04 远程 ================= */
-const WHO={you:{name:'你的 Mac',col:'var(--accent)'},friend:{name:'同学的电脑',col:'var(--warn)'}};
-const RM={you:['写数据加载','加训练循环','保存模型','画损失曲线','加评估脚本','修复随机种子'],friend:['补充 README','加 requirements.txt','整理目录','加单元测试','修正注释']};
+const NM={you:'你的电脑',mate:'同学的电脑'},URL_='github.com:your-name/demo';
+const RM={you:['保存模型','画损失曲线','加评估脚本','修复随机种子'],mate:['整理目录','加单元测试','修正注释','补充例子']};
 let R;
-function rNew(msg,parents,who){const id=R.c.length;const h=sha1(parents.map(p=>R.c[p].h).join(',')+msg+id+who).slice(0,7);R.c.push({id,parents,who,msg,h});return id}
-function rAnc(id){const s=new Set(),st=[id];while(st.length){const x=st.pop();if(x==null||s.has(x))continue;s.add(x);st.push(...R.c[x].parents)}return s}
-function rInit(){
-  R={c:[],k:{you:0,friend:0}};
-  const a=rNew('初始化项目',[],'you'),b=rNew('加 README',[a],'you');
-  R.you=b;R.origin=b;R.friend=null;
-  R.out='<span class="m">你的 Mac</span> '+P+'git push -u origin main\nTo github.com:your-name/demo.git\n * [new branch]      main -> main';
+function rInit(){const cs=base(6),h=C[6].h;R={cs,n:6,cnt:{you:0,mate:0},origin:h,you:{tip:h,track:h},mate:null};R.out='<span class="m">你的电脑</span> '+P+'git push -u origin main\n'+esc(TOY.out.push1)}
+function rNew(files,parents,who,msg){const c=mkCommit({files,parents,who,k:++R.n,msg});R.cs[c.h]=c;return c}
+const plural=n=>n+' commit'+(n===1?'':'s');
+function rLog(tip,labels,cmp){
+  const s=[...ancestors(R.cs,tip)].sort((a,b)=>R.cs[b].k-R.cs[a].k),o=cmp&&ancestors(R.cs,cmp);
+  return s.slice(0,6).map(h=>{const c=R.cs[h];return `<li>${ndot(c)}<span class="hash">${s7(h)}</span><span class="msg" title="${esc(c.msg)}">${esc(c.msg)}</span>${labels.filter(l=>l[1]===h).map(l=>`<span class="tag ${l[2]}">${l[0]}</span>`).join('')}${o&&!o.has(h)?'<span class="lo">GitHub 上还没有</span>':''}</li>`}).join('')+(s.length>6?`<li style="color:var(--muted)">… 还有 ${s.length-6} 个更早的提交</li>`:'');
 }
-function rLog(tip,cmp){
-  if(tip==null)return '<li style="color:var(--muted);font-size:13px">（还没有这个仓库）</li>';
-  const s=[...rAnc(tip)].sort((a,b)=>b-a),o=cmp!=null?rAnc(cmp):null;
-  const rows=s.slice(0,6).map(id=>{const c=R.c[id];const col=c.parents.length>1?'var(--muted)':WHO[c.who].col;
-    return `<li class="${o&&!o.has(id)?'lo':''}"><span class="dot" style="background:${col}"></span><span class="hash">${c.h}</span><span class="msg">${esc(c.msg)}</span></li>`}).join('');
-  return rows+(s.length>6?`<li style="color:var(--muted);font-size:12px">… 还有 ${s.length-6} 个更早的提交</li>`:'');
+function rCard(w){
+  const me=R[w];
+  if(!me)return `<div class="repo"><h3>${NM[w]}</h3><div class="st">还没有这个仓库</div><ul class="rlog"></ul><div class="zbar"><button class="btn sm pri" data-r="clone" data-w="${w}"><code>git clone</code></button></div></div>`;
+  const a=ancestors(R.cs,me.tip),t=ancestors(R.cs,me.track),ah=[...a].filter(h=>!t.has(h)).length,be=[...t].filter(h=>!a.has(h)).length;
+  /* 取下来了、但还没合进 main 的提交，单独列在最上面 */
+  const got=[...t].filter(h=>!a.has(h)).sort((x,y)=>R.cs[y].k-R.cs[x].k).slice(0,4).map(h=>`<li>${ndot(R.cs[h])}<span class="hash">${s7(h)}</span><span class="msg">${esc(R.cs[h].msg)}</span>${h===me.track?'<span class="tag rem">origin/main</span>':''}<span class="lo">还没合进 main</span></li>`).join('');
+  return `<div class="repo"><h3>${NM[w]}</h3><div class="st">比 origin/main 多 <b>${ah}</b> 个、少 <b>${be}</b> 个提交</div><ul class="rlog">${got}${rLog(me.tip,[['main',me.tip,'head'],['origin/main',me.track,'rem']],R.origin)}</ul>
+  <div class="zbar"><button class="btn sm" data-r="commit" data-w="${w}">提交</button><button class="btn sm pri" data-r="push" data-w="${w}"><code>git push</code></button><button class="btn sm" data-r="fetch" data-w="${w}"><code>git fetch</code></button><button class="btn sm" data-r="pull" data-w="${w}"><code>git pull</code></button><button class="btn sm" data-r="pullm" data-w="${w}"><code>git pull --no-rebase</code></button></div></div>`;
 }
-function rStat(tip){
-  if(tip==null)return '尚未 clone';
-  const a=rAnc(tip),o=rAnc(R.origin);
-  const ahead=[...a].filter(x=>!o.has(x)).length,behind=[...o].filter(x=>!a.has(x)).length;
-  if(!ahead&&!behind)return '和 GitHub <b style="color:var(--ok)">一致</b>';
-  return `比 GitHub <b class="ah">领先 ${ahead}</b> · <b class="bh">落后 ${behind}</b>`;
-}
-function rCard(who){
-  const tip=R[who],cloned=tip!=null;
-  const btns=cloned?`<button class="btn sm" data-r="commit" data-w="${who}">提交</button><button class="btn sm pri" data-r="push" data-w="${who}"><code>git push</code></button><button class="btn sm" data-r="pull" data-w="${who}"><code>git pull</code></button>`
-    :`<button class="btn sm pri" data-r="clone" data-w="${who}"><code>git clone</code></button>`;
-  return `<div class="repo"><h3><span class="dot" style="width:9px;height:9px;border-radius:50%;background:${WHO[who].col};display:inline-block"></span>${WHO[who].name}</h3><div class="st">${rStat(tip)}</div><ul class="rlog">${rLog(tip,R.origin)}</ul><div class="zbar">${btns}</div></div>`;
-}
-function rRender(){
-  $('#repos').innerHTML=rCard('you')+`<div class="repo gh"><h3>GitHub · origin</h3><div class="st">your-name/demo · 远程仓库</div><ul class="rlog">${rLog(R.origin,null)}</ul><div class="st" style="margin-top:8px">只能靠 push 改变它</div></div>`+rCard('friend');
-  $('#rTerm').innerHTML=R.out;
-}
+function rRender(){$('#repos').innerHTML=rCard('you')+`<div class="repo gh"><h3>GitHub</h3><div class="st">your-name/demo，等你们 push 才会更新</div><ul class="rlog">${rLog(R.origin,[['main',R.origin,'']],null)}</ul></div>`+rCard('mate');$('#rTerm').innerHTML=R.out}
 $('#repos').addEventListener('click',e=>{
-  const t=e.target.closest('[data-r]');if(!t)return;
-  const w=t.dataset.w,a=t.dataset.r,pre='<span class="m">'+WHO[w].name+'</span> ';
-  if(R.c.length>=40&&(a==='commit'||a==='pull')){R.out='<span class="m"># 实验提交数到上限了，点「重置」</span>';rRender();return}
-  if(a==='clone'){R[w]=R.origin;R.out=pre+P+'git clone https://github.com/your-name/demo.git\nCloning into \'demo\'...\nReceiving objects: 100% ('+rAnc(R.origin).size+'/'+rAnc(R.origin).size+'), done.'}
-  else if(a==='commit'){const list=RM[w];const msg=list[R.k[w]++%list.length];R[w]=rNew(msg,[R[w]],w);R.out=pre+P+'git commit -am "'+msg+'"\n[main '+R.c[R[w]].h+'] '+msg}
-  else if(a==='push'){
-    const t1=R[w],o=R.origin;
-    if(t1===o||rAnc(o).has(t1))R.out=pre+P+'git push\nEverything up-to-date';
-    else if(rAnc(t1).has(o)){R.origin=t1;R.out=pre+P+'git push\nTo github.com:your-name/demo.git\n   '+R.c[o].h+'..'+R.c[t1].h+'  main -> main'}
-    else R.out=pre+P+'git push\nTo github.com:your-name/demo.git\n<span class="r"> ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to \'github.com:your-name/demo.git\'</span>\n<span class="y">hint: GitHub 上有你本地没有的提交。先 git pull 把它们合进来，再 push。</span>';
+  const b=e.target.closest('[data-r]');if(!b)return;const w=b.dataset.w,a=b.dataset.r,pre='<span class="m">'+NM[w]+'</span> '+P,me=R[w],red=s=>'<span class="r">'+esc(s)+'</span>',yel=s=>'<span class="y">'+esc(s)+'</span>';
+  if(R.n>=40&&(a==='commit'||a==='pullm')){R.out='<span class="m"># 提交数到上限了，点「重置」</span>';rRender();return}
+  if(a==='clone'){R[w]={tip:R.origin,track:R.origin};R.out=pre+'git clone git@'+URL_+".git\nCloning into 'demo'..."}
+  else if(a==='commit'){
+    const f0=R.cs[me.tip].files,k=nextOf(me.tip,w,[7,8,12]);let files,msg;
+    if(k){files=C[k].files;msg=C[k].msg}else{const i=R.cnt[w]++,n=w==='you'?'you.txt':'classmate.txt';files={...f0,[n]:(f0[n]||'')+'第 '+(lines(f0[n]).length+1)+' 次修改\n'};msg=RM[w][i%RM[w].length]}
+    const st=stat(f0,files),c=rNew(files,[me.tip],w,msg);me.tip=c.h;R.out=pre+(k?'git commit -am "':'git add '+st.names.join(' ')+' && git commit -m "')+esc(msg)+'"\n[main '+s7(c.h)+'] '+esc(msg)+'\n'+st.sum+st.made;
   }
-  else if(a==='pull'){
-    const t1=R[w],o=R.origin;
-    if(t1===o||rAnc(t1).has(o))R.out=pre+P+'git pull\nAlready up to date.';
-    else if(rAnc(o).has(t1)){R[w]=o;R.out=pre+P+'git pull\nUpdating '+R.c[t1].h+'..'+R.c[o].h+'\nFast-forward'}
-    else{R[w]=rNew('合并 GitHub 上的 main',[t1,o],w);R.out=pre+P+'git pull\nMerge made by the \'ort\' strategy.\n<span class="m"># 本地多了一个合并提交，现在可以 push 了</span>'}
+  else if(a==='push'){
+    const o=R.origin;
+    if(me.tip===o||(ancestors(R.cs,o).has(me.tip)&&me.track===me.tip))R.out=pre+'git push\nEverything up-to-date',me.tip===o&&(me.track=o);
+    if(me.tip!==o){
+      if(ancestors(R.cs,me.tip).has(o)){R.origin=me.tip;me.track=me.tip;R.out=pre+'git push\nTo '+URL_+'.git\n   '+s7(o)+'..'+s7(me.tip)+'  main -> main'}
+      else{const t=(ancestors(R.cs,me.track).has(o)?TOY.out.rejected2:TOY.out.rejected).split('\n');R.out=pre+'git push\n'+t.map(l=>l.startsWith('hint')?yel(l):l.startsWith('To')?esc(l):red(l)).join('\n')}
+    }
+  }
+  else{
+    const o=R.origin,old=me.track,got=o!==old?'From '+URL_+'\n   '+s7(old)+'..'+s7(o)+'  main       -> origin/main\n':'';me.track=o;
+    const cmd=pre+(a==='fetch'?'git fetch':a==='pull'?'git pull':'git pull --no-rebase --no-edit')+'\n',f0=R.cs[me.tip].files;
+    if(a==='fetch')R.out=cmd+(got.trimEnd()||'<span class="m"># 没有新东西，什么都不显示</span>');
+    else if(ancestors(R.cs,me.tip).has(o))R.out=cmd+got+'Already up to date.';
+    else if(ancestors(R.cs,o).has(me.tip)){const st=stat(f0,R.cs[o].files);R.out=cmd+got+'Updating '+s7(me.tip)+'..'+s7(o)+'\nFast-forward\n'+st.table+'\n'+st.sum+st.made;me.tip=o}
+    else if(a==='pull')R.out=cmd+got+TOY.out.pull_bad.split('\n').map(l=>l.startsWith('hint')?yel(l):red(l)).join('\n');
+    else{const m=mergeFiles(R.cs[mergeBase(R.cs,me.tip,o)].files,f0,R.cs[o].files),st=stat(f0,m.files);me.tip=rNew(m.files,[me.tip,o],w,"Merge branch 'main' of "+URL_).h;R.out=cmd+got+"Merge made by the 'ort' strategy.\n"+st.table+'\n'+st.sum+st.made}
   }
   rRender();
 });
@@ -542,37 +689,35 @@ $('#rReset').onclick=()=>{rInit();rRender()};
 rInit();rRender();
 
 /* ================= 05 Pull Request ================= */
+const O=TOY.out,sh=(...a)=>a.map(([c,k])=>P+esc(c)+(k?'\n'+esc(O[k]):'')).join('\n'),web=s=>'<span class="m"># '+esc(s)+'</span>';
 const STEPS=[
-  {t:'起点',cmd:'git clone https://github.com/your-name/demo.git',d:'GitHub 上的 main 已经有 3 个提交，你把仓库 clone 到本地。',f:g=>{}},
-  {t:'开分支',cmd:'git switch -c fix-typo',d:'不直接动 main，先开一条自己的分支。',f:g=>gBranch(g,'fix-typo')},
-  {t:'提交',cmd:'git commit -am "修正 README 错别字"',d:'在分支上改好、提交。此时这个提交只在你电脑上。',f:g=>gCommit(g,'修正 README 错别字')},
-  {t:'推送分支',cmd:'git push -u origin fix-typo',d:'把分支推到 GitHub。GitHub 会提示：要不要为它开一个 Pull Request？',f:g=>{}},
-  {t:'开 PR',cmd:'# 在 GitHub 网页上点 Compare & pull request',d:'PR 的意思是「请把 fix-typo 合进 main」。网页上会列出改了哪些行（diff），所有协作者都能看到。',f:g=>{},pr:'open'},
-  {t:'审阅',cmd:'# 同事在 PR 页面逐行查看并留言',d:'同事指出还有一处没改。审阅就发生在这里，代码合并之前。',f:g=>{},pr:'review'},
-  {t:'补提交',cmd:'git commit -am "再修一处" && git push',d:'在同一条分支上继续提交、push，PR 自动更新，不用重新开。',f:g=>gCommit(g,'再修一处'),pr:'review2'},
-  {t:'main 也在前进',cmd:'# 与此同时，别人的 PR 先合进了 main',d:'协作时 main 不会停下来等你，所以两条线分叉了。',f:g=>{g.head='main';gCommit(g,'更新依赖');g.head='fix-typo'},pr:'review2'},
-  {t:'合并',cmd:'# 审阅通过，点 Merge pull request',d:'GitHub 在 main 上生成一个合并提交，你的改动正式进入 main。',f:g=>{g.head='main';gMerge(g,'fix-typo')},pr:'merged'},
-  {t:'清理',cmd:'git switch main && git pull && git branch -d fix-typo',d:'本地切回 main、拉取最新版本，删掉用完的分支。分支只是一张标签，删了它，提交照样留在历史里。',f:g=>{delete g.branches['fix-typo']},pr:'merged'}
+  {t:'起点',d:'你的 main 和 GitHub 上的一致，都在提交 9。',n:[9],l:{main:9},h:'main',cmd:P+"git status\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean"},
+  {t:'开分支',d:'不直接动 main，先开一条自己的分支 fix-readme。',n:[9],l:{main:9,'fix-readme':9},h:'fix-readme',cmd:sh(['git switch -c fix-readme','sw_fix'])},
+  {t:'提交',d:'把 helo.txt 改成 hello.txt，提交。这个提交 10 只在你的电脑上。',n:[9,10],l:{main:9,'fix-readme':10},h:'fix-readme',cmd:sh(['git commit -am "'+C[10].msg+'"','c10'])},
+  {t:'推送分支',d:'把分支推到 GitHub。GitHub 上现在有两个分支，main 没有变。打开仓库网页，会看到「Compare & pull request」按钮。',n:[9,10],l:{main:9,'fix-readme':10},h:'fix-readme',cmd:sh(['git push -u origin fix-readme','push10'])},
+  {t:'开 PR',d:'在网页上选好：从 fix-readme 合进 main，写上标题。页面会列出改了哪几行，所有协作者都能看到。',n:[9,10],l:{main:9,'fix-readme':10},h:'fix-readme',cmd:web('在 GitHub 网页上点 Compare & pull request，再点 Create pull request'),pr:'open'},
+  {t:'审阅',d:'同学看过改动，指出第 2 行末尾少了句号。审阅发生在这里：代码合并之前。',n:[9,10],l:{main:9,'fix-readme':10},h:'fix-readme',cmd:web('同学在 PR 页面逐行查看并留言'),pr:'review'},
+  {t:'补提交',d:'在同一条分支上继续提交、push。PR 自动更新，不用重新开。',n:[9,10,11],l:{main:9,'fix-readme':11},h:'fix-readme',cmd:sh(['git commit -am "'+C[11].msg+'"','c11'],['git push','push11']),pr:'fixed'},
+  {t:'main 也在前进',d:'与此同时，同学往 main 上合进了另一处改动（提交 12）。两条线分叉了，这很正常。',n:[9,10,11,12],l:{main:12,'fix-readme':11},h:'',cmd:web('别人的改动先进了 main'),pr:'fixed'},
+  {t:'合并',d:'审阅通过，点合并按钮。GitHub 在 main 上造出合并提交 13，你的改动正式进入 main。',n:[9,10,11,12,13],l:{main:13,'fix-readme':11},h:'',cmd:web('点 Merge pull request，再点 Confirm merge'),pr:'merged'},
+  {t:'清理',d:'本地切回 main，拉取最新版本，删掉用完的分支：先删你电脑上的，再删 GitHub 上的。分支只是一个名字，删了它，提交照样留在历史里。',n:[9,10,11,12,13],l:{main:13},h:'main',cmd:sh(['git switch main','sw_main3'],['git pull','pull13'],['git branch -d fix-readme','del_fix'],['git push origin --delete fix-readme','del_remote']),pr:'merged'}
 ];
 let pk=0;
-function pBuild(k){const g=G();gCommit(g,'初始化项目');gCommit(g,'加 README');gCommit(g,'加训练脚本');for(let i=0;i<=k;i++)STEPS[i].f(g);return g}
+const diffHtml=t=>`<div class="diff">${t.split('\n').slice(4).map(l=>`<span class="${l[0]==='+'?'a':l[0]==='-'?'d':'h'}">${esc(l)}</span>`).join('\n')}</div>`;
 function pRender(){
-  const s=STEPS[pk],g=pBuild(pk);
-  $('#pK').textContent=(pk+1)+' / '+STEPS.length;
-  $('#pDots').innerHTML=STEPS.map((_,i)=>`<span class="${i<=pk?'on':''}"></span>`).join('');
-  $('#pT').textContent=s.t;$('#pD').textContent=s.d;
-  $('#pPrev').disabled=pk===0;$('#pNext').disabled=pk===STEPS.length-1;
-  drawGraph($('#pSvg'),g);
-  $('#pTerm').innerHTML=s.cmd.startsWith('#')?'<span class="m">'+esc(s.cmd)+'</span>':P+esc(s.cmd);
-  const pr=s.pr;
-  let card;
-  if(!pr)card=`<div class="top"><span class="badge none">还没有 PR</span></div><div class="meta">${pk>=3?'GitHub 上已有分支 fix-typo，等你开 PR':'分支还只在你电脑上'}</div>`;
+  const s=STEPS[pk],prev=pk?STEPS[pk-1].n:s.n;
+  $('#pK').textContent=(pk+1)+' / '+STEPS.length;$('#pDots').innerHTML=STEPS.map((_,i)=>`<span class="${i<=pk?'on':''}"></span>`).join('');
+  $('#pT').textContent=s.t;$('#pD').textContent=s.d;$('#pPrev').disabled=pk===0;$('#pNext').disabled=pk===STEPS.length-1;
+  paint($('#pSvg'),s.n.map((k,i)=>({id:k,n:k,col:i,lane:k===10||k===11?(s.n.includes(12)?1:0):0,h:C[k].h,who:C[k].who,merge:C[k].parents.length>1,isNew:!prev.includes(k),parents:C[k].parents})),Object.entries(s.l).map(([name,at])=>({name,at,kind:name===s.h?'head':'branch'})),{cut:true,dx:92});
+  $('#pTerm').innerHTML=s.cmd;
+  const pr=s.pr;let card;
+  if(!pr)card=`<div class="top"><span class="badge none">还没有 PR</span></div><div class="meta">${pk>=3?'GitHub 上已有分支 fix-readme，等你开 PR':pk===2?'改动还只在你的电脑上':'还没有改动'}</div>`;
   else{
-    const ncm=pr==='open'||pr==='review'?1:2;
-    card=`<div class="top"><span class="badge ${pr==='merged'?'merged':'open'}">${pr==='merged'?'Merged':'Open'}</span><b>#1 修正 README 错别字</b></div><div class="meta">fix-typo → main · ${ncm} 个提交</div>`;
-    if(pr!=='open')card+=`<div class="cm"><b>同事</b>：第 3 行「训练」还写成了「训炼」。</div>`;
-    if(pr==='review2'||pr==='merged')card+=`<div class="cm"><b>你</b>：已修，见 「再修一处」。</div>`;
-    if(pr==='merged')card+=`<div class="cm"><b>同事</b>：Approved ✓，已合并。</div>`;
+    const two=pr==='fixed'||pr==='merged';
+    card=`<div class="top"><span class="badge ${pr==='merged'?'merged':'open'}">${pr==='merged'?'Merged':'Open'}</span><b>${esc(C[10].msg)} #1</b></div><div class="meta">fix-readme → main，${two?2:1} 个提交，改了 README.md</div>`+diffHtml(two?O.prdiff:O.diff10);
+    if(pr!=='open')card+=`<div class="cm"><b>同学</b>：第 2 行末尾少了句号，顺手补上吧。</div>`;
+    if(two)card+=`<div class="cm"><b>你</b>：补好了，见 <span class="hash">${s7(C[11].h)}</span>。</div>`;
+    if(pr==='merged')card+=`<div class="cm"><b>同学</b>：看过了，没问题（Approve）。</div>`;
   }
   $('#pCard').innerHTML=card;
 }
@@ -580,7 +725,7 @@ $('#pPrev').onclick=()=>{if(pk>0){pk--;pRender()}};
 $('#pNext').onclick=()=>{if(pk<STEPS.length-1){pk++;pRender()}};
 pRender();
 
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{bRender();pRender()},120)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{hRender();bRender();cRender();pRender()},120)});
 })();
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
