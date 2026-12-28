@@ -104,8 +104,8 @@ const VOX = (() => {
     const NW = 512, NH = 128; for (let o = -NW + NH; o < n; o += NH) { const v = at(Math.max(0, o + NW / 2)), un = Math.max(0, Math.min(1, 1 - (v[NB + 1] / WV - 0.25) * 2)); if (un < 0.01) continue; const re = new Float64Array(NW), im = new Float64Array(NW); for (let k = 1; k < NW / 2; k++) { const f = k * SR / NW, a = f > 60 && f < 7900 ? Math.sqrt(Math.pow(10, envAt(v, f)) * SR / 2 * NW) * un : 0, p = TAU * R(); re[k] = a * Math.cos(p); im[k] = a * Math.sin(p); re[NW - k] = re[k]; im[NW - k] = -im[k]; } fft(re, im); for (let i = 0; i < NW; i++) if (o + i >= 0 && o + i < n) y[o + i] += re[i] / NW * HANN[i] * 0.8165; }
     let m = 0; for (const v of y) m = Math.max(m, Math.abs(v)); if (m > 0.98) for (let i = 0; i < n; i++) y[i] *= 0.98 / m; return y;
   }
-  /* 两组向量差多少：频带用 dB（对数差 × 10），音高用半音 */
-  function diff(A, B) { let s = 0, n = 0, p = 0, m = 0; A.forEach((a, f) => { const b = B[f]; for (let i = 0; i < NB; i++) { s += (a[i] - b[i]) ** 2; n++; } if (a[NB + 1] > WV / 2) { p += Math.abs(a[NB] - b[NB]) / WP * 12; m++; } }); return { db: 10 * Math.sqrt(s / n), semi: m ? p / m : 0 }; }
+  /* 两组向量平均差多少（都是取绝对值再求平均）：频带用 dB（能量的对数差 × 10），音高用半音 */
+  function diff(A, B) { let s = 0, n = 0, p = 0, m = 0; A.forEach((a, f) => { const b = B[f]; for (let i = 0; i < NB; i++) { s += Math.abs(a[i] - b[i]); n++; } if (a[NB + 1] > WV / 2) { p += Math.abs(a[NB] - b[NB]) / WP * 12; m++; } }); return { db: 10 * s / n, semi: m ? p / m : 0 }; }
 
   /* ———— 写编号的小模型：一个看上文的大网络，每格走一次；一个小网络，每格走 8 次，一层层把 8 个编号写完 ———— */
   const NC = CHARS.length + 1, NP = 7, IN = NC + NC + 1 + NP + DIM + DIM + 1;   // 当前字、下一个字（多一格是「没有了」）、念到第几格、上一格的声音、样本嗓音、有没有样本
