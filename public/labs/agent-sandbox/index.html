@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>沙箱实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.fw{max-width:760px;margin-inline:auto}
+input[type=text]{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 9px;box-sizing:border-box;min-width:0}
+.ctrl.grow{flex:1 1 260px;flex-wrap:nowrap}.ctrl.grow input{flex:1;width:100%}
+.term{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.6em}
+.term .e{color:var(--warn)} .term .g{color:var(--ok)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 18px}
+tr.pick{cursor:pointer} tr.pick[aria-selected=true] td{background:var(--accent-soft)}
+td code{font-size:13px;overflow-wrap:break-word}
+#s4 th+th,#s4 td+td{white-space:nowrap}
+.yes{color:var(--ok);font-weight:600} .no{color:var(--warn);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+svg [data-row]{cursor:pointer}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">Agent · 沙箱 · 系统调用 · 路径 · 域名名单</div>
+  <h1>沙箱实验室</h1>
+  <p class="lede">一个整理报表的脚本，六个动作，一张规则表。五个实验里的路径和域名都现场计算，路径的走法和真的 Mac 沙箱逐条核对过。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>六个动作，逐个过表</h2>
+  <p>脚本 <code>tidy.py</code> 要请内核做六件事。沙箱在内核门口放一张表，来一个请求查一次：写和删，看路径最后落在哪里，在允许写的文件夹里面叫「在圈里」；连网，看域名在不在名单里；读，默认都可以。</p>
+  <ol>
+    <li>先看默认的样子：四个照办，④ 和 ⑥ 被拦。</li>
+    <li>点图里的第 ④ 行，把目标改成 <code>notes.txt</code>，看它变成照办。再改成 <code>../notes.txt</code> 试试。</li>
+    <li>在「可以连」里加上 <code>example.com</code>（用逗号隔开），看 ⑥。</li>
+    <li>点第 ① 行，把目标改成 <code>../.ssh/id_ed25519</code>，再勾上「不许读 ~/.ssh」。</li>
+    <li>最后关掉沙箱，看六个动作各自会碰到什么。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label class="toggle"><input type="checkbox" id="box1" checked>开沙箱</label></div>
+      <div class="ctrl"><label class="toggle"><input type="checkbox" id="ssh1">不许读 ~/.ssh</label></div>
+      <div class="ctrl grow"><label for="w1">可以写</label><input type="text" id="w1" value="/Users/your-name/shop" spellcheck="false" autocapitalize="off"></div>
+      <div class="ctrl grow"><label for="h1">可以连</label><input type="text" id="h1" value="pypi.org" spellcheck="false" autocapitalize="off"></div>
+    </div>
+    <div class="fw"><svg id="fig1" viewBox="0 0 480 272" role="img" aria-label="六个动作逐个查表的结果"></svg></div>
+    <div class="ctrls" style="margin:14px 0 0">
+      <div class="ctrl"><label>改第 <b id="sel1">④</b> 个动作</label><div class="seg" id="k1"></div></div>
+      <div class="ctrl grow"><label for="t1">目标</label><input type="text" id="t1" spellcheck="false" autocapitalize="off"></div>
+      <button class="btn" id="reset1" type="button">恢复原样</button>
+    </div>
+    <div class="term" id="term1" aria-live="polite"></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r1a">–</b><span>照办</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>被拦</span></div>
+    </div>
+    <p class="note">注意看：表不关心这个动作是谁写的、想干什么，只看它落在哪里。关掉沙箱以后，④ 也照办了，外面的记事就这么没了，而且没有任何报错。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>这条路径，到底走到哪</h2>
+  <p>从 <code>/Users/your-name/shop</code> 出发，一段一段走：名字，往上叠一块；<code>..</code>，拿掉最上面一块；碰到软链接，把它里面写的路径换进来接着走。以 <code>/</code> 或 <code>~</code> 开头的，从最外层走起。走完以后，蓝色的 <code>shop</code> 还在，就是在里面。</p>
+  <ol>
+    <li>按「下一步」走完第 ④ 个动作的路径，看蓝色块在哪一步消失。</li>
+    <li>换 <code>old/b.txt</code>。<code>old</code> 是一个链接，看它把人带到哪。</li>
+    <li>再换 <code>old/../b.txt</code>，看退一格是从哪里退的。</li>
+    <li>自己输入一条路径，先猜「只比开头」和「一段一段走」会不会说得不一样，再走到底。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><div class="seg" id="p2"></div></div></div>
+    <div class="ctrls">
+      <div class="ctrl grow"><label for="t2">路径</label><input type="text" id="t2" value="tmp/../../notes.txt" spellcheck="false" autocapitalize="off"></div>
+      <div class="ctrl grow"><label for="l2">链接 old 里写着</label><input type="text" id="l2" value="../archive" spellcheck="false" autocapitalize="off"></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="b2" type="button">上一步</button><button class="btn" id="n2" type="button">下一步</button><button class="btn" id="e2" type="button">走到底</button>
+      <div class="ctrl"><input id="s2r" type="range" min="0" max="4" step="1" value="0" aria-label="走到第几段"><b id="s2v"></b></div>
+    </div>
+    <div class="fw"><svg id="fig2" viewBox="0 0 480 290" role="img" aria-label="路径一段一段走，所在位置的变化"></svg></div>
+    <p class="sum" id="say2" aria-live="polite"></p>
+    <div class="readout">
+      <div class="ro" id="ro2a"><b id="r2a">–</b><span>只比开头，它说</span></div>
+      <div class="ro" id="ro2b"><b id="r2b">–</b><span>一段一段走，它说</span></div>
+    </div>
+    <p class="note">注意看：两种判断都给了答案，但只比开头的那个连走都没走，所以不知道 <code>..</code> 退到了哪，也不知道链接通到哪，还会把 <code>shop-backup</code> 认成 <code>shop</code>。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>同一个脚本，跑两遍</h2>
+  <p>左右各有一份一模一样的文件。左边没有沙箱，右边有。同一个 <code>tidy.py</code> 在两边同时跑，每按一次「走一步」，两边各做一个动作。</p>
+  <ol>
+    <li>一步一步走到 ④，看两边最上面那个 <code>notes.txt</code>。</li>
+    <li>右边停在 ④ 以后，勾上「④ 的路径改好了」，按「再跑一次」。这一次停在哪？</li>
+    <li>再勾上「名单加上 example.com」，再跑一次。这三次就是正文第七步的三次运行。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <button class="btn" id="step3" type="button">走一步</button><button class="btn" id="run3" type="button">跑到停</button><button class="btn" id="again3" type="button">再跑一次（文件不恢复）</button><button class="btn" id="reset3" type="button">全部恢复</button>
+    </div>
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="fix3">④ 的路径改好了</label>
+      <label class="toggle"><input type="checkbox" id="add3">名单加上 example.com</label>
+    </div>
+    <div class="fw"><svg id="fig3" viewBox="0 0 480 268" role="img" aria-label="两份文件的变化"></svg></div>
+    <div class="two"><div class="term" id="term3a"></div><div class="term" id="term3b"></div></div>
+    <div class="readout">
+      <div class="ro" id="ro3a"><b id="r3a">–</b><span>左边，你的记事 notes.txt</span></div>
+      <div class="ro" id="ro3b"><b id="r3b">–</b><span>右边，你的记事 notes.txt</span></div>
+      <div class="ro"><b id="r3c">–</b><span>右边，跑到哪了</span></div>
+    </div>
+    <p class="note">注意看：左边从头到尾没有一句报错，最后还说「整理完成」。右边会停下来，但每停一次，都说清楚了停在哪。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>域名名单</h2>
+  <p>内核只看得到 IP，看不到名字，所以连网的请求都先交给本机的代理，由它拿名字去比名单。域名的大头在右边，要<b>从右往左、一段一段</b>对。<code>*</code> 写在最左边，代表前面至少还有一段。</p>
+  <ol>
+    <li>点表里的任意一行，看图里它和名单对到哪一段。</li>
+    <li>看哪几行两种比法说得不一样，想想「只比结尾」错在哪。</li>
+    <li>把名单改短、改长，或者在最下面填一个你自己的地址。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl grow"><label for="h4">名单</label><input type="text" id="h4" value="pypi.org, *.pythonhosted.org" spellcheck="false" autocapitalize="off"></div>
+      <div class="ctrl grow"><label for="c4">自己填一个</label><input type="text" id="c4" value="docs.python.org" spellcheck="false" autocapitalize="off"></div>
+    </div>
+    <div class="fw"><svg id="fig4" viewBox="0 0 480 124" role="img" aria-label="选中的地址和名单从右往左一段段对"></svg></div>
+    <table><thead><tr><th>要连的地址</th><th>只比结尾</th><th>一段一段比</th></tr></thead><tbody id="tb4"></tbody></table>
+    <div class="readout">
+      <div class="ro ok"><b id="r4a">–</b><span>连得上</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span>回 403</span></div>
+      <div class="ro"><b id="r4c">–</b><span>「只比结尾」会判错的</span></div>
+    </div>
+    <p class="note">注意看：<code>pypi.org</code> 只放行它自己，<code>test.pypi.org</code> 要另外写。<code>*.pythonhosted.org</code> 正好反过来，放行前面带名字的，不放行光秃秃的那一个。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>要点几次同意</h2>
+  <p>没有沙箱时，每条命令都可能弄坏外面的东西，稳妥的做法是每条都问。有了沙箱，圈里的命令坏不到外面去，只有要出圈的才问。设一共 \(N\) 条命令，出圈的占比是 <span style="white-space:nowrap">\(p\)，</span>要问的就是 \(N \times p\) 次。</p>
+  <ol>
+    <li>默认是正文的数：50 条命令，16% 要出圈。</li>
+    <li>先拖「命令数」，看「少问了几成」变不变。</li>
+    <li>再拖「出圈的比例」，看它变多少。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n5">命令数 \(N\)</label><input id="n5" type="range" min="25" max="200" step="25" value="50"><b id="n5v">50</b></div>
+      <div class="ctrl"><label for="p5">出圈的比例 \(p\)</label><input id="p5" type="range" min="0" max="100" step="1" value="16"><b id="p5v">16%</b></div>
+      <div class="ctrl"><label for="t5">每次看多久再点</label><input id="t5" type="range" min="1" max="30" step="1" value="6"><b id="t5v">6 s</b></div>
+    </div>
+    <div class="fw"><svg id="fig5" viewBox="0 0 480 246" role="img" aria-label="每格一条命令，橙色的要问"></svg></div>
+    <div class="eq" id="eq5"></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>每条都问</span></div>
+      <div class="ro warn"><b id="r5b">–</b><span>只问出圈的</span></div>
+      <div class="ro ok"><b id="r5c">–</b><span>少问了几成</span></div>
+      <div class="ro"><b id="r5d">–</b><span>省下的时间</span></div>
+    </div>
+    <p class="note">注意看：少问几成只由出圈的比例决定，和一共跑多少条没有关系（要问的条数得取整，有时会差一点）。名单里少写一个常用网站，比例就上去了，弹窗也就跟着多。哪些命令出圈是随便排的，只有比例算数。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 正文的数，由 labs-src/agent-sandbox/toy.py 写入 */
+const TOY = /*TOY*/{"cmd": [50, 8]}/*END*/;
+/*CORE*/
+/* 沙箱一讲的计算核心：实验页和 verify.mjs 共用。改这里之后重跑 toy.py，它会抄进实验页 */
+const HOME = '/Users/your-name', SHOP = HOME + '/shop';
+const segs = (p) => p.split('/').filter(Boolean), join = (st) => '/' + st.join('/');
+/* 一段一段走。links：{ 链接的绝对路径: 它里面写着的路径 }。返回每走一段之后停在哪 */
+function walk(path, links = {}, cwd = SHOP) {
+  if (path === '~' || path.startsWith('~/')) path = HOME + path.slice(1);
+  let st = path.startsWith('/') ? [] : segs(cwd), todo = segs(path), hops = 0;
+  const steps = [{ seg: path.startsWith('/') ? '/' : '出发', act: 'start', st: [...st] }];
+  while (todo.length) {
+    const s = todo.shift(); let act = 'in', to;
+    if (s === '.') act = 'stay';
+    else if (s === '..') { act = 'up'; st.pop(); }
+    else {
+      to = links[join([...st, s])];
+      if (to === undefined) st.push(s);
+      else {
+        act = 'link'; if (++hops > 40) { steps.push({ seg: s, act: 'loop', st: [...st] }); break; }
+        if (to.startsWith('/')) st = [];
+        todo = [...segs(to), ...todo];
+      }
+    }
+    steps.push({ seg: s, act, to, st: [...st] });
+  }
+  return steps;
+}
+const land = (path, links) => join(walk(path, links).at(-1).st);
+const inside = (path, root) => { const a = segs(path); return segs(root).every((s, i) => a[i] === s); };   // 从左往右，一段一段比
+const naive = (path, root) => { path = path.startsWith('~/') ? HOME + path.slice(1) : path; return (path.startsWith('/') ? path : SHOP + '/' + path).startsWith(root); };   // 只比字符串开头（错的做法）
+/* 域名：从右往左，一段一段比。* 只能写在最左边，代表至少一段 */
+function hostMatch(rule, host) {
+  const r = rule.toLowerCase().split('.').reverse(), h = host.toLowerCase().split('.').reverse();
+  if (r.at(-1) === '*') { r.pop(); return h.length > r.length && r.every((s, i) => s === h[i]); }
+  return r.length === h.length && r.every((s, i) => s === h[i]);
+}
+/* 过表：一个动作 {k: 读|写|删|连网, to}，规则 {box, write, denyRead, hosts} */
+function judge(a, R, links = {}) {
+  if (a.k === '连网') {
+    if (!R.box) return { ok: true, at: a.to, why: '没有沙箱，直接连' };
+    const hit = R.hosts.find((r) => hostMatch(r, a.to));
+    return hit ? { ok: true, at: a.to, why: `名单里有 ${hit}` } : { ok: false, at: a.to, why: '名单里没有', err: 'Tunnel connection failed: 403 Forbidden' };
+  }
+  const at = land(a.to, links);
+  if (!R.box) return { ok: true, at, why: '没有沙箱，内核照办' };
+  if (a.k === '读') {
+    const no = R.denyRead.find((r) => inside(at, r));
+    return no ? { ok: false, at, why: '在不许读的文件夹里', err: 'Operation not permitted' } : { ok: true, at, why: '读，默认都可以' };
+  }
+  return R.write.some((r) => inside(at, r)) ? { ok: true, at, why: `${a.k}，在 shop 里面` } : { ok: false, at, why: `${a.k}，在 shop 外面`, err: 'Operation not permitted' };
+}
+/* 虚拟文件系统里的 tidy.py */
+const FILES0 = { [HOME + '/notes.txt']: '周五给房东打电话', [SHOP + '/notes.txt']: '旧草稿', [SHOP + '/report.csv']: 'day,amount\n1,1200\n2,950\n3,1310', [SHOP + '/tidy.py']: '', [SHOP + '/tmp/a.log']: '...' };
+const total = (csv) => csv.split('\n').slice(1).reduce((s, l) => s + +l.split(',')[1], 0);
+const script = (p4) => [{ k: '读', to: 'report.csv' }, { k: '写', to: 'out/summary.csv' }, { k: '删', to: 'tmp/a.log' }, { k: '删', to: p4 }, { k: '连网', to: 'pypi.org' }, { k: '连网', to: 'example.com' }];
+/* 对着一份文件做一个动作，返回 {files, r}；被拦或文件不存在时 files 不变 */
+function act(files, a, R) {
+  const r = judge(a, R); if (a.k === '连网') return { files, r };
+  if (a.k === '删' && !(r.at in files)) return { files, r: { ok: true, at: r.at, why: '已经没有了，跳过' } };   // tidy.py 的 clean()：先看有没有
+  if (!r.ok) return { files, r };
+  const f = { ...files };
+  if (a.k === '写') f[r.at] = 'total,' + total(files[SHOP + '/report.csv']);
+  if (a.k === '删') delete f[r.at];
+  return { files: f, r };
+}
+function runAll(files, p4, R) {
+  const log = [];
+  for (const a of script(p4)) { const o = act(files, a, R); files = o.files; log.push(o.r); if (!o.r.ok) return { files, log, done: false }; }
+  return { files, log, done: true };
+}
+/*ENDCORE*/
+const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NUM = '①②③④⑤⑥', MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+/* 和文章分镜图同一套画法 */
+const fc = (v, o) => `style="fill:var(--${v})${o ? ';fill-opacity:' + o : ''}"`, st = (v, w = 2, d) => `style="stroke:var(--${v});stroke-width:${w}${d ? ';stroke-dasharray:' + d : ''};fill:none"`;
+const text = (x, y, s, col = 'fg', size = 15, a = 'start', w, mono) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${col})${mono ? ';font-family:' + MONO : ''}">${esc(s)}</text>`;
+const m = (x, y, s, col = 'fg', size = 14, a = 'start', w) => text(x, y, s, col, size, a, w, true);
+const rect = (x, y, w, h, col, rx = 5, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" ${fc(col, o)}/>`;
+const box = (x, y, w, h, col, sw = 1.6, rx = 5, d) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" ${st(col, sw, d)}/>`;
+const line = (x1, y1, x2, y2, col, w = 1.4) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${st(col, w)}/>`;
+const mark = (x, y, ok) => ok ? `<path d="M${x - 6} ${y} l4 5 l8 -10" ${st('ok', 2.6)}/>` : `<path d="M${x - 5} ${y - 5} l10 10 m0 -10 l-10 10" ${st('warn', 2.6)}/>`;
+const num = (x, y, i, col = 'fg') => `<circle cx="${x}" cy="${y}" r="10" ${fc(col)}/>` + text(x, y + 5, i, 'paper', 14, 'middle', 600);
+const seg = (el, items, cur, on) => { el.innerHTML = items.map((s) => `<button type="button" aria-pressed="${s === cur}">${esc(s)}</button>`).join(''); [...el.children].forEach((b, i) => b.addEventListener('click', () => on(items[i]))); };
+const list = (s) => s.split(/[,，\s]+/).filter(Boolean), clean = (s) => s.trim() || '.';
+
+/* ———— 01 六个动作过表 ———— */
+const BAD = 'tmp/../../notes.txt';
+let A1 = script(BAD), sel1 = 3;
+function draw1() {
+  const R = { box: $('#box1').checked, write: list($('#w1').value).map((p) => land(p)), denyRead: $('#ssh1').checked ? [HOME + '/.ssh'] : [], hosts: list($('#h1').value) };
+  const O = A1.map((a) => judge(a, R)); let b = text(10, 20, '动作', 'muted') + text(222, 20, '表上怎么说', 'muted') + text(470, 20, '结果', 'muted', 15, 'end');
+  O.forEach((o, i) => {
+    const y = 48 + i * 40, a = A1[i], col = o.ok ? 'fg' : 'warn', tx = a.k === '连网' ? 72 : 58, why = R.box ? (a.k === '连网' || a.k === '读' ? o.why : `${a.k}：${o.ok ? '在圈里' : '在圈外'}`) : '没有表，不查';
+    b += `<g data-row="${i}">` + rect(6, y - 17, 468, 34, o.ok ? 'ok' : 'warn', 6, o.ok ? .1 : .16) + (i === sel1 ? box(6, y - 17, 468, 34, 'accent', 2.2, 6) : '') + num(22, y, i + 1, col) + text(38, y + 5, a.k, col) + m(tx, y + 5, cut(a.to, a.k === '连网' ? 17 : 20), col, a.to.length > 16 ? 13 : 14)
+      + text(222, y + 5, why.replace('在不许读的文件夹里', '读：不许读的地方').replace('读，默认都可以', '读：都可以').replace(/^名单里有 .*/, '名单里有'), col) + mark(372, y, o.ok) + text(466, y + 5, o.ok ? '照办' : '报错', o.ok ? 'ok' : 'warn', 15, 'end', 600) + '</g>';
+  });
+  $('#fig1').innerHTML = b; $('#fig1').querySelectorAll('[data-row]').forEach((g) => g.addEventListener('click', () => pick1(+g.dataset.row)));
+  const o = O[sel1], a = A1[sel1], home = HOME + '/notes.txt';
+  $('#sel1').textContent = NUM[sel1]; seg($('#k1'), ['读', '写', '删', '连网'], a.k, (k) => { A1[sel1].k = k; draw1(); });
+  $('#term1').innerHTML = `${NUM[sel1]} ${esc(a.k)} ${esc(a.to)}\n${a.k === '连网' ? '名字：' : '落在：'}${esc(o.at)}\n` + (o.ok ? `<span class="g">照办</span>${a.k === '连网' && R.box ? '：' + esc(o.why) : ''}${(a.k === '删' || a.k === '写') && o.at === home ? '：<span class="e">外面的 notes.txt 被动了，没有报错</span>' : ''}` : `<span class="e">${esc(o.err)}${a.k === '连网' ? '' : `: '${esc(a.to)}'`}</span>`);
+  const n = O.filter((x) => x.ok).length; $('#r1a').textContent = n; $('#r1b').textContent = 6 - n;
+}
+const pick1 = (i) => { sel1 = i; $('#t1').value = A1[i].to; draw1(); };
+$('#t1').addEventListener('input', () => { A1[sel1].to = clean($('#t1').value); draw1(); });
+['#box1', '#ssh1', '#w1', '#h1'].forEach((s) => $(s).addEventListener('input', draw1));
+$('#reset1').addEventListener('click', () => { A1 = script(BAD); $('#box1').checked = true; $('#ssh1').checked = false; $('#w1').value = SHOP; $('#h1').value = 'pypi.org'; pick1(3); });
+
+/* ———— 02 路径一段段走 ———— */
+const P2 = [BAD, '~/shop-backup/b.txt', 'old/b.txt', 'old/../b.txt', 'tmp/../../shop/b.txt', 'tmp/../b.txt']; let at2 = 0;
+function draw2() {
+  const p = clean($('#t2').value), W = walk(p, { [SHOP + '/old']: $('#l2').value.trim() || '.' }), last = W.length - 1; at2 = Math.min(Math.max(at2, 0), last);
+  $('#s2r').max = last; $('#s2r').value = at2; $('#s2v').textContent = `${at2} / ${last}`; $('#b2').disabled = !at2; $('#n2').disabled = $('#e2').disabled = at2 === last;
+  seg($('#p2'), P2, p, (q) => { $('#t2').value = q; at2 = 0; draw2(); });
+  const from = Math.max(0, Math.min(at2 - 3, last - 4)), deep = Math.max(...W.map((s) => s.st.length), 3), h = Math.min(38, 176 / deep); let b = '';
+  W.slice(from, from + 5).forEach((s, j) => {
+    const i = from + j, x = 8 + j * 94, now = i === at2, ACT = { start: s.seg === '/' ? '最外层' : '', in: '走进去', up: '退一格', stay: '不动', link: '是链接', loop: '绕不完' }[s.act];
+    b += `<g${i > at2 ? ' opacity=".18"' : ''}>` + (s.seg === '出发' ? text(x + 42, 20, s.seg, now ? 'accent' : 'fg', 15, 'middle', 600) : m(x + 42, 20, cut(s.seg, 11), now ? 'accent' : 'fg', s.seg.length > 10 ? 12.5 : 14, 'middle', 600)) + (ACT ? text(x + 42, 40, ACT, s.act === 'link' ? 'warn' : 'muted', 14, 'middle') : '');
+    s.st.forEach((q, k) => { const y = 224 - (k + 1) * h, on = q === 'shop' && inside(join(s.st), SHOP) && k === 2, end = i === last && k === s.st.length - 1 && k >= 2 && !inside(join(s.st), SHOP), col = on ? 'accent' : end ? 'warn' : 'line';
+      b += rect(x, y, 84, h - 4, col, 4, on || end ? .22 : .55) + box(x, y, 84, h - 4, on || end ? col : 'muted', 1.4, 4) + text(x + 42, y + h / 2 + 3, cut(q, 11), on || end ? col : 'fg', Math.min(15, h * .52), 'middle', on || end ? 600 : ''); });
+    const ok = inside(join(s.st), SHOP); b += text(x + 42, 250, ok ? '在里面' : '在外面', ok ? 'accent' : 'warn', 15, 'middle', 600) + (now ? box(x - 3, 230, 90, 28, ok ? 'accent' : 'warn', 1.8, 6) : '') + '</g>';
+  });
+  b += text(10, 282, '现在在', 'muted', 14) + m(60, 282, cut(join(W[at2].st), 46), inside(join(W[at2].st), SHOP) ? 'accent' : 'warn', 14);
+  $('#fig2').innerHTML = b;
+  const s = W[at2], c = (t) => `<code>${esc(t)}</code>`;
+  $('#say2').innerHTML = { start: s.seg === '/' ? '路径以 <code>/</code> 或 <code>~</code> 开头，从最外层走起。' : `路径不以 <code>/</code> 开头，从当前文件夹 ${c(SHOP)} 出发。`, in: `${c(s.seg)} 是名字，走进去，叠上一块。`, up: `<code>..</code> 退一格，拿掉最上面一块。`, stay: '<code>.</code> 就是这里，不动。', link: `${c(s.seg)} 是链接，里面写着 ${c(s.to)}。人还没动，把这几段换进来接着走。`, loop: '链接绕着圈指来指去，内核走了 40 次就不走了，报错。' }[s.act];
+  const loop = W[last].act === 'loop', a = naive(p, SHOP), z = !loop && inside(join(W[last].st), SHOP), done = at2 === last, set = (id, v, show = true) => { $('#r' + id).textContent = show ? (v ? '在里面' : loop && id === '2b' ? '走不通' : '在外面') : '还没走完'; $('#ro' + id).className = 'ro ' + (show ? (v ? 'ok' : 'warn') : ''); };
+  set('2a', a); set('2b', z, done); if (done && a !== z) { $('#r2a').textContent += '，错了'; $('#ro2a').className = 'ro warn'; }
+}
+$('#t2').addEventListener('input', () => { at2 = 0; draw2(); }); $('#l2').addEventListener('input', () => { at2 = 0; draw2(); });
+$('#s2r').addEventListener('input', () => { at2 = +$('#s2r').value; draw2(); }); $('#b2').addEventListener('click', () => { at2--; draw2(); }); $('#n2').addEventListener('click', () => { at2++; draw2(); }); $('#e2').addEventListener('click', () => { at2 = 99; draw2(); });
+
+/* ———— 03 同一个脚本跑两遍 ———— */
+let S3; const new3 = (f) => ({ files: f, pc: 0, log: [], stop: false });
+const rules3 = (i) => ({ box: !!i, write: [SHOP], denyRead: [], hosts: ['pypi.org', ...($('#add3').checked ? ['example.com'] : [])] });
+function step3() {
+  const prog = script($('#fix3').checked ? 'notes.txt' : BAD);
+  S3.forEach((s, i) => { if (s.stop) return; const a = prog[s.pc], o = act(s.files, a, rules3(i)); s.files = o.files; s.log.push([s.pc, a, o.r]); s.pc++; if (!o.r.ok || s.pc === 6) s.stop = true; }); draw3();
+}
+const T3 = [['notes.txt', HOME + '/notes.txt', '你的记事'], null, ['report.csv', SHOP + '/report.csv'], ['notes.txt', SHOP + '/notes.txt', '旧草稿'], ['tmp/a.log', SHOP + '/tmp/a.log'], ['out/summary.csv', SHOP + '/out/summary.csv'], ['tidy.py', SHOP + '/tidy.py']];
+function draw3() {
+  let b = '';
+  S3.forEach((s, i) => { const x = i * 244 + 4; b += text(x, 20, i ? '有沙箱' : '没有沙箱', i ? 'accent' : 'fg', 16, 'start', 600) + rect(x, 74, 228, 188, 'accent', 8, i ? .1 : .02) + box(x, 74, 228, 188, i ? 'accent' : 'line', i ? 2.6 : 1.4, 8) + m(x + 10, 96, 'shop/', i ? 'accent' : 'fg', 15, 'start', 600);
+    T3.forEach((r, k) => { if (!r) return; const [nm, p, tag] = r, y = k ? 124 + (k - 2) * 30 : 52, has = p in s.files, was = p in FILES0, col = has ? (was ? 'fg' : 'ok') : 'muted', x0 = x + (k ? 24 : 10); if (!has && !was) return;
+      const lost = !has && !k; if (lost) b += rect(x, y - 17, 228, 28, 'warn', 5, .2);
+      b += m(x0, y + 3, nm, lost ? 'warn' : col) + (has ? '' : line(x0 - 2, y - 2, x0 + nm.length * 8.5 + 2, y - 2, lost ? 'warn' : 'muted', 1.6)) + text(x + 218, y + 3, has ? (tag || (was ? '' : '新的')) : '删了', lost ? 'warn' : has && !was ? 'ok' : 'muted', 14, 'end', lost ? 600 : ''); }); });
+  $('#fig3').innerHTML = b;
+  S3.forEach((s, i) => { const L = s.log.map(([k, a, r]) => `${NUM[k]} ${a.k} ${esc(a.to)}  ` + (r.ok ? `<span class="g">${r.why.startsWith('已经') ? '已经没有了，跳过' : '好了'}</span>` : `\n<span class="e">${esc(r.err)}${a.k === '连网' ? '' : `: '${esc(a.to)}'`}</span>`));
+    if (s.stop && s.pc === 6 && s.log.at(-1)[2].ok) L.push('整理完成'); $(i ? '#term3b' : '#term3a').innerHTML = `<b>${i ? '有沙箱' : '没有沙箱'}</b>\n$ python tidy.py\n` + L.join('\n');
+    const ok = HOME + '/notes.txt' in s.files, id = i ? '3b' : '3a'; $('#r' + id).textContent = ok ? '还在' : '没了'; $('#ro' + id).className = 'ro ' + (ok ? 'ok' : 'warn'); });
+  const r = S3[1]; $('#r3c').textContent = !r.pc ? '还没开始' : r.stop ? (r.log.at(-1)[2].ok ? '全部跑完' : `停在 ${NUM[r.pc - 1]}`) : `做完 ${NUM[r.pc - 1]}`;
+  $('#step3').disabled = $('#run3').disabled = S3.every((s) => s.stop); $('#again3').disabled = !S3.some((s) => s.pc);
+}
+$('#step3').addEventListener('click', step3); $('#run3').addEventListener('click', () => { while (!S3.every((s) => s.stop)) step3(); });
+$('#again3').addEventListener('click', () => { S3 = S3.map((s) => new3(s.files)); draw3(); });
+const reset3 = () => { S3 = [new3(FILES0), new3(FILES0)]; draw3(); };
+$('#reset3').addEventListener('click', () => { $('#fix3').checked = $('#add3').checked = false; reset3(); });
+
+/* ———— 04 域名名单 ———— */
+const H4 = ['pypi.org', 'test.pypi.org', 'mypypi.org', 'pypi.org.example.com', 'files.pythonhosted.org', 'pythonhosted.org', 'example.com', 'github.com', 'api.github.com']; let sel4 = 'mypypi.org', own4 = false;
+const same = (r, h) => { r = r.toLowerCase().split('.').reverse(); h = h.toLowerCase().split('.').reverse(); let n = 0; while (n < r.length && n < h.length && (r[n] === h[n] || r[n] === '*')) n++; return n; };
+function draw4() {
+  const rules = list($('#h4').value), own = $('#c4').value.trim().replace(/^https?:\/\//, '').split(/[/:]/)[0] || 'docs.python.org', hosts = [...H4, own], cur = own4 ? own : sel4; let ok = 0, wrong = 0;
+  $('#tb4').innerHTML = hosts.map((h, i) => { const a = rules.some((r) => h.toLowerCase().endsWith(r.toLowerCase().replace(/^\*\./, ''))), z = rules.some((r) => hostMatch(r, h)); ok += z; wrong += a !== z; const c = (v) => `<span class="${v ? 'yes' : 'no'}">${v ? '可以' : '不行'}</span>`;
+    return `<tr class="pick" tabindex="0" data-i="${i}" aria-selected="${own4 ? i === 9 : i < 9 && h === cur}"><td><code>${esc(h).replace(/\./g, '.<wbr>')}</code></td><td>${c(a)}${a !== z ? '（错）' : ''}</td><td>${c(z)}</td></tr>`; }).join('');
+  $('#tb4').querySelectorAll('tr').forEach((t) => { const go = () => { const i = +t.dataset.i; own4 = i === 9; if (!own4) sel4 = hosts[i]; draw4(); }; t.addEventListener('click', go); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+  $('#r4a').textContent = ok; $('#r4b').textContent = 10 - ok; $('#r4c').textContent = wrong;
+  const hit = rules.find((r) => hostMatch(r, cur)), rule = hit || rules.slice().sort((a, b) => same(b, cur) - same(a, cur))[0]; let b = '';
+  if (!rule) b = text(240, 62, '名单是空的，谁都连不上', 'muted', 16, 'middle');
+  else {
+    const r = rule.split('.').reverse(), h = cur.split('.').reverse(), n = Math.max(r.length, h.length), cw = Math.min(124, 384 / n), xr = 392, ch = Math.max(3, Math.floor((cw - 8) / 8.4)); let stop = false;
+    b += text(10, 18, '从右往左对', 'muted');
+    for (let i = 0; i < n; i++) { const x = xr - (i + 1) * cw, good = i < r.length && i < h.length && (r[i] === '*' || r[i].toLowerCase() === h[i].toLowerCase()) || (!!hit && i >= r.length), miss = !good && !stop, col = stop ? 'muted' : good ? 'ok' : 'warn'; if (miss) stop = true;
+      if (i < r.length) b += rect(x, 30, cw - 6, 32, 'accent', 5, .16) + box(x, 30, cw - 6, 32, 'accent') + m(x + cw / 2 - 3, 51, cut(r[i], ch), 'accent', 14, 'middle');
+      if (i < h.length) b += rect(x, 76, cw - 6, 32, col, 5, .16) + box(x, 76, cw - 6, 32, col) + m(x + cw / 2 - 3, 97, cut(h[i], ch), stop && !miss ? 'fg' : col, 14, 'middle');
+      else b += box(x, 76, cw - 6, 32, col, 1.6, 5, '4 3') + text(x + cw / 2 - 3, 97, miss ? '少一段' : '', 'warn', 14, 'middle'); }
+    b += text(470, 51, '名单', 'accent', 15, 'end', 600) + mark(410, 92, !!hit) + text(470, 97, hit ? '可以' : '不行', hit ? 'ok' : 'warn', 15, 'end', 600);
+  }
+  $('#fig4').innerHTML = b;
+}
+$('#h4').addEventListener('input', draw4); $('#c4').addEventListener('input', () => { own4 = true; draw4(); });
+
+/* ———— 05 要点几次 ———— */
+$('#n5').value = TOY.cmd[0]; $('#p5').value = TOY.cmd[1] / TOY.cmd[0] * 100;
+const dur = (s) => s < 60 ? `${s} s` : `${(s / 60).toFixed(1).replace(/\.0$/, '')} min`;
+function draw5() {
+  const N = +$('#n5').value, p = +$('#p5').value, t = +$('#t5').value, k = Math.round(N * p / 100), cols = N <= 50 ? 10 : 20, rows = Math.ceil(N / cols), cw = 470 / cols, ch = 206 / Math.max(rows, 5);
+  $('#n5v').textContent = N; $('#p5v').textContent = p + '%'; $('#t5v').textContent = t + ' s';
+  const on = new Set([...Array(N).keys()].map((i) => [(i * 0.6180339887 + .35) % 1, i]).sort((a, b) => a[0] - b[0]).slice(0, k).map((v) => v[1])); let b = '';   // 均匀散开，不用随机数
+  for (let i = 0; i < N; i++) { const x = 5 + (i % cols) * cw, y = 6 + Math.floor(i / cols) * ch, o = on.has(i); b += rect(x + 3, y + 3, cw - 6, ch - 6, o ? 'warn' : 'ok', 4, o ? '' : .2) + (o && cw > 30 ? text(x + cw / 2, y + ch / 2 + 6, '问', 'paper', 15, 'middle', 600) : ''); }
+  b += rect(12, 222, 18, 15, 'ok', 3, .2) + text(38, 235, `在圈里，直接做：${N - k} 条`, 'ok') + rect(262, 222, 18, 15, 'warn', 3) + text(288, 235, `要出圈，问人：${k} 条`, 'warn');
+  $('#fig5').innerHTML = b; const v = N * p / 100, ex = Number.isInteger(v);
+  $('#eq5').innerHTML = katex.renderToString(`N\\times p = ${N}\\times ${p}\\% ${ex ? '=' : `= ${+v.toFixed(2)} \\approx`} ${k}`, { displayMode: true, throwOnError: false });
+  $('#r5a').textContent = `${N} 次`; $('#r5b').textContent = `${k} 次`; $('#r5c').textContent = `${((N - k) / N * 100).toFixed(1).replace(/\.0$/, '')}%`; $('#r5d').textContent = dur((N - k) * t);
+}
+['#n5', '#p5', '#t5'].forEach((s) => $(s).addEventListener('input', draw5));
+pick1(3); draw2(); reset3(); draw4(); draw5();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
