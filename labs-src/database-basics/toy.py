@@ -100,7 +100,7 @@ N.update({'json8': g(ME['json8']), 'json1m': g(ME['json1m'] / 1e6), 'json1ms': g
           'halves': str(halvings(BIG_N)), 'idx': f'{idx:.3f}', 'speed': g(sp), 'plan_scan': ME['scan_plan'], 'plan_idx': ME['idx_plan'], 'layers': '、'.join(g(v) for v in ME['idx_layers']),
           'mb_t': g(ME['size_table'] / 1e6, 1), 'mb_b': g(ME['size_both'] / 1e6, 1), 'mb_i': g(round(ME['size_both'] / 1e6, 1) - round(ME['size_table'] / 1e6, 1), 1),
           'race_lo': g(min(ME['race_rmw'])), 'race_hi': g(max(ME['race_rmw'])), 'race_n': str(len(ME['race_rmw'])), 'race_one': g(ME['race_one'][0]), 'plain_a': str(ME['tip_plain'][0]), 'plain_b': str(ME['tip_plain'][1]), 'tx_a': str(ME['tip_tx'][0]), 'tx_b': str(ME['tip_tx'][1]),
-          'd1_scan': g(D1['b_name']['read']), 'd1_idx': str(D1['b_idx']['read']), 'd1_free': g(5_000_000 // D1['b_idx']['read']), 'd1_day': g(10_000 * D1['b_idx']['read'])})
+          'd1_scan': g(D1['b_name']['read']), 'd1_idx': str(D1['b_idx']['read']), 'd1_like': str(D1['s_like']['read']), 'd1_free': g(5_000_000 // D1['b_idx']['read']), 'd1_day': g(10_000 * D1['b_idx']['read'])})
 
 # ———— SVG 小工具：颜色只用 CSS 变量。蓝 = 找到的行、生效的改动；绿 = 数据库另外存的那一份（索引、日志）；橙 = 丢了、错了 ————
 def C(v, o=None): return f'style="fill:var(--{v}){";fill-opacity:"+str(o) if o else ""}"'

@@ -181,13 +181,13 @@ textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;paddi
 
 <section id="s2">
   <h2><span class="n">02</span>每个提交都有一个指纹</h2>
-  <p>编号 <code>a3a29af</code> 是怎么来的？Git 把内容送进一个叫 SHA-1 的算法，算出 40 位 16 进制数，平时只显示前 7 位。先看一个文件怎么算：Git 在文件内容前面加一小段头部，写上「blob、空格、内容有几个 byte、一个 0」，再把整串 byte 送进去。下面第一排格子就是这串 byte。</p>
+  <p>编号 <code>a3a29af</code> 是怎么来的？Git 把内容送进一个叫 SHA-1 的算法，算出 40 位十六进制数，平时只显示前 7 位。先看一个文件怎么算：Git 在文件内容前面加一小段头部，写上「blob、空格、内容有几个字节、一个 0」，再把整串字节送进去。下面第一排格子就是这串字节。</p>
   <p>输入框里是第 1 个提交的 <code>hello.txt</code>。先看清 <code>hello</code> 加一个换行的结果是 <code>ce01362…</code>，再把 <code>h</code> 改成 <code>H</code>，看 40 位里有几位跟着变。</p>
   <div class="lab" id="lab2">
     <div class="ctrl" style="margin-bottom:6px"><label for="hTxt">文件内容（随便改）</label><button class="btn sm" id="hReset">恢复原文</button><button class="btn sm" id="hCap">h 改成 H</button></div>
     <textarea id="hTxt" spellcheck="false" rows="3"></textarea>
-    <div class="pipe">送进 SHA-1 的 byte：细框是头部，粗框是文件内容</div>
-    <svg id="hSvg" role="img" aria-label="送进 SHA-1 的每一个 byte"></svg>
+    <div class="pipe">送进 SHA-1 的字节：细框是头部，粗框是文件内容</div>
+    <svg id="hSvg" role="img" aria-label="送进 SHA-1 的每一个字节"></svg>
     <div class="pipe" id="hPipe"></div>
     <div class="bighash" id="hOut"></div>
     <div class="readout" id="hRo"></div>
@@ -197,7 +197,7 @@ textarea{width:100%;font-family:var(--mono);font-size:13px;line-height:1.5;paddi
     <div class="chain" id="chain"></div>
     <p class="note">改动文件后看每张卡片里哪一行变橙。第 1 个提交变的是 tree；第 2、3、4 个的 tree 没有变，变的是 parent，于是编号也跟着变。历史没法悄悄改：动了一处，后面全都对不上。</p>
   </div>
-  <p>编号会不会撞车？40 位 16 进制数一共有这么多种：</p>
+  <p>编号会不会撞车？40 位十六进制数一共有这么多种：</p>
   <div class="eq">\[16^{40} = 2^{160} \approx 1.46\times 10^{48}\]</div>
   <p>两份不同的内容碰巧算出同一个编号，机会小到可以不考虑。</p>
 </section>
@@ -562,10 +562,10 @@ function hRender(){
   const W=Math.max(260,$('#hSvg').parentElement.clientWidth-38),b=byteStrip(v,{W,cell:35.5,max:Math.floor((W-4)/36.5)*2});
   $('#hSvg').setAttribute('viewBox',`0 0 ${W} ${b.h}`);$('#hSvg').innerHTML=b.svg;
   $('#hOut').innerHTML=[...h].map((ch,i)=>{const d=ch!==base0[i];if(d)diff++;return d?`<span class="d">${ch}</span>`:ch}).join('');
-  $('#hPipe').innerHTML=(b.more>0?'后面还有 '+b.more+' 个 byte 没画出来。':'')+`SHA-1 的结果：`;
+  $('#hPipe').innerHTML=(b.more>0?'后面还有 '+b.more+' 个字节没画出来。':'')+`SHA-1 的结果：`;
   const ch=chainOf(v);let nc=0;
   $('#chain').innerHTML=ch.map((c,i)=>{const o=chain0[i],x=c.h!==o.h;if(x)nc++;const m=(a,b)=>a!==b?' class="c"':'';return `<div class="cbox${x?' chg':''}"><div class="t">${ndot(c)}${s7(c.h)}</div><div${m(c.tree,o.tree)}>tree ${s7(c.tree)}</div><div${m(c.parents[0],o.parents[0])}>${i?'parent '+s7(c.parents[0]):'没有 parent'}</div><div>${esc(c.msg)}</div></div>`}).join('');
-  $('#hRo').innerHTML=`<div class="ro"><b id="hB">${b.headLen} + ${b.bodyLen}</b><span>头部 + 内容的 byte 数</span></div><div class="ro ok"><b id="hS">${s7(h)}</b><span>短编号（前 7 位）</span></div><div class="ro${diff?' warn':''}"><b id="hD">${diff} / 40</b><span>和原文相比变了的位数</span></div><div class="ro${nc?' warn':''}"><b id="hC">${nc} / 4</b><span>编号变了的提交</span></div>`;
+  $('#hRo').innerHTML=`<div class="ro"><b id="hB">${b.headLen} + ${b.bodyLen}</b><span>头部 + 内容的字节数</span></div><div class="ro ok"><b id="hS">${s7(h)}</b><span>短编号（前 7 位）</span></div><div class="ro${diff?' warn':''}"><b id="hD">${diff} / 40</b><span>和原文相比变了的位数</span></div><div class="ro${nc?' warn':''}"><b id="hC">${nc} / 4</b><span>编号变了的提交</span></div>`;
 }
 hTxt.addEventListener('input',hRender);
 $('#hReset').onclick=()=>{hTxt.value=H0;hRender()};$('#hCap').onclick=()=>{hTxt.value=hTxt.value.replace('h','H');hRender()};

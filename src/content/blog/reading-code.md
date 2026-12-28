@@ -193,7 +193,7 @@ it = {"name": "奶茶", "price": 12, "qty": 2}
 [{"name": "奶茶", "price": 12, "qty": 2}, {"name": "咖啡", "price": 15, "qty": 1}, {"name": "果汁", "price": 10, "qty": 3}]
 ```
 
-几乎一字不差。区别在于：`orders` 是程序里的数据，可以直接取值；JSON 是一段**文字**，要先读进来，变成列表和字典，才能取值。
+几乎一字不差。区别在于：`orders` 是程序里的数据，可以直接取值；JSON 是一段**文字**，要先读进来，变成列表和字典，才能取值。（这一段是用 `json.dumps(orders, ensure_ascii=False)` 写出来的。不加后面那个参数，汉字会写成 `\u5976` 这样的编号，意思一样。）
 
 <details class="pause"><summary>停一下：<code>orders[2]["qty"]</code> 是几？<code>orders[3]["name"]</code> 呢？</summary>
 
@@ -417,7 +417,7 @@ $ python3 add.py
 
 永远停不下来。第 6 行照样算出 49，但没有名字贴上去，算完就丢了。`s` 一直是 39，第 4 行永远不成立，`break` 一次都走不到。
 
-程序不会报错，只是一直没有反应。这叫**死循环**。在命令行里按 Ctrl + C 可以把它停掉。
+程序不会报错，只是一直没有反应。这就是《程序与进程》那一讲说的**死循环**。在命令行里按 `Ctrl+C` 可以把它停掉。
 
 </details>
 
@@ -500,7 +500,7 @@ KeyError: 'prise'
 
 ## 第十二步：同一段程序换成 JavaScript
 
-网页里跑的代码是另一种语言，叫 JavaScript。后面讲 Cloudflare、AI 写代码、流式输出时都会见到它。把 `order.py` 照原样翻译过去，就是 `order.js`：
+网页里跑的代码是另一种语言，叫 JavaScript。HTTP 那一讲里那段 `fetch` 代码就是用它写的，后面讲 Cloudflare、AI 写代码、流式输出时还会见到。把 `order.py` 照原样翻译过去，就是 `order.js`：
 
 ```
  1  const orders = [
@@ -566,9 +566,9 @@ $ node order.js
 NaN
 ```
 
-没有报错。取一个不存在的名字，JavaScript 不停下，而是给你一个 `undefined`（没有定义）。`undefined` 乘 2 算不出数，得到 `NaN`（Not a Number，「不是一个数」）；0 加 `NaN` 还是 `NaN`；`NaN >= 60` 不成立，不减，最后把 `NaN` 交了回来。
+没有报错。取一个字典里没有的键，JavaScript 不停下，而是给你一个 `undefined`（没有定义）。`undefined` 乘 2 算不出数，得到 `NaN`（Not a Number，「不是一个数」）；0 加 `NaN` 还是 `NaN`；`NaN >= 60` 不成立，不减，最后把 `NaN` 交了回来。
 
-Python 在出错的那一行就停下，JavaScript 这一次一声不吭，走完了全程。在网页上看到 `NaN` 或 `undefined`，先想是不是取了一个不存在的名字。
+Python 在出错的那一行就停下，JavaScript 这一次一声不吭，走完了全程。在网页上看到 `NaN` 或 `undefined`，先想是不是取了一个不存在的键。（变量名写错是另一回事，JavaScript 也会当场停下，报 `ReferenceError`。）
 
 ## 毕业题：读一段真的 Agent
 
