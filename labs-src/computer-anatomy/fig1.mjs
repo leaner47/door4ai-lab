@@ -1,5 +1,5 @@
 // Fig 1 — CPU vs GPU: two bare chips on one board. Cores light up while they work.
-import { k, ctx, bench, pcb, smdRow } from "./common.mjs";
+import { k, ctx, bench, pcb, smdRow, TOY } from "./common.mjs";
 
 const W = 640, H = 380;
 const PLATE = { x: -164, y: -84, w: 328, d: 166, r: 8 };
@@ -60,10 +60,10 @@ export function fig1() {
     hint: "选一种任务，看谁在干活",
     readout: "—",
     keys: [
-      { mark: "lit", label: "亮起 = 正在干活的核心" },
+      { mark: "lit", label: "亮起 = 正在干活的核心，蓝色是 CPU，橙色是 GPU" },
       { mark: "raised", label: "左：CPU 的 8 个大核；右：GPU 的 128 组小核（每组 128 个）" },
     ],
-    caption: "同一块板子上的两颗芯片。CPU 的核心少而强，擅长一步接一步、充满判断的复杂活；GPU 的核心多而简单，擅长成千上万份一模一样的活同时做。",
+    
     body: `<div class="iso-stage" id="f1-stage">${svg}</div>`,
   });
   return { body, P };
@@ -152,20 +152,19 @@ function gpu(c, Z) {
   return out.join("");
 }
 
-// The model behind the race (orders of magnitude, public spec sheets):
-//  parallel job: 1e12 simple multiply-adds. CPU 8 cores ≈ 1.2 TFLOPS (AVX2 FMA @ ~4.7 GHz);
-//                GPU RTX 4090 ≈ 82.6 TFLOPS FP32.
-//  serial job: 1e9 steps, each needs the previous result. Only one core can work.
-//                CPU core ~5.4 GHz with out-of-order execution ≈ 1 step/cycle → ≈ 0.19 s
-//                GPU core ~2.5 GHz, ~4 cycles latency per dependent step → ≈ 1.6 s
+// The model behind the race: the same 8e9 multiply-adds as in the article (numbers from toy.json).
+//  parallel: all cores together, every core does `lanes` multiply-adds per clock.
+//  serial: each multiply-add needs the previous result, so one core works and waits `lat` clocks per step.
+const { cpu: C, gpu: G, params: N } = TOY;
+const all = (c) => N / (c.cores * c.lanes * c.ghz * 1e9), chain = (c) => (N * c.lat) / (c.ghz * 1e9);
 export const F1_MODEL = {
-  parallel: { cpu: 1e12 / 1.2e12, gpu: 1e12 / 82.6e12, cpuCores: "all", gpuCores: "all" },
-  serial: { cpu: 1e9 / 5.4e9, gpu: (1e9 * 4) / 2.52e9, cpuCores: "one", gpuCores: "one" },
+  parallel: { cpu: all(C), gpu: all(G) },
+  serial: { cpu: chain(C), gpu: chain(G) },
 };
 
 export const F1_LIVE = `
 {
-  const M = ${JSON.stringify(F1_MODEL)};
+  const M = ${JSON.stringify(F1_MODEL)}, C = ${JSON.stringify(C)}, G = ${JSON.stringify(G)};
   const stage = document.getElementById("f1-stage");
   const plate = stage.closest(".iso-plate");
   const readout = plate.querySelector("[data-readout]");
@@ -177,7 +176,6 @@ export const F1_LIVE = `
   const tC = document.getElementById("f1-t-cpu"), tG = document.getElementById("f1-t-gpu");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let mode = "parallel", t0 = 0, frame = 0, visible = false, done = false;
-  const fmtT = (s) => s >= 1 ? s.toFixed(2) + " s" : s >= 0.001 ? (s * 1000).toFixed(1) + " ms" : (s * 1e6).toFixed(0) + " μs";
   const setLit = (el, on) => { if (on) { if (!el.hasAttribute("data-lit")) el.setAttribute("data-lit", ""); } else if (el.hasAttribute("data-lit")) el.removeAttribute("data-lit"); };
   // the slower chip takes 4 s of animation; the faster one finishes in proportion (min 0.25 s so you can see it)
   function durations() { const m = M[mode]; const slow = Math.max(m.cpu, m.gpu); return { cpu: Math.max(0.25, 4 * m.cpu / slow), gpu: Math.max(0.25, 4 * m.gpu / slow) }; }
@@ -186,17 +184,16 @@ export const F1_LIVE = `
     const pc = Math.min(1, time / d.cpu), pg = Math.min(1, time / d.gpu);
     barC.style.transform = "scaleX(" + pc + ")"; barG.style.transform = "scaleX(" + pg + ")";
     tC.textContent = pc < 1 ? "进行中…" : fmtT(m.cpu); tG.textContent = pg < 1 ? "进行中…" : fmtT(m.gpu);
-    const beat = Math.floor(time * 6);
     cpuCores.forEach((el, j) => setLit(el, pc < 1 && (mode === "parallel" || cpuIdx[j] === 0)));
     gpuCores.forEach((el, j) => {
       const g = gpuMeta[j];
-      // parallel: every SM busy, a soft wave shows work being handed out; serial: one SM, the rest idle
-      const on = pg < 1 && (mode === "parallel" ? ((g.col + g.row + beat) % 5 !== 0) : (g.col === 0 && g.row === 0));
+      // parallel: every SM busy; serial: one SM, the rest idle
+      const on = pg < 1 && (mode === "parallel" || (g.col === 0 && g.row === 0));
       setLit(el, on);
     });
     const text = pc >= 1 && pg >= 1
-      ? (m.cpu < m.gpu ? "CPU 快 " + (m.gpu / m.cpu).toFixed(0) + " 倍" : "GPU 快 " + (m.cpu / m.gpu).toFixed(0) + " 倍")
-      : (mode === "parallel" ? "1 万亿次乘加 · 所有核心一起上" : "10 亿步接力 · 只能一个核心干");
+      ? (m.cpu < m.gpu ? "CPU 快 " + (m.gpu / m.cpu).toFixed(1) + " 倍" : "GPU 快 " + (m.cpu / m.gpu).toFixed(0) + " 倍")
+      : (mode === "parallel" ? "80 亿次乘加 · 所有核心一起上" : "80 亿次接力 · 只能一个核心干");
     if (readout.textContent !== text) readout.textContent = text;
     done = pc >= 1 && pg >= 1;
   }
@@ -206,13 +203,14 @@ export const F1_LIVE = `
     frame = visible && !done ? requestAnimationFrame(tick) : 0;
   }
   function start(next) {
-    mode = next; done = false; t0 = 0;
+    mode = next; done = false; t0 = 0; tex("f1-eq", eqRace(mode, C, G, M));
     document.querySelectorAll("[data-f1]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f1 === mode)));
     if (still.matches) { draw(99); return; }
     if (!frame && visible) frame = requestAnimationFrame(tick);
   }
   document.querySelectorAll("[data-f1]").forEach(b => b.addEventListener("click", () => start(b.dataset.f1)));
   new IntersectionObserver((e) => { const was = visible; visible = e[e.length - 1].isIntersecting; if (visible && !was && !frame) { if (still.matches) draw(99); else { if (done) t0 = 0, done = false; frame = requestAnimationFrame(tick); } } }, { rootMargin: "80px 0px" }).observe(stage);
+  tex("f1-eq", eqRace(mode, C, G, M));
   draw(0);
 }
 `;

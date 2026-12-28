@@ -1,7 +1,7 @@
 // Fig 4 — Docker as a container ship at a quay. Hull = the server's hardware, deck = the one shared Linux kernel,
 // containers = apps packed with everything they need. A gantry crane lifts boxes from the quay stack (the image
 // registry) and sets them on deck (docker run), or takes them off (docker stop / rm).
-import { k, ctx } from "./common.mjs";
+import { k, ctx, TOY } from "./common.mjs";
 
 const W = 660, H = 440;
 const WATER = { x: -196, y: -128, w: 392, d: 192, r: 6 };
@@ -112,14 +112,13 @@ export function fig4() {
   const body = k.plateHtml({
     fig: "Fig 4",
     title: "Docker",
-    hint: "按下面的按钮装卸集装箱",
+    hint: "按上面的按钮装卸集装箱",
     readout: "—",
     keys: [
       { mark: "raised", label: "集装箱 = 容器：应用 + 它需要的全部依赖" },
       { mark: "flat", label: "甲板 = 共用的 Linux 内核；船体 = 服务器硬件" },
       { mark: "dim", label: "码头上的箱子堆 = 镜像仓库（如 Docker Hub）" },
     ],
-    caption: "码头吊车一次只吊一个箱子。不管箱子里装的是数据库还是大模型，吊车只认标准的箱子外形——这就是容器「在哪都能跑」的原因。",
     body: `<div class="iso-stage" id="f4-stage">${svg}</div>`,
   });
   return { body, P, S };
@@ -178,6 +177,7 @@ export function f4Live(P, S) {
   const P = ${JSON.stringify(P)};
   const SLOTS = ${JSON.stringify(S)};
   const APPS = ${JSON.stringify(APPS)};
+  const SVC = ${JSON.stringify(TOY.svc)}, RAM = ${TOY.ram.gb};
   const CW = ${CW}, CD = ${CD}, CH = ${CH}, TOP = ${CRANE_TOP}, PICK_Y = ${PICK_Y}, QZ = ${QZ};
   const stage = document.getElementById("f4-stage");
   const readout = stage.closest(".iso-plate").querySelector("[data-readout]");
@@ -245,21 +245,25 @@ export function f4Live(P, S) {
   }
   async function pump() {
     if (busy) return; busy = true;
-    while (queue.length) { const job = queue.shift(); await (job === "run" ? runOne() : stopOne()); }
+    while (queue.length) { const job = queue.shift(); if (job === "ten") setTo(10); else await (job === "run" ? runOne() : stopOne()); }
     busy = false;
   }
   function render() {
-    const vmMem = n * 2.0, ctMem = n * 0.06, vmBoot = n ? 40 : 0, ctBoot = n ? 1 : 0;
+    const ctMem = n * SVC.app, vmMem = n * (SVC.app + SVC.os);
     readout.textContent = n + " 个容器 · 共用 1 个内核";
-    list.innerHTML = Array.from({ length: n }, (_, i) => { const a = APPS[i % APPS.length]; return '<span class="app"><b>' + a[0] + (i >= APPS.length ? "-" + (Math.floor(i / APPS.length) + 1) : "") + '</b> ' + a[1] + '</span>'; }).join("") || '<span class="small">甲板空着——还没有运行任何容器</span>';
-    const max = Math.max(1, ${S.length} * 2.0);
-    document.getElementById("f4-ct").style.transform = "scaleX(" + (ctMem / max) + ")";
-    document.getElementById("f4-vm").style.transform = "scaleX(" + (vmMem / max) + ")";
-    document.getElementById("f4-ct-v").textContent = "≈ " + (ctMem * 1024).toFixed(0) + " MB";
-    document.getElementById("f4-vm-v").textContent = "≈ " + vmMem.toFixed(0) + " GB";
+    list.innerHTML = Array.from({ length: n }, (_, i) => { const a = APPS[i % APPS.length]; return '<span class="app"><b>' + a[0] + (i >= APPS.length ? "-" + (Math.floor(i / APPS.length) + 1) : "") + '</b> ' + a[1] + '</span>'; }).join("") || '<span>甲板空着，还没有运行任何容器</span>';
+    document.getElementById("f4-ct").style.transform = "scaleX(" + Math.min(1, ctMem / RAM) + ")";
+    document.getElementById("f4-vm").style.transform = "scaleX(" + Math.min(1, vmMem / RAM) + ")";
+    document.getElementById("f4-ct-v").textContent = ctMem.toFixed(1) + " GB";
+    document.getElementById("f4-vm-v").textContent = vmMem.toFixed(1) + " GB";
+    document.getElementById("f4-vm-v").classList.toggle("warn", vmMem > RAM);
+    tex("f4-eq", eqDocker(n, SVC));
+    document.getElementById("f4-fit").textContent = vmMem > RAM ? "虚拟机已经超过 " + RAM + " GB，这台电脑装不下了" : "两种都装得进 " + RAM + " GB";
   }
   document.getElementById("f4-run").addEventListener("click", () => { if (n + queue.filter(q => q === "run").length - queue.filter(q => q === "stop").length < SLOTS.length) { queue.push("run"); pump(); } });
   document.getElementById("f4-stop").addEventListener("click", () => { queue.push("stop"); pump(); });
+  const setTo = (m) => { for (let i = 0; i < SLOTS.length; i++) slotEl(i).style.display = i < m ? "" : "none"; n = m; render(); };
+  document.getElementById("f4-ten").addEventListener("click", () => { queue = ["ten"]; pump(); });
   // start with three containers already on deck
   for (let i = 0; i < 3; i++) slotEl(i).style.display = "";
   n = 3; render(); place();

@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import * as k from "./kit/iso-kit.mjs";
 export { k };
+// the lesson's one set of numbers (specs and the 8-billion-parameter example), written by toy.py
+export const TOY = JSON.parse(readFileSync(new URL("./toy.json", import.meta.url), "utf8"));
 
 export function ctx(P) {
   const at = (p) => k.iso(p, P);

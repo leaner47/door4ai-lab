@@ -1,12 +1,12 @@
 // Fig 2 — discrete PC: motherboard (CPU + 2 RAM sticks + SSD) and a bare graphics card (GPU + 12 VRAM chips),
 // joined by a PCIe riser ribbon. A model of S GB fills VRAM first, then spills into RAM, then onto the SSD.
-import { k, ctx, bench, pcb, smdRow } from "./common.mjs";
+import { k, ctx, bench, pcb, smdRow, TOY } from "./common.mjs";
 
 const W = 660, H = 400;
 const PLATE = { x: -184, y: -92, w: 368, d: 184, r: 8 };
 const MOBO = { x: -172, y: -80, w: 178, d: 160, r: 3 };
 const CARD = { x: 30, y: -72, w: 142, d: 144, r: 3 };
-export const PC = { vram: 24, vramBW: 1008, ram: 64, ramBW: 89.6, ssdBW: 7, vramChips: 12, ramChips: 16 };
+export const PC = { vram: TOY.vram.gb, vramBW: TOY.vram.bw, ram: TOY.ram.gb, ramBW: TOY.ram.bw, ssdBW: TOY.ssd.bw };
 
 export function fig2() {
   const P = k.fitProjection([...k.boxCorners(PLATE, -15, 40)], W, H, { pad: 16, azimuth: 45, elevation: 32 });
@@ -121,10 +121,9 @@ export function fig2() {
     hint: "拖滑块改变模型大小",
     readout: "—",
     keys: [
-      { mark: "lit", label: "亮起 = 被模型占用的颗粒（每颗显存 2 GB、每颗内存 4 GB）" },
-      { mark: "dashed", label: "中间的排线 = PCIe 通道，约 32 GB/s" },
+      { mark: "lit", label: "橙色 = 放了参数的显存颗粒（每颗 2 GB），蓝色 = 放了参数的内存颗粒（每颗 4 GB）" },
+      { mark: "dashed", label: "中间的排线 = PCIe 通道，31.5 GB/s；两边分工时，中间结果从这里过" },
     ],
-    caption: "一台装 RTX 4090（24 GB 显存，约 1008 GB/s）和 64 GB DDR5 内存（双通道约 90 GB/s）的电脑。模型先塞进显存，装不下的部分只能留在内存里，由 CPU 慢慢算或经过 PCIe 来回搬。",
     body: `<div class="iso-stage" id="f2-stage">${svg}</div>`,
   });
   return body;

@@ -1,45 +1,55 @@
 import { fig2, pcSplit, PC } from "./fig2.mjs";
 import { fig3, macSplit, MAC } from "./fig3.mjs";
+import { TOY } from "./common.mjs";
 
 const presets = [
-  [8, "8B 模型 · 8-bit"],
-  [14, "7B · FP16"],
-  [20, "32B · 4-bit"],
-  [40, "70B · 4-bit"],
-  [75, "70B · 8-bit"],
-  [140, "70B · FP16"],
+  [16, "80 亿 · 16 位"],
+  [24, "120 亿 · 16 位"],
+  [30, "150 亿 · 16 位"],
+  [40, "200 亿 · 16 位"],
+  [35, "700 亿 · 4 位"],
+  [140, "700 亿 · 16 位"],
 ];
 const control = (id) => `<div class="controls">
-  <label class="slider">模型大小 <input type="range" min="1" max="160" step="1" value="40" data-size id="${id}" aria-label="模型大小（GB）"><output data-size-out>40 GB</output></label>
-  <div class="presets">${presets.map(([v, t]) => `<button data-preset="${v}">${t}</button>`).join("")}</div></div>`;
+  <label class="slider">模型大小 <input type="range" min="1" max="160" step="1" value="16" data-size id="${id}" aria-label="模型大小（GB）"><output data-size-out>16 GB</output></label>
+  <div class="presets">${presets.map(([v, t]) => `<button data-preset="${v}">${t} = ${v} GB</button>`).join("")}</div></div>`;
 
 export function html2() {
   return `
-<p><b>内存</b>（RAM，Random Access Memory）是 CPU 的操作台：程序打开后，它要用的数据都先从硬盘搬到内存里，因为内存比硬盘快上百倍。关机后内存清空——这就是没保存的文档会丢的原因。</p>
-<p><b>显存</b>（VRAM，Video RAM）是焊在显卡上、专门给 GPU 用的内存。GPU 那上万个核心同时开工，胃口极大，所以显存做得<em>特别快</em>（RTX 4090 带宽约 1 TB/s，是普通内存的 10 倍以上），代价是<em>贵且小</em>：一张顶级游戏卡也只有 24 GB。</p>
-<p>关键在于：在普通电脑里，这两张台子是<b>分开的</b>，中间只靠一条 PCIe 通道相连，大约 32 GB/s——比显存慢 30 倍。所以跑 AI 模型时，最重要的问题往往不是「GPU 算得多快」，而是「<b>模型能不能整个塞进显存</b>」。</p>
+<p>这一格看<b>搬</b>。参数要先从存放的地方搬到芯片里，才能算。每秒能搬多少，叫<b>带宽</b>，单位是 GB/s。图里是一台真实配置的台式机，参数可以放在三个地方：</p>
+<ul>
+  <li><b class="cW">显存</b>，在右边的显卡（RTX 4090）上，焊在 GPU 四周：24 GB，每秒搬 ${TOY.vram.bw} GB。</li>
+  <li><b class="cA">内存</b>，左边主板上竖着的两条：64 GB，每秒搬 ${TOY.ram.bw} GB。</li>
+  <li><b>硬盘</b>（SSD），左前方那一小条：很大，但每秒只能搬 ${TOY.ssd.bw} GB。</li>
+</ul>
+<p>模型先装显存，装不下的放内存，再装不下的留在硬盘。写一个 token 要把所有参数读一遍；模型是一层接一层往下算的，前一段算完才轮到后一段。所以把每个地方的「大小 ÷ 带宽」加起来，就是写一个 token 的时间，<span style="white-space:nowrap">记作 \\(t\\)。</span>1000 ms 除以 \\(t\\)，就是每秒最多写几个 token，<span style="white-space:nowrap">记作 \\(v\\)。</span></p>
+<p>怎么玩：按顺序点 16、24、30、40 GB 四个按钮，每点一次看三处：哪些颗粒亮了，算式多了哪一项，折线上的圆点走到哪里。</p>
 ${control("f2-size")}
 ${fig2()}
 <div class="readrow">
-  <div><div class="big" id="f2-tps">—</div><div class="small">最快生成速度（token/s），独显电脑</div></div>
-  <div><div class="big" id="f2-where" style="font-size:20px">—</div><div class="small">模型放在哪里</div></div>
+  <div><div class="big" id="f2-tps">—</div><div class="lab-of">每秒最多写的 token</div></div>
+  <div><div class="big mid" id="f2-t">—</div><div class="lab-of">写一个 token 的时间</div></div>
+  <div><div class="big mid" id="f2-where">—</div><div class="lab-of">模型放在哪里</div></div>
 </div>
-<p class="small">估算方法：大模型每生成一个 token，都要把全部参数从内存里读一遍，所以速度上限 ≈ 内存带宽 ÷ 模型大小。放在显存里的部分按 1008 GB/s 算，溢出到内存的部分由 CPU 按约 90 GB/s 算，再放不下就只能从 SSD（约 7 GB/s）读。真实速度会再低一些。</p>
-<div class="note"><b>注意看：</b>把滑块从 20 GB 拖到 30 GB——只多了一点点，速度却断崖式下跌。因为多出来的那 6 GB 掉到了慢十倍的内存里，整体被它拖慢。</div>`;
+<div class="eq" id="f2-eq"></div>
+<figure class="chart"><svg id="f2-chart" viewBox="0 0 480 316" role="img" aria-label="独立显卡电脑：写一个 token 的时间随模型大小变化，在 24 GB 处突然变陡"></svg></figure>
+<div class="note"><b>注意看：</b>从 24 GB 到 30 GB，模型只大了四分之一，时间却从 23.8 ms 变成 90.8 ms。多出来的 6 GB 落在内存里，那里每搬 1 GB 要 11.2 ms，是显存的 11.25 倍。算出来的都是上限，真实速度会低一些。</div>`;
 }
 
 export function html3() {
   return `
-<p>苹果 M 系列芯片（以及一些新的 AMD、英伟达芯片）换了个思路：<b>不分家</b>。CPU、GPU 和神经网络引擎做在同一颗芯片上，内存颗粒直接贴在芯片旁边，大家共用一个内存池——这就叫<b>统一内存</b>（Unified Memory）。</p>
-<p>好处是两张台子合成一张：GPU 能用的「显存」就是全部内存，128 GB 的机器可以装下独显电脑根本放不进显存的大模型；而且数据不用在 CPU 和 GPU 之间搬来搬去。代价是速度：546 GB/s 比 4090 的显存慢一截，而且内存焊死、买了就不能加。</p>
+<p>苹果的 M 系列芯片换了个办法：CPU 和 GPU 做在同一颗芯片上，内存颗粒贴在芯片旁边，两边共用同一池内存，这叫<b>统一内存</b>。图里是 M4 Max：<b class="cO">128 GB，每秒搬 ${TOY.mac.bw} GB</b>。它的带宽比 4090 的显存低，但没有 24 GB 那道坎。超过 128 GB 的部分，还是按上一个实验那块硬盘的速度读。</p>
+<p>怎么玩：这里的滑块和上一个实验是同一个。先停在 16 GB，看谁快；再慢慢往右拖，找到两台电脑换名次的那一格。折线图里，绿色是统一内存，橙色接蓝色是上一个实验那台独立显卡的电脑。</p>
 ${control("f3-size")}
 ${fig3()}
 <div class="readrow">
-  <div><div class="big" id="f3-tps">—</div><div class="small">最快生成速度（token/s），统一内存</div></div>
-  <div><div class="big" id="f2b-tps" style="opacity:.55">—</div><div class="small">同一个模型，独显电脑（对比）</div></div>
+  <div><div class="big cO" id="f3-tps">—</div><div class="lab-of">统一内存，每秒最多写的 token</div></div>
+  <div><div class="big" id="f2b-tps">—</div><div class="lab-of">独立显卡的电脑，同一个模型</div></div>
+  <div><div class="big mid" id="f3-win">—</div><div class="lab-of">谁更快</div></div>
 </div>
-<div class="note" id="f3-note"><b>注意看：</b>模型小时，独显电脑更快（显存带宽更高）；模型一旦超出 24 GB 显存一截（约 27 GB 以上），统一内存反超——它不用把模型拆到慢速内存里。这就是很多人买大内存 Mac 跑本地大模型的原因。</div>
-<p class="small">macOS 默认只允许 GPU 使用约 75% 的统一内存（128 GB 机器约 96 GB），可以手动调高。</p>`;
+<div class="eq" id="f3-eq"></div>
+<figure class="chart"><svg id="f3-chart" viewBox="0 0 480 316" role="img" aria-label="统一内存与独立显卡：写一个 token 的时间随模型大小变化，两条线在约 26 GB 处相交"></svg></figure>
+<div class="note" id="f3-note"><b>注意看：</b>26 GB 时独立显卡还略快，27 GB 就被反超了。模型只要比显存大两三 GB，统一内存就更快，因为它不用把任何一部分放进慢的内存。另外，macOS 默认不让 GPU 用满全部内存，苹果没有公布比例，各人实测从三分之二到八成多都有，可以手动调高。</div>`;
 }
 
 export const LIVE = `
@@ -54,11 +64,13 @@ export const LIVE = `
   const ram = [...s2.querySelectorAll("[data-ram]")].sort((a, b) => a.dataset.ram - b.dataset.ram);
   const mem = [...s3.querySelectorAll("[data-mem]")].sort((a, b) => a.dataset.mem - b.dataset.mem);
   const units = [...s3.querySelectorAll('[data-unit="cpu"],[data-unit="gpu"]')];
-  const fmt = (t) => t >= 10 ? t.toFixed(0) : t >= 1 ? t.toFixed(1) : t.toFixed(2);
+  const pcT = (S) => 1000 / pcSplit(S).tps, macT = (S) => 1000 / macSplit(S).tps;
+  const showT = (t) => t >= 1000 ? (t / 1000).toFixed(1) + " s" : t.toFixed(1) + " ms";
   function set(S) {
     S = +S;
     document.querySelectorAll("[data-size]").forEach(i => { if (+i.value !== S) i.value = S; });
     document.querySelectorAll("[data-size-out]").forEach(o => o.textContent = S + " GB");
+    document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.preset === S)));
     const p = pcSplit(S), m = macSplit(S);
     vram.forEach((g, i) => lit(g, i < Math.ceil(p.v / 2 - 1e-9)));
     ram.forEach((g, i) => lit(g, i < Math.ceil(p.r / 4 - 1e-9)));
@@ -69,16 +81,21 @@ export const LIVE = `
     mem.forEach((g, i) => lit(g, i < Math.ceil(m.m / 16 - 1e-9)));
     units.forEach(g => lit(g, true));
     s3.querySelector('[data-part="mbus"]').style.opacity = 1;
-    r2.textContent = "显存 " + p.v.toFixed(0) + "/24 · 内存 " + p.r.toFixed(0) + "/64" + (p.d > 0 ? " · 溢出到硬盘 " + p.d.toFixed(0) : "") + " GB";
-    r3.textContent = "统一内存 " + m.m.toFixed(0) + "/128 GB" + (m.d > 0 ? " · 溢出到硬盘 " + m.d.toFixed(0) : "");
-    const t2 = document.getElementById("f2-tps"), t3 = document.getElementById("f3-tps"), tb = document.getElementById("f2b-tps");
-    t2.textContent = "≈ " + fmt(p.tps) + " token/s"; t2.classList.toggle("warn", p.tps < 5);
-    t3.textContent = "≈ " + fmt(m.tps) + " token/s"; t3.classList.toggle("warn", m.tps < 5);
-    tb.textContent = "≈ " + fmt(p.tps) + " token/s";
-    document.getElementById("f2-where").textContent = p.d > 0 ? "显存 + 内存 + 硬盘（几乎不可用）" : p.r > 0 ? "显存放不下，拆一部分到内存" : "整个放进显存 ✓";
+    r2.textContent = "显存 " + p.v.toFixed(0) + "/24 · 内存 " + p.r.toFixed(0) + "/64" + (p.d > 0 ? " · 硬盘 " + p.d.toFixed(0) : "") + " GB";
+    r3.textContent = "统一内存 " + m.m.toFixed(0) + "/128" + (m.d > 0 ? " · 硬盘 " + m.d.toFixed(0) : "") + " GB";
+    const t2 = $id("f2-tps"), t3 = $id("f3-tps"), tb = $id("f2b-tps");
+    t2.textContent = "≈ " + fmtV(p.tps) + " token/s"; t2.classList.toggle("warn", p.tps < 5);
+    t3.textContent = "≈ " + fmtV(m.tps) + " token/s";
+    tb.textContent = "≈ " + fmtV(p.tps) + " token/s";
+    $id("f2-t").textContent = showT(1000 / p.tps);
+    const q = m.tps / p.tps; $id("f3-win").textContent = Math.abs(q - 1) < .05 ? (q > 1 ? "差不多，统一内存略快" : "差不多，独立显卡略快") : m.tps > p.tps ? "统一内存，快 " + (m.tps / p.tps).toFixed(1) + " 倍" : "独立显卡，快 " + (p.tps / m.tps).toFixed(1) + " 倍";
+    $id("f2-where").textContent = p.d > 0 ? "显存 + 内存 + 硬盘" : p.r > 0 ? "显存 + 内存" : "全在显存里";
+    tex("f2-eq", eqSum([{ gb: p.v, bw: PC.vramBW, c: cW }, { gb: p.r, bw: PC.ramBW, c: cA }, { gb: p.d, bw: PC.ssdBW, c: cM }]));
+    tex("f3-eq", eqSum([{ gb: m.m, bw: MAC.bw, c: cO }, { gb: m.d, bw: MAC.ssdBW, c: cM }]));
+    chart("f2-chart", S, pcT, macT, false); chart("f3-chart", S, pcT, macT, true);
   }
   document.querySelectorAll("[data-size]").forEach(i => i.addEventListener("input", () => set(i.value)));
   document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => set(b.dataset.preset)));
-  set(40);
+  set(16);
 }
 `;
