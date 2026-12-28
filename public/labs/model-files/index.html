@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>模型文件实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe3;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#17352a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#17352a; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{overflow-wrap:anywhere;font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+
+/* 十六进制格子 */
+.hex{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:6px 0}
+.hex .b{appearance:none;border:1.5px solid transparent;border-radius:4px;padding:3px 0 2px;font:inherit;font-size:15px;line-height:1.2;text-align:center;color:var(--fg);background:var(--line);min-width:0;min-height:42px;font-variant-numeric:tabular-nums}
+.hex button.b{cursor:pointer}
+.hex .b small{display:block;font-size:12px;line-height:1.15;min-height:1.15em}
+.hex .b.l{background:var(--warn-soft)} .hex .b.j{background:var(--ok-soft)} .hex .b.d{background:var(--accent-soft)}
+.hex .b.j small{color:var(--ok);font-weight:600}
+.hex .b.mate{border-color:var(--accent)}
+.hex .b[aria-pressed=true]{border-color:var(--fg)}
+.hex .b.ch{color:var(--warn);font-weight:700}
+@media (max-width:560px){.hex{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:8px 0}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.say{font-size:16px;margin:12px 0 0;line-height:1.75}
+.steps{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
+.steps li{padding:3px 0;display:flex;gap:10px}
+.steps li>b:first-child{flex:none;width:1.2em;text-align:center}
+.steps .yes>b:first-child{color:var(--ok)} .steps .no>b:first-child{color:var(--warn)} .steps .no{color:var(--warn)} .steps .skip{color:var(--muted)}
+.mat{display:inline-grid;gap:4px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.mat span{background:var(--accent-soft);border-radius:4px;padding:5px 6px;text-align:center;font-size:15px;min-width:52px;box-sizing:border-box}
+.mat span.ch{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.mat input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);padding:6px 2px}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text],select{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);padding:5px 9px;box-sizing:border-box;min-width:0}
+.drop{border:1.5px dashed var(--line);border-radius:6px;padding:14px;text-align:center;font-size:15px;color:var(--muted);margin:10px 0}
+.drop.on{border-color:var(--accent);color:var(--accent)}
+table.pick tbody tr{cursor:pointer} table.pick tbody tr[aria-selected=true]{background:var(--accent-soft)}
+td{overflow-wrap:anywhere} td.nw{white-space:nowrap} td.num,th.num{text-align:right;white-space:nowrap}
+.ro.acc b{color:var(--accent)}
+.toks{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.toks span{border:1.5px solid var(--line);border-radius:5px;padding:3px 8px;font-size:15px;line-height:1.3}
+.toks span.sp{border-color:var(--accent);background:var(--accent-soft)} .toks span.bad{border-color:var(--warn);background:var(--warn-soft)}
+.toks small{display:block;color:var(--muted);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 28px}
+.grid .ctrl{display:grid;grid-template-columns:8.8em minmax(0,1fr) 4.6em;gap:10px}
+.grid .ctrl input{width:100%} .grid .ctrl b{text-align:right;font-variant-numeric:tabular-nums}
+h3{font-size:17px;margin:26px 0 0}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">safetensors · config.json · tokenizer · GGUF · Q4_K_M</div>
+  <h1>模型文件实验室</h1>
+  <p class="lede">把一个模型文件夹拆开：先看一个 82 字节的小文件，每个字节都认得；再打开真的 Qwen3-0.6B，由几个数推出整个文件的大小，和真文件对账。下面的字节、目录和分词结果都是真的，计算都在浏览器里现算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>82 个字节，一个一个看</h2>
+  <p>这是正文里那个权重文件：量化那一讲的 2 × 4 小矩阵 \(W\)，8 个数，用 BF16 存。一格是一个字节，写成两位十六进制。开头 8 个<b style="color:var(--warn)">橙格</b>写着目录有多长；中间的<b style="color:var(--ok)">绿格</b>是目录，下面标出了这个字节代表的字符；最后 16 个<b style="color:var(--accent)">蓝格</b>是数据，两个字节一个数。</p>
+  <p>先点几个格子，看它属于哪一段。默认选中的是第 68 个字节，−0.32 的前一半。然后动手改：用「−1」「＋1」改掉选中的字节，或者直接点下面的几种改法，看程序读到哪一步会发现不对。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>改一处</label><div class="seg q" id="pre1"><button data-v="" aria-pressed="true">原样</button><button data-v="len">长度 58 → 59</button><button data-v="shape">2 行 → 3 行</button><button data-v="type">BF16 → AF16</button><button data-v="sign">be → 3e</button></div></div>
+    </div>
+    <div class="hex" id="hex1"></div>
+    <div class="lg"><span><i style="background:var(--warn-soft)"></i>长度</span><span><i style="background:var(--ok-soft)"></i>目录</span><span><i style="background:var(--accent-soft)"></i>数据</span></div>
+    <p class="say" id="say1"></p>
+    <div class="ctrls" style="margin:10px 0 0">
+      <div class="ctrl"><label>改选中的字节</label><button class="btn" id="dec1">−1</button><button class="btn" id="inc1">＋1</button><button class="btn" id="rst1">全部还原</button></div>
+    </div>
+    <ol class="steps" id="steps1"></ol>
+    <div id="mat1"></div>
+    <p class="note">前三种改法，程序都能发现：长度多写 1，就把后面一个数据字节也当成了目录，JSON 解析不了；行数一改，算出来的字节数对不上；格式名不认识，直接拒绝。最后一种只改了符号那一位，−0.32 变成 0.32，每一步都顺利通过。目录和数据的大小对得上，不等于数没被动过。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>自己做一个权重文件</h2>
+  <p>反过来，由你来写。先改矩阵里的任意一个数，再换一种格式，下面当场生成文件，然后用另一段程序把它读回来，和你填的数对一对。</p>
+  <p>看两件事：文件一共多少字节，这三段怎么加；每个数读回来差了多少。大小是这样算的：</p>
+  <div class="eq">\[ 8 + N + 8 \times \text{每个数的字节数} \]</div>
+  <p>开头的 8 是写长度用的 8 B，\(N\) 是目录的长度，后一个 8 是矩阵里有 8 个数。官方的库会在目录末尾补空格，把 \(N\) 凑成 8 的倍数，勾上就能看到。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>每个数的格式</label><div class="seg" id="dt2"><button data-v="BF16" aria-pressed="true">BF16</button><button data-v="F16" aria-pressed="false">FP16</button><button data-v="F32" aria-pressed="false">FP32</button><button data-v="F64" aria-pressed="false">FP64</button></div></div>
+      <label class="toggle"><input type="checkbox" id="pad2">目录末尾补空格</label>
+    </div>
+    <div class="mat" id="in2" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+    <div class="hex" id="hex2" style="margin-top:14px"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>长度</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span>目录</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>数据</span></div>
+      <div class="ro"><b id="r2d">–</b><span>整个文件</span></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>你填的</th><th>文件里的字节</th><th class="num">读回来</th><th class="num">差</th></tr></thead><tbody id="tb2"></tbody></table></div>
+    <div class="ctrls" style="margin:14px 0 0"><button class="btn" id="dl2">下载 tiny.safetensors</button><button class="btn" id="rst2">恢复正文的数</button></div>
+    <p class="note">BF16 和 FP16 的文件大小差 1 B：两种格式每个数都是 2 B，差的是目录里名字 F16 比 BF16 少写一个字母。换成 FP32，数据变成 32 B，读回来的差小到 \(10^{-8}\) 上下。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>打开一个真文件的目录</h2>
+  <p>真的权重文件有十几亿字节，但只读开头一小段，就能列出里面所有的矩阵。下面内置了 Qwen3-0.6B 的两个文件的目录：官方的 safetensors，和一个压成 Q4_K_M 的 GGUF。也可以选你电脑上的 <code>.safetensors</code> 或 <code>.gguf</code> 文件，网页只读它的开头，不会上传。</p>
+  <p>长条是整个文件，按真实比例画。点表里任意一行，看这个矩阵占了哪一段；再拖「第几行」，看矩阵的这一行从第几个字节开始（行号从 0 数）。算法就是正文第五步的式子，取整行时 \(c = 0\)，\(8 + N\) 就是读数里的「开头」：</p>
+  <div class="eq">\[ \text{位置} = 8 + N + b + r \times \text{一行的字节数} \]</div>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>文件</label><div class="seg" id="src3"><button data-v="st" aria-pressed="true">Qwen3-0.6B.safetensors</button><button data-v="gg" aria-pressed="false">Qwen3-0.6B-Q4_K_M.gguf</button><button data-v="my" aria-pressed="false">我电脑上的</button></div></div>
+      <div class="ctrl"><label for="q3">名字里含有</label><input type="text" id="q3" placeholder="例如 q_proj" autocomplete="off" size="14"></div>
+    </div>
+    <div class="drop" id="drop3" hidden><label>把文件拖到这里，或 <input type="file" id="file3" accept=".safetensors,.gguf"></label></div>
+    <p class="say" id="msg3" hidden></p>
+    <svg id="map3" viewBox="0 0 800 96" role="img" aria-label="文件里各个矩阵的位置"></svg>
+    <p class="say" id="say3"></p>
+    <div class="ctrls" style="margin:10px 0 0"><div class="ctrl" style="flex:1 1 300px"><label for="row3">第几行</label><input type="range" id="row3" min="0" max="10" value="0" style="flex:1 1 160px"><b id="row3v">0</b></div><button class="btn" id="cat3">「猫」那一行</button></div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>矩阵个数</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>参数个数</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>开头（长度和目录）</span></div>
+      <div class="ro"><b id="r3d">–</b><span>开头占整个文件</span></div>
+    </div>
+    <div class="tw"><table class="pick"><thead><tr><th>名字</th><th>形状</th><th>格式</th><th class="num">字节</th></tr></thead><tbody id="tb3"></tbody></table></div>
+    <div class="ctrls" style="margin:12px 0 0"><button class="btn" id="more3">再列 20 个</button></div>
+    <p class="say" id="meta3" hidden></p>
+    <p class="note">先看 safetensors：表里头两个矩阵一样大，正文第八步多出来的 311 MB 就是其中一个。点一下「猫」那个按钮，会跳到正文第九步算过的那一行。再切到 GGUF：没有 lm_head 了，矩阵少了 1 个；开头却变长了一百多倍，因为词表也写在里面。GGUF 里压成 4 位、6 位的行，字节数按「一组多少字节」算。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>从 config 算出文件大小</h2>
+  <p>下面能拖的每一个数，都是 <code>config.json</code> 里的一个字段。正文第七、第八步的加法都在这里：每层的注意力有 4 个矩阵，\(W_Q\)、\(W_O\) 各 \(d \times h\,d_h\) 个数，\(W_K\)、\(W_V\) 各 \(d \times g\,d_h\) 个；MLP 有 3 个矩阵，各 \(d \times d_{ff}\) 个：</p>
+  <div class="eq">\[ \begin{aligned} \text{一层} &= 2\,d\,h\,d_h + 2\,d\,g\,d_h \\ &\quad + 3\,d\,d_{ff} + \text{归一化} \end{aligned} \]</div>
+  <p>乘上层数，再加词表和最后一个归一化，就是全部参数。先选一个公开的模型，看算出来的和真文件差多少；再单独拖一个数，看哪一段在变长。KV cache 只和层数、KV 头数、每头几个数有关，拖别的它不会动。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>模型</label><div class="seg" id="m4"></div></div></div>
+    <div class="grid" id="g4"></div>
+    <div class="ctrls" style="margin:14px 0 6px">
+      <label class="toggle"><input type="checkbox" id="tie4">出口和入口共用一张词表（tie_word_embeddings）</label>
+      <div class="ctrl"><label>每个数</label><div class="seg" id="b4"><button data-v="16" aria-pressed="true">BF16</button><button data-v="8" aria-pressed="false">8 位</button><button data-v="4" aria-pressed="false">4 位</button></div></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 170" role="img" aria-label="参数分别花在哪几部分"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>参数个数</span></div>
+      <div class="ro"><b id="r4b">–</b><span>权重有多大</span></div>
+      <div class="ro"><b id="r4c">–</b><span>KV cache，每个 token</span></div>
+      <div class="ro"><b id="r4d">–</b><span>KV cache，写满 40,960 个 token</span></div>
+    </div>
+    <p class="say" id="say4"></p>
+    <p class="note">4 个模型里，Qwen3-8B、Qwen3-32B、Llama-3-8B 都和真文件一个不差。Qwen3-0.6B 差一张词表，取消「共用一张词表」就对上了。4 位、8 位这两档没有算 scale 占的地方，KV cache 一直按每个数 2 B 算。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>故意配错</h2>
+  <p>权重一个字节都不动，只把它旁边的小文件换掉，会怎样？先换词表。模型看见的只有编号，编号是哪几个字，全靠词表说。选一份词表来编号，再选一份词表来读，两边不一样时，看读出来的是什么。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>用谁编号</label><div class="seg" id="enc5"><button data-v="qwen" aria-pressed="true">Qwen3（正文那 3 个编号）</button><button data-v="o200k" aria-pressed="false">GPT-4o</button><button data-v="gpt2" aria-pressed="false">GPT-2</button></div></div>
+      <div class="ctrl"><label>用谁来读</label><div class="seg q" id="dec5"><button data-v="o200k" aria-pressed="true">GPT-4o</button><button data-v="gpt2" aria-pressed="false">GPT-2</button></div></div>
+      <div class="ctrl" style="flex:1 1 260px"><label for="t5">文字</label><input type="text" id="t5" value="小猫坐在" maxlength="60" autocomplete="off" style="flex:1 1 180px"></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>编号</th><th>本来是</th><th>读成了</th></tr></thead><tbody id="tb5"></tbody></table></div>
+    <p class="say" id="say5"></p>
+    <p class="note">默认的三个编号，用 GPT-4o 的词表读，每一个都读得出东西，所以没有任何报错，只是意思全错（␣ 代表一个空格）。改用 GPT-2 的词表读，有两个编号超出了它的行数，这时程序才会停下来。选 GPT-4o 或 GPT-2 编号，就能改成你自己的文字。</p>
+  </div>
+  <h3>再换对话模板</h3>
+  <p>词表换回 Qwen3 自己的，只把对话模板换成 Llama 3 的。蓝框是特殊 token，Qwen3 认得；橙框是标记被切成的碎块。数一数，为了同一句话，模型要多读多少个 token，又有几个标记是它认得的。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>模板</label><div class="seg" id="tp5"><button data-v="qwen" aria-pressed="true">Qwen3 自己的</button><button data-v="llama" aria-pressed="false">Llama 3 的</button><button data-v="none" aria-pressed="false">不套模板</button></div></div>
+      <div class="ctrl"><label>问题</label><div class="seg" id="qs5"></div></div>
+      <label class="toggle"><input type="checkbox" id="gen5" checked>末尾加上「该助手说了」</label>
+    </div>
+    <div class="toks" id="tk5"></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>一共几个 token</span></div>
+      <div class="ro acc"><b id="r5b">–</b><span>认得的特殊 token</span></div>
+      <div class="ro warn"><b id="r5c">–</b><span>标记碎成的块</span></div>
+    </div>
+    <p class="note">三个问题都一样：换成 Llama 3 的模板，认得的特殊 token 变成 0 个。不套模板时 token 最少，可是哪里都没写着「这句是用户说的、现在该你回答」，模型只会接着这句话往下写。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>Q4_K_M 里到底混了什么</h2>
+  <p>同一个 Qwen3-0.6B，同一个发布者放出的 7 个 GGUF 文件。每个矩阵用什么格式，都写在文件开头的目录里，这里照着画出来：一格是一个矩阵，一列是一层，最上面的长条是词表。蓝色越实，每个参数用的位数越多。</p>
+  <p>先在 Q4_K_S 和 Q4_K_M 之间来回切，看哪几行变实了；再点任意一格，看这个矩阵占多少字节。下面的表按格式加总，再加上开头，和真文件的大小对账。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>文件</label><div class="seg" id="f6"></div></div></div>
+    <svg id="fig6" viewBox="0 0 800 304" role="img" aria-label="每一层每个矩阵用的格式"></svg>
+    <p class="say" id="say6"></p>
+    <div class="tw"><table><thead><tr><th>格式</th><th class="num">每个参数</th><th class="num">参数个数</th><th class="num">字节</th></tr></thead><tbody id="tb6"></tbody></table></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r6a">–</b><span>平均每个参数</span></div>
+      <div class="ro"><b id="r6b">–</b><span>文件大小</span></div>
+      <div class="ro"><b id="r6c">–</b><span>是 BF16 的百分之几</span></div>
+      <div class="ro ok"><b id="r6d">–</b><span>加出来的和真文件差</span></div>
+    </div>
+    <p class="note">v 和 down 这两行最先被照顾：Q4_K_M 给了它们 14 层的 6 位；Q2_K 里只有 q、k、gate、up 用 Q2_K，v、o、down 每一层都用 Q3_K，词表用 Q6_K。Q2_K 自己连 scale 也要 2.625 位，再加上这些，平均就到了 3.90 位。归一化的系数一直是 FP32，太少，没有画出来。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="./data.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 正文的贯穿算例，由 labs-src/model-files/toy.py 填入 */
+const TOY = /*TOY*/{"W": [[0.49, -0.32, 1.4, -0.62], [0.14, 0.08, -0.21, 0.17]], "head": "{\"W\":{\"dtype\":\"BF16\",\"shape\":[2,4],\"data_offsets\":[0,16]}}", "hex": "3a000000000000007b2257223a7b226474797065223a2242463136222c227368617065223a5b322c345d2c22646174615f6f666673657473223a5b302c31365d7d7dfb3ea4beb33f1fbf0f3ea43d57be2e3e", "cat": [["小", 30709, 0], ["猫", 100472, 0], ["坐在", 104427, 0]], "ques": "上海现在天气怎么样？"}/*END*/;
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const K = (t) => katex.renderToString(t, { throwOnError: false });
+const sciK = (v) => { if (!isFinite(v)) return num(v); if (v === 0) return '0'; const [m, e] = v.toExponential(1).split('e'); return K(`${m}\\times 10^{${+e}}`); };
+const n0 = (v) => Math.round(v).toLocaleString('en-US');
+const mn = (s) => String(s).replace('-', '−');
+const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e4 ? (b / 1e3).toFixed(1) + ' KB' : n0(b) + ' B';
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; set(b.dataset.v); cb(b.dataset.v); }); const set = (v) => el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); el.querySelectorAll('button').forEach((x) => x.hasAttribute('aria-pressed') || x.setAttribute('aria-pressed', 'false')); return { get: () => (el.querySelector('[aria-pressed=true]') || {}).dataset?.v, set }; }
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+
+/* ———— 浮点数和字节 ———— */
+const DV = new DataView(new ArrayBuffer(8));
+const f32bits = (v) => { DV.setFloat32(0, v); return DV.getUint32(0); };
+const bf16bits = (v) => { const x = f32bits(v); return ((x + 0x7fff + ((x >>> 16) & 1)) >>> 16) & 0xffff; };          // 就近舍入，平局取偶
+const bf16val = (h) => { DV.setUint32(0, (h << 16) >>> 0); return DV.getFloat32(0); };
+const f16val = (h) => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023; return e === 0 ? s * m * 2 ** -24 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * 2 ** (e - 15); };
+function f16bits(v) { const s = v < 0 || Object.is(v, -0) ? 0x8000 : 0; let a = Math.abs(v); if (isNaN(a)) return 0x7e00; if (a >= 65520) return s | 0x7c00; if (a < 2 ** -14) return s | even(a * 2 ** 24); let e = Math.floor(Math.log2(a)); if (2 ** e > a) e--; if (2 ** (e + 1) <= a) e++; let m = even((a / 2 ** e - 1) * 1024); if (m === 1024) { m = 0; e++; } return s | ((e + 15) << 10) | m; }
+const even = (x) => { const f = Math.floor(x), d = x - f; return d > .5 || (d === .5 && f % 2) ? f + 1 : f; };
+const DT = {
+  BF16: { n: 2, put: (d, o, v) => d.setUint16(o, bf16bits(v), true), get: (d, o) => bf16val(d.getUint16(o, true)) },
+  F16: { n: 2, put: (d, o, v) => d.setUint16(o, f16bits(v), true), get: (d, o) => f16val(d.getUint16(o, true)) },
+  F32: { n: 4, put: (d, o, v) => d.setFloat32(o, v, true), get: (d, o) => d.getFloat32(o, true) },
+  F64: { n: 8, put: (d, o, v) => d.setFloat64(o, v, true), get: (d, o) => d.getFloat64(o, true) } };
+const STN = { F64: 8, F32: 4, F16: 2, BF16: 2, I64: 8, U64: 8, I32: 4, U32: 4, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1, F8_E4M3: 1, F8_E5M2: 1 };
+function writeST(name, vals, shape, dtype, pad) {
+  const w = DT[dtype], len = vals.length * w.n; let h = JSON.stringify({ [name]: { dtype, shape, data_offsets: [0, len] } }); if (pad) while (h.length % 8) h += ' ';
+  const u = new Uint8Array(8 + h.length + len), d = new DataView(u.buffer); d.setBigUint64(0, BigInt(h.length), true); u.set(new TextEncoder().encode(h), 8); vals.forEach((v, i) => w.put(d, 8 + h.length + i * w.n, v)); return u;
+}
+/* 照格式说明一步步读；哪一步不对就停在哪一步 */
+function readST(u) {
+  const r = { step: 0 }, d = new DataView(u.buffer, u.byteOffset, u.byteLength); const N = d.getBigUint64(0, true); r.N = N;
+  if (N > BigInt(u.length - 8)) return { ...r, err: `目录要 ${N} B，文件里没有这么多字节` };
+  r.N = Number(N); r.step = 1; let h;
+  try { h = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u.subarray(8, 8 + r.N))); } catch { return { ...r, err: '这段字节不是一段完整的 JSON' }; }
+  r.step = 2; const ks = Object.keys(h).filter((k) => k !== '__metadata__'); r.name = ks[0]; const t = h[ks[0]];
+  if (!t || !Array.isArray(t.shape) || !Array.isArray(t.data_offsets) || !t.dtype) return { ...r, err: '目录里少了格式、形状或位置' };
+  if (!DT[t.dtype]) return { ...r, err: `没有「${t.dtype}」这种格式` };
+  const cnt = t.shape.reduce((a, b) => a * b, 1), need = cnt * DT[t.dtype].n, [a, b] = t.data_offsets; r.t = t; r.cnt = cnt; r.need = need;
+  if (need !== b - a) return { ...r, err: `${t.shape.join(' × ')} 个数，每个 ${DT[t.dtype].n} B，应该是 ${need} B，目录却写着 ${b - a} B` };
+  if (8 + r.N + b !== u.length || a !== 0) return { ...r, err: `数据区有 ${u.length - 8 - r.N} B，目录却写着 ${a} 到 ${b}` };
+  r.step = 3; r.vals = Array.from({ length: cnt }, (_, i) => DT[t.dtype].get(d, 8 + r.N + a + i * DT[t.dtype].n)); return r;
+}
+const hex2 = (x) => x.toString(16).padStart(2, '0');
+const chr = (x) => x >= 33 && x < 127 ? String.fromCharCode(x) : x === 32 ? '␣' : '·';
+const num = (v) => !isFinite(v) ? (isNaN(v) ? 'NaN' : v > 0 ? '∞' : '−∞') : v !== 0 && (Math.abs(v) < 1e-4 || Math.abs(v) >= 1e6) ? mn(v.toExponential(2)) : mn(String(+v.toFixed(4)));
+
+/* ———— 01 ———— */
+const ORIG = Uint8Array.from(TOY.hex.match(/../g), (x) => parseInt(x, 16)), R0 = readST(ORIG);
+let by1 = ORIG.slice(), sel1 = 68;
+const EDIT = { '': [], len: [[0, 0x3b]], shape: [[38, 0x33]], type: [[23, 0x41]], sign: [[69, 0x3e]] };
+function segAt(i, N) { return i < 8 ? 'l' : i < 8 + N ? 'j' : 'd'; }
+function hexHTML(u, N, o = {}) { return Array.from(u, (x, i) => { const s = segAt(i, N), ch = s === 'j' ? esc(chr(x)) : '&nbsp;', c = `b ${s}${o.mate === i ? ' mate' : ''}${o.orig && o.orig[i] !== x ? ' ch' : ''}`; return o.btn ? `<button type="button" class="${c}" data-i="${i}" aria-pressed="${o.sel === i}" aria-label="第 ${i} 个字节 ${hex2(x)}">${hex2(x)}<small>${ch}</small></button>` : `<span class="${c}">${hex2(x)}<small>${ch}</small></span>`; }).join(''); }
+function draw1() {
+  const r = readST(by1), N = Number(r.N) <= by1.length - 8 ? Number(r.N) : 58, i = sel1, x = by1[i], s = segAt(i, N), D0 = 8 + N;
+  const mate = s === 'd' && r.step >= 2 ? D0 + (((i - D0) >> 1) << 1) + (1 - ((i - D0) & 1)) : -1;
+  const had = document.activeElement?.closest?.('#hex1') ? 1 : 0;
+  $('#hex1').innerHTML = hexHTML(by1, N, { btn: 1, sel: i, mate, orig: ORIG }); if (had) $(`#hex1 [data-i="${i}"]`)?.focus({ preventScroll: true });
+  let t = `第 ${i} 个字节（从 0 数起）是 <b>${hex2(x)}</b>，`;
+  if (s === 'l') t += `属于长度那一段。8 个字节低位在前，合起来是 ${r.N}，意思是目录有 ${r.N} B。`;
+  else if (s === 'j') t += `属于目录，代表字符 <b>${esc(chr(x))}</b>。`;
+  else { const k = (i - D0) >> 1, lo = D0 + 2 * k, ok = lo + 1 < by1.length; t += `属于数据。它是第 ${(k >> 2) + 1} 行第 ${(k % 4) + 1} 个数的${(i - D0) % 2 ? '高' : '低'}位字节。${ok ? `两个字节 ${hex2(by1[lo])} ${hex2(by1[lo + 1])} 倒过来是 <b>${(by1[lo + 1] << 8 | by1[lo]).toString(16).toUpperCase().padStart(4, '0')}</b>，按 BF16 读是 <b>${mn(String(+bf16val(by1[lo + 1] << 8 | by1[lo]).toPrecision(10)))}</b>。` : ''}`; }
+  $('#say1').innerHTML = t;
+  const T = [`读开头 8 B，得到目录长 ${r.N} B`, '把目录当 JSON 解析', '核对格式、形状和字节数', '取出 8 个数'];
+  $('#steps1').innerHTML = T.map((a, k) => { const st = r.err && k === r.step ? 'no' : k < r.step || (!r.err && k <= 3) ? 'yes' : 'skip'; return `<li class="${st}"><b>${st === 'yes' ? '✓' : st === 'no' ? '✗' : '–'}</b><span>${a}${st === 'no' ? '：' + esc(r.err) : ''}${st === 'skip' ? '：没走到' : ''}</span></li>`; }).join('');
+  $('#mat1').innerHTML = r.vals ? `<div class="mat" style="grid-template-columns:repeat(${r.t.shape[1] || 1},auto)">${r.vals.map((v, k) => `<span class="${Object.is(v, R0.vals[k]) ? '' : 'ch'}">${num(+v.toFixed(2)) === '0' ? num(v) : num(+v.toFixed(2))}</span>`).join('')}</div>` : '';
+}
+const pre1 = seg('#pre1', (v) => { by1 = ORIG.slice(); EDIT[v].forEach(([i, x]) => { by1[i] = x; sel1 = i; }); if (!v) sel1 = 68; draw1(); });
+$('#hex1').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { sel1 = +b.dataset.i; draw1(); } });
+$('#hex1').addEventListener('keydown', (e) => { const w = getComputedStyle($('#hex1')).gridTemplateColumns.split(' ').length, k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -w, ArrowDown: w }[e.key]; if (!k) return; e.preventDefault(); const j = sel1 + k; if (j >= 0 && j < by1.length) { sel1 = j; draw1(); } });
+const bump = (d) => { by1[sel1] = (by1[sel1] + d + 256) & 255; pre1.set(by1.every((x, i) => x === ORIG[i]) ? '' : null); draw1(); };
+$('#dec1').onclick = () => bump(-1); $('#inc1').onclick = () => bump(1); $('#rst1').onclick = () => { by1 = ORIG.slice(); pre1.set(''); draw1(); };
+
+/* ———— 02 ———— */
+$('#in2').innerHTML = TOY.W.flat().map((v, i) => `<input type="text" inputmode="text" autocomplete="off" aria-label="第 ${(i >> 2) + 1} 行第 ${i % 4 + 1} 个数" value="${v}">`).join('');
+const ins2 = [...document.querySelectorAll('#in2 input')], dt2 = seg('#dt2', () => draw2()); let u2 = null;
+function draw2() {
+  const vals = ins2.map((e) => { const s = e.value.trim().replace(/−/g, '-'), v = s === '' ? NaN : Number(s); e.style.borderColor = isFinite(v) ? '' : 'var(--warn)'; return isFinite(v) ? v : 0; });
+  const dt = dt2.get(); u2 = writeST('W', vals, [2, 4], dt, $('#pad2').checked); const r = readST(u2), w = DT[dt].n, D0 = 8 + r.N;
+  $('#hex2').innerHTML = hexHTML(u2, r.N); $('#r2a').textContent = '8 B'; $('#r2b').textContent = r.N + ' B'; $('#r2c').textContent = 8 * w + ' B'; $('#r2d').textContent = u2.length + ' B';
+  $('#tb2').innerHTML = vals.map((v, i) => { const d = r.vals[i] - v; return `<tr><td class="nw">${num(v)}</td><td>${[...u2.subarray(D0 + i * w, D0 + (i + 1) * w)].map(hex2).join(' ')}</td><td class="num">${isFinite(r.vals[i]) ? mn(String(+r.vals[i].toPrecision(dt === 'F64' ? 17 : 10))) : num(r.vals[i])}</td><td class="num">${sciK(d)}</td></tr>`; }).join('');
+}
+ins2.forEach((e) => e.addEventListener('input', draw2)); $('#pad2').addEventListener('change', draw2);
+$('#rst2').onclick = () => { TOY.W.flat().forEach((v, i) => { ins2[i].value = v; }); draw2(); };
+$('#dl2').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u2], { type: 'application/octet-stream' })); a.download = 'tiny.safetensors'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+
+/* ———— 03 ———— */
+const GT = { 0: ['F32', 1, 4], 1: ['F16', 1, 2], 2: ['Q4_0', 32, 18], 3: ['Q4_1', 32, 20], 6: ['Q5_0', 32, 22], 7: ['Q5_1', 32, 24], 8: ['Q8_0', 32, 34], 10: ['Q2_K', 256, 84], 11: ['Q3_K', 256, 110], 12: ['Q4_K', 256, 144], 13: ['Q5_K', 256, 176], 14: ['Q6_K', 256, 210], 16: ['IQ2_XXS', 256, 66], 17: ['IQ2_XS', 256, 74], 18: ['IQ3_XXS', 256, 104], 19: ['IQ1_S', 256, 50], 20: ['IQ4_NL', 32, 18], 21: ['IQ3_S', 256, 110], 22: ['IQ2_S', 256, 82], 23: ['IQ4_XS', 256, 136], 24: ['I8', 1, 1], 25: ['I16', 1, 2], 26: ['I32', 1, 4], 27: ['I64', 1, 8], 28: ['F64', 1, 8], 29: ['IQ1_M', 256, 56], 30: ['BF16', 1, 2] };
+const prod = (a) => a.reduce((x, y) => x * y, 1);
+function fromST(json, N, total) { const h = JSON.parse(json), ts = Object.entries(h).filter(([k]) => k !== '__metadata__').map(([name, t]) => { const cnt = prod(t.shape), by = t.data_offsets[1] - t.data_offsets[0]; return { name, shape: t.shape, dt: t.dtype, cnt, by, at: 8 + N + t.data_offsets[0], row: by / (t.shape.length > 1 ? t.shape[0] : cnt || 1), rows: t.shape.length > 1 ? t.shape[0] : cnt }; }); return { kind: 'st', ts, head: 8 + N, total }; }
+function fromGG(tens, types, offs, headEnd, total, align = 32, meta = []) { const D0 = Math.ceil(headEnd / align) * align; return { kind: 'gg', head: D0, total, meta, ts: tens.map(([name, dims], i) => { const g = GT[types[i]] || ['类型 ' + types[i], 1, 0], cnt = prod(dims), by = cnt / g[1] * g[2], one = dims.length < 2; return { name, shape: [...dims].reverse(), dt: g[0], cnt, by, at: D0 + offs[i], rows: one ? cnt : cnt / dims[0], row: one ? by / cnt : dims[0] / g[1] * g[2] }; }) }; }
+class Short extends Error {}
+/* GGUF 开头：逐项读，遇到数组就跳过去；字节不够时抛 Short，换更大的一段重来 */
+function parseGGUF(buf) {
+  const d = new DataView(buf); let p = 0; const need = (n) => { if (p + n > buf.byteLength) throw new Short(); }, td = new TextDecoder();
+  const u32 = () => { need(4); p += 4; return d.getUint32(p - 4, true); }, u64 = () => { need(8); p += 8; return Number(d.getBigUint64(p - 8, true)); }, str = () => { const n = u64(); if (n > 1e9) throw Error('字符串长度不对'); need(n); p += n; return td.decode(new Uint8Array(buf, p - n, n)); };
+  if (u32() !== 0x46554747) throw Error('开头不是 GGUF 四个字母'); const ver = u32(); if (ver < 2 || ver > 3) throw Error(`这里只会读第 2、3 版，这个文件是第 ${ver} 版`); const nt = u64(), nk = u64();
+  const SZ = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
+  const val = (t) => { if (t === 8) return str(); if (t === 9) { const et = u32(), n = u64(); if (et === 8) for (let i = 0; i < n; i++) { const m = u64(); need(m); p += m; } else if (et === 9) for (let i = 0; i < n; i++) val(9); else { need(n * SZ[et]); p += n * SZ[et]; } return { array: n }; } need(SZ[t]); const q = p; p += SZ[t]; return { 0: () => d.getUint8(q), 1: () => d.getInt8(q), 2: () => d.getUint16(q, true), 3: () => d.getInt16(q, true), 4: () => d.getUint32(q, true), 5: () => d.getInt32(q, true), 6: () => d.getFloat32(q, true), 7: () => !!d.getUint8(q), 10: () => Number(d.getBigUint64(q, true)), 11: () => Number(d.getBigInt64(q, true)), 12: () => d.getFloat64(q, true) }[t](); };
+  const meta = []; for (let i = 0; i < nk; i++) { const k = str(); meta.push([k, val(u32())]); }
+  const tens = [], types = [], offs = []; for (let i = 0; i < nt; i++) { const n = str(), nd = u32(), dims = Array.from({ length: nd }, u64); tens.push([n, dims]); types.push(u32()); offs.push(u64()); }
+  return { meta, tens, types, offs, end: p, align: (meta.find(([k]) => k === 'general.alignment') || [0, 32])[1] };
+}
+async function openLocal(f) {
+  const cut = async (a, b) => (await f.slice(a, b).arrayBuffer());
+  if (/\.gguf$/i.test(f.name)) { for (let n = 1 << 20; ; n *= 4) { try { const g = parseGGUF(await cut(0, Math.min(n, f.size))); return fromGG(g.tens, g.types, g.offs, g.end, f.size, g.align, g.meta); } catch (e) { if (!(e instanceof Short)) throw e; if (n >= f.size || n > 1 << 28) throw Error('文件到头了，目录还没读完，可能没下载完整'); } } }
+  if (f.size < 10) throw Error('文件太小，不是权重文件'); const N = Number(new DataView(await cut(0, 8)).getBigUint64(0, true)); if (N > 1e8 || N + 8 > f.size) throw Error('开头 8 个字节写的目录长度不合理，这不是 safetensors 文件');
+  try { return fromST(new TextDecoder().decode(await cut(8, 8 + N)), N, f.size); } catch { throw Error('目录不是 JSON，这不是 safetensors 文件'); }
+}
+const G6 = MF.gguf, F3 = { st: fromST(MF.header, MF.header.length, MF.fsize), gg: fromGG(G6.tensors, G6.files.Q4_K_M.types, G6.offsets, G6.files.Q4_K_M.head, G6.files.Q4_K_M.size, 32, G6.meta), my: null };
+let cur3 = 'st', pick3 = 0, lim3 = 6;
+const src3 = seg('#src3', (v) => { cur3 = v; pick3 = 0; lim3 = 6; $('#row3').value = 0; $('#msg3').hidden = true; draw3(); });
+function draw3() {
+  const F = F3[cur3]; $('#drop3').hidden = cur3 !== 'my'; $('#map3').style.display = F ? 'block' : 'none'; if (!F) $('#meta3').hidden = true; const q = $('#q3').value.trim().toLowerCase();
+  if (!F) { $('#map3').innerHTML = ''; $('#say3').textContent = '还没有选文件。'; $('#tb3').innerHTML = ''; ['a', 'b', 'c', 'd'].forEach((k) => { $('#r3' + k).textContent = '–'; }); $('#more3').disabled = true; $('#more3').textContent = '再列 20 个'; $('#row3').disabled = true; $('#row3v').textContent = '–'; return; }
+  const list = F.ts.map((t, i) => [t, i]).filter(([t]) => t.name.toLowerCase().includes(q)); if (list.length && !list.some(([, i]) => i === pick3)) pick3 = list[0][1];
+  const T = F.ts[pick3], rg = $('#row3'); rg.disabled = false; rg.max = T.rows - 1; const row = Math.min(+rg.value, T.rows - 1); $('#row3v').textContent = n0(row);
+  const [W, , nar] = vb('#map3', 800, 96, 480, 96), pad = 6, sc = (W - 2 * pad) / F.total, x = (o) => pad + o * sc, ac = css('--accent'), ok = css('--ok'), fg = css('--fg'), mu = css('--muted');
+  let s = `<rect x="${pad}" y="30" width="${W - 2 * pad}" height="34" rx="3" fill="${ac}" fill-opacity=".12"/>`;
+  F.ts.forEach((t, i) => { const w = t.by * sc; if (w > .5) s += `<rect x="${x(t.at)}" y="30" width="${Math.max(w - (w > 3 ? 1 : 0), .5)}" height="34" fill="${ac}" fill-opacity="${i === pick3 ? 0 : .3}"/>`; });
+  s += `<rect x="${pad}" y="30" width="${Math.max(F.head * sc, 2)}" height="34" fill="${ok}"/>`;
+  const xa = x(T.at), wa = Math.max(T.by * sc, 2.5), mid = Math.min(Math.max(xa + wa / 2, 70), W - 70);
+  s += `<rect x="${xa}" y="26" width="${wa}" height="42" rx="2" fill="${ac}"/><text x="${mid}" y="17" text-anchor="middle" font-size="15" fill="${ac}">${esc(size(T.by))}</text><text x="${pad}" y="87" font-size="14" fill="${mu}">0</text><text x="${W - pad}" y="87" font-size="14" text-anchor="end" fill="${mu}">${n0(F.total)} B</text>`;
+  $('#map3').innerHTML = s;
+  const at = T.at + row * T.row, two = T.shape.length > 1;
+  $('#say3').innerHTML = `<b>${esc(T.name)}</b>：${T.shape.map(n0).join(' × ')}，${T.dt}，占 ${n0(T.by)} B，从第 ${n0(T.at)} 个字节开始。${two ? `第 ${n0(row)} 行有 ${n0(T.row)} B，从第 ${n0(T.at)} + ${n0(row)} × ${n0(T.row)} = <b>${n0(at)}</b> 个字节开始。` : `它只有一行数，第 ${n0(row)} 个数在第 <b>${n0(at)}</b> 个字节。`}`;
+  $('#r3a').textContent = n0(F.ts.length); $('#r3b').textContent = n0(F.ts.reduce((a, t) => a + t.cnt, 0)); $('#r3c').textContent = n0(F.head) + ' B'; $('#r3d').textContent = (F.head / F.total * 100).toFixed(F.head / F.total < .001 ? 4 : 2) + '%';
+  $('#tb3').innerHTML = list.slice(0, lim3).map(([t, i]) => `<tr data-i="${i}" tabindex="0" aria-selected="${i === pick3}"><td>${esc(t.name)}</td><td>${t.shape.map((v) => v).join(' × ')}</td><td class="nw">${t.dt}</td><td class="num">${n0(t.by)}</td></tr>`).join('') || '<tr><td colspan="4">没有这样的名字</td></tr>';
+  const mt = (F.meta || []).filter(([k]) => /^general\.(architecture|name)$|block_count$|embedding_length$|feed_forward_length$|head_count(_kv)?$|key_length$|ggml\.(tokens|merges)$/.test(k)); $('#meta3').hidden = !mt.length;
+  $('#meta3').innerHTML = mt.length ? '开头还写着 config 和词表：' + mt.map(([k, v]) => `<code>${esc(k)}</code> ${typeof v === 'object' ? n0(v.array) + ' 个' : esc(v)}`).join('，') + '。' : '';
+  $('#more3').disabled = list.length <= lim3; $('#more3').textContent = list.length > lim3 ? `再列 20 个（还有 ${list.length - lim3} 个）` : '已经全部列出';
+}
+$('#tb3').addEventListener('click', (e) => { const r = e.target.closest('[data-i]'); if (r) { pick3 = +r.dataset.i; $('#row3').value = 0; draw3(); } });
+$('#tb3').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const r = e.target.closest('[data-i]'); if (r) { e.preventDefault(); pick3 = +r.dataset.i; $('#row3').value = 0; draw3(); $(`#tb3 [data-i="${pick3}"]`)?.focus({ preventScroll: true }); } });
+$('#cat3').onclick = () => { if (cur3 === 'my') { cur3 = 'st'; src3.set('st'); $('#msg3').hidden = true; } $('#q3').value = ''; pick3 = F3[cur3].ts.findIndex((t) => /embed_tokens|token_embd/.test(t.name)); $('#row3').max = F3[cur3].ts[pick3].rows - 1; $('#row3').value = TOY.cat[1][1]; draw3(); };
+$('#q3').addEventListener('input', () => { lim3 = 6; $('#row3').value = 0; draw3(); }); $('#row3').addEventListener('input', draw3); $('#more3').onclick = () => { lim3 += 20; draw3(); };
+async function take(f) { const m = $('#msg3'); m.hidden = false; m.style.color = ''; m.textContent = `正在读 ${f.name} 的开头…`; try { F3.my = await openLocal(f); pick3 = 0; lim3 = 6; const t = F3.my, end = Math.max(...t.ts.map((x) => x.at + x.by)); m.textContent = `${f.name}，${size(f.size)}。` + (end > f.size ? `目录说数据要到第 ${n0(end)} 个字节，文件只有 ${n0(f.size)} 个，没下载完整。` : ''); } catch (e) { F3.my = null; m.style.color = 'var(--warn)'; m.textContent = e.message; } draw3(); }
+$('#file3').addEventListener('change', (e) => { if (e.target.files[0]) take(e.target.files[0]); });
+['dragover', 'dragleave', 'drop'].forEach((k) => $('#drop3').addEventListener(k, (e) => { e.preventDefault(); $('#drop3').classList.toggle('on', k === 'dragover'); if (k === 'drop' && e.dataTransfer.files[0]) take(e.dataTransfer.files[0]); }));
+
+/* ———— 04 ———— */
+const FLD = [['L', '层数 ' + K('L'), 1, 100, 1], ['d', '向量长度 ' + K('d'), 256, 8192, 256], ['h', '查询头数 ' + K('h'), 1, 128, 1], ['g', 'KV 头数 ' + K('g'), 1, 128, 1], ['dh', '每头几个数 ' + K('d_h'), 32, 256, 32], ['ff', 'MLP 中间 ' + K('d_{ff}'), 512, 32768, 256], ['V', '词表几行', 32000, 262144, 128]];
+$('#g4').innerHTML = FLD.map(([k, n, a, b, s]) => `<div class="ctrl"><label for="c_${k}">${n}</label><input type="range" id="c_${k}" min="${k === 'V' ? 32000 : a}" max="${b}" step="${s}"><b id="v_${k}"></b></div>`).join('');
+$('#m4').innerHTML = Object.keys(MF.models).map((m, i) => `<button data-v="${m}" aria-pressed="${!i}">${m}</button>`).join('');
+let qk4 = true; const m4 = seg('#m4', (v) => { load4(v); draw4(); }), b4 = seg('#b4', () => draw4());
+function load4(m) { const c = MF.models[m]; FLD.forEach(([k]) => { $('#c_' + k).value = c[k]; }); $('#tie4').checked = c.tie; qk4 = c.qk; }
+function calc4(c) { const att = c.L * 2 * c.d * c.dh * (c.h + c.g), mlp = c.L * 3 * c.d * c.ff, norm = c.L * (2 * c.d + (c.qk ? 2 * c.dh : 0)) + c.d, emb = c.V * c.d, out = c.tie ? 0 : emb; return { att, mlp, norm, emb, out, all: att + mlp + norm + emb + out, kv: 2 * c.L * c.g * c.dh }; }
+function draw4() {
+  const c = { tie: $('#tie4').checked, qk: qk4 }; FLD.forEach(([k]) => { c[k] = +$('#c_' + k).value; $('#v_' + k).textContent = n0(c[k]); });
+  const r = calc4(c), bits = +b4.get(), B = (n) => n * bits / 8, name = Object.keys(MF.models).find((m) => { const q = MF.models[m]; return FLD.every(([k]) => q[k] === c[k]) && q.qk === c.qk; }); m4.set(name || null);
+  const M = name && MF.models[name], [W, , nar] = vb('#fig4', 800, 170, 480, 190), lx = nar ? 6 : 6, X1 = W - 6, parts = [['入口词表', r.emb, .75], ['注意力', r.att, .25], ['MLP', r.mlp, .45], ['出口词表', r.out, .75]], tot = Math.max(r.all, M ? M.n : 0), sc = (X1 - lx) / tot, ac = css('--accent'), fg = css('--fg'), mu = css('--muted'), wa = css('--warn');
+  let s = `<text x="${lx}" y="18" font-size="16" font-weight="600" fill="${fg}">算出来的：${n0(r.all)} 个</text>`, x = lx;
+  parts.forEach(([n, v, o]) => { if (!v) return; const w = v * sc; s += `<rect x="${x + .5}" y="28" width="${Math.max(w - 1, .5)}" height="40" rx="3" fill="${ac}" fill-opacity="${o}"/>`; const p = (v / r.all * 100).toFixed(0) + '%', full = `${n} ${p}`; if (w > 88) s += `<text x="${x + w / 2}" y="53" font-size="${nar ? 14 : 15}" text-anchor="middle" fill="${o > .6 ? css('--bg') : fg}">${full}</text>`; else if (w > 40) s += `<text x="${x + w / 2}" y="53" font-size="14" text-anchor="middle" fill="${o > .6 ? css('--bg') : fg}">${p}</text>`; x += w; });
+  if (M) { const w = M.n * sc, d = M.n - r.all; s += `<text x="${lx}" y="98" font-size="16" font-weight="600" fill="${fg}">真文件的目录里：${n0(M.n)} 个</text><rect x="${lx}" y="108" width="${w}" height="26" rx="3" fill="${mu}" fill-opacity=".35"/>`; if (d) { const a = lx + Math.min(r.all, M.n) * sc, b = lx + Math.max(r.all, M.n) * sc, t = `${d > 0 ? '少算' : '多算'}了 ${n0(Math.abs(d))} 个`, half = t.length * 4.6 + 12; s += `<rect x="${a}" y="108" width="${Math.max(b - a, 1.5)}" height="26" rx="3" fill="${wa}" fill-opacity=".55"/><text x="${Math.min(Math.max((a + b) / 2, half), W - half - 4)}" y="157" font-size="15" text-anchor="middle" fill="${wa}">${t}</text>`; } }
+  else s += `<text x="${lx}" y="98" font-size="15" fill="${mu}">这组数不是表里的任何一个模型，没有真文件可比。</text>`;
+  $('#fig4').innerHTML = s;
+  $('#r4a').textContent = (r.all / 1e8).toFixed(2) + ' 亿'; $('#r4b').textContent = size(B(r.all)); $('#r4c').textContent = (2 * r.kv / 1000).toFixed(1) + ' KB'; $('#r4d').textContent = size(2 * r.kv * 40960);
+  const kn = (v) => v.toLocaleString('en-US').replace(/,/g, '{,}'), qh = c.h * c.dh, gh = c.g * c.dh; let t = `注意力合起来，查询头 ${K(`${c.h}\\times ${c.dh}=${kn(qh)}`)}，KV 头 ${K(`${c.g}\\times ${c.dh}=${kn(gh)}`)}。`;
+  if (c.g > c.h) t += '（KV 头比查询头还多，没有模型会这样配。）';
+  if (M) t += M.n === r.all ? `和 ${name} 的真文件一个不差。` : M.n - r.all === r.emb ? `和 ${name} 的真文件差 ${n0(r.emb)} 个，正好是一张词表。` : `和 ${name} 的真文件差 ${n0(Math.abs(M.n - r.all))} 个。`;
+  $('#say4').innerHTML = t;
+}
+FLD.forEach(([k]) => $('#c_' + k).addEventListener('input', draw4)); $('#tie4').addEventListener('change', draw4);
+
+/* ———— 05 ———— */
+const enc5 = seg('#enc5', () => { lazyTK(); draw5(); }), dec5 = seg('#dec5', () => { lazyTK(); draw5(); }), NAME5 = { qwen: 'Qwen3', o200k: 'GPT-4o', gpt2: 'GPT-2' }; let asked = false, failed = false;
+function lazyTK() { if (asked) return; asked = true; const s = document.createElement('script'); s.src = '/labs/tokenizer-llm/tiktoken.js'; s.onload = () => draw5(); s.onerror = () => { failed = true; draw5(); }; document.head.appendChild(s); }
+const show = (s) => esc(s).replace(/ /g, '␣').replace(/\n/g, '↵');
+function draw5() {
+  const e = enc5.get(), d = dec5.get(), TK = window.TK, inp = $('#t5'); inp.disabled = e === 'qwen'; if (e === 'qwen') inp.value = '小猫坐在';
+  if (!TK) { $('#tb5').innerHTML = TOY.cat.map(([w, i]) => `<tr><td>${i}</td><td>${esc(w)}</td><td>…</td></tr>`).join(''); $('#say5').textContent = failed ? '词表没有加载成功，刷新页面再试一次。' : '正在载入两份词表（约 3 MB）…'; return; }
+  const td = new TextDecoder(), piece = (k, i) => { const b = TK[k].bytes(i), s = td.decode(b); return s.includes('\ufffd') ? [...b].map((x) => hex2(x).toUpperCase()).join(' ') : show(s); };
+  const ids = e === 'qwen' ? TOY.cat.map(([w, i]) => [i, esc(w)]) : TK[e].encode(inp.value).map((i) => [i, piece(e, i)]); let out = 0;
+  const rd = ids.map(([i, w]) => { const over = i >= TK[d].vocab; if (over) out++; return `<tr><td>${i}</td><td>${w}</td><td style="color:var(--${over ? 'warn' : e === d ? 'ok' : 'fg'})">${over ? `没有这一项（只到 ${n0(TK[d].vocab - 1)}）` : piece(d, i)}</td></tr>`; });
+  $('#tb5').innerHTML = rd.join('') || '<tr><td colspan="3">写几个字试试</td></tr>';
+  const good = ids.filter(([i]) => i < TK[d].vocab), all = td.decode(Uint8Array.from(good.flatMap(([i]) => [...TK[d].bytes(i)])));
+  $('#say5').innerHTML = !ids.length ? '' : e === d ? `同一份词表，编号读回来还是原来的字：<b>${show(all)}</b>` : out ? `${ids.length} 个编号里有 ${out} 个超出了 ${NAME5[d]} 的词表，程序查到这里就会出错。` : `每个编号都查得到一项，不会报错。连起来读成：<b style="color:var(--warn)">${show(all)}</b>`;
+}
+$('#t5').addEventListener('input', () => { lazyTK(); draw5(); });
+new IntersectionObserver((es, ob) => { if (es.some((x) => x.isIntersecting)) { ob.disconnect(); lazyTK(); } }, { rootMargin: '500px' }).observe($('#s5'));
+const QS = Object.keys(MF.strips); $('#qs5').innerHTML = [TOY.ques, ...QS.filter((q) => q !== TOY.ques)].map((q, i) => `<button data-v="${esc(q)}" aria-pressed="${!i}">${esc(q)}</button>`).join('');
+const tp5 = seg('#tp5', () => draw5b()), qs5 = seg('#qs5', () => draw5b()); $('#gen5').addEventListener('change', () => draw5b());
+function draw5b() {
+  const tp = tp5.get(), q = qs5.get(), st = MF.strips[q][tp][$('#gen5').checked ? 1 : 0]; $('#gen5').disabled = tp === 'none';
+  const full = st.map((x) => x[0]).join(''), sp = [...full.matchAll(/<\|[a-z_]+\|>/g)].map((m) => [m.index, m.index + m[0].length]); let o = 0, a = 0, b = 0;
+  $('#tk5').innerHTML = st.map(([t, i, s]) => { const p = o, e = o + t.length; o = e; const m = !s && sp.some(([x, y]) => x < e && p < y); if (s) a++; if (m) b++; return `<span class="${s ? 'sp' : m ? 'bad' : ''}">${t.includes('\ufffd') ? '半个字' : show(t)}<small>${i}</small></span>`; }).join('');
+  $('#r5a').textContent = st.length; $('#r5b').textContent = a; $('#r5c').textContent = b;
+}
+
+/* ———— 06 ———— */
+const ORD6 = ['Q2_K', 'Q3_K_M', 'Q4_K_S', 'Q4_K_M', 'Q5_K_M', 'Q6_K', 'Q8_0'].filter((k) => G6.files[k]); $('#f6').innerHTML = ORD6.map((k) => `<button data-v="${k}" aria-pressed="${k === 'Q4_K_M'}">${k}</button>`).join('');
+const f6 = seg('#f6', () => draw6()), IX6 = Object.fromEntries(G6.tensors.map(([n], i) => [n, i])), ROW6 = [['attn_q', 'q'], ['attn_k', 'k'], ['attn_v', 'v'], ['attn_output', 'o'], ['ffn_gate', 'gate'], ['ffn_up', 'up'], ['ffn_down', 'down']];
+let pick6 = 'blk.0.attn_v.weight'; const bpw = (ty) => GT[ty][2] * 8 / GT[ty][1], opa = (ty) => ({ 10: .1, 11: .2, 12: .32, 13: .55, 14: .78, 8: 1 })[ty] ?? .3;
+function draw6() {
+  const F = G6.files[f6.get()], [W, H, nar] = vb('#fig6', 800, 304, 480, 266), lx = 58, cw = (W - lx - 6) / 28, rh = nar ? 22 : 28, y0 = nar ? 36 : 44, ac = css('--accent'), fg = css('--fg'), mu = css('--muted'), wa = css('--warn'); let s = '';
+  const cell = (n, x, y, w, h) => `<rect data-n="${n}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" style="cursor:pointer" fill="${ac}" fill-opacity="${opa(F.types[IX6[n]])}" ${n === pick6 ? `stroke="${wa}" stroke-width="2.5"` : ''}/>`;
+  s += `<text x="${lx - 8}" y="${nar ? 21 : 24}" text-anchor="end" font-size="15" fill="${fg}">词表</text>` + cell('token_embd.weight', lx, 6, 28 * cw - 2, rh - 4);
+  ROW6.forEach(([k, l], r) => { const y = y0 + r * rh; s += `<text x="${lx - 8}" y="${y + rh / 2 + 3}" text-anchor="end" font-size="15" fill="${fg}">${l}</text>`; for (let i = 0; i < 28; i++) s += cell(`blk.${i}.${k}.weight`, lx + i * cw, y, cw - 2, rh - 4); });
+  const yb = y0 + 7 * rh + 15; s += `<text x="${lx}" y="${yb}" font-size="14" fill="${mu}">第 0 层</text><text x="${W - 8}" y="${yb}" font-size="14" text-anchor="end" fill="${mu}">第 27 层</text>`;
+  const used = [...new Set(F.types)].filter((t) => t !== 0).sort((a, b) => bpw(a) - bpw(b)), step = nar ? 92 : 110; used.forEach((t, i) => { const x = lx + i * step; s += `<rect x="${x}" y="${yb + 14}" width="18" height="16" rx="2" fill="${ac}" fill-opacity="${opa(t)}"/><text x="${x + 24}" y="${yb + 27}" font-size="15" fill="${fg}">${GT[t][0]}</text>`; });
+  $('#fig6').innerHTML = s;
+  const by = {}; let data = 0, par = 0; G6.tensors.forEach(([n, d], i) => { const g = GT[F.types[i]], c = prod(d), b = c / g[1] * g[2]; const e = by[F.types[i]] ||= [0, 0]; e[0] += c; e[1] += b; par += c; data += Math.ceil(b / 32) * 32; });
+  const head = Math.ceil(F.head / 32) * 32, ks = Object.keys(by).sort((a, b) => by[b][1] - by[a][1]);
+  $('#tb6').innerHTML = ks.map((t) => `<tr><td>${GT[t][0].replace('F32', 'FP32')}</td><td class="num">${bpw(t)} 位</td><td class="num">${n0(by[t][0])}</td><td class="num">${n0(by[t][1])}</td></tr>`).join('') + `<tr><td>开头</td><td class="num"></td><td class="num"></td><td class="num">${n0(head)}</td></tr><tr><td><b>合计</b></td><td class="num"></td><td class="num"><b>${n0(par)}</b></td><td class="num"><b>${n0(head + data)}</b></td></tr>`;
+  $('#r6a').textContent = (data * 8 / par).toFixed(2) + ' 位'; $('#r6b').textContent = (F.size / 1e6).toFixed(1) + ' MB'; $('#r6c').textContent = (F.size / (par * 2) * 100).toFixed(1) + '%'; $('#r6d').textContent = n0(head + data - F.size) + ' B';
+  const T = G6.tensors[IX6[pick6]], ty = F.types[IX6[pick6]], c = prod(T[1]), b = c / GT[ty][1] * GT[ty][2];
+  $('#say6').innerHTML = `橙框里的是 <b>${pick6}</b>：${[...T[1]].reverse().map(n0).join(' × ')} = ${n0(c)} 个参数，用 <b>${GT[ty][0]}</b>，每 ${GT[ty][1]} 个占 ${GT[ty][2]} B，一共 ${n0(c)} ÷ ${GT[ty][1]} × ${GT[ty][2]} = ${n0(b)} B。`;
+}
+$('#fig6').addEventListener('click', (e) => { const n = e.target.dataset?.n; if (n) { pick6 = n; draw6(); } });
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw5b(); draw6(); };
+load4('Qwen3-0.6B'); all();
+let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; draw3(); draw4(); draw6(); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
