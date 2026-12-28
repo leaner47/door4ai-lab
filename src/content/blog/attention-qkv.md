@@ -16,7 +16,10 @@ order: 5
 一个词的意思要看上下文，而在 Transformer 里，能把上下文带进一个词的只有注意力。它做三件事：给前面每个词打分，把分数变成加起来等于 1 的份额，再按份额把每个词的内容加到自己身上。写成一行公式是：
 
 $$
-\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\begin{aligned}
+&\operatorname{Attention}(Q,K,V) \\
+&\quad = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\end{aligned}
 $$
 
 这一行里的每个符号，下面都会用一个能手算的小例子一步一步算出来。
@@ -83,7 +86,10 @@ $$
 第 2 行是 $(0,\ -1.2)$，同样做：
 
 $$
-0 \times 0.5 + (-1.2) \times 0.5 = 0 - 0.6 = -0.6
+\begin{aligned}
+&0 \times 0.5 + (-1.2) \times 0.5 \\
+&\quad = 0 - 0.6 = -0.6
+\end{aligned}
 $$
 
 所以「小米」的查询是：
@@ -182,11 +188,17 @@ $\lVert q \rVert$、$\lVert k \rVert$ 是两个向量的长度，$\theta$ 是它
 **第 2 步，每个数除以它们的总和。** 总和是 $4.953 + 1.616 + 1.083 + 2.718 = 10.370$。
 
 $$
-w_{\text{粮油}} = \frac{4.953}{10.370} = 0.478 \qquad w_{\text{店}} = \frac{1.616}{10.370} = 0.156
+\begin{aligned}
+w_{\text{粮油}} &= \frac{4.953}{10.370} = 0.478 \\
+w_{\text{店}} &= \frac{1.616}{10.370} = 0.156
+\end{aligned}
 $$
 
 $$
-w_{\text{买了}} = \frac{1.083}{10.370} = 0.104 \qquad w_{\text{小米}} = \frac{2.718}{10.370} = 0.262
+\begin{aligned}
+w_{\text{买了}} &= \frac{1.083}{10.370} = 0.104 \\
+w_{\text{小米}} &= \frac{2.718}{10.370} = 0.262
+\end{aligned}
 $$
 
 四个份额 47.8%、15.6%、10.4%、26.2%，加起来是 100%。合起来写成公式：
@@ -309,20 +321,28 @@ $v$ 和 $x$ 在同一个「像手机 / 像粮食」的平面里，它是这个�
 把四行加起来，第 1 个数和第 2 个数分别相加，得到修改量 $\Delta x$：
 
 $$
-\Delta x = (0 + 0.074 + 0.028 + 0.134,\ \ 0.816 + 0.074 + 0 + 0.267) = (0.236,\ 1.157)
+\begin{aligned}
+\Delta x = (&0 + 0.074 + 0.028 + 0.134, \\
+&0.816 + 0.074 + 0 + 0.267) \\
+= (&0.236,\ 1.157)
+\end{aligned}
 $$
 
 最后一步是**加**到「小米」原来的向量上，不是替换它：
 
 $$
-x' = x + \Delta x = (0.5 + 0.236,\ \ 0.5 + 1.157) = (0.736,\ 1.657)
+\begin{aligned}
+x' &= x + \Delta x \\
+&= (0.5 + 0.236,\ \ 0.5 + 1.157) \\
+&= (0.736,\ 1.657)
+\end{aligned}
 $$
 
 这种「把修改量加回原来的向量」的做法叫**残差连接**。加的好处是：「小米」原来的意思还在，只是多带上了上下文。
 
 <figure class="fig">
-<svg viewBox="0 0 480 330" role="img" aria-label="加权的值向量首尾相接，加到原来的小米向量上">
-<line x1="70.0" y1="300.0" x2="233.0" y2="300.0" style="stroke:var(--line);stroke-width:1.5;fill:none"/><path d="M244.0 300.0 L234.0 304.5 L234.0 295.5 z" style="fill:var(--line)"/><line x1="70.0" y1="300.0" x2="70.0" y2="17.0" style="stroke:var(--line);stroke-width:1.5;fill:none"/><path d="M70.0 6.0 L74.5 16.0 L65.5 16.0 z" style="fill:var(--line)"/><text x="244.0" y="322.0" font-size="16" text-anchor="end" style="fill:var(--muted)">像手机</text><text x="78.0" y="8.0" font-size="16" text-anchor="start" style="fill:var(--muted)">像粮食</text><line x1="70.0" y1="300.0" x2="142.2" y2="227.8" style="stroke:var(--muted);stroke-width:3;fill:none"/><path d="M150.0 220.0 L146.1 230.3 L139.7 223.9 z" style="fill:var(--muted)"/><text x="160.0" y="238.0" font-size="16" text-anchor="start" style="fill:var(--muted)">x（原来的小米）</text><line x1="150.0" y1="220.0" x2="150.0" y2="100.3" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M150.0 89.3 L154.5 99.4 L145.5 99.4 z" style="fill:var(--accent)"/><text x="172.0" y="160.7" font-size="16" text-anchor="start" style="fill:var(--accent)">粮油 ×40.8%</text><line x1="150.0" y1="89.3" x2="166.5" y2="56.4" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M171.4 46.6 L170.9 57.5 L162.9 53.5 z" style="fill:var(--accent)"/><text x="182.7" y="73.9" font-size="16" text-anchor="start" style="fill:var(--accent)">小米 ×26.7%</text><line x1="171.4" y1="46.6" x2="175.4" y2="42.5" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M183.2 34.7 L179.3 45.0 L172.9 38.7 z" style="fill:var(--accent)"/><line x1="183.2" y1="34.7" x2="176.7" y2="34.7" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M187.7 34.7 L177.6 39.2 L177.6 30.2 z" style="fill:var(--accent)"/><line x1="70.0" y1="300.0" x2="183.2" y2="44.8" style="stroke:var(--warn);stroke-width:3.5;fill:none"/><path d="M187.7 34.7 L187.7 45.7 L179.5 42.1 z" style="fill:var(--warn)"/><text x="197.7" y="38.7" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--warn)">x′ (0.74, 1.66)</text>
+<svg viewBox="0 0 480 340" role="img" aria-label="加权的值向量首尾相接，加到原来的小米向量上">
+<line x1="70.0" y1="310.0" x2="233.0" y2="310.0" style="stroke:var(--line);stroke-width:1.5;fill:none"/><path d="M244.0 310.0 L234.0 314.5 L234.0 305.5 z" style="fill:var(--line)"/><line x1="70.0" y1="310.0" x2="70.0" y2="27.0" style="stroke:var(--line);stroke-width:1.5;fill:none"/><path d="M70.0 16.0 L74.5 26.0 L65.5 26.0 z" style="fill:var(--line)"/><text x="244.0" y="332.0" font-size="16" text-anchor="end" style="fill:var(--muted)">像手机</text><text x="78.0" y="18.0" font-size="16" text-anchor="start" style="fill:var(--muted)">像粮食</text><line x1="70.0" y1="310.0" x2="142.2" y2="237.8" style="stroke:var(--muted);stroke-width:3;fill:none"/><path d="M150.0 230.0 L146.1 240.3 L139.7 233.9 z" style="fill:var(--muted)"/><text x="160.0" y="248.0" font-size="16" text-anchor="start" style="fill:var(--muted)">x（原来的小米）</text><line x1="150.0" y1="230.0" x2="150.0" y2="110.3" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M150.0 99.3 L154.5 109.4 L145.5 109.4 z" style="fill:var(--accent)"/><text x="172.0" y="170.7" font-size="16" text-anchor="start" style="fill:var(--accent)">粮油 ×40.8%</text><line x1="150.0" y1="99.3" x2="166.5" y2="66.4" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M171.4 56.6 L170.9 67.5 L162.9 63.5 z" style="fill:var(--accent)"/><text x="182.7" y="83.9" font-size="16" text-anchor="start" style="fill:var(--accent)">小米 ×26.7%</text><line x1="171.4" y1="56.6" x2="175.4" y2="52.5" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M183.2 44.7 L179.3 55.0 L172.9 48.7 z" style="fill:var(--accent)"/><line x1="183.2" y1="44.7" x2="176.7" y2="44.7" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M187.7 44.7 L177.6 49.2 L177.6 40.2 z" style="fill:var(--accent)"/><line x1="70.0" y1="310.0" x2="183.2" y2="54.8" style="stroke:var(--warn);stroke-width:3.5;fill:none"/><path d="M187.7 44.7 L187.7 55.7 L179.5 52.1 z" style="fill:var(--warn)"/><text x="197.7" y="48.7" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--warn)">x′ (0.74, 1.66)</text>
 </svg>
 <figcaption>图 6　灰色是原来的 x，蓝色是按份额缩小后的各个 v，首尾相接（「店」「买了」两段太短，在箭头末端几乎看不见）；橙色是加完之后的 x′，比原来更偏向「像粮食」。</figcaption>
 </figure>
@@ -346,7 +366,10 @@ $v = (x_1,\ 2x_2) = (1,\ 0)$，指向「像手机」。如果「数码」也分�
 这正是开头那一行公式：
 
 $$
-\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\begin{aligned}
+&\operatorname{Attention}(Q,K,V) \\
+&\quad = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\end{aligned}
 $$
 
 最后的残差 $x' = x + \Delta x$ 写在公式外面，由 Transformer 每一层的结构负责。

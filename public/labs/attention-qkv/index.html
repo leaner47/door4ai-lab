@@ -79,7 +79,7 @@ svg text{font-family:var(--sans)}
     <svg id="svg0a" viewBox="0 0 800 330" role="img" aria-label="Qwen3-0.6B 词表里与「小米」最相似的 8 个中文 token"></svg>
     <p class="note">数字是余弦相似度，来自 Qwen3-0.6B 的嵌入表（只列 1–4 个汉字的 token）。</p>
   </div>
-  <p>可模型最后显然分得清。把两句话各自送进模型，量一量两个「小米」的向量每过一层之后差了多少度：</p>
+  <p>可模型最后分得清。把两句话各自送进模型，量一量两个「小米」的向量每过一层之后差了多少度：</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>多义词</label><div class="seg" id="seg0"></div></div>
@@ -246,7 +246,7 @@ svg text{font-family:var(--sans)}
 <section class="key">
   <h2>合起来：缩放点积注意力</h2>
   <p>把所有 token 的 \(q\)、\(k\)、\(v\) 按行叠成矩阵 \(Q\)、\(K\)、\(V\)，上面的步骤就是《Attention Is All You Need》（2017）里的这一行：</p>
-  <div class="eq">\[ \operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V \]</div>
+  <div class="eq">\[ \begin{aligned} &\operatorname{Attention}(Q,K,V) \\ &\quad = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V \end{aligned} \]</div>
   <ul>
     <li>\(QK^{\top}\)：每个查询和每个键做点积，得到分数（实验 03）。</li>
     <li>\(\div\sqrt{d_k}\)：把分数散开的幅度拉回 1（实验 05）。</li>
@@ -500,7 +500,7 @@ function draw7(){
  const svg=document.getElementById('svg7a');const w=W(svg,200);
  const warn=css('--warn'),acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted');
  const colw=w/n,bw=Math.min(60,colw*.66),base=160,H=120;
- E('text',{x:0,y:16,fill:mu,'font-size':13},svg,'第 '+l7+' 层第 '+h7+' 个头：「'+pr.word+'」分给每个 token 的份额（点柱子选词）');
+ E('text',{x:0,y:16,fill:mu,'font-size':13},svg,'第 '+l7+' 层第 '+h7+' 个头：「'+pr.word+'」分给每个 token 的份额'+(w<480?'':'（点柱子选词）'));
  row.forEach((p,i)=>{const cx=colw*i+colw/2,h=Math.max(2,H*p);const g=E('g',{style:'cursor:pointer',tabindex:0,role:'button','aria-label':X.tokens[i]},svg);
   E('rect',{x:colw*i,y:24,width:colw,height:base-24+30,fill:'transparent'},g);
   E('rect',{x:cx-bw/2,y:base-h,width:bw,height:h,rx:3,fill:i===tsel?warn:acc,opacity:i===tsel?1:.55},g);

@@ -279,12 +279,12 @@ def poly(fn, col, w=2.5, dash=None):
     ps = ' '.join(f'{X0p + Wp*t/1000:.1f},{Y0p - Hp*fn(t):.1f}' for t in range(0, 1001, 10))
     return f'<polyline points="{ps}" {S_(col, w, dash)}/>'
 b += poly(lambda t: math.sqrt(AB[t]), 'accent') + poly(lambda t: math.sqrt(1 - AB[t]), 'warn')
-b += text(X0p + 10, Y0p - Hp * 0.5, '原图的系数 √ᾱ', 'accent', 15)
+b += text(X0p + Wp * 0.45, Y0p - Hp * 0.44, '原图的系数 √ᾱ', 'accent', 15)
 b += text(X0p + Wp * 0.55, Y0p - Hp * 0.8, '噪声的系数 √(1 − ᾱ)', 'warn', 15)
 xh = X0p + Wp * HALF / 1000
 b += f'<line x1="{xh:.1f}" y1="{Y0p}" x2="{xh:.1f}" y2="{Y0p - Hp*0.707:.1f}" {S_("muted", 1, "4 4")}/>'
 b += text(xh + 6, Y0p - 8, f't = {HALF}', 'muted', 14)
-b += text(X0p + Wp - 2, Y0p + 40, 't', 'muted', 15, 'end', italic=True)
+b += text(X0p + Wp - 2, Y0p - 8, 't', 'muted', 15, 'end', italic=True)
 figs['fig4'] = fig(480, 270, 'DDPM 线性调度下原图系数与噪声系数随 t 的变化', b,
                    f'图 4　DDPM 的真实调度（T = 1000，β 从 10⁻⁴ 线性增到 0.02）。蓝线一路降到 {f(math.sqrt(AB[1000]), 4)}，橙线升到接近 1；两条线在 t = {HALF} 附近交叉。')
 

@@ -107,7 +107,7 @@ svg text{font-family:var(--sans)}
 <section id="s3">
   <h2><span class="n">03</span>RoPE 旋转盘</h2>
   <p>只看一对数。「小米」的 \(q = (1.0,\ -0.6)\) 在位置 \(m\)，转 \(m\theta\)；「粮油」的 \(k = (1,\ -1)\) 在位置 \(n\)，转 \(n\theta\)。两个箭头的夹角是旋转前的 \(14.04°\) 加上 \((m - n)\theta\)，分数是</p>
-  <div class="eq">\[ q_m \cdot k_n = \lVert q \rVert\,\lVert k \rVert \cos\big(14.04° + (m - n)\,\theta\big) = 1.649\,\cos\big(14.04° + (m - n)\,\theta\big) \]</div>
+  <div class="eq">\[ \begin{aligned} &q_m \cdot k_n \\ &\quad = \lVert q \rVert\,\lVert k \rVert \cos\big(14.04° + (m - n)\,\theta\big) \\ &\quad = 1.649\,\cos\big(14.04° + (m - n)\,\theta\big) \end{aligned} \]</div>
   <p>左边是旋转盘：虚线是旋转之前，实线是旋转之后。右边是分数随位置差 \(m - n\) 的曲线，橙点是当前位置差。点「一起往后挪」，两个位置同时加 1：两个箭头都在转，夹角和分数不变。</p>
   <div class="lab">
     <div class="ctrls">
@@ -270,7 +270,7 @@ function draw2() {
   const rowsC = narrow ? 2 : 1, cH = rowsC * (2 * cr + 44);
   const H = hy + hh + 40 + cH + 10;
   const svg = $('#fig2'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  let s = T(hx, 20, '维度 →', '--muted', 13) + T(hx - 8, hy + 12, '位置', '--muted', 13, 'end');
+  let s = T(hx, 20, '维度 →', '--muted', 13) + T(hx - 8, 20, '位置', '--muted', 13, 'end');
   s += `<image href="${cv.toDataURL()}" x="${hx}" y="${hy}" width="${hw}" height="${hh}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`;
   for (const p of [0, 32, 64, 96, 127]) s += T(hx - 8, hy + (p + 0.5) / NP * hh + 4, p, '--muted', 12, 'end');
   for (const j of [0, d / 2, d - 1]) s += T(hx + (j + 0.5) / d * hw, hy + hh + 16, j, '--muted', 12, 'middle');

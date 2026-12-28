@@ -197,7 +197,7 @@ figs['fig2'] = fig(480, H1, '加了位置向量后两种词序下小米的份额
 # 图 3：正弦编码热力图（d = 32，位置 0–35，底数 10000）
 def heat(d=32, npos=36):
     cw, ch = 12.4, 8; x0, y0 = 46, 30
-    b = text(x0, 20, '维度 →', 'muted', 14) + text(x0 - 8, y0 + 10, '位置', 'muted', 14, 'end') + text(x0 - 8, y0 + 28, '↓', 'muted', 14, 'end')
+    b = text(x0, 20, '维度 →', 'muted', 14) + text(x0 - 8, 20, '位置', 'muted', 14, 'end') + text(x0 - 8, y0 + 28, '↓', 'muted', 14, 'end')
     g = {'accent': [], 'warn': []}
     for pos in range(npos):
         for j, a in enumerate(sinpe(pos, d)):
@@ -223,7 +223,7 @@ def clock(cx, cy, r, w, label, pts=range(4)):
         if w > 0.2:
             lx, ly = cx + (r + 16)*math.cos(a), cy - (r + 16)*math.sin(a)
             b += text(lx, ly + 5, str(p), 'fg', 14, 'middle')
-    if w <= 0.2: b += text(cx + r + 10, cy - 14, '0–3 挤在一起', 'fg', 13, 'start')
+    if w <= 0.2: b += text(cx + r - 14, cy - 14, '0–3 挤在一起', 'fg', 13, 'end')
     b += arrow(cx, cy, cx + r*math.cos(3*w)*0.92, cy - r*math.sin(3*w)*0.92, 'accent', 2.5)
     return b
 figs['fig4'] = fig(480, 230, '两对数画成圆上的点', clock(120, 100, 70, 1.0, '第 1 对：每个位置转 1 rad ≈ 57.3°') + clock(360, 100, 70, 0.01, '第 2 对：每个位置转 0.573°'),

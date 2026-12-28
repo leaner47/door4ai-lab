@@ -27,7 +27,10 @@ H100 SXM 的三个数（NVIDIA 规格表，2026-10 核实）：
 Llama-3-8B 有 8,030,261,248 个参数。BF16 每个参数占 2 字节，权重一共：
 
 $$
-8{,}030{,}261{,}248 \times 2\ \text{B} = 16.06\ \text{GB}
+\begin{aligned}
+&8{,}030{,}261{,}248 \times 2\ \text{B} \\
+&\quad = 16.06\ \text{GB}
+\end{aligned}
 $$
 
 硬件那一讲和量化那一讲都说过：decode 每出一个 token，要把全部权重从显存搬进计算单元一遍。先只算这一项（KV cache 第三步再加），搬一遍要：
@@ -39,7 +42,10 @@ $$
 搬进来之后要算多少？每个参数和输入相乘一次、再加到结果里一次，是 2 次运算，所以一个 token 要：
 
 $$
-2 \times 8{,}030{,}261{,}248 = {{n:fl1_g}} \times 10^{9}\ \text{次运算}
+\begin{aligned}
+&2 \times 8{,}030{,}261{,}248 \\
+&\quad = {{n:fl1_g}} \times 10^{9}\ \text{次运算}
+\end{aligned}
 $$
 
 H100 算完它要：
@@ -67,7 +73,10 @@ $$
 这一步要读的字节没变，还是 16.06 GB，搬运时间还是 {{n:t1_ms}} ms。运算次数变成 64 倍：
 
 $$
-64 \times {{n:fl1_g}} \times 10^{9} = {{n:nk64_fl}} \times 10^{12}\ \text{次}, \qquad \frac{{{n:nk64_fl}} \times 10^{12}}{989.4 \times 10^{12}}\ \text{s} = {{n:nk64_tc}}\ \text{ms}
+\begin{aligned}
+64 \times {{n:fl1_g}} \times 10^{9} &= {{n:nk64_fl}} \times 10^{12}\ \text{次} \\
+\frac{{{n:nk64_fl}} \times 10^{12}}{989.4 \times 10^{12}}\ \text{s} &= {{n:nk64_tc}}\ \text{ms}
+\end{aligned}
 $$
 
 {{n:nk64_tc}} ms 仍然比 {{n:t1_ms}} ms 短，计算可以和搬运同时进行，所以这一步还是 {{n:t1_ms}} ms，但出了 64 个 token。整张卡每秒出 $64 / {{n:t1_ms}}\ \text{ms} \approx {{n:nk64_tot}}$ 个 token，是一个人时的 64 倍，几乎白送。
@@ -80,7 +89,10 @@ $$
 算术强度低于 {{n:ridge}}，数据跟不上，速度由带宽决定，强度每翻一倍，每秒完成的运算也翻一倍；高于 {{n:ridge}}，算力用满，再加大 batch 也不会更快。把这两段画在一起，就是**屋顶线**（roofline）：
 
 $$
-\text{可达到的算力} = \min\left(\text{峰值算力},\ \text{算术强度} \times \text{带宽}\right)
+\begin{aligned}
+&\text{可达到的算力} \\
+&= \min\left(\text{峰值算力},\ \text{算术强度} \times \text{带宽}\right)
+\end{aligned}
 $$
 
 {{fig2}}
@@ -92,7 +104,10 @@ $$
 KV Cache 那一讲讲过：每个 token 在每一层都存一份 K 和一份 V，生成下一个 token 时，前面所有 token 的 K、V 都要读一遍。Llama-3-8B 每个 token 的 KV cache 是：
 
 $$
-\underbrace{2}_{K \text{ 和 } V} \times \underbrace{32}_{\text{层}} \times \underbrace{8}_{\text{KV 头}} \times \underbrace{128}_{\text{头维度}} \times \underbrace{2\ \text{B}}_{\text{BF16}} = {{n:kv_tok}}\ \text{B}
+\begin{aligned}
+&\underbrace{2}_{K \text{ 和 } V} \times \underbrace{32}_{\text{层}} \times \underbrace{8}_{\text{KV 头}} \times \underbrace{128}_{\text{头维度}} \times \underbrace{2\ \text{B}}_{\text{BF16}} \\
+&\quad = {{n:kv_tok}}\ \text{B}
+\end{aligned}
 $$
 
 （8 个 KV 头而不是 32 个，是多头那一讲的 GQA 省下来的。）
@@ -106,13 +121,19 @@ $$
 关键在于：权重是大家共用的，**KV cache 是每人一份**。batch 里有 $B$ 个人，这一步就要读 $B$ 份。于是一步要读的字节变成：
 
 $$
-\text{读的字节} = 16.06\ \text{GB} + B \times {{n:kv_user_gb}}\ \text{GB}
+\begin{aligned}
+&\text{读的字节} \\
+&\quad = 16.06\ \text{GB} + B \times {{n:kv_user_gb}}\ \text{GB}
+\end{aligned}
 $$
 
 代入 $B = 64$：
 
 $$
-16.06 + 64 \times {{n:kv_user_gb}} = 16.06 + {{n:kvgb64}} = {{n:by64}}\ \text{GB}
+\begin{aligned}
+&16.06 + 64 \times {{n:kv_user_gb}} \\
+&\quad = 16.06 + {{n:kvgb64}} = {{n:by64}}\ \text{GB}
+\end{aligned}
 $$
 
 $$
@@ -228,7 +249,10 @@ PagedAttention 把这一套搬到 KV cache 上：
 所以只要认出「这一块和以前某一块一样」，就能直接复用。办法是给每个**写满的块**算一个哈希：
 
 $$
-h_j = \operatorname{hash}\left(h_{j-1},\ \text{第 } j \text{ 块的 } 16 \text{ 个 token}\right)
+\begin{aligned}
+&h_j = \operatorname{hash}\big(h_{j-1}, \\
+&\qquad \text{第 } j \text{ 块的 } 16 \text{ 个 token}\big)
+\end{aligned}
 $$
 
 把前一块的哈希也算进去，是因为同样 16 个 token，前面的内容不同，K、V 就不同；带上 $h_{j-1}$，哈希相同就意味着从开头到这一块全部相同。800 个 token 正好是 $800 / 16 = {{n:shared_blocks}}$ 块。新请求进来，从第一块开始逐块算哈希、查表，前 {{n:shared_blocks}} 块都能查到，就让它的块表直接指向已有的物理块，从第 51 块开始才自己算。
@@ -291,7 +315,10 @@ $$
 接受的总概率：
 
 $$
-\alpha = 0.5 \times 1 + 0.2 \times 1 + 0.3 \times \frac{1}{3} = 0.5 + 0.2 + 0.1 = 0.8
+\begin{aligned}
+\alpha &= 0.5 \times 1 + 0.2 \times 1 + 0.3 \times \frac{1}{3} \\
+&= 0.5 + 0.2 + 0.1 = 0.8
+\end{aligned}
 $$
 
 这正好是图 10 里绿色部分的总和：每个 token 上 $p$ 和 $q$ 取小的那个加起来，$\alpha = \sum_x \min\left(p(x), q(x)\right)$。两个模型越像，$\alpha$ 越大。
@@ -317,11 +344,18 @@ $$
 五个概率加起来是 1。期望得到的 token 数是「概率 × 个数」相加：
 
 $$
-0.2 \times 1 + 0.16 \times 2 + 0.128 \times 3 + 0.1024 \times 4 + 0.4096 \times 5
+\begin{aligned}
+&0.2 \times 1 + 0.16 \times 2 + 0.128 \times 3 \\
+&\quad + 0.1024 \times 4 + 0.4096 \times 5
+\end{aligned}
 $$
 
 $$
-= 0.2 + 0.32 + 0.384 + 0.4096 + 2.048 = {{n:e4}}
+\begin{aligned}
+&= 0.2 + 0.32 + 0.384 \\
+&\quad + 0.4096 + 2.048 \\
+&= {{n:e4}}
+\end{aligned}
 $$
 
 换一种数法能得到一般公式。一轮得到的 token 数 = 1（大模型自己给的那个）+ 被接受的猜测个数。第 $i$ 个猜测被接受，要求前 $i$ 个全部接受，概率是 $\alpha^i$。所以期望是：
@@ -398,7 +432,10 @@ $$
 左右两边乘 3.35 TB/s，右边是 $3.35 \times 10^{12} \times 0.02 = 67.0\ \text{GB}$：
 
 $$
-16.06 + {{n:kv_user_gb}}\,B \le 67.0 \quad \Rightarrow \quad B \le \frac{67.0 - 16.06}{{{n:kv_user_gb}}} \approx {{n:bsla}}
+\begin{aligned}
+&16.06 + {{n:kv_user_gb}}\,B \le 67.0 \\
+&B \le \frac{67.0 - 16.06}{{{n:kv_user_gb}}} \approx {{n:bsla}}
+\end{aligned}
 $$
 
 batch 取 {{n:bsla}}，一步 {{n:tsla}} ms，每人 {{n:persla}} token/s，整卡 {{n:totsla}} token/s。和把显存塞满（{{n:bmax}} 人、{{n:tot487}} token/s）相比，吞吐只少了约 5%，每个人却快了约 20%。

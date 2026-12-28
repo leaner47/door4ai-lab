@@ -407,8 +407,8 @@ function draw4() {
   const bar = (y, lab, parts, tot) => { s += T(X0 - 8, y + 19, lab, { anchor: 'end', size: 14, c: 'muted' }); let x = X0; parts.forEach(([v, col]) => { const w = tot ? (X1 - X0) * v / tot : 0; if (w > 0.5) s += R(x, y, w, 26, col, 0); x += w; }); };
   bar(14, '费用', [[cIn, 'line'], [cT, 'warn'], [cA, 'accent']], c);
   bar(62, '时间', [[ft, 'line'], [tT, 'warn'], [tA, 'accent']], time);
-  s += R(X0, 100, 12, 10, 'line', 2) + T(X0 + 18, 110, '输入 / 等首个 token', { size: 13, c: 'muted' });
-  const xx = X0 + 160; s += R(xx, 100, 12, 10, 'warn', 2) + T(xx + 18, 110, '思考', { size: 13, c: 'muted' }) + R(xx + 70, 100, 12, 10, 'accent', 2) + T(xx + 88, 110, '回答', { size: 13, c: 'muted' });
+  const lx = W < 400 ? 8 : X0; s += R(lx, 100, 12, 10, 'line', 2) + T(lx + 18, 110, '输入 / 等首个 token', { size: 13, c: 'muted' });
+  const xx = lx + 160; s += R(xx, 100, 12, 10, 'warn', 2) + T(xx + 18, 110, '思考', { size: 13, c: 'muted' }) + R(xx + 70, 100, 12, 10, 'accent', 2) + T(xx + 88, 110, '回答', { size: 13, c: 'muted' });
   $('#fig4').setAttribute('viewBox', `0 0 ${W} 120`); $('#fig4').innerHTML = s;
 }
 document.querySelectorAll('.grid4 input').forEach((el) => el.addEventListener('input', draw4));

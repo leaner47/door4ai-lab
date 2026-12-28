@@ -16,7 +16,10 @@ order: 5
 一个词的意思要看上下文，而在 Transformer 里，能把上下文带进一个词的只有注意力。它做三件事：给前面每个词打分，把分数变成加起来等于 1 的份额，再按份额把每个词的内容加到自己身上。写成一行公式是：
 
 $$
-\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\begin{aligned}
+&\operatorname{Attention}(Q,K,V) \\
+&\quad = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\end{aligned}
 $$
 
 这一行里的每个符号，下面都会用一个能手算的小例子一步一步算出来。
@@ -78,7 +81,10 @@ $$
 第 2 行是 $(0,\ -1.2)$，同样做：
 
 $$
-0 \times 0.5 + (-1.2) \times 0.5 = 0 - 0.6 = -0.6
+\begin{aligned}
+&0 \times 0.5 + (-1.2) \times 0.5 \\
+&\quad = 0 - 0.6 = -0.6
+\end{aligned}
 $$
 
 所以「小米」的查询是：
@@ -167,11 +173,17 @@ $\lVert q \rVert$、$\lVert k \rVert$ 是两个向量的长度，$\theta$ 是它
 **第 2 步，每个数除以它们的总和。** 总和是 $4.953 + 1.616 + 1.083 + 2.718 = 10.370$。
 
 $$
-w_{\text{粮油}} = \frac{4.953}{10.370} = 0.478 \qquad w_{\text{店}} = \frac{1.616}{10.370} = 0.156
+\begin{aligned}
+w_{\text{粮油}} &= \frac{4.953}{10.370} = 0.478 \\
+w_{\text{店}} &= \frac{1.616}{10.370} = 0.156
+\end{aligned}
 $$
 
 $$
-w_{\text{买了}} = \frac{1.083}{10.370} = 0.104 \qquad w_{\text{小米}} = \frac{2.718}{10.370} = 0.262
+\begin{aligned}
+w_{\text{买了}} &= \frac{1.083}{10.370} = 0.104 \\
+w_{\text{小米}} &= \frac{2.718}{10.370} = 0.262
+\end{aligned}
 $$
 
 四个份额 47.8%、15.6%、10.4%、26.2%，加起来是 100%。合起来写成公式：
@@ -284,13 +296,21 @@ $v$ 和 $x$ 在同一个「像手机 / 像粮食」的平面里，它是这个�
 把四行加起来，第 1 个数和第 2 个数分别相加，得到修改量 $\Delta x$：
 
 $$
-\Delta x = (0 + 0.074 + 0.028 + 0.134,\ \ 0.816 + 0.074 + 0 + 0.267) = (0.236,\ 1.157)
+\begin{aligned}
+\Delta x = (&0 + 0.074 + 0.028 + 0.134, \\
+&0.816 + 0.074 + 0 + 0.267) \\
+= (&0.236,\ 1.157)
+\end{aligned}
 $$
 
 最后一步是**加**到「小米」原来的向量上，不是替换它：
 
 $$
-x' = x + \Delta x = (0.5 + 0.236,\ \ 0.5 + 1.157) = (0.736,\ 1.657)
+\begin{aligned}
+x' &= x + \Delta x \\
+&= (0.5 + 0.236,\ \ 0.5 + 1.157) \\
+&= (0.736,\ 1.657)
+\end{aligned}
 $$
 
 这种「把修改量加回原来的向量」的做法叫**残差连接**。加的好处是：「小米」原来的意思还在，只是多带上了上下文。
@@ -316,7 +336,10 @@ $v = (x_1,\ 2x_2) = (1,\ 0)$，指向「像手机」。如果「数码」也分�
 这正是开头那一行公式：
 
 $$
-\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\begin{aligned}
+&\operatorname{Attention}(Q,K,V) \\
+&\quad = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+\end{aligned}
 $$
 
 最后的残差 $x' = x + \Delta x$ 写在公式外面，由 Transformer 每一层的结构负责。
