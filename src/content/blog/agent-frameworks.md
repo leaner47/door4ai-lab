@@ -12,7 +12,7 @@ order: 140
 
 ## 一句话版本
 
-Agent 框架没有新原理。它把前面几讲一个个拆开讲过的部件（工具清单、循环、消息数组、压缩、检索、MCP、流式、trace、重试）**事先写好、起好名字、接好线**，你剩下要写的，是工具函数和几行配置。
+Agent 框架没有新原理。它把前面几讲一个个拆开讲过的部件（工具清单、循环、消息数组、压缩、检索、MCP、流式、trace、重试、断点续跑）**事先写好、起好名字、接好线**，你剩下要写的，是工具函数和几行配置。
 
 所以学框架不用从头学。带着前面几讲的问题去找就行：它的循环在哪？什么时候停？消息数组存在哪？工具报错了，模型读到什么？
 
@@ -426,7 +426,7 @@ agent = graph.compile()
 
 小引擎里有一行还没说：`save(state, at)`。每走完一步，它存下两样东西：现在的 `state`，和下一站是谁。
 
-有这两样就够接着跑了。因为下一步去哪、要用到什么，全写在里面，不需要知道前面是怎么走到这里的。这样的一份存档叫 **checkpoint（检查点）**。
+有这两样就够接着跑了。因为下一步去哪、要用到什么，全写在里面，不需要知道前面是怎么走到这里的。这样的一份存档叫 **checkpoint（检查点）**。上一讲的日志是一件事记一行，重启以后一行行照抄，把数组重新攒出来；检查点存的是已经攒好的整个 `state`，读最后一份就行。
 
 假设第 4 步正在查上海，机器断电了：
 
@@ -437,11 +437,11 @@ agent = graph.compile()
 <figcaption>虚线框是正做到一半、没做完的那一步。灰色小方块是存档。</figcaption>
 </figure>
 
-手写版的数组在内存里，断电就没了。重启以后只能从头来：再问一次模型，再查一次北京，再问一次模型。前两圈的请求白发了一遍，$193 + 258 = 451$ 个 token。
+手写版不记日志，数组只在内存里，断电就没了。重启以后只能从头来：再问一次模型，再查一次北京，再问一次模型。前两圈的请求白发了一遍，$193 + 258 = 451$ 个 token。
 
 有存档的那边，最后一份存档是第 3 步之后存的：4 条消息，下一站 `tools`。把它读出来，从 `tools` 接着跑，两步就到终点。算上断电前的，模型一共调了 3 次；手写版调了 5 次。
 
-在我们的例子里，多花几百个 token 不算什么。换成一个跑了 50 圈、中间已经付过两笔钱的任务，从头再来就不行了。
+在我们的例子里，多花几百个 token 不算什么。换成上一讲那种中间已经付过钱的任务，从头再来就不行了。
 
 LangGraph 里打开存档只要一个参数：
 
@@ -462,12 +462,12 @@ agent.invoke(None, config)
 
 有两点要留意：
 
-- **做到一半的那一步会重做。** 存档只在两步之间存。第 4 步查到一半断的电，重启后第 4 步从头执行，上海会再查一次。查天气重复一次没关系，付款就不行，所以这类工具要自己防重复，比如先查一下这笔单号付过没有。
+- **做到一半的那一步会重做。** 存档只在两步之间存。第 4 步查到一半断的电，重启后第 4 步从头执行，上海会再查一次。查天气重复一次没关系，付款就不行。这就是上一讲里日志救不了的那个断点，框架也不会替你堵：付款要带一个固定的编号，让对方认出是同一笔；对方不认编号，就先查再做。
 - **默认是边跑边存。** 下一步开始时，上一步的存档可能还没写完，这时断电会多丢一步。要求「存好了才往下走」，在 `invoke` 里加 `durability="sync"`，代价是慢一点。
 
 ### 停下来等人
 
-能存档，就能停下来等人，等多久都行。假设天气接口按次收费，查之前要有人点头（示意）。图还是上面那张，照样带着 `checkpointer` 编译，只在工具里加一句 `interrupt`：
+能存档，就能停下来等人，等多久都行，道理和上一讲等人批准一样。假设天气接口按次收费，查之前要有人点头（示意）。图还是上面那张，照样带着 `checkpointer` 编译，只在工具里加一句 `interrupt`：
 
 ```python
 from langgraph.types import Command, interrupt
@@ -699,6 +699,8 @@ max_turns=10,                           # 默认没有上限
 | OpenAI Agents SDK | `FileSearchTool`，资料放在 OpenAI 的平台上 |
 | Claude Agent SDK | —（用 `Grep`、`Glob` 现找） |
 
+最后一格不是缺了什么。编程 Agent 为什么多半现找、不先建向量库，《几千个文件里，Agent 怎么找到该改的那一行》那一讲讲过。
+
 ### 怎么接 MCP server？（MCP 那一讲）
 
 | 框架 | 用什么 |
@@ -850,30 +852,42 @@ Claude Agent SDK 的文档也直接提醒：自动压缩以后，对话开头说
 
 ## 回顾整个 Agent 篇
 
-模型篇讲模型里面，Agent 篇讲的是**模型外面的那个程序**。把各讲放回一张图里：
+模型篇讲模型里面，Agent 篇讲的是**模型外面的那个程序**。把主要的几讲放回一张图里：
 
 <figure class="fig">
-<svg viewBox="0 0 480 336" role="img" aria-label="整个 Agent 篇的各讲在一个 Agent 里的位置">
+<svg viewBox="0 0 480 336" role="img" aria-label="Agent 篇主要的几讲在一个 Agent 里的位置">
 <rect x="108.0" y="8.0" width="236.0" height="196.0" rx="12" style="fill:none;stroke:var(--muted);stroke-width:1.8"/><text x="226.0" y="30.0" font-size="15" text-anchor="middle" font-weight="700"  style="fill:var(--fg)">模型外面的程序</text><text x="226.0" y="49.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">Harness</text><rect x="120.0" y="60.0" width="104.0" height="34.0" rx="6" style="fill:var(--muted);fill-opacity:0.12"/><rect x="120.0" y="60.0" width="104.0" height="34.0" rx="6" style="fill:none;stroke:var(--muted);stroke-width:2"/><text x="172.0" y="82.4" font-size="15" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">消息数组</text><text x="234.0" y="82.0" font-size="14" text-anchor="start" style="fill:var(--muted)">上下文窗口</text><rect x="120.0" y="108.0" width="104.0" height="34.0" rx="6" style="fill:var(--muted);fill-opacity:0.12"/><rect x="120.0" y="108.0" width="104.0" height="34.0" rx="6" style="fill:none;stroke:var(--muted);stroke-width:2"/><text x="172.0" y="130.4" font-size="15" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">while 循环</text><text x="234.0" y="130.0" font-size="14" text-anchor="start" style="fill:var(--muted)">Agent Loop</text><rect x="120.0" y="156.0" width="104.0" height="34.0" rx="6" style="fill:var(--ok);fill-opacity:0.12"/><rect x="120.0" y="156.0" width="104.0" height="34.0" rx="6" style="fill:none;stroke:var(--ok);stroke-width:2"/><text x="172.0" y="178.4" font-size="15" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">执行工具</text><text x="234.0" y="178.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具调用</text><rect x="390.0" y="60.0" width="84.0" height="60.0" rx="6" style="fill:var(--accent);fill-opacity:0.12"/><rect x="390.0" y="60.0" width="84.0" height="60.0" rx="6" style="fill:none;stroke:var(--accent);stroke-width:2"/><text x="432.0" y="96.1" font-size="17" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">模型</text><line x1="346.0" y1="78.0" x2="380.0" y2="78.0" style="stroke:var(--muted);stroke-width:2;fill:none"/><path d="M388.0 78.0 L378.9 82.1 L378.9 73.9 z" style="fill:var(--muted)"/><line x1="388.0" y1="102.0" x2="354.0" y2="102.0" style="stroke:var(--accent);stroke-width:2;fill:none"/><path d="M346.0 102.0 L355.1 97.9 L355.1 106.1 z" style="fill:var(--accent)"/><text x="476.0" y="48.0" font-size="14" text-anchor="end" style="fill:var(--muted)">Prompt 工程</text><text x="476.0" y="140.0" font-size="14" text-anchor="end" style="fill:var(--muted)">网关与编排</text><rect x="6.0" y="60.0" width="62.0" height="60.0" rx="6" style="fill:var(--fg);fill-opacity:0.12"/><rect x="6.0" y="60.0" width="62.0" height="60.0" rx="6" style="fill:none;stroke:var(--fg);stroke-width:2"/><text x="37.0" y="95.8" font-size="16" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">用户</text><line x1="68.0" y1="78.0" x2="98.0" y2="78.0" style="stroke:var(--muted);stroke-width:2;fill:none"/><path d="M106.0 78.0 L96.9 82.1 L96.9 73.9 z" style="fill:var(--muted)"/><line x1="106.0" y1="102.0" x2="76.0" y2="102.0" style="stroke:var(--accent);stroke-width:2;fill:none"/><path d="M68.0 102.0 L77.1 97.9 L77.1 106.1 z" style="fill:var(--accent)"/><text x="4.0" y="140.0" font-size="14" text-anchor="start" style="fill:var(--muted)">流式输出</text><line x1="172.0" y1="204.0" x2="172.0" y2="226.0" style="stroke:var(--ok);stroke-width:2;fill:none"/><path d="M172.0 234.0 L167.9 224.9 L176.1 224.9 z" style="fill:var(--ok)"/><rect x="6.0" y="236.0" width="468.0" height="34.0" rx="6" style="fill:var(--ok);fill-opacity:0.12"/><rect x="6.0" y="236.0" width="468.0" height="34.0" rx="6" style="fill:none;stroke:var(--ok);stroke-width:2"/><text x="240.0" y="258.4" font-size="15" text-anchor="middle" font-weight="600"  style="fill:var(--fg)">外面的世界：资料库、别人的工具、网页</text><text x="6.0" y="290.0" font-size="14" text-anchor="start" style="fill:var(--muted)">RAG</text><text x="150.0" y="290.0" font-size="14" text-anchor="start" style="fill:var(--muted)">MCP</text><text x="270.0" y="290.0" font-size="14" text-anchor="start" style="fill:var(--muted)">AI 怎么浏览网页、操作电脑</text><rect x="6.0" y="304.0" width="468.0" height="26.0" rx="6" style="fill:var(--line);fill-opacity:0.8"/><text x="240.0" y="322.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">Trace 与 Eval：把上面的每一步都记下来，再打分</text>
 </svg>
 <figcaption>灰字是讲名，写在它讲的那个部件旁边。</figcaption>
 </figure>
 
-每一讲都是因为前一讲留下了一个问题：
+每一讲都在回答一个问题，多半是前面留下来的：
 
 - **Prompt 工程**：模型只会接着往下写，怎么把要求说清楚，让它写出你要的？
 - **大模型怎么调用工具**：它只会写字，怎么动手？让它按约定写一张便条，程序照着办。
+- **给模型写工具**：便条会写了，可还是选错工具、填错参数，怎么办？改工具的名字、参数、返回和报错，让它读得懂、抄得对。
 - **Agent Loop**：一张便条不够怎么办？外面套一个 `while`，由模型决定转几圈。
 - **Harness 是什么**：循环外面还需要什么？执行、报错回填、权限、记忆，合起来就是模型外面的这层程序。
 - **上下文窗口**：数组越来越长，装不下怎么办？截断、写摘要、清工具结果，要紧的写到外面去。
 - **Embedding 与 RAG**：资料多到根本放不进窗口怎么办？留在外面，按问题取回最相关的几段。
+- **Agent 的长期记忆**：会话一结束就全忘了怎么办？挑值得记的写到外面，有变化就改，下次再挑出来放回窗口。
+- **几千个文件里，Agent 怎么找到该改的那一行**：要找的是代码，怎么办？以搜原字为主，符号表、代码地图和向量补它的短处。
+- **AI 联网搜索与深度研究**：资料得上网现找，说法还打架，怎么办？分清来源，知道什么时候停，每句话连上出处。
+- **用大白话查数据库**：答案要把很多行数据加起来才算得出，怎么办？模型写查询，数据库来算，再查一查算的是不是你问的那个数。
 - **MCP**：每个应用都给每个工具写一遍对接，太重复怎么办？定一个统一的插口。
+- **让模型写代码来调工具**：一件事要来回调几十次工具怎么办？写一段程序一次做完，中间结果不进上下文。
+- **Skill 是什么**：同一套做法每次都要重讲一遍怎么办？写成文件夹，用到时才展开。
 - **AI 怎么浏览网页、操作电脑**：没有接口的东西怎么用？给它眼睛和手，再管住手。
+- **沙箱**：让它自己跑命令，怎么保证碰不到不该碰的文件？在内核门口贴一张表，表上不许的不办。
 - **流式输出**：要等好几秒，用户对着空白怎么办？写出一点就送一点。
+- **工具要跑二十分钟，谁来等**：要等的不是几秒，是几十分钟，怎么办？先拿一个任务编号，等和问都交给程序。
+- **实时语音对话**：开口说话，没有「发送」键怎么办？自己判断你说完没有，你一插话就停。
 - **Trace 与 Eval**：跑完了，怎么知道对不对、慢在哪？每一步记下来，再出题打分。
 - **多模型网关与多 Agent 编排**：一个模型、一个 Agent 不够用怎么办？在中间转发，或者拆开分工。
+- **一个窗口做不完的活**：活太长，换了窗口就什么都不记得，怎么办？清单、进度和每项一次提交，都写在文件里交给下一个窗口。
+- **Agent 跑到一半断电了**：程序断在半路怎么办？照着日志接着跑，付款带上固定的编号。
 
-这一讲是最后一个问题：这些都要自己写吗？可以不用，框架写好了。但你已经知道每一块里面是什么，换哪个框架，都只是去找它把这一块放在了哪里。
+这一讲是最后一个问题：这些都要自己写吗？大部分不用，框架写好了。但你已经知道每一块里面是什么，换哪个框架，都只是去找它把这一块放在了哪里。
 
 ## 练习
 
@@ -950,7 +964,7 @@ LangChain、LangGraph、LlamaIndex 不绑定模型，更合适。前两个的 tr
 
 ## 和上一讲的关系
 
-上一讲讲了网关和多 Agent 编排，那是最后两个部件。这一讲没有新部件，只是回头看这些部件在框架里叫什么。
+上一讲讲了断电以后怎么接着跑：记日志，再重放，付款带编号。那是最后一个部件。这一讲没有新部件，只是回头看前面这些部件在框架里叫什么；上一讲的日志，在 LangGraph 里对应的就是检查点。
 
 后面没有下一讲了。最好的练习，是把 Agent Loop 那一讲的循环抄下来跑通，再照这一讲的顺序，一块一块换成你选中的框架，每换一块，就把发出去的请求打印出来比一比。
 

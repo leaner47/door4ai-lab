@@ -486,7 +486,7 @@ def recap_fig():
     b += text(6, 290, 'RAG', 'muted', 14) + text(150, 290, 'MCP', 'muted', 14) + text(270, 290, 'AI 怎么浏览网页、操作电脑', 'muted', 14)
     b += rect(6, 304, 468, 26, 'line', 6, .8) + text(240, 322, 'Trace 与 Eval：把上面的每一步都记下来，再打分', 'fg', 14, 'middle')
     return 336, b
-H, b = recap_fig(); figs['fig14'] = fig(H, '整个 Agent 篇的各讲在一个 Agent 里的位置', b, '灰字是讲名，写在它讲的那个部件旁边。')
+H, b = recap_fig(); figs['fig14'] = fig(H, 'Agent 篇主要的几讲在一个 Agent 里的位置', b, '灰字是讲名，写在它讲的那个部件旁边。')
 
 # ———— 文中数字 ————
 js = lambda i: json.dumps(MSGS[i], ensure_ascii=False)

@@ -280,7 +280,7 @@ $$
 
 写比念快得多，念前几个字的工夫，后面的早就写好了，所以声音不会断。
 
-**边听边认。** 识别不用等你说完，你说的时候它就在一个字一个字地认。等到判定说完，文字已经在手上，150 ms 省掉了（真实的系统还会剩下一点收尾的时间，这里当作 0）：
+**边听边认。** 换一个能边听边写的识别模型（《语音识别》那一讲说过，不是每一种都能），就不用等你说完，你说的时候它已经在一个字一个字地认。等到判定说完，文字已经在手上，150 ms 省掉了（真实的系统还会剩下一点收尾的时间，这里当作 0）：
 
 $$
 {{n:base}} - 150 = {{n:live}}\ \text{ms}
@@ -473,9 +473,11 @@ $$
 
 **所以它不能太大。** 每秒 12.5 步，一步都不能省，也不能迟到，模型越大越吃力。Moshi 的主干是一个 70 亿参数的模型，在动辄上千亿参数的今天算小的；而且学了听和说之后，它在 MMLU（模型评测那一讲提过的选择题）上从 54.3 分降到 49.7 分。
 
-**它也没空停下来想。** 推理模型那一讲说过，想得深，靠的是先多写一些思考的 token。照前面每 50 ms 写一个来算，先想 200 个 token 要 $200 \times 50 = 10{,}000$ ms，等于 $10{,}000 \div 80 = 125$ 格。它的每一格都要用来听和说，腾不出 125 格去想。
+**停下来想很贵。** 推理模型那一讲说过，想得深，靠的是先多写一些思考的 token。Moshi 每一格除了声音，还写一个文字 token。先想 200 个 token，就要 200 格，$200 \times 80 = 16{,}000$ ms。这段时间它要是不出声，就是 16 s 的冷场。
 
-于是有了分工：前面放一个反应快的模型，专管听和说；遇到要查资料、要仔细想的，交给后台的大模型，想好了再由前面的说出来。OpenAI 2026 年 7 月推出的 GPT-Live 就是这样搭的，字节 4 月推出的 Seeduplex 也改成了边听边说，厂商自己测的结果是，复杂场景下抢话比原来分轮次的版本少了 40%。后台那个慢慢想的活，怎么派出去、怎么等结果，就是上一讲的内容。
+能省的办法是趁你还在说的时候就想。你说话的那些格里，它写文字的那个位置本来就空着，正好拿来写思考，已经有研究在 Moshi 上这样做。不过格子有限：那句订票的话从头到尾 2,400 ms，一共才 $2{,}400 \div 80 = 30$ 格，离 200 还差得远。主干又小，真正难的题还是想不动。
+
+所以产品里常见的是分工：前面放一个反应快的模型，专管听和说；遇到要查资料、要仔细想的，交给后台更强的模型，想好了再由前面的说出来。OpenAI 2026 年 7 月推出的 GPT-Live 就是这样搭的，字节 4 月推出的 Seeduplex 也改成了边听边说，厂商自己测的结果是，复杂场景下抢话比原来分轮次的版本少了 40%。后台那个慢慢想的活，怎么派出去、怎么等结果，就是上一讲的内容。
 
 ## 三种搭法放在一起
 
@@ -483,7 +485,7 @@ $$
 | --- | --- | --- | --- |
 | **三段接力**：识别、模型、合成 | 静音或看内容 | 中间有文字，能查、能改、每段能单独换 | 每段都要等；语气丢在文字里 |
 | **一个模型听和说，分轮次** | 静音或看内容 | 少转两道手，听得见语气 | 还是要判断换人 |
-| **双工**：边听边说 | 每一格自己决定 | 能应声、能重叠、停得自然 | 一直在算；难题要交给后台 |
+| **双工**：边听边说 | 每一格自己决定 | 能应声、能重叠、停得自然 | 一直在算；难题多半要交给后台 |
 
 三种都有人在用。要把每句话留档、说出口之前先审一遍，三段接力最省心；要像打电话一样自然，就往下面两行走。
 
@@ -507,7 +509,7 @@ $$
 - OpenAI，[Voice activity detection](https://developers.openai.com/api/docs/guides/realtime-vad)（`server_vad` 与 `semantic_vad` 的参数）与 [Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)（打断与截断历史）。
 - OpenAI，[Voice agents](https://developers.openai.com/api/docs/guides/voice-agents)（三种搭法怎么选）与 [Introducing GPT-Live](https://openai.com/index/introducing-gpt-live)（2026-07-08）。
 - LiveKit，[turn-detector 模型说明](https://huggingface.co/livekit/turn-detector)（用 `<|im_end|>` 的概率判断说完，现在标为弃用）与[现在的做法](https://docs.livekit.io/agents/logic/turns/turn-detector/)（听声音），[分辨附和与插话](https://docs.livekit.io/agents/logic/turns/adaptive-interruption-handling/)；Pipecat，[Smart Turn](https://github.com/pipecat-ai/smart-turn)（直接听声音判断）；[Silero VAD](https://github.com/snakers4/silero-vad)。
-- Alexandre Défossez 等，[*Moshi: a speech-text foundation model for real-time dialogue*](https://arxiv.org/abs/2410.00037)（2024）。80 ms 一格、两条流、160 ms 的理论延迟。
+- Alexandre Défossez 等，[*Moshi: a speech-text foundation model for real-time dialogue*](https://arxiv.org/abs/2410.00037)（2024）。80 ms 一格、两条流、160 ms 的理论延迟。Yi-Jen Shih 等，[*Can Speech LLMs Think while Listening?*](https://arxiv.org/abs/2510.07497)（2025），在 Moshi 上边听边想的研究。
 - 字节跳动 Seed，[Introducing Seed Full-Duplex Speech LLM](https://seed.bytedance.com/en/blog/introducing-seed-full-duplex-speech-llm-attentive-listening-robust-interference-suppression-enabling-more-natural-interaction)（2026-04，厂商自测）。
 - Mattias Heldner、Jens Edlund，[*Pauses, gaps and overlaps in conversations*](https://doi.org/10.1016/j.wocn.2010.08.002)（2010）。停顿与换人空档各有多少超过 500 ms。
 - Tanya Stivers 等，[*Universals and cultural variation in turn-taking in conversation*](https://doi.org/10.1073/pnas.0903616106)（2009）。十种语言的接话间隔；Seán Roberts 等，[*The effects of processing and sequence organization on the timing of turn taking*](https://doi.org/10.3389/fpsyg.2015.00509)（2015），平均约 200 ms，并汇总了前一项研究的范围。

@@ -99,7 +99,7 @@ def once(log, name, do):
     if not KEEP or (name.endswith("模型") and not LOG_NOTES): return value  # 模拟
     with open(LOG, "a") as f:             # 做完，往日志末尾加一行
         f.write(json.dumps({"name": name, "value": value}, ensure_ascii=False) + "\n")
-        f.flush(); os.fsync(f.fileno())   # 等它真的落到硬盘，再往下走
+        f.flush(); os.fsync(f.fileno())   # 让系统把它交给硬盘，再往下走
     log[name] = value
     return value
 # <<<
