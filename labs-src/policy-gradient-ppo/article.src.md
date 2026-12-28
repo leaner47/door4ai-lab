@@ -315,7 +315,9 @@ $$
 
 看最后一列：不管零点在哪，同组平均都稳，这是它真正的价值。再看第一列：组只有 4 个时，它晃得是准确平均的 {{n:gx4}} 倍，在这种 0 / 1 奖励上甚至比不减还略晃一点。组越大差得越少：16 个时 {{n:gx16}} 倍，64 个时 {{n:gx64}} 倍。真实训练用的正是这样的组：DeepSeekMath 每道题抽 64 个，DeepSeek-R1 抽 16 个。
 
-GRPO 还会再除以组内标准差 $\sigma$。它改变的也是步子的长短：在这道题上列出全部 256 种组合来算，平均票是真实梯度的 {{n:gscale}} 倍，方向不变。
+GRPO 还会再除以组内标准差 $\sigma$。只看这一道题，奖励又只有 0 和 1，它改变的也是步子的长短：列出全部 256 种组合来算，平均票是真实梯度的 {{n:gscale}} 倍，方向不变。
+
+可是一批里有很多道题，每道题除的 $\sigma$ 不一样，放大的倍数也就不一样。一组 16 个时，答对率 35% 的题平均放大 {{n:sc35}} 倍，答对率 95% 的题放大 {{n:sc95}} 倍：几乎全对（或者几乎全错）的一组，$\sigma$ 小，除完反而更重。各道题的分量一变，合起来的方向就偏了。延伸阅读里 Liu 等人专门讲了这件事；在他们的对照里，去掉除以 $\sigma$ 这一步，结果更好。
 
 ### PPO：专门训一个网络来猜
 
@@ -325,7 +327,7 @@ PPO 另外训练一个网络，读进题目，输出「这道题平均能得几�
 
 每来一批都挪一小步，直到斜率的平均是 0，也就是 $V$ 等于平均得分的地方。它把过去很多批的经验攒在一起，不会因为眼前这 4 个碰巧全错就变成 0。所以它可以接近表里「准确的平均」那一行，每道题只抽一个回答也能用。
 
-代价是多养一个模型。InstructGPT 的价值网络有 6 B 参数；DeepSeekMath 的论文说，价值网络通常和策略差不多大。它还得猜得准，猜不准就是一条差的基准线。
+代价是多养一个模型。InstructGPT 的价值网络有 60 亿参数；DeepSeekMath 的论文说，价值网络通常和策略差不多大。它还得猜得准，猜不准就是一条差的基准线。
 
 <details class="pause"><summary>停一下：一组 4 个回答全对，GRPO 的优势全是 0，什么也不学。换成 PPO，<i>V</i> = 0.35，这一组会学到东西吗？</summary>
 
@@ -574,4 +576,4 @@ $\varepsilon$ 也不是非 0.2 不可。上限 1.2 对低概率的 token 特别�
 - Zhihong Shao et al., *DeepSeekMath* (2024)，第 4.1 节从 PPO 写到 GRPO
 - DeepSeek-AI, *DeepSeek-R1* (2025)，附录 A.3 比较 PPO 和 GRPO
 - Qiying Yu et al., *DAPO: An Open-Source LLM Reinforcement Learning System at Scale* (2025)，上下不对称的裁剪
-- Zichen Liu et al., *Understanding R1-Zero-Like Training: A Critical Perspective* (2025)，除以组内标准差带来的偏差
+- Zichen Liu et al., *Understanding R1-Zero-Like Training: A Critical Perspective* (2025)，除以组内标准差为什么会让太容易和太难的题更重，对照实验在图 8
