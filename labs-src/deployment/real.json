@@ -1,0 +1,140 @@
+{
+ "node": "v26.13.0",
+ "listen": {
+  "none": {
+   "code": 7,
+   "text": "curl: (7) Failed to connect to localhost port 3000 after 0 ms: Could not connect to server"
+  },
+  "loop_self": {
+   "code": 0,
+   "text": "ok"
+  },
+  "loop_lan": {
+   "code": 7,
+   "text": "curl: (7) Failed to connect to 192.168.1.10 port 3000 after 2 ms: Could not connect to server"
+  },
+  "log_loop": "在 127.0.0.1:3000 等着"
+ },
+ "env": {
+  "missing": {
+   "code": 1,
+   "text": "缺少 API_KEY，退出"
+  },
+  "file": "sk-demo-1234",
+  "edited_no_restart": "sk-demo-1234",
+  "restarted": "sk-demo-5678"
+ },
+ "ci": {
+  "good": {
+   "code": 0,
+   "text": "✓ 空的留言，不去问模型\n✓ 7 个字的留言，可以问\n✓ 201 个字的留言，不去问"
+  },
+  "bad": {
+   "code": 1,
+   "text": "✓ 空的留言，不去问模型\n✗ 7 个字的留言，可以问（应该是 true，得到 false）\n✗ 201 个字的留言，不去问（应该是 false，得到 true）"
+  },
+  "chain": {
+   "code": 1,
+   "text": "✓ 空的留言，不去问模型\n✗ 7 个字的留言，可以问（应该是 true，得到 false）\n✗ 201 个字的留言，不去问（应该是 false，得到 true）"
+  },
+  "e": {
+   "code": 1,
+   "built": false,
+   "text": "✓ 空的留言，不去问模型\n✗ 7 个字的留言，可以问（应该是 true，得到 false）\n✗ 201 个字的留言，不去问（应该是 false，得到 true）"
+  },
+  "e_pipe": {
+   "code": 0,
+   "built": true,
+   "text": "✗ 201 个字的留言，不去问（应该是 false，得到 true）\nbuild-ran"
+  },
+  "e_pipefail": {
+   "code": 1,
+   "built": false,
+   "text": "✗ 201 个字的留言，不去问（应该是 false，得到 true）"
+  }
+ },
+ "sql": {
+  "rename_v2_read": "no such column: body",
+  "rename_v2_write": "table messages has no column named body",
+  "rename_v3_read": [
+   [
+    "小陈",
+    "求拍摄地点",
+    null
+   ],
+   [
+    "小林",
+    "照片拍得真好！",
+    null
+   ]
+  ],
+  "add_v2_read": [
+   [
+    "小陈",
+    "求拍摄地点"
+   ],
+   [
+    "小林",
+    "照片拍得真好！"
+   ],
+   [
+    "小周",
+    "晚霞好看"
+   ]
+  ],
+  "add_v2_write": [],
+  "add_v3_read": [
+   [
+    "小陈",
+    "求拍摄地点",
+    null
+   ],
+   [
+    "小林",
+    "照片拍得真好！",
+    null
+   ],
+   [
+    "小周",
+    "晚霞好看",
+    null
+   ],
+   [
+    "a",
+    "b",
+    null
+   ]
+  ],
+  "version": "3.54.1"
+ },
+ "release": {
+  "stop": {
+   "sent": 65,
+   "fail": 41,
+   "v1": 5,
+   "v2": 19,
+   "up": 8.23
+  },
+  "roll": {
+   "sent": 105,
+   "fail": 0,
+   "v1": 47,
+   "v2": 58,
+   "up": null
+  },
+  "nohealth": {
+   "sent": 65,
+   "fail": 42,
+   "v1": 5,
+   "v2": 18,
+   "up": 8.43
+  },
+  "dead": {
+   "sent": 105,
+   "fail": 0,
+   "v1": 105,
+   "v2": 0,
+   "up": null
+  }
+ }
+}

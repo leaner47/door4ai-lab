@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>部署实验室：从你的电脑到别人的屏幕</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace}
+.seg button[aria-pressed=true]{color:var(--paper)}
+p code,li code,td code,.note code,.out code{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toggle input{accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:180px;max-width:100%}
+@media (max-width:620px){.ctrl input[type=range]{width:120px}}
+.ctrl input[type=range]+b{min-width:3.2em;font-variant-numeric:tabular-nums}
+.figbox{max-width:820px;margin-inline:auto}
+input[type=text],input[type=number]{font-family:var(--mono);font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0;width:100%;box-sizing:border-box}
+.ctrl input[type=number]{width:92px}
+textarea{display:block;font-family:var(--mono);font-size:13px;line-height:1.6;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:8px;width:100%;box-sizing:border-box;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+pre.out{font-family:var(--mono);font-size:13px;line-height:1.6;background:var(--bg);border-radius:6px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:3.2em}
+pre.out .ok{color:var(--ok)} pre.out .bad{color:var(--warn)} pre.out .dim{color:var(--muted)}
+mark{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn);font-weight:600;border-radius:3px;padding:0 2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.h{font-size:14px;color:var(--muted);margin:0 0 6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px;margin-top:14px}
+.card{background:var(--bg);border-radius:8px;padding:12px 14px;font-size:14.5px;line-height:1.7}
+.card h3{font-size:15px;margin:0 0 6px;font-weight:700}
+.card ol{margin:8px 0 0;padding:0;list-style:none}
+.card li{padding-left:20px;position:relative;margin:3px 0}
+.card li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.card li.no{color:var(--warn)} .card li.no::before{content:"✗";color:var(--warn)}
+.card .btns{margin:8px 0 0;gap:6px} .card .btn{font-size:12.5px;padding:3px 8px;font-family:var(--mono)}
+.page{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--bg);font-size:15px;min-height:150px}
+.page p{margin:4px 0} .page .pol{color:var(--accent);font-size:14px} .page .err{color:var(--warn)}
+td,th{overflow-wrap:anywhere}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">LOCALHOST · BUILD · SECRETS · PIPELINE · ROLLBACK</div>
+  <h1>部署实验室：从你的电脑到别人的屏幕</h1>
+  <p class="lede">留言板加了一个「AI 帮我润色」按钮。跟着它从你的电脑走到线上：谁能打开、送出去的文件里有什么、换版本时丢几个请求、发坏了怎么退回。构建、搜索、测试和每一个请求都在这个页面里真的算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>谁能打开</h2>
+  <p>你的程序在某一台电脑上，守着某一个地址的 3000 号端口。三个人各自在浏览器里输一个地址。请求先弄清这个地址是哪台机器，再看那台机器上有没有程序在听它。</p>
+  <p>现在的设置和文章开头一样：程序在你的电脑上，只听 <code>127.0.0.1</code>，三个人打开的都是 <code>localhost:3000</code>。先给每个人换成他该用的地址，再改「听哪个地址」，最后把程序搬到服务器上。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>程序在</label><div class="seg" id="w1"><button data-v="me">你的电脑</button><button data-v="server">服务器</button></div></div>
+      <div class="ctrl"><label>听哪个地址</label><div class="seg" id="l1"><button data-v="127.0.0.1">127.0.0.1</button><button data-v="0.0.0.0">0.0.0.0</button></div></div>
+      <div class="ctrl"><label for="p1">听哪个端口</label><input id="p1" type="number" min="1" max="65535" value="3000"></div>
+      <button class="btn" id="fit1">给每个人换成该用的地址</button>
+    </div>
+    <div class="figbox"><svg id="fig1" viewBox="0 0 720 270" role="img" aria-label="三个人的请求各自走到了哪里"></svg></div>
+    <div class="cards" id="c1"></div>
+    <div class="readout">
+      <div class="ro" id="r1ab"><b id="r1a">–</b><span>三个人里能打开的</span></div>
+    </div>
+    <p class="note">看橙色的叉停在哪里。停在他自己的电脑上，是地址写错了；停在你的电脑上，是程序没守那扇门；停在路由器上，是外面的人进不了你家。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>构建前后</h2>
+  <p>下面是网页的三个源文件，可以直接改。每改一个字，页面就重新构建一次：把两个 JavaScript 文件合并，去掉注释和空白，算出指纹写进文件名，再用浏览器自带的 gzip 压一遍。</p>
+  <p>先依次关掉三个开关，看少做一步会怎样。然后试两件事：只改一句注释，再改一行代码，盯着文件名里的那 8 个字符。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="m2" checked>合并</label>
+      <label class="toggle"><input type="checkbox" id="n2" checked>去掉注释和空白</label>
+      <label class="toggle"><input type="checkbox" id="h2" checked>文件名带指纹</label>
+    </div>
+    <div class="btns"><button class="btn" id="e2a">只改一句注释</button><button class="btn" id="e2b">改一行代码</button><button class="btn" id="e2c">恢复原样</button></div>
+    <div class="figbox"><svg id="fig2" viewBox="0 0 720 190" role="img" aria-label="JavaScript 走完每一步之后的字节数"></svg></div>
+    <div class="two">
+      <div><div class="seg" id="t2" style="margin-bottom:8px"><button data-v="app.js">app.js</button><button data-v="api.js">api.js</button><button data-v="style.css">style.css</button></div><textarea id="x2" rows="13" spellcheck="false" aria-label="源文件"></textarea></div>
+      <div><p class="h">送给浏览器的文件</p><div class="tw"><table id="o2" style="margin-top:0"></table></div><pre class="out" id="v2" style="margin-top:10px"></pre></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>JavaScript 文件的名字</span></div>
+      <div class="ro" id="r2bb"><b id="r2b">–</b><span>和原样相比</span></div>
+      <div class="ro"><b id="r2c">–</b><span>要几个来回才拿全</span></div>
+      <div class="ro"><b id="r2d">–</b><span>JavaScript 压缩后</span></div>
+    </div>
+    <p class="note">改注释，指纹不变：注释在算指纹之前就去掉了。关掉「去掉注释和空白」再改一次注释，指纹就会变。<code>style.css</code> 只有几十个字节，压完反而更大：gzip 自己的开头和结尾要占 18&nbsp;B，文件太小省不回来。（压缩用的是你的浏览器自带的 gzip，不同的浏览器可能差几个字节。）</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>找密钥</h2>
+  <p>润色要用密钥 <code>sk-demo-1234</code>（编的）。同一个按钮，密钥有四种放法。选一种，页面会真的构建一次，然后做访问者能做的两件事：在收到的文件里搜，和看浏览器发出去的那条请求。</p>
+  <p>从左到右依次点四种放法，每次看两处：搜到几处，请求里有没有橙色的密钥。前三种都是网页直接去问模型，Anthropic 的接口默认不收这种请求，要多带一行头才肯收，名字里就写着 <code>dangerous</code>（危险）。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>密钥放在</label><div class="seg q" id="k3"><button data-v="plain">直接写在网页里</button><button data-v="vite">VITE_ 开头的变量</button><button data-v="split">拆成几段再拼</button><button data-v="server">后端的环境变量</button></div></div>
+    </div>
+    <div class="figbox"><svg id="fig3" viewBox="0 0 720 170" role="img" aria-label="密钥出现在哪些地方"></svg></div>
+    <div class="two">
+      <div><p class="h">你写的 api.js</p><pre class="out" id="s3s"></pre></div>
+      <div><label class="h" for="q3" style="display:block">在送出去的文件里搜</label><input type="text" id="q3" value="sk-demo" spellcheck="false" autocomplete="off"><pre class="out" id="f3" style="margin-top:8px"></pre>
+        <p class="h" style="margin-top:14px">点一下「润色」，浏览器发出去的请求</p><pre class="out" id="n3"></pre></div>
+    </div>
+    <div class="readout">
+      <div class="ro" id="r3aa"><b id="r3a">–</b><span>文件里搜到</span></div>
+      <div class="ro" id="r3bb"><b id="r3b">–</b><span>请求里看得到密钥吗</span></div>
+      <div class="ro"><b id="r3c">–</b><span>构建出的文件</span></div>
+    </div>
+    <p class="note">前两种构建出来是同一个文件，指纹都一样。第三种搜不到，但看请求就露馅了。只有第四种，访问者那边从头到尾没有密钥。也可以搜搜别的，比如 <code>anthropic</code>。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>发布流水线</h2>
+  <p>线上现在是 v1，润色按钮是好的。点「推送」，五步一步一步做：取代码、装依赖、跑测试、构建、替换。测试真的会运行 <code>limit.js</code>，构建真的会检查网页代码写得对不对。</p>
+  <p>先照原样推一次。再选一种弄坏的办法推一次，看它停在哪。最后关掉「出错就停」，把同样的坏代码再推一次。</p>
+  <div class="lab">
+    <div class="btns" id="b4"></div>
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="a4" checked>limit.js 提交了</label>
+      <label class="toggle"><input type="checkbox" id="l4" checked>package-lock.json 提交了</label>
+      <label class="toggle"><input type="checkbox" id="e4" checked>线上填了 API_KEY</label>
+      <label class="toggle"><input type="checkbox" id="s4s" checked>出错就停</label>
+    </div>
+    <div class="two" style="margin-top:0">
+      <div><div class="seg" id="t4" style="margin-bottom:8px"><button data-v="limit.js">limit.js（后端）</button><button data-v="app.js">app.js（网页）</button></div><textarea id="x4" rows="11" spellcheck="false" aria-label="要推送的代码"></textarea>
+        <div class="btns" style="margin:12px 0 0"><button class="btn pri" id="go4">推送</button><button class="btn" id="re4">重来</button></div></div>
+      <div><p class="h">流水线的日志</p><pre class="out" id="o4" style="min-height:17em"></pre></div>
+    </div>
+    <div class="figbox" style="margin-top:16px"><svg id="fig4" viewBox="0 0 720 120" role="img" aria-label="流水线五步各自的结果和线上的版本"></svg></div>
+    <div class="readout">
+      <div class="ro" id="r4aa"><b id="r4a">–</b><span>这次推送</span></div>
+      <div class="ro"><b id="r4b">–</b><span>线上的版本</span></div>
+      <div class="ro" id="r4cc"><b id="r4c">–</b><span>访问者点「润色」</span></div>
+      <div class="ro"><b id="r4d">–</b><span>用时（示意）</span></div>
+    </div>
+    <p class="note">最后一种弄坏的办法，五步全过，按钮却坏了：没有哪条测试去点过它。这种错只能靠退回，看实验 06。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>换版本时丢几个请求</h2>
+  <p>图的上半边，每一根竖线是一个请求，绿色有人接，橙色落空。下半边每一行是一份程序，灰色是 v1，蓝色是 v2，虚线框是正在启动。第 0&nbsp;s 开始换。</p>
+  <p>从文章里的数开始：每 1&nbsp;s 来 5 个，启动要 8&nbsp;s，停旧开新，丢 40 个。换成「一份一份换」，把份数调到 2，再把健康检查关掉、打开，各看一次。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>换法</label><div class="seg" id="m5"><button data-v="stop">停旧开新</button><button data-v="roll">一份一份换</button><button data-v="surge">先多开一份</button></div></div>
+      <label class="toggle"><input type="checkbox" id="h5" checked>健康检查</label>
+      <label class="toggle"><input type="checkbox" id="d5" checked>v2 起得来</label>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="a5">每 1&nbsp;s 几个请求</label><input id="a5" type="range" min="1" max="20" value="5"><b id="a5v"></b></div>
+      <div class="ctrl"><label for="b5">v2 启动要</label><input id="b5" type="range" min="1" max="20" value="8"><b id="b5v"></b></div>
+      <div class="ctrl"><label for="c5">平时开几份</label><input id="c5" type="range" min="1" max="4" value="1"><b id="c5v"></b></div>
+      <div class="ctrl"><label for="e5">每份每 1&nbsp;s 最多接</label><input id="e5" type="range" min="1" max="20" value="8"><b id="e5v"></b></div>
+    </div>
+    <div class="figbox"><svg id="fig5" viewBox="0 0 720 200" role="img" aria-label="换版本期间每个请求的结果和每一份程序的状态"></svg></div>
+    <div class="readout">
+      <div class="ro" id="r5aa"><b id="r5a">–</b><span>失败的请求</span></div>
+      <div class="ro"><b id="r5b">–</b><span>其中：有人在，但接不下</span></div>
+      <div class="ro"><b id="r5c">–</b><span>换完用时</span></div>
+      <div class="ro"><b id="r5d">–</b><span>最少的时候几份在接</span></div>
+    </div>
+    <p class="sum" id="f5"></p>
+    <p class="note">健康检查每 1&nbsp;s 问一次。接不下的请求在这里直接算失败，真实的转发器会先让它们排一会儿队。再试试「v2 起不来」：有健康检查时，线上一直是 v1；没有的话，橙色停不下来。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>退回上一版</h2>
+  <p>这里从头发起：v1 还没有润色按钮，v2 加上了，是好的，v3 有一个 bug：润色出错。v3 还动了数据库的表。点「发布下一版」一路发到 v3，中间写两条留言，再点「退回上一版」，看访问者的页面有没有好起来。</p>
+  <p>然后点「重来」，把改表的办法换成「只加一列」，走同样的一遍。最后把文件名改成「固定不变」，看浏览器留着的旧副本会惹什么麻烦。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>v3 怎么改表</label><div class="seg" id="m6"><button data-v="rename">body 改名，再加一列</button><button data-v="add">只加一列</button></div></div>
+      <div class="ctrl"><label>网页文件名</label><div class="seg" id="n6"><button data-v="hash">带指纹</button><button data-v="fixed">固定不变</button></div></div>
+    </div>
+    <div class="btns"><button class="btn pri" id="go6">发布下一版</button><button class="btn" id="bk6">退回上一版</button><button class="btn" id="wr6">访问者写一条留言</button><button class="btn" id="rf6">访问者强制刷新</button><button class="btn" id="re6">重来</button></div>
+    <div class="figbox"><svg id="fig6" viewBox="0 0 720 150" role="img" aria-label="转发器现在指向哪一版"></svg></div>
+    <div class="two">
+      <div><p class="h">数据库里的 messages 表</p><div class="tw"><table id="t6" style="margin-top:0"></table></div></div>
+      <div><p class="h">访问者看到的页面</p><div class="page" id="p6"></div></div>
+    </div>
+    <pre class="out" id="o6" style="margin-top:14px"></pre>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>线上的程序</span></div>
+      <div class="ro" id="r6bb"><b id="r6b">–</b><span>留言列表</span></div>
+      <div class="ro" id="r6cc"><b id="r6c">–</b><span>润色按钮</span></div>
+      <div class="ro"><b id="r6d">–</b><span>表里的留言</span></div>
+    </div>
+    <p class="note">退回只换程序。看那张表：改了名的列不会自己改回来，v3 期间写下的留言也还在。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script>
+"use strict";
+const TOY=/*TOY*/{"key": "sk-demo-1234", "rtt": 157, "chain": [729, 687, 413, 278], "names": {"base": "app.7a52117f.js", "edit": "app.58ad6733.js", "note": "app.7a52117f.js"}, "keyFile": "app.37fc96ee.js", "keyAt": 175, "r": 5, "T": 8, "fail": {"stop": 40, "roll": 0, "nohealth": 40, "dead": 0, "deadstop": 120, "surge1": 0, "low": 16, "low3": 0}, "end": {"stop": 8, "roll": 16, "nohealth": 8, "dead": 20, "deadstop": 20, "surge1": 8, "low": 16, "low3": 24}, "secs": [3, 15, 6, 8, 16]}/*END*/;
+/* 下面这一段由 labs-src/deployment/toy.py 从 core.cjs 原样抄来，和文章用的是同一份计算 */
+/*CORE*/
+const KEY = 'sk-demo-1234';
+
+/* ———— 小网站的源文件 ———— */
+const SRC = {
+  'index.html': `<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>留言板</title>
+<link rel="stylesheet" href="style.css">
+<ul id="list"></ul>
+<textarea id="text"></textarea>
+<button id="polish">AI 帮我润色</button>
+<button id="send">提交</button>
+<script type="module" src="app.js"><\/script>
+</html>
+`,
+  'style.css': `/* 留言框占满一行，字大一点 */
+textarea {
+  width: 100%;
+  font-size: 18px;
+}
+
+/* 等待的时候按钮变淡 */
+button:disabled {
+  opacity: 0.5;
+}
+`,
+  'app.js': `// 网页的入口：把按钮和函数接起来
+import { polish } from './api.js';
+
+const box = document.querySelector('#text');
+const button = document.querySelector('#polish');
+
+// 点一下，就把框里的话换成润色后的
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  box.value = await polish(box.value);
+  button.disabled = false;
+});
+`,
+  'api.js': `// 网页和自己的后端说话，都从这里走
+export async function polish(text) {
+  // 只把原文发过去，别的什么都不带
+  const res = await fetch('/api/polish', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  const data = await res.json();
+  return data.text;
+}
+`,
+};
+/* 同一个 api.js，密钥放在四种地方 */
+const direct = (auth, note) => `// ${note}
+export async function polish(text) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + ${auth},
+      'anthropic-version': '2026-10-21',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-5-5',
+      max_tokens: 200,
+      messages: [{ role: 'user', content: '润色：' + text }],
+    }),
+  });
+  const data = await res.json();
+  return data.content.find((c) => c.type === 'text').text;
+}
+`;
+const KEYWAYS = {
+  plain: direct(`'${KEY}'`, '网页自己带着密钥去问模型'),
+  vite: direct('import.meta.env.VITE_API_KEY', '密钥从「环境变量」里来'),
+  split: direct(`['sk', 'demo', '1234'].join('-')`, '把密钥拆开，运行时再拼'),
+  server: SRC['api.js'],
+};
+/* 留在服务器上、不会送给访问者的那一半 */
+const SERVER_JS = `import { createServer } from 'node:http';
+import { canPolish } from './limit.js';
+
+const key = process.env.API_KEY;
+const port = process.env.PORT ?? 3000;
+const host = process.env.HOST ?? '127.0.0.1';
+
+if (!key) {
+  console.error('缺少 API_KEY，退出');
+  process.exit(1);
+}
+`;
+const LIMIT_JS = `// 空的不问模型，太长的也不问
+export function canPolish(text) {
+  return text.length > 0 && text.length <= 200;
+}
+`;
+/* 测试：三条检查，和《AI 写代码》那一讲的 test.js 一个写法 */
+const TESTS = [
+  ['空的留言，不去问模型', '', false],
+  ['7 个字的留言，可以问', '照片拍得真好！', true],
+  ['201 个字的留言，不去问', '好'.repeat(201), false],
+];
+
+/* ———— 字节与指纹 ———— */
+const enc = (s) => new TextEncoder().encode(s);
+const nbytes = (s) => enc(s).length;
+function sha256(str) {
+  const K = [], H = []; const frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+  for (let n = 2; K.length < 64; n++) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; } if (p) { if (H.length < 8) H.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); } }
+  const m = enc(str), L = m.length, N = ((L + 8) >> 6) + 1, w = new Uint32Array(N * 16);
+  for (let i = 0; i < L; i++) w[i >> 2] |= m[i] << (24 - (i % 4) * 8);
+  w[L >> 2] |= 0x80 << (24 - (L % 4) * 8); w[N * 16 - 1] = L * 8;
+  const rr = (x, n) => (x >>> n) | (x << (32 - n)), W = new Uint32Array(64); let h = H.slice();
+  for (let b = 0; b < N; b++) {
+    for (let i = 0; i < 64; i++) W[i] = i < 16 ? w[b * 16 + i] : (W[i - 16] + (rr(W[i - 15], 7) ^ rr(W[i - 15], 18) ^ (W[i - 15] >>> 3)) + W[i - 7] + (rr(W[i - 2], 17) ^ rr(W[i - 2], 19) ^ (W[i - 2] >>> 10))) | 0;
+    let [a, c, d, e, f, g, i2, j] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (j + (rr(f, 6) ^ rr(f, 11) ^ rr(f, 25)) + ((f & g) ^ (~f & i2)) + K[i] + W[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & c) ^ (a & d) ^ (c & d))) | 0;
+      j = i2; i2 = g; g = f; f = (e + t1) | 0; e = d; d = c; c = a; a = (t1 + t2) | 0;
+    }
+    h = [a, c, d, e, f, g, i2, j].map((v, i) => (v + h[i]) | 0);
+  }
+  return h.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+/* ———— 构建：合并、去掉注释和空白、给文件名加指纹 ———— */
+/* 把 JavaScript 切成小块；注释丢掉，字符串、模板和正则原样留着，记下两块之间有没有换行 */
+function jsTokens(s) {
+  const out = []; let i = 0, nl = false;
+  const id = /[\w$\u0080-\uffff]/;
+  while (i < s.length) {
+    const c = s[i], c2 = s.slice(i, i + 2);
+    if (/\s/.test(c)) { if (c === '\n') nl = true; i++; continue; }
+    if (c2 === '//') { while (i < s.length && s[i] !== '\n') i++; continue; }
+    if (c2 === '/*') { const e = s.indexOf('*/', i + 2); const t = s.slice(i, e < 0 ? s.length : e + 2); if (t.includes('\n')) nl = true; i += t.length; continue; }
+    let j = i + 1;
+    const prev = out.length ? out[out.length - 1].t : '';
+    if (c === '"' || c === "'") { while (j < s.length && s[j] !== c && s[j] !== '\n') j += s[j] === '\\' ? 2 : 1; j++; }
+    else if (c === '`') { let d = 0; while (j < s.length && (d || s[j] !== '`')) { if (s[j] === '\\') j++; else if (s.slice(j, j + 2) === '${') { d++; j++; } else if (d && s[j] === '}') d--; j++; } j++; }
+    else if (c === '/' && (!prev || /^(?:[({[,;:=!&|?+\-*%<>~^]|=>|return|typeof)$/.test(prev) || /[=(,&|!?:]$/.test(prev))) { let cls = false; while (j < s.length && (cls || s[j] !== '/') && s[j] !== '\n') { if (s[j] === '\\') j++; else if (s[j] === '[') cls = true; else if (s[j] === ']') cls = false; j++; } j++; while (/[a-z]/.test(s[j] || '')) j++; }
+    else if (id.test(c)) { while (j < s.length && id.test(s[j])) j++; if (/^\d+$/.test(s.slice(i, j)) && s[j] === '.' && /\d/.test(s[j + 1] || '')) { j++; while (j < s.length && id.test(s[j])) j++; } }
+    else if (c2 === '=>' || c2 === '++' || c2 === '--') j++;
+    out.push({ t: s.slice(i, j), nl }); nl = false; i = j;
+  }
+  return out;
+}
+function minJS(s) {
+  const T = jsTokens(s), id = /[\w$\u0080-\uffff]/; let r = '';
+  T.forEach((x, k) => {
+    if (k) {
+      const a = T[k - 1].t, la = a[a.length - 1], b = x.t, fb = b[0];
+      if (id.test(la) && id.test(fb)) r += x.nl ? '\n' : ' ';
+      else if ((la === '+' && fb === '+') || (la === '-' && fb === '-')) r += ' ';
+      else if (x.nl && (/[\w$)\]}'"`\u0080-\uffff]/.test(la) || /^(?:\+\+|--|\/.*\/[a-z]*)$/.test(a)) && !/[)\]};,.?:=*%&|<>]/.test(fb)) r += '\n';   // 这里的换行可能顶替了分号，留着
+    }
+    r += x.t;
+  });
+  return r + (r ? '\n' : '');
+}
+const minCSS = (s) => { const r = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};,])\s*/g, '$1').replace(/:\s+/g, ':').replace(/;}/g, '}').trim(); return r + (r ? '\n' : ''); };
+/* 从入口开始，把 import 的文件接到前面 */
+function merge(files, entry, seen = new Set()) {
+  if (seen.has(entry)) return ''; seen.add(entry);
+  if (!(entry in files)) throw new Error(`Cannot find module './${entry}'`);
+  let deps = '';
+  const body = files[entry].replace(/^import\s*\{[^}]*\}\s*from\s*'\.\/([\w.-]+)';?[ \t]*\n?/gm, (_, f) => { deps += merge(files, f, seen); return ''; }).replace(/^export\s+/gm, '');
+  return deps + body;
+}
+function build(files, opt = {}) {
+  const o = Object.assign({ merge: true, min: true, hash: true, env: {} }, opt);
+  const f = Object.assign({}, files);
+  for (const k in f) if (k.endsWith('.js')) f[k] = f[k].replace(/import\.meta\.env\.(\w+)/g, (_, n) => (n in o.env ? JSON.stringify(o.env[n]).replace(/^"|"$/g, "'") : 'undefined'));
+  let js = o.merge ? { 'app.js': merge(f, 'app.js') } : Object.fromEntries(Object.entries(f).filter(([k]) => k.endsWith('.js')));
+  const css = { 'style.css': f['style.css'] || '' };
+  const out = {}; let html = f['index.html'];
+  for (const [k, v] of Object.entries({ ...js, ...css })) {
+    let t = v; if (o.min) t = k.endsWith('.js') ? minJS(v) : minCSS(v);
+    let name = k;
+    if (o.hash && (o.merge || !k.endsWith('.js'))) { name = k.replace(/\.(\w+)$/, `.${sha256(t).slice(0, 8)}.$1`); html = html.replace(`"${k}"`, `"${name}"`); }
+    out[name] = t;
+  }
+  out['index.html'] = html;
+  return out;
+}
+/* 浏览器要跑几趟来回才拿全：一层一层读到才知道下一层 */
+function trips(files) {
+  const names = Object.keys(files); let seen = new Set(['index.html']), layer = ['index.html'], n = 0;
+  while (layer.length) {
+    n++; const next = [];
+    for (const f of layer) for (const m of (files[f] || '').matchAll(/(?:src|href)="([^"]+)"|from\s*'\.\/([^']+)'/g)) { const t = m[1] || m[2]; if (names.includes(t) && !seen.has(t)) { seen.add(t); next.push(t); } }
+    layer = next;
+  }
+  return { n, files: seen.size };
+}
+
+/* ———— 谁能打开：从访问者的地址栏一路走到程序 ———— */
+const NAMES = { 'localhost': '127.0.0.1', 'example.com': '203.0.113.10' };
+const HOMEIP = '203.0.113.7', SRVIP = '203.0.113.10', MEIP = '192.168.1.10', CHENIP = '192.168.1.23';
+const PC = { me: '你的电脑', wifi: '小陈的电脑', out: '小陈的电脑', server: '服务器' };
+/* who: me 你自己 / wifi 同一个 Wi-Fi / out 外面；where: me 程序在你的电脑 / server 在服务器；listen: 监听的地址；lport: 监听的端口 */
+function reach(who, url, where, listen, lport = 3000) {
+  const steps = []; const say = (t, ok = true) => { steps.push({ t, ok }); return ok; };
+  const fail = (t, at) => { say(t, false); return { ok: false, steps, at }; };
+  const m = String(url).trim().replace(/^https?:\/\//, '').match(/^([\w.-]+)(?::(\d+))?(?:\/.*)?$/);
+  if (!m) return fail('看不懂这个地址', who);
+  const name = m[1].toLowerCase(), port = m[2] ? +m[2] : 80;
+  let ip = name;
+  if (!/^\d+(\.\d+){3}$/.test(name)) { ip = NAMES[name]; if (!ip) return fail(`${name} 查不到对应的地址`, who); say(`${name} 就是 ${ip}`); }
+  if (ip === '0.0.0.0') return fail('0.0.0.0 是写给程序看的「全部」，不是能去的地方', who);
+  let box;
+  if (ip.startsWith('127.')) { box = who; say(`${ip} 是「这台电脑自己」：还在${PC[who]}里`); }
+  else if (/^192\.168\./.test(ip)) {
+    if (who === 'out') return fail('这是内网地址，只在你家里有效，他那边找不到', 'out');
+    box = ip === MEIP ? 'me' : ip === CHENIP ? 'wifi' : null;
+    if (!box) return fail(`家里没有哪台设备是 ${ip}`, 'router');
+    say(`${ip} 是${PC[box]}，在家里的 Wi-Fi 上找到了`);
+  } else if (ip === HOMEIP) return fail(`到了你家的路由器，它的表里没有 ${port} 这一行，丢掉`, 'router');
+  else if (ip === SRVIP) { box = 'server'; say(`${ip} 是公网地址，找到了服务器`); }
+  else return fail(`${ip} 不是这几台机器里的任何一台`, 'net');
+  if (box !== where) return fail(`${PC[box]}上没有程序在听 ${port} 端口`, box);
+  if (port !== lport) return fail(`程序听的是 ${lport}，不是 ${port}`, box);
+  if (listen !== '0.0.0.0' && listen !== ip) return fail(`程序只收寄到 ${listen} 的，这一份寄到 ${ip}，不收`, box);
+  say(`程序在 ${listen}:${lport} 等着，收下了`);
+  return { ok: true, steps, at: box };
+}
+
+/* ———— 流水线 ———— */
+const evalModule = (code, name) => new Function(code.replace(/^export\s+/gm, '') + `\nreturn ${name};`)();
+/* 在页内真的跑一遍网页代码：点一下「润色」，看它往哪发、带了什么 */
+function clickPolish(js, text = '照片拍得真好！') {
+  const calls = []; let handler = null;
+  const el = { value: text, disabled: false, addEventListener: (_, f) => { handler = f; } };
+  const doc = { querySelector: () => el };
+  const fetchStub = (url, o = {}) => { calls.push({ url, headers: o.headers || {}, body: o.body || '' }); return { ok: true, status: 200, json: async () => ({ text: '', content: [{ type: 'text', text: '' }] }) }; };
+  new Function('document', 'fetch', js)(doc, fetchStub);
+  if (handler) handler();
+  return calls;
+}
+const STEP_S = [3, 15, 6, 8, 16];      // 每一步花多少 s（示意）
+function pipeline(p) {
+  /* p: {files, limit, committed, lock, envKey, stopOnError} → 每一步的退出码和日志 */
+  const log = []; let bad = false;
+  const run = (name, cmd, f) => { if (bad && p.stopOnError) { log.push({ name, cmd, skipped: true, code: null, out: [] }); return; } const out = []; let code = 0; try { code = f(out) || 0; } catch (e) { out.push(String(e.name === 'Error' ? 'Error: ' + e.message : e)); code = 1; } if (code) bad = true; log.push({ name, cmd, code, out }); };
+  let ship = null, limit = null;
+  run('取代码', 'git clone', (o) => { o.push('取到最新的提交'); });
+  run('装依赖', 'npm ci', (o) => { if (!p.lock) { o.push('npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.'); return 1; } o.push('added 42 packages'); });
+  run('跑测试', 'npm test', (o) => {
+    if (!p.committed) { o.push("Error [ERR_MODULE_NOT_FOUND]: Cannot find module './limit.js'"); return 1; }
+    limit = evalModule(p.limit, 'canPolish'); let n = 0;
+    for (const [t, x, want] of TESTS) { const got = limit(x); const ok = got === want; if (!ok) n++; o.push(`${ok ? '✓' : '✗'} ${t}${ok ? '' : `（应该是 ${want}，得到 ${got}）`}`); }
+    return n ? 1 : 0;
+  });
+  run('构建', 'npm run build', (o) => { const d = build(p.files); const js = Object.keys(d).find((k) => k.endsWith('.js')); new Function(d[js]); ship = { js: d[js], name: js }; for (const k in d) o.push(`dist/${k}  ${nbytes(d[k])} B`); });
+  run('替换', '启动新版本，等健康检查', (o) => { if (!p.committed) { o.push("Error [ERR_MODULE_NOT_FOUND]: Cannot find module './limit.js'"); return 1; } if (!p.envKey) { o.push('缺少 API_KEY，退出'); return 1; } if (!ship) { o.push('dist/ 是空的，没有网页可发'); return 1; } o.push('GET /health 200，流量切过去'); });
+  const last = log[4];
+  return { log, live: last.code === 0, forced: !p.stopOnError && log.slice(0, 4).some((s) => s.code), ship, secs: STEP_S.reduce((a, s, i) => a + (log[i].skipped ? 0 : s), 0) };
+}
+/* 新版本上线以后，访问者点「润色」会怎样 */
+function visitorSees(ship, limitCode) {
+  let c; try { c = clickPolish(ship.js); } catch (e) { return { ok: false, t: '网页脚本报错，按钮没反应' }; }
+  if (!c.length) return { ok: false, t: '点了没反应' };
+  if (c[0].url !== '/api/polish') return { ok: false, t: `404：后端没有 ${c[0].url} 这个地址` };
+  try { if (!evalModule(limitCode, 'canPolish')('照片拍得真好！')) return { ok: false, t: '后端说这句不能润色' }; } catch (e) { return { ok: false, t: '500：后端代码出错' }; }
+  return { ok: true, t: '正常' };
+}
+
+/* ———— 换版本：逐个请求模拟 ———— */
+/* r 每秒几个请求，T 新版本启动要几 s，n 几份，cap 每份每秒最多接几个，mode: stop 停旧开新 / roll 一份一份换 / surge 先多开一份再停旧的，
+   health 有没有健康检查，boots 新版本起不起得来。t = 0 开始换。 */
+function rollout({ r, T, n, cap, mode, health, boots, from = -2, tail = 4, giveup = 20 }) {
+  const N = mode === 'surge' ? n + 1 : n;
+  /* 每一份的时间线：iv = [开始, 结束, 状态]，状态 old 旧版本在接 / boot 正在启动 / new 新版本在接 / dead 起不来 / off 不存在；pool = 转发器什么时候把它算在名单里 */
+  const lanes = Array.from({ length: N }, () => ({ iv: [], pool: [] })); const INF = 1e9; let end = 0, stuck = false;
+  const see = health ? Math.ceil(T) : 0;                  // 每 1 s 问一次「好了吗」，第几 s 问到「好了」；没有健康检查就当它一开始就好了
+  if (mode === 'stop') {
+    lanes.forEach((L) => { L.iv = [[from, 0, 'old'], [0, boots ? T : INF, boots ? 'boot' : 'dead']]; if (boots) L.iv.push([T, INF, 'new']); L.pool = [[from, 0], [health && boots ? see : health ? INF : 0, INF]]; });
+    end = boots ? Math.max(T, see) : giveup;
+  } else {
+    let t = 0;
+    const order = mode === 'surge' ? [n, ...Array.from({ length: n - 1 }, (_, i) => i)] : lanes.map((_, i) => i);
+    if (mode === 'surge') lanes[n].iv.push([from, 0, 'off']);
+    order.forEach((k) => {
+      const L = lanes[k], isNew = mode === 'surge' && k === n;
+      if (stuck) { L.iv = [[from, INF, 'old']]; L.pool = [[from, INF]]; return; }
+      if (!isNew) { L.iv.push([from, t, 'old']); L.pool.push([from, t]); }
+      if (!boots) { L.iv.push([t, INF, 'dead']); if (health) { stuck = true; end = t + giveup; } else L.pool.push([t, INF]); return; }
+      L.iv.push([t, t + T, 'boot'], [t + T, INF, 'new']); L.pool.push([t + see, INF]); t += see;
+    });
+    if (mode === 'surge') { const last = lanes[n - 1]; if (stuck) { last.iv = [[from, INF, 'old']]; last.pool = [[from, INF]]; } else { last.iv = [[from, t, 'old'], [t, INF, 'off']]; last.pool = [[from, t]]; } }
+    if (!stuck) end = boots ? Math.max(t, T) : giveup;
+  }
+  const until = end + tail, reqs = []; const used = {}; let rr = 0;
+  const inn = (iv, t) => iv.some(([a, b]) => t >= a && t < b), st = (L, t) => (L.iv.find(([a, b]) => t >= a && t < b) || [0, 0, 'off'])[2];
+  for (let i = Math.ceil(from * r - 1e-9); i < until * r - 1e-9; i++) {
+    const t = i / r, up = lanes.map((L, k) => k).filter((k) => inn(lanes[k].pool, t));
+    if (!up.length) { reqs.push({ t, ok: false, why: 'none' }); continue; }
+    const k = up[rr++ % up.length], s = st(lanes[k], t);
+    if (s !== 'old' && s !== 'new') { reqs.push({ t, ok: false, why: 'boot', k }); continue; }
+    const key = k + ':' + Math.floor(t + 1e-9); used[key] = (used[key] || 0) + 1;
+    if (used[key] > cap) { reqs.push({ t, ok: false, why: 'full', k }); continue; }
+    reqs.push({ t, ok: true, k, v: s });
+  }
+  const minUp = Math.min(...reqs.filter((q) => q.t >= 0 && q.t < Math.max(end, 1)).map((q) => lanes.filter((L) => ['old', 'new'].includes(st(L, q.t)) && inn(L.pool, q.t)).length));
+  return { lanes, reqs, end, until, from, stuck, fail: reqs.filter((q) => !q.ok).length, full: reqs.filter((q) => q.why === 'full').length, minUp };
+}
+
+/* ———— 退回：一张会改结构的小表 ———— */
+class Table {
+  constructor(cols, rows) { this.cols = cols.slice(); this.rows = rows.map((r) => ({ ...r })); }
+  need(c) { if (!this.cols.includes(c)) throw new Error('no such column: ' + c); }
+  select(cs) { cs.forEach((c) => this.need(c)); return this.rows.map((r) => cs.map((c) => (c in r ? r[c] : null))); }
+  insert(o) { for (const c in o) if (!this.cols.includes(c)) throw new Error(`table messages has no column named ${c}`); const r = {}; this.cols.forEach((c) => { r[c] = c in o ? o[c] : null; }); r.id = this.rows.length + 1; this.rows.push(r); }
+  rename(a, b) { this.need(a); this.cols = this.cols.map((c) => (c === a ? b : c)); this.rows = this.rows.map((r) => { const q = {}; for (const k in r) q[k === a ? b : k] = r[k]; return q; }); }
+  add(c) { if (this.cols.includes(c)) return; this.cols.push(c); this.rows.forEach((r) => { r[c] = null; }); }
+}
+const ROWS0 = [{ id: 1, name: '小陈', body: '求拍摄地点' }, { id: 2, name: '小林', body: '照片拍得真好！' }];
+
+/*ENDCORE*/
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const narrow = () => innerWidth < 620;
+/* SVG 小工具：颜色都是 CSS 变量，切换深浅色不用重画 */
+const T = (x, y, s, col = 'fg', z = 15, a = 'start', w) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${col})">${esc(s)}</text>`;
+const R = (x, y, w, h, col, rx = 4) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .8).toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" style="fill:var(--${col})"/>`;
+const Bx = (x, y, w, h, col, sw = 1.6, rx = 8, dash) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 1).toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" style="fill:none;stroke:var(--${col});stroke-width:${sw}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const L = (x1, y1, x2, y2, col = 'line', w = 1.5, dash) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const head = (x, y, ang, col) => { const l = 10, a = .42; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} L${(x - l * Math.cos(ang - a)).toFixed(1)} ${(y - l * Math.sin(ang - a)).toFixed(1)} L${(x - l * Math.cos(ang + a)).toFixed(1)} ${(y - l * Math.sin(ang + a)).toFixed(1)} z" style="fill:var(--${col})"/>`; };
+const Arrow = (x1, y1, x2, y2, col, w = 2.2, dash) => { const g = Math.atan2(y2 - y1, x2 - x1); return L(x1, y1, x2 - 8 * Math.cos(g), y2 - 8 * Math.sin(g), col, w, dash) + head(x2, y2, g, col); };
+const Tick = (x, y, s = 1) => `<path d="M${x - 7 * s} ${y} l${5 * s} ${6 * s} l${10 * s} ${-12 * s}" style="fill:none;stroke:var(--ok);stroke-width:2.8"/>`;
+const Cross = (x, y, s = 1) => `<path d="M${x - 6 * s} ${y - 6 * s} l${12 * s} ${12 * s} M${x + 6 * s} ${y - 6 * s} l${-12 * s} ${12 * s}" style="fill:none;stroke:var(--warn);stroke-width:2.8"/>`;
+const vb = (el, w, h) => { const v = `0 0 ${w} ${h}`; if (el.getAttribute('viewBox') !== v) { el.setAttribute('viewBox', v); dispatchEvent(new Event('resize')); } };
+const press = (id, v) => document.querySelectorAll(id + ' button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
+const seg = (id, v, f) => { press(id, v); $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { press(id, b.dataset.v); f(b.dataset.v); } }); };
+const setro = (id, v, cls) => { $(id).textContent = v; const p = $(id).parentElement; p.className = 'ro' + (cls ? ' ' + cls : ''); };
+
+/* ———— 01 谁能打开 ———— */
+const WHO = [['me', '你自己'], ['wifi', '小陈，在你家的 Wi-Fi 上'], ['out', '小陈，回到自己家']];
+const st1 = { where: 'me', listen: '127.0.0.1', port: 3000, url: { me: 'localhost:3000', wifi: 'localhost:3000', out: 'localhost:3000' } };
+$('#c1').innerHTML = WHO.map(([k, n]) => `<div class="card"><h3>${n}</h3><input type="text" id="u1${k}" aria-label="${n}打开的地址" spellcheck="false" autocomplete="off"><div class="btns" data-k="${k}">${['localhost', '192.168.1.10', '203.0.113.7', 'example.com'].map((u) => `<button class="btn">${u}</button>`).join('')}</div><ol id="o1${k}"></ol></div>`).join('');
+function draw1() {
+  const res = Object.fromEntries(WHO.map(([k]) => [k, reach(k, st1.url[k], st1.where, st1.listen, st1.port)]));
+  for (const [k] of WHO) { const i = $('#u1' + k); if (document.activeElement !== i) i.value = st1.url[k]; $('#o1' + k).innerHTML = res[k].steps.map((s) => `<li${s.ok ? '' : ' class="no"'}>${esc(s.t)}</li>`).join(''); }
+  const n = WHO.filter(([k]) => res[k].ok).length; setro('#r1a', `${n} 个`, n === 3 ? 'ok' : n ? '' : 'warn');
+  const nw = narrow(), W = nw ? 340 : 720, H = nw ? 372 : 262;
+  /* 每台机器的方框 [x, y, w, h, 名字, 地址] */
+  const M = nw ? { me: [14, 34, 148, 82, '你的电脑', '192.168.1.10'], wifi: [178, 34, 148, 82, '小陈，在你家', '192.168.1.23'], router: [90, 150, 160, 42, '路由器', '203.0.113.7'], out: [14, 276, 148, 82, '小陈，自己家', ''], server: [178, 276, 148, 82, '服务器', '203.0.113.10'], net: [170, 238, 0, 0] }
+    : { me: [24, 38, 168, 84, '你的电脑', '192.168.1.10'], wifi: [24, 146, 168, 84, '小陈，在你家', '192.168.1.23'], router: [250, 104, 116, 60, '路由器', '203.0.113.7'], out: [452, 154, 168, 84, '小陈，自己家', ''], server: [534, 24, 168, 84, '服务器', '203.0.113.10'], net: [430, 134, 0, 0] };
+  let g = nw ? Bx(4, 8, 332, 196, 'line', 1.4, 12) + T(14, 26, '你家的 Wi-Fi', 'muted', 14) : Bx(8, 8, 372, 246, 'line', 1.4, 12) + T(20, 28, '你家的 Wi-Fi', 'muted', 14);
+  for (const k of ['me', 'wifi', 'router', 'out', 'server']) {
+    const [x, y, w, h, nm, ip] = M[k]; g += Bx(x, y, w, h, 'fg', 1.4, 8);
+    if (k === 'router') { g += nw ? T(x + 10, y + 26, nm, 'fg', 14, 'start', 600) + T(x + w - 8, y + 26, ip, 'muted', 14, 'end') : T(x + w / 2, y + 26, nm, 'fg', 15, 'middle', 600) + T(x + w / 2, y + 46, ip, 'muted', 14, 'middle'); continue; }
+    g += T(x + 10, y + 21, nm, 'fg', 15, 'start', 600) + (ip ? T(x + 10, y + 40, ip, 'muted', 14) : '');
+    if (st1.where === k) g += R(x + 10, y + 50, w - 20, 25, 'accent', 6) + T(x + w / 2, y + 67.5, `听 ${st1.listen}:${st1.port}`, 'paper', nw ? 13 : 14, 'middle', 600);
+  }
+  /* 每个人的路线：从自己的方框边上出发，出家门要穿过路由器，停在请求停下的地方。一条路线是几段折线 */
+  const self = (k) => { const [x, y, w, h] = M[k]; return [nw ? [[x + 44, y + h], [x + 44, y + h + 17], [x + 104, y + h + 17], [x + 104, y + h]] : [[x + w, y + 14], [x + w + 26, y + 14], [x + w + 26, y + 52], [x + w, y + 52]]]; };
+  const WAY = nw ? {
+    me: { wifi: [[[150, 116], [150, 132], [200, 132], [200, 121]]], router: [[[88, 116], [88, 134], [130, 134], [130, 145]]], server: [[[88, 116], [88, 134], [130, 134], [130, 150]], [[130, 192], [130, 230], [246, 230], [246, 271]]], net: [[[88, 116], [88, 134], [130, 134], [130, 150]], [[130, 192], [130, 232]]] },
+    wifi: { me: [[[232, 116], [232, 126], [140, 126], [140, 121]]], router: [[[252, 116], [252, 134], [210, 134], [210, 145]]], server: [[[252, 116], [252, 134], [210, 134], [210, 150]], [[210, 192], [210, 216], [268, 216], [268, 271]]], net: [[[252, 116], [252, 134], [210, 134], [210, 150]], [[210, 192], [210, 232]]] },
+    out: { router: [[[88, 276], [88, 244], [108, 244], [108, 198]]], server: [[[120, 276], [120, 256], [220, 256], [220, 271]]], net: [[[88, 276], [88, 246]]] },
+  } : {
+    me: { wifi: [[[192, 74], [206, 74], [206, 156], [198, 156]]], router: [[[192, 74], [226, 74], [226, 118], [245, 118]]], server: [[[192, 74], [226, 74], [226, 118], [250, 118]], [[366, 118], [398, 118], [398, 50], [529, 50]]], net: [[[192, 74], [226, 74], [226, 118], [250, 118]], [[366, 118], [420, 118]]] },
+    wifi: { me: [[[192, 194], [215, 194], [215, 112], [197, 112]]], router: [[[192, 194], [236, 194], [236, 138], [245, 138]]], server: [[[192, 194], [236, 194], [236, 138], [250, 138]], [[366, 138], [412, 138], [412, 72], [529, 72]]], net: [[[192, 194], [236, 194], [236, 138], [250, 138]], [[366, 138], [420, 138]]] },
+    out: { router: [[[452, 196], [430, 196], [430, 154], [371, 154]]], server: [[[590, 154], [590, 113]]], net: [[[452, 196], [430, 196], [430, 166]]] },
+  };
+  WHO.forEach(([k]) => {
+    const r = res[k], col = r.ok ? 'ok' : 'warn', way = r.at === k ? self(k) : WAY[k][r.at];
+    way.forEach((pts, m) => { for (let j = 1; j < pts.length; j++) { const last = m === way.length - 1 && j === pts.length - 1; g += last && r.ok ? Arrow(...pts[j - 1], ...pts[j], col, 2.4) : L(...pts[j - 1], ...pts[j], col, 2.4, r.ok ? null : '5 4'); } });
+    if (!r.ok) { const [x, y] = way[way.length - 1].at(-1); g += `<circle cx="${x}" cy="${y}" r="9" style="fill:var(--paper)"/>` + Cross(x, y, .9); }
+  });
+  vb($('#fig1'), W, H); $('#fig1').innerHTML = g;
+}
+seg('#w1', 'me', (v) => { st1.where = v; draw1(); }); seg('#l1', '127.0.0.1', (v) => { st1.listen = v; draw1(); });
+$('#p1').addEventListener('input', () => { const v = Math.round(+$('#p1').value); if (v >= 1 && v <= 65535) { st1.port = v; draw1(); } });
+WHO.forEach(([k]) => $('#u1' + k).addEventListener('input', (e) => { st1.url[k] = e.target.value; draw1(); }));
+$('#c1').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.parentElement.dataset.k; st1.url[k] = `${b.textContent}:${st1.port}`; $('#u1' + k).value = st1.url[k]; draw1(); });
+$('#fit1').addEventListener('click', () => { const p = ':' + st1.port, s = st1.where === 'server'; st1.url = { me: (s ? 'example.com' : 'localhost') + p, wifi: (s ? 'example.com' : MEIP) + p, out: (s ? 'example.com' : HOMEIP) + p }; draw1(); });
+
+/* ———— 02 构建前后 ———— */
+const gz = async (s) => { if (typeof CompressionStream === 'undefined') return null; const st = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return (await new Response(st).arrayBuffer()).byteLength; };
+let src2 = { ...SRC }, cur2 = 'app.js', run2 = 0;
+const jsOf = (d) => Object.keys(d).filter((k) => k.endsWith('.js'));
+const NAME0 = jsOf(build(SRC))[0];
+async function draw2() {
+  const id = ++run2, o = { merge: $('#m2').checked, min: $('#n2').checked, hash: $('#h2').checked }; let d;
+  try { d = build(src2, o); } catch (e) { $('#v2').innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
+  const js = jsOf(d), sum = (x) => jsOf(x).reduce((a, k) => a + nbytes(x[k]), 0), full = build(src2);
+  const z = {}; for (const k in d) z[k] = await gz(d[k]);
+  if (id !== run2) return;
+  const zjs = js.reduce((a, k) => a + (z[k] || 0), 0), raw = nbytes(src2['app.js']) + nbytes(src2['api.js']);
+  $('#o2').innerHTML = '<tr><th>文件</th><th>字节</th><th>压缩后</th></tr>' + Object.keys(d).map((k) => `<tr><td><code>${esc(k)}</code></td><td>${nbytes(d[k])}</td><td>${z[k] ?? '–'}</td></tr>`).join('');
+  $('#v2').textContent = js.map((k) => (js.length > 1 ? `// ———— ${k}\n` : '') + d[k]).join('\n').trimEnd();
+  const t = trips(d); setro('#r2c', `${t.n} 个`); setro('#r2d', z[js[0]] == null ? '–' : `${zjs} B`);
+  const nm = js.find((k) => k.startsWith('app')); setro('#r2a', nm); const same = nm === NAME0 && js.length === 1;
+  setro('#r2b', !o.hash || js.length > 1 ? '没有指纹' : same ? '名字没变' : '名字变了', !o.hash || js.length > 1 ? '' : same ? 'ok' : 'warn');
+  const nw = narrow(), W = nw ? 340 : 720, x0 = nw ? 112 : 190, sw = W - x0 - 72, rows = [['写给人看的', raw, 'line']];
+  if (o.merge) rows.push(['合并', nbytes(merge(src2, 'app.js')), 'line']); if (o.min) rows.push(['去掉注释空白', sum(d), 'line']); if (z[js[0]] != null) rows.push(['压缩，上路', zjs, 'accent']);
+  const mx = Math.max(...rows.map((r) => r[1]), 1); let g = '';
+  rows.forEach(([n, v, c], i) => { const y = 8 + i * 44, w = sw * v / mx; g += T(x0 - 10, y + 21, n, 'fg', nw ? 14 : 16, 'end') + R(x0, y, w, 30, c) + T(x0 + w + 8, y + 21, `${v} B`, c === 'accent' ? 'accent' : 'fg', 15); });
+  vb($('#fig2'), W, 186); $('#fig2').innerHTML = g;
+}
+const show2 = () => { press('#t2', cur2); $('#x2').value = src2[cur2]; };
+seg('#t2', cur2, (v) => { cur2 = v; show2(); }); $('#x2').addEventListener('input', () => { src2[cur2] = $('#x2').value; draw2(); });
+['#m2', '#n2', '#h2'].forEach((k) => $(k).addEventListener('change', draw2));
+$('#e2a').addEventListener('click', () => { cur2 = 'app.js'; src2['app.js'] = src2['app.js'].includes('// 点一下，') ? src2['app.js'].replace('// 点一下，', '// 每点一下，') : src2['app.js'].replace('// 每点一下，', '// 点一下，'); show2(); draw2(); });
+$('#e2b').addEventListener('click', () => { cur2 = 'app.js'; src2['app.js'] = src2['app.js'].includes("'click'") ? src2['app.js'].replace("'click'", "'dblclick'") : src2['app.js'].replace("'dblclick'", "'click'"); show2(); draw2(); });
+$('#e2c').addEventListener('click', () => { src2 = { ...SRC }; ['#m2', '#n2', '#h2'].forEach((k) => { $(k).checked = true; }); show2(); draw2(); });
+
+/* ———— 03 找密钥 ———— */
+let way3 = 'plain';
+const markAll = (s, q) => (q ? esc(s).split(esc(q)).join(`<mark>${esc(q)}</mark>`) : esc(s));
+function draw3() {
+  const d = build({ ...SRC, 'api.js': KEYWAYS[way3] }, { env: { VITE_API_KEY: KEY } }), q = $('#q3').value;
+  const code = KEYWAYS[way3]; $('#s3s').innerHTML = esc(code.trimEnd()).replace(/import\.meta\.env\.VITE_API_KEY|'sk-demo-1234'|\['sk', 'demo', '1234'\]\.join\('-'\)/, (m) => `<mark>${m}</mark>`);
+  let hits = 0; const lines = [];
+  for (const k in d) { const s = d[k], at = []; if (q) for (let i = s.indexOf(q); i >= 0; i = s.indexOf(q, i + q.length)) at.push(i); hits += at.length;
+    lines.push(at.length ? at.slice(0, 3).map((i) => `<span class="bad">dist/${esc(k)}，第 ${i + 1} 个字符</span>\n  …${esc(s.slice(Math.max(0, i - 24), i).replace(/\s+/g, ' '))}<mark>${esc(q)}</mark>${esc(s.slice(i + q.length, i + q.length + 24).replace(/\s+/g, ' '))}…`).join('\n') : `<span class="dim">dist/${esc(k)}　没有</span>`); }
+  $('#f3').innerHTML = q ? lines.join('\n') : '<span class="dim">输入要找的字。</span>';
+  const js = jsOf(d)[0], c = clickPolish(d[js])[0], seen = JSON.stringify(c).includes(KEY);
+  $('#n3').innerHTML = `POST ${esc(c.url)}\n` + Object.entries(c.headers).map(([k, v]) => `${esc(k)}: ${markAll(v, KEY)}`).join('\n') + `\n\n${esc(c.body)}`;
+  setro('#r3a', q ? `${hits} 处` : '–', hits && KEY.includes(q) && q.length > 3 ? 'warn' : ''); setro('#r3b', seen ? '看得到' : '看不到', seen ? 'warn' : 'ok'); setro('#r3c', js);
+  const nw = narrow(), W = nw ? 340 : 720, H = nw ? 296 : 150, inFile = d[js].includes(KEY), srv = way3 === 'server'; let g = '';
+  const pos = nw ? [[70, 4, 200, 74], [70, 110, 200, 74], [70, 216, 200, 74]] : [[4, 34, 196, 82], [262, 34, 196, 82], [520, 34, 196, 82]];
+  const items = [['你的服务器', srv ? '环境变量里有密钥' : '只送出网页文件', srv ? 'ok' : 'muted'], ['访问者的浏览器', seen ? (inFile ? '文件里、请求里都有密钥' : '请求里有密钥') : '没有密钥', seen ? 'warn' : 'ok'], ['大模型的接口', '收到密钥，开始计费', 'muted']];
+  items.forEach(([n, t, col], i) => { const [x, y, w, h] = pos[i]; g += Bx(x, y, w, h, i === 1 && seen ? 'warn' : 'fg', i === 1 && seen ? 2.4 : 1.5) + T(x + w / 2, y + 32, n, 'fg', 16, 'middle', 600) + T(x + w / 2, y + 57, t, col, 14, 'middle'); });
+  if (nw) { g += srv ? Arrow(150, 110, 150, 84, 'fg') + T(160, 100, '只有原文', 'muted', 14) + L(70, 40, 40, 40, 'ok', 2.2) + L(40, 40, 40, 253, 'ok', 2.2) + Arrow(40, 253, 66, 253, 'ok') + T(46, 206, '带着密钥', 'ok', 14) : Arrow(170, 78, 170, 106, 'fg') + T(180, 98, '网页文件', 'muted', 14) + Arrow(170, 184, 170, 212, 'warn') + T(180, 204, '带着密钥', 'warn', 14); }
+  else g += srv ? Arrow(262, 90, 204, 90, 'fg') + T(231, 134, '只有原文', 'muted', 14, 'middle') + L(102, 34, 102, 16, 'ok', 2.2) + L(102, 16, 618, 16, 'ok', 2.2) + Arrow(618, 16, 618, 32, 'ok') + `<rect x="318" y="6" width="84" height="20" style="fill:var(--paper)"/>` + T(360, 21, '带着密钥', 'ok', 14, 'middle') : Arrow(200, 75, 258, 75, 'fg') + T(231, 134, '网页文件', 'muted', 14, 'middle') + Arrow(458, 75, 516, 75, 'warn') + T(489, 134, '带着密钥', 'warn', 14, 'middle');
+  vb($('#fig3'), W, H); $('#fig3').innerHTML = g;
+}
+seg('#k3', way3, (v) => { way3 = v; draw3(); }); $('#q3').addEventListener('input', draw3);
+
+/* ———— 04 流水线 ———— */
+const st4 = { limit: LIMIT_JS, app: SRC['app.js'], live: { v: 1, ship: { js: Object.values(build(SRC)).find((s) => s.includes('polish(')) }, limit: LIMIT_JS }, last: 1, res: null, shown: 0, tm: null };
+let cur4 = 'limit.js';
+const BREAK = [['没问题', () => {}], ['测试没过', () => { st4.limit = LIMIT_JS.replace('<= 200', '>= 200'); cur4 = 'limit.js'; }], ['网页少个括号', () => { st4.app = SRC['app.js'].replace('box.value);', 'box.value;'); cur4 = 'app.js'; }], ['忘了提交 limit.js', () => { $('#a4').checked = false; }], ['线上没填 API_KEY', () => { $('#e4').checked = false; }], ['按钮接错了地址', () => { st4.api = SRC['api.js'].replace("'/api/polish'", "'/api/polsh'"); }]];
+$('#b4').innerHTML = BREAK.map(([n], i) => `<button class="btn" data-i="${i}">${n}</button>`).join('');
+const show4 = () => { press('#t4', cur4); $('#x4').value = cur4 === 'limit.js' ? st4.limit : st4.app; };
+function clear4() { clearTimeout(st4.tm); st4.res = null; st4.shown = 0; $('#go4').disabled = false; }
+$('#b4').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; clear4(); st4.limit = LIMIT_JS; st4.app = SRC['app.js']; st4.api = SRC['api.js']; ['#a4', '#l4', '#e4'].forEach((k) => { $(k).checked = true; }); BREAK[+b.dataset.i][1](); show4(); draw4(); });
+function push4() {
+  clear4(); st4.last++; const files = { ...SRC, 'app.js': st4.app, 'api.js': st4.api || SRC['api.js'] };
+  st4.res = pipeline({ files, limit: st4.limit, committed: $('#a4').checked, lock: $('#l4').checked, envKey: $('#e4').checked, stopOnError: $('#s4s').checked }); st4.res.v = st4.last; st4.res.lim = st4.limit; $('#go4').disabled = true;
+  const step = () => { st4.shown++; draw4(); const more = st4.shown < 5 && !st4.res.log[st4.shown].skipped; if (more) st4.tm = setTimeout(step, 380); else { st4.shown = 5; if (st4.res.live) st4.live = { v: st4.res.v, ship: st4.res.ship, limit: st4.res.lim }; $('#go4').disabled = false; draw4(); } };
+  st4.tm = setTimeout(step, 120); draw4();
+}
+function draw4() {
+  const r = st4.res, nw = narrow(), W = nw ? 340 : 720, H = nw ? 176 : 112; let g = ''; const nm = ['取代码', '装依赖', '跑测试', '构建', '替换'];
+  const X = nw ? [36, 103, 170, 237, 304] : [60, 172, 284, 396, 508], w = nw ? 44 : 64, y = 34, h = nw ? 40 : 46;
+  nm.forEach((n, i) => { const s = r && r.log[i], on = r && i < st4.shown; g += T(X[i], 22, n, 'fg', nw ? 14 : 16, 'middle', 600); if (i < 4) g += L(X[i] + w / 2 + 2, y + h / 2, X[i + 1] - w / 2 - 2, y + h / 2, 'line', 2);
+    if (on && !s.skipped) g += Bx(X[i] - w / 2, y, w, h, s.code ? 'warn' : 'ok', 2, 6) + (s.code ? Cross : Tick)(X[i], y + h / 2, 1) + T(X[i], y + h + 20, s.code ? `退出码 ${s.code}` : '0', s.code ? 'warn' : 'muted', 14, 'middle'); else g += Bx(X[i] - w / 2, y, w, h, 'line', 1.5, 6, '4 4') + (on && s.skipped ? T(X[i], y + h + 20, '没做', 'muted', 14, 'middle') : ''); });
+  const done = r && st4.shown === 5, see = visitorSees(st4.live.ship, st4.live.limit), up = `v${st4.live.v}`;
+  if (nw) g += T(120, 156, '线上', 'fg', 16, 'end', 600) + R(134, 132, 92, 36, see.ok ? 'accent' : 'warn', 6) + T(180, 156, up, 'paper', 16, 'middle', 600); else g += T(640, 22, '线上', 'fg', 16, 'middle', 600) + R(594, y, 92, h, see.ok ? 'accent' : 'warn', 6) + T(640, y + 29, up, 'paper', 17, 'middle', 600);
+  vb($('#fig4'), W, H); $('#fig4').innerHTML = g;
+  $('#o4').innerHTML = r ? r.log.slice(0, st4.shown).filter((s) => !s.skipped).map((s) => `<span class="dim">$ ${esc(s.cmd)}</span>\n` + s.out.map((t) => (/^✗|rror|缺少|dist\/ 是空的/.test(t) ? `<span class="bad">${esc(t)}</span>` : esc(t))).join('\n')).join('\n') + (done ? `\n<span class="${r.live ? 'ok' : 'bad'}">${r.live ? `v${r.v} 上线了` : `停下，线上还是 v${st4.live.v}`}</span>` : '') : '<span class="dim">还没有推送。</span>';
+  const bad = r && r.log.find((s) => s.code); setro('#r4a', !r ? '还没推' : !done ? '进行中' : r.live ? (r.forced ? '带着错误上线了' : '全部通过') : `停在「${(r.log.filter((s) => s.code).pop() || bad).name}」`, done ? (r.live && !r.forced ? 'ok' : 'warn') : '');
+  setro('#r4b', up); setro('#r4c', see.t, see.ok ? 'ok' : 'warn'); setro('#r4d', r && done ? `${r.secs} s` : '–');
+}
+seg('#t4', cur4, (v) => { cur4 = v; show4(); }); $('#x4').addEventListener('input', () => { if (cur4 === 'limit.js') st4.limit = $('#x4').value; else st4.app = $('#x4').value; });
+$('#go4').addEventListener('click', push4);
+$('#re4').addEventListener('click', () => { clear4(); st4.limit = LIMIT_JS; st4.app = SRC['app.js']; st4.api = SRC['api.js']; st4.last = 1; st4.live = { v: 1, ship: { js: build(SRC)[NAME0] }, limit: LIMIT_JS }; ['#a4', '#l4', '#e4', '#s4s'].forEach((k) => { $(k).checked = true; }); show4(); draw4(); });
+st4.live.ship = { js: build(SRC)[NAME0] };
+
+/* ———— 05 换版本 ———— */
+let mode5 = 'stop';
+const VN = { old: 'v1', boot: '启动中', new: 'v2', dead: '起不来', off: '' };
+function draw5() {
+  const p = { r: +$('#a5').value, T: +$('#b5').value, n: +$('#c5').value, cap: +$('#e5').value, mode: mode5, health: $('#h5').checked, boots: $('#d5').checked };
+  $('#a5v').textContent = `${p.r} 个`; $('#b5v').textContent = `${p.T} s`; $('#c5v').textContent = `${p.n} 份`; $('#e5v').textContent = `${p.cap} 个`;
+  const q = rollout(p), nw = narrow(), W = nw ? 340 : 720, x0 = nw ? 34 : 56, sx = (W - x0 - 8) / (q.until - q.from), X = (t) => x0 + (t - q.from) * sx; let g = '';
+  const base = 62, dense = q.reqs.length > (nw ? 110 : 220);
+  if (!dense) q.reqs.forEach((a) => { const x = X(a.t + .5 / p.r); g += L(x, a.ok ? 28 : 18, x, base, a.ok ? 'ok' : 'warn', Math.max(1.2, Math.min(3, sx / p.r * .5))); });
+  else { const bins = {}; q.reqs.forEach((a) => { const b = Math.floor(a.t + 1e-9); (bins[b] = bins[b] || [0, 0])[a.ok ? 0 : 1]++; }); for (const b in bins) { const [ok, no] = bins[b], u = 44 / p.r; g += R(X(+b) + .5, base - (ok + no) * u, Math.max(sx - 1, 1), no * u, 'warn', 0) + R(X(+b) + .5, base - ok * u, Math.max(sx - 1, 1), ok * u, 'ok', 0); } }
+  g += T(2, 14, dense ? '请求（每 1 s 一条）' : '请求（一根是一个）', 'muted', 14);
+  let y = base + 14;
+  q.lanes.forEach((l, i) => { g += T(4, y + 22, 'ABCDE'[i], 'fg', 16, 'start', 600); l.iv.forEach(([a, b, s]) => { b = Math.min(b, q.until); if (s === 'off' || b <= a) return; const w = (b - a) * sx, x = X(a), solid = s === 'old' || s === 'new'; g += solid ? R(x + .6, y, w - 1.2, 32, s === 'old' ? 'line' : 'accent', 5) : Bx(x + 1.4, y + 1, w - 2.8, 30, s === 'boot' ? 'accent' : 'warn', 1.6, 5, '5 4'); if (w > VN[s].length * 11 + 10) g += T(x + w / 2, y + 21, VN[s], s === 'old' ? 'fg' : s === 'new' ? 'paper' : s === 'boot' ? 'accent' : 'warn', 15, 'middle', solid ? 600 : 0); }); y += 40; });
+  g += L(x0, y, W - 8, y, 'line', 1.5); const span = q.until, stp = [1, 2, 4, 5, 8, 10, 16, 20, 40].find((s) => s * sx > 48) || 40;
+  for (let t = 0; t <= span - stp * .3; t += stp) g += L(X(t), y - 3, X(t), y + 5, 'muted', 1.4) + T(X(t), y + 21, `${t} s`, 'muted', 14, 'middle');
+  vb($('#fig5'), W, y + 28); $('#fig5').innerHTML = g;
+  const forever = !p.boots && !q.stuck; setro('#r5a', forever ? `${q.fail} 个，还在涨` : `${q.fail} 个`, q.fail ? 'warn' : 'ok'); setro('#r5b', `${q.full} 个`); setro('#r5c', p.boots ? `${q.end} s` : '换不成'); setro('#r5d', `${q.minUp} 份`);
+  const kx = katex.renderToString(`r \\times T = ${p.r} \\times ${p.T} = ${p.r * p.T}`);
+  $('#f5').innerHTML = !p.boots ? (q.stuck ? `健康检查一直没通过，${VN.new} 不接流量，也不再换下一份。线上还是 v1。` : p.health ? 'v1 已经停了，v2 又起不来，没有人接请求，直到你退回去。' : '没有健康检查，转发器照样把请求交给起不来的 v2，直到你退回去。')
+    : `停旧开新会丢 ${kx} 个。现在的换法${q.fail === 0 ? '一个也没丢。' : q.fail === q.full ? `丢了 ${q.fail} 个，都是人手不够、接不下的。` : `丢了 ${q.fail} 个。`}`;
+}
+seg('#m5', mode5, (v) => { mode5 = v; draw5(); }); ['#a5', '#b5', '#c5', '#e5'].forEach((k) => $(k).addEventListener('input', draw5)); ['#h5', '#d5'].forEach((k) => $(k).addEventListener('change', draw5));
+
+/* ———— 06 退回 ———— */
+let way6 = 'rename', name6 = 'hash', s6;
+const SAY = [['小周', '晚霞好看'], ['小吴', '猫很可爱'], ['小郑', '想去这里'], ['小冯', '用什么拍的？']];
+/* 每一版的程序怎么读、怎么写这张表 */
+const VER = {
+  1: { read: ['name', 'body'], write: (n, a) => ({ name: n, body: a }) },
+  2: { read: ['name', 'body'], write: (n, a) => ({ name: n, body: a }) },
+  3: { get read() { return ['name', way6 === 'rename' ? 'original' : 'body', 'polished']; }, write: (n, a) => ({ name: n, [way6 === 'rename' ? 'original' : 'body']: a, polished: null }) },   // 润色出错，所以这一列一直是空的
+};
+function reset6() { s6 = { db: new Table(['id', 'name', 'body'], ROWS0), live: 1, top: 1, moved: false, js: 1, say: 0, log: ['线上是 v1，两条留言。'] }; draw6(); }
+const note6 = (t) => { s6.log.push(t); };
+function go6(v, how) {
+  s6.live = v; s6.top = Math.max(s6.top, v);
+  if (v === 3 && !s6.moved) { if (way6 === 'rename') s6.db.rename('body', 'original'); s6.db.add('polished'); s6.moved = true; note6(`${how} v3：换程序之前先改表，${way6 === 'rename' ? 'body 改名叫 original，再加一列 polished' : '只加了一列 polished'}。`); }
+  else note6(`${how} v${v}${how === '退回' ? '：程序换回去了，表没有动' : ''}。`);
+}
+function visit6() {
+  const v = s6.live, jsv = name6 === 'hash' ? v : s6.js, out = { btn: v >= 2 };
+  try { out.rows = s6.db.select(VER[v].read); } catch (e) { out.err = e.message; }
+  out.pol = !out.btn ? '没有这个按钮' : jsv < 2 ? '点了没反应：脚本还是旧副本 v1' : v === 3 ? '500，出错了' : '正常'; out.polOk = out.pol === '正常'; out.jsv = jsv; return out;
+}
+function draw6() {
+  const v = s6.live, p = visit6(), nw = narrow(), W = nw ? 340 : 720, bw = nw ? 100 : 190; let g = '';
+  const cx = [1, 2, 3].map((k) => (nw ? 57 + (k - 1) * 113 : 120 + (k - 1) * 240));
+  g += Bx(W / 2 - 60, 6, 120, 34, 'fg', 1.8) + T(W / 2, 29, '转发器', 'fg', 16, 'middle', 600);
+  [1, 2, 3].forEach((k, i) => { const on = k === v, was = k <= s6.top, bad = k === 3 || (k === v && p.err); g += Bx(cx[i] - bw / 2, 90, bw, 54, on ? (bad ? 'warn' : 'accent') : was ? 'muted' : 'line', on ? 2.4 : 1.5, 8, was ? null : '4 4') + T(cx[i], 112, `v${k}`, on ? (bad ? 'warn' : 'accent') : 'fg', 17, 'middle', 600) + T(cx[i], 133, !was ? '还没发布' : ['没有润色', '润色正常', nw ? '润色出错' : '润色出错，动了表'][i], 'muted', nw ? 13.5 : 14, 'middle'); });
+  g += Arrow(W / 2 + (cx[v - 1] - W / 2) * .16, 42, cx[v - 1], 86, p.err || v === 3 ? 'warn' : 'ok', 2.6); vb($('#fig6'), W, 150); $('#fig6').innerHTML = g;
+  $('#t6').innerHTML = '<tr>' + s6.db.cols.map((c) => `<th${['original', 'polished'].includes(c) ? ' style="color:var(--accent)"' : ''}>${c}</th>`).join('') + '</tr>' + s6.db.rows.map((r) => '<tr>' + s6.db.cols.map((c) => `<td>${r[c] == null ? '<span style="color:var(--muted)">空</span>' : esc(r[c])}</td>`).join('') + '</tr>').join('');
+  $('#p6').innerHTML = (p.err ? `<p class="err">500</p><p>留言显示不出来。服务器的日志：</p><p class="err"><code>${esc(p.err)}</code></p>` : p.rows.map((r) => `<p><b>${esc(r[0])}</b>：${esc(r[1])}</p>`).join('')) + (p.btn ? `<p class="${p.polOk ? 'pol' : 'err'}">［AI 帮我润色］${p.polOk ? '' : p.pol}</p>` : '');
+  $('#o6').innerHTML = s6.log.slice(-6).map(esc).join('\n');
+  setro('#r6a', `v${v}` + (p.jsv !== v ? `，网页脚本是 v${p.jsv}` : '')); setro('#r6b', p.err ? '打不开' : '正常', p.err ? 'warn' : 'ok'); setro('#r6c', p.btn ? (p.polOk ? '正常' : p.jsv < 2 ? '没反应' : '出错') : '没有', p.btn ? (p.polOk ? 'ok' : 'warn') : ''); setro('#r6d', `${s6.db.rows.length} 条`);
+  $('#go6').disabled = v === 3; $('#bk6').disabled = v === 1;
+}
+$('#go6').addEventListener('click', () => { if (s6.live < 3) { go6(s6.live + 1, '发布'); draw6(); } });
+$('#bk6').addEventListener('click', () => { if (s6.live > 1) { go6(s6.live - 1, '退回'); draw6(); } });
+$('#wr6').addEventListener('click', () => { const [n, a] = SAY[s6.say++ % SAY.length]; try { s6.db.insert(VER[s6.live].write(n, a)); note6(`${n}写了一条留言，v${s6.live} 存进了表里。`); } catch (e) { note6(`${n}写了一条留言，没存上：${e.message}`); } draw6(); });
+$('#rf6').addEventListener('click', () => { s6.js = s6.live; note6(name6 === 'hash' ? '强制刷新。文件名带指纹，本来就是对的那一份。' : `强制刷新，浏览器重新取了 v${s6.live} 的脚本。`); draw6(); });
+$('#re6').addEventListener('click', reset6); seg('#m6', way6, (v) => { way6 = v; reset6(); }); seg('#n6', name6, (v) => { name6 = v; reset6(); });
+
+show2(); show4(); draw1(); draw2(); draw3(); draw4(); draw5(); reset6();
+let was = narrow(); addEventListener('resize', () => { if (narrow() !== was) { was = narrow(); draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); } });
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
