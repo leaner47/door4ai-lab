@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>声音编号实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+canvas{display:block;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;align-items:start}
+@media (max-width:820px){.row2{grid-template-columns:1fr}}
+.ro.acc b{color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:150px;max-width:44vw}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.2em}
+.btn{color:var(--fg)}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+.btn[disabled],.seg button[disabled]{opacity:.4;cursor:default}
+.cap{font-size:14px;color:var(--muted);text-align:center;margin:0 0 6px}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.keys .btn{min-width:42px;font-size:16px}
+.line{font-size:20px;letter-spacing:.12em;min-height:1.8em;padding:4px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);margin-bottom:14px}
+#g1 .hit{cursor:grab;touch-action:none}
+.mid{max-width:680px;margin-inline:auto}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">码本 · 残差量化 · k-means · 错位排列 · 语音合成</div>
+  <h1>声音编号实验室：把声音变成编号，再念出来</h1>
+  <p class="lede">先在平面上看一个向量怎么被三张小表一层层逼近，再把同一段代码用到真的声音上：压缩、还原、听差别。最后让一个小模型自己写编号，写完就念给你听。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>一个向量，三张小表</h2>
+  <p>蓝点是一格声音压成的向量 \(x\)，默认在文章里的 \((2.3,\,-0.8)\)。绿色箭头是挑中的码字，一层接一层首尾相接，终点是还原出来的 \(\hat x\)。橙线是 \(x\) 和 \(\hat x\) 之间还差的那一截。</p>
+  <p>另外三个小方框是三层各自的表。箭头是交到这一层手上的向量：第 1 层拿到的是 \(x\) 自己（蓝），后面两层拿到的是上一层剩下的（橙）。它的尖离哪个点最近，就挑哪个，剩下的再交给下一层。先把「用几层」从 1 点到 3，看橙线变短；再拖动蓝点（也可以拖两个滑块），看三个编号怎么跟着变。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>用几层</label><div class="seg" id="L1"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="true">3</button></div></div>
+      <div class="ctrl"><label for="x1a">第 1 个数</label><input id="x1a" type="range" min="-4" max="4" step="0.1" value="2.3"><b id="x1av"></b></div>
+      <div class="ctrl"><label for="x1b">第 2 个数</label><input id="x1b" type="range" min="-4" max="4" step="0.1" value="-0.8"><b id="x1bv"></b></div>
+      <label class="toggle"><input type="checkbox" id="all1">画出能还原到的全部位置</label>
+      <button class="btn" id="re1">回到文章里的点</button>
+    </div>
+    <div class="row2">
+      <svg id="g1" viewBox="0 0 480 360" role="img" aria-label="平面上的向量和逐层加起来的码字"></svg>
+      <svg id="g1b" viewBox="0 0 480 360" role="img" aria-label="三层各自的码本和交到这一层的部分"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r1a">–</b><span>编号</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>还原出来 \(\hat x\)</span></div>
+      <div class="ro warn"><b id="r1c">–</b><span>误差（差的平方和）</span></div>
+      <div class="ro"><b id="r1d">–</b><span>用了多少 bit</span></div>
+      <div class="ro"><b id="r1e">–</b><span>表里存几个点 / 能到几个位置</span></div>
+    </div>
+    <p class="note">勾上「画出能还原到的全部位置」，再切换层数：4 个、16 个、64 个，越铺越密，表里却只多存 4 个点。把蓝点停在两个格子的交界附近轻轻一拖，第一个编号会突然跳，后面两层跟着重选。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>码本是怎么长出来的</h2>
+  <p>蓝点是 200 个向量，绿点是码字，一开始随便放。每一轮做两件事：每个向量连到最近的码字，每个码字再搬到连着它的那些向量的平均位置。</p>
+  <p>点「走一轮」慢慢看，或者「走到不动为止」。曲线是每一轮的平均误差，只会降，不会升。停下来以后点「换一组起点」再走一遍，看它停下时的误差是不是一样。选「文章里的 16 个」，就是文章第七步手算的那一组。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>数据</label><div class="seg" id="d2"><button data-v="blob" aria-pressed="true">六团点</button><button data-v="even" aria-pressed="false">均匀撒开</button><button data-v="toy" aria-pressed="false">文章里的 16 个</button></div></div>
+      <div class="ctrl"><label for="k2">码字个数</label><input id="k2" type="range" min="2" max="16" step="1" value="8"><b id="k2v"></b></div>
+      <button class="btn pri" id="go2">走一轮</button><button class="btn" id="end2">走到不动为止</button><button class="btn" id="seed2">换一组起点</button>
+    </div>
+    <div class="row2">
+      <svg id="g2" viewBox="0 0 480 400" role="img" aria-label="向量和码字在平面上的位置"></svg>
+      <svg id="g2b" viewBox="0 0 480 400" role="img" aria-label="每一轮的平均误差"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>走了几轮</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>平均误差</span></div>
+      <div class="ro"><b id="r2c">–</b><span>码字这一轮最远搬了多远</span></div>
+      <div class="ro"><b id="r2d">–</b><span>选它的向量：最少 / 最多</span></div>
+    </div>
+    <p class="note" id="n2"></p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>一张大表，还是几张小表</h2>
+  <p>两边用同样多的 bit。左边只有一张大表，点想放哪就放哪；右边是几张小表，每层挑一个再加起来，图上画的是所有组合能到的位置（多过 4,096 个时，均匀挑 4,096 个来画）。两边都用 2,000 个点训练，再拿另外 1,000 个点（图上的蓝点）算误差。</p>
+  <p>默认每层 4 个点、3 层：都是 64 个位置，大表要存 64 个点，小表一共存 12 个。加层数、加每层的点数，看两边要存的点数差多少，误差又差多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>每层几个点</label><div class="seg" id="M3"><button data-v="4" aria-pressed="true">4</button><button data-v="8" aria-pressed="false">8</button><button data-v="16" aria-pressed="false">16</button></div></div>
+      <div class="ctrl"><label>几层</label><div class="seg" id="L3"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="true">3</button><button data-v="4" aria-pressed="false">4</button></div></div>
+    </div>
+    <div class="mid"><svg id="g3" viewBox="0 0 480 268" role="img" aria-label="一张大表的点和几张小表组合出来的位置"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>每个向量用几 bit</span></div>
+      <div class="ro"><b id="r3b">–</b><span>大表存几个点</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>大表的误差</span></div>
+      <div class="ro"><b id="r3d">–</b><span>小表一共存几个点</span></div>
+      <div class="ro warn"><b id="r3e">–</b><span>小表的误差</span></div>
+    </div>
+    <p class="note" id="n3"></p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>真的压一段声音，听一听</h2>
+  <p>现在把平面换成真的声音。编码器每 80 ms 取 26 个数：24 个 mel 频带的强弱、音高、声带有没有在振。这 26 个数就是一格的向量。8 层码本，每层 16 个码字，都是用实验 02 的办法在 1,800 段合成语音上训出来的，下面这三段没有参加训练。</p>
+  <p>编码器和解码器是用公式写的，不是神经网络，所以还原的声音本来就有点像机器人，要比就和「不挑编号」那一档比：那一档只过编码器和解码器，26 个小数原样交过去。</p>
+  <p>图上面的折线是音高；下面每一列是一格，24 个频带从低到高排，越绿越强。先听高嗓音的原声，再从 1 层听到 8 层，看橙色的音高线怎么贴回蓝线。最后换成铃声。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>声音</label><div class="seg" id="s4s"><button data-v="low" aria-pressed="false">低嗓音</button><button data-v="high" aria-pressed="true">高嗓音</button><button data-v="bell" aria-pressed="false">铃声</button></div></div>
+      <div class="ctrl"><label>用几层</label><div class="seg" id="L4"></div></div>
+      <button class="btn" id="p4a">听原声</button><button class="btn pri" id="p4b">听还原的</button>
+    </div>
+    <div class="row2">
+      <svg id="g4" viewBox="0 0 480 268" role="img" aria-label="原声和还原声的音高与频带强弱"></svg>
+      <svg id="g4b" viewBox="0 0 480 262" role="img" aria-label="前十二格的编号"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r4a">–</b><span>每秒几个编号</span></div>
+      <div class="ro"><b id="r4b">–</b><span>bit/s</span></div>
+      <div class="ro"><b id="r4c">–</b><span>比原声小多少倍</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>频带强弱平均差</span></div>
+      <div class="ro warn"><b id="r4e">–</b><span>音高平均差</span></div>
+    </div>
+    <p class="note">原声是 16,000 Hz、每个采样点 16 bit，每秒 256,000 bit。频带的差用 dB 表示，差 10 dB 就是强弱差 10 倍；音高的差用半音，钢琴上相邻两个键差一个半音。这两个差只算挑编号带来的：拿编码器给出的 26 个数，和翻码本加回来的 26 个数比，所以「不挑编号」那一档都是 0。低嗓音从 4 层加到 5 层，音高反而差了一点点：每一层减小的是 26 个数合起来的误差，不保证每个数都变准。铃声加到 8 层还是差得远，因为码本训练时只听过说话声。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>错开写，赶不赶得上说话</h2>
+  <p>每一列是一格声音（80 ms），每一行是一层码本，一个小方块是一个要写的编号。拖「走到第几步」，蓝色是这一步正在写的，绿色是已经写好的。先看错开写：每一步写一条斜线。再切到一个个写，每步只写一个。</p>
+  <p>另一张图是时间线。绿条是写完一格要多久，蓝框是放一格的 80 ms。上一格放完了，下一格还没写好，就会断音，画成橙色。拖「每步耗时」，找一找每种写法最慢能慢到多少还不断。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>写法</label><div class="seg" id="w5"><button data-v="flat" aria-pressed="false">一个个写</button><button data-v="delay" aria-pressed="true">错开写</button></div></div>
+      <div class="ctrl"><label for="T5">几格</label><input id="T5" type="range" min="2" max="25" step="1" value="25"><b id="T5v"></b></div>
+      <div class="ctrl"><label for="L5">几层</label><input id="L5" type="range" min="1" max="16" step="1" value="8"><b id="L5v"></b></div>
+      <div class="ctrl"><label for="c5">每步耗时</label><input id="c5" type="range" min="2" max="100" step="1" value="12"><b id="c5v"></b></div>
+      <div class="ctrl"><label for="s5r">走到第几步</label><input id="s5r" type="range" min="1" max="32" step="1" value="10"><b id="s5v"></b></div>
+    </div>
+    <div class="row2">
+      <svg id="g5" viewBox="0 0 480 250" role="img" aria-label="每一步写哪几个编号"></svg>
+      <svg id="g5b" viewBox="0 0 480 130" role="img" aria-label="写和放的时间线"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r5a">–</b><span>一共几步</span></div>
+      <div class="ro"><b id="r5b">–</b><span>声音有多长</span></div>
+      <div class="ro"><b id="r5c">–</b><span>写完要多久</span></div>
+      <div class="ro"><b id="r5d">–</b><span>实时系数</span></div>
+      <div class="ro"><b id="r5e">–</b><span>第一格什么时候能放</span></div>
+      <div class="ro warn"><b id="r5f">–</b><span>断音几次</span></div>
+    </div>
+    <p class="note">一个个写时，写一格要 \(L\) 步，所以每步必须不超过 \(80/L\) ms，8 层就是 10 ms。错开写时，每一步都能写完一格，只要一步不超过 80 ms 就行，和几层无关；层数只影响第一格要等多久。实时系数是写完要多久除以声音有多长，声音很短时，开头等第一格的那几步占得多，它会偏大。这里只算写编号的时间，解码器的时间没有算进去。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>让模型写编号，再念出来</h2>
+  <p>这是一个真的训练过的小模型，约 5.4 万个参数，和实验 04 用同一套码本。点几个音组成一句话，选一个样本嗓音，它就从第一格开始往下写：每一格先由大网络看一遍上文（正在念哪个字、念了几格、上一格的声音、样本的嗓音），再由小网络一层层抽出 8 个编号；同时给出「这个字念完了」的概率，抽中了就换下一个字。最后一个字念完，就停。</p>
+  <p>图从上往下：念的是哪个音（虚线隔开），音高，24 个频带的强弱，最底下一排是每一格的第一层编号。</p>
+  <p>真正的语音模型靠注意力自己对上念到哪个字，这个小模型没有注意力，由程序替它记着。先听样本，再听它写的；多点几次「重新写一段」，长短和音高每次都有点不同。然后换成高嗓音，最后试试「不给样本」。</p>
+  <div class="lab">
+    <div class="line" id="t6" aria-live="polite"></div>
+    <div class="ctrls">
+      <div class="keys" id="k6"></div>
+      <button class="btn" id="b6">退一个</button>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>样本嗓音</label><div class="seg" id="v6"><button data-v="low" aria-pressed="true">低嗓音</button><button data-v="high" aria-pressed="false">高嗓音</button><button data-v="none" aria-pressed="false">不给样本</button></div></div>
+      <div class="ctrl"><label for="T6">抽样温度</label><input id="T6" type="range" min="0.1" max="2" step="0.1" value="0.7"><b id="T6v"></b></div>
+      <button class="btn" id="p6a">听样本</button><button class="btn pri" id="go6">重新写一段，念出来</button><button class="btn" id="p6b">再听一遍</button>
+    </div>
+    <div class="mid"><svg id="g6" viewBox="0 0 480 300" role="img" aria-label="模型写出来的音高、频带和编号"></svg></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r6a">–</b><span>写了几格 / 几个编号</span></div>
+      <div class="ro"><b id="r6b">–</b><span>声音有多长</span></div>
+      <div class="ro"><b id="r6c">–</b><span>样本的音高</span></div>
+      <div class="ro acc"><b id="r6d">–</b><span>写出来的音高（取中间的）</span></div>
+      <div class="ro"><b id="r6e">–</b><span>抽中的第一层编号，平均概率</span></div>
+    </div>
+    <p class="note">灰色虚线是样本的音高，蓝线是写出来的。样本换成高嗓音，蓝线跟着上去；不给样本，每次停在不同的高度，但一段之内大致稳得住，因为每一格都看得到上一格。温度往上拖，编号越抽越散，音高抖得更厉害；往下拖，每次的音高更接近，但不会一模一样，因为「念完了没有」不归这个温度管，每个字的长短照样在变，后面的格子也跟着变。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="codec.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/*CORE*/
+/* 《音频 token 与语音合成》一讲的计算核心：实验页（由 toy.py 内联进 index.html）与 node 脚本（train.mjs、verify.mjs）共用同一份代码。
+   声音全部是用公式合成的，采样率 16,000 Hz。编码器和解码器是手写的，不是训练出来的网络：
+   编码器把每 80 ms 的声音变成 26 个数（24 个 mel 频带的强弱、音高、声带有没有在振），解码器按这 26 个数把声音重新发出来。
+   码本是用 k-means 在另一批合成语音上训练的；写编号的小模型也是。 */
+const VOX = (() => {
+  const SR = 16000, HOP = 1280, FPS = SR / HOP, TAU = 2 * Math.PI, NB = 24, DIM = NB + 2;
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const gauss = (R) => Math.sqrt(-2 * Math.log(R() + 1e-12)) * Math.cos(TAU * R());
+
+  /* ———— 码本：找最近的、逐层量化、k-means。平面上的例子和真的声音用的是同一段 ———— */
+  const d2 = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return s; };
+  function nearest(v, book) { let j = 0, m = Infinity; if (v.length === 2) { const a = v[0], b = v[1]; for (let i = 0; i < book.length; i++) { const p = a - book[i][0], q = b - book[i][1], d = p * p + q * q; if (d < m - 1e-12) { m = d; j = i; } } return j; } for (let i = 0; i < book.length; i++) { const d = d2(v, book[i]); if (d < m - 1e-12) { m = d; j = i; } } return j; }
+  /* 逐层：每层挑离「剩下的」最近的一个，记编号，再减掉 */
+  function rvq(v, books) {
+    let r = Array.from(v), q = r.map(() => 0); const codes = [], res = [r], errs = [];
+    for (const b of books) { const j = nearest(r, b), c = b[j]; codes.push(j); q = q.map((x, i) => x + c[i]); r = r.map((x, i) => x - c[i]); res.push(r); errs.push(r.reduce((s, x) => s + x * x, 0)); }
+    return { codes, q, res, errs };
+  }
+  const sumCodes = (codes, books, L = codes.length) => { const q = new Array(books[0][0].length).fill(0); for (let k = 0; k < L; k++) { const c = books[k][codes[k]]; for (let i = 0; i < q.length; i++) q[i] += c[i]; } return q; };
+  /* k-means 走一轮：先分组，再把每个码字搬到自己那组的平均位置；没人选的码字原地不动 */
+  function kmStep(X, book) {
+    const D = book[0].length, s = book.map(() => new Float64Array(D)), n = new Array(book.length).fill(0), own = new Array(X.length); let e = 0;
+    X.forEach((x, i) => { const j = nearest(x, book); own[i] = j; e += d2(x, book[j]); n[j]++; for (let k = 0; k < D; k++) s[j][k] += x[k]; });
+    return { own, n, err: e / X.length, next: book.map((c, j) => (n[j] ? Array.from(s[j], (v) => v / n[j]) : Array.from(c))) };
+  }
+
+  /* ———— 合成原声：声带的脉冲过四个共振峰；「嘶」是随机数过一个带通 ———— */
+  const CHARS = ['啊', '喔', '鹅', '咿', '呜', '吁', '嘶'];
+  const FORM = [[800, 1200, 2500, 3500], [480, 820, 2500, 3500], [480, 1250, 2450, 3500], [290, 2250, 2950, 3600], [330, 740, 2400, 3400], [290, 1900, 2300, 3400], null];
+  const BW = [90, 110, 160, 220];
+  /* text：字的下标数组（−1 是停顿）；voice：{f0 声带每秒开合几次, size 口腔大小（共振峰乘几倍）}；dur：每个字几格（每格 80 ms） */
+  function speak(text, voice, dur, R, opt = {}) {
+    const lead = opt.lead ?? 1, tail = opt.tail ?? 1, F = lead + dur.reduce((a, b) => a + b, 0) + tail, n = F * HOP, x = new Float64Array(n);
+    const seg = []; let t = lead; text.forEach((c, i) => { seg.push([c, t * HOP, (t + dur[i]) * HOP]); t += dur[i]; });
+    const T0 = lead * HOP, T1 = t * HOP, st = seg.length; let ph = 0, cur = 0; const z1 = [0, 0, 0, 0], z2 = [0, 0, 0, 0]; let hx1 = 0, hx2 = 0, hy1 = 0, hy2 = 0, lp = 0;
+    const acc = opt.acc ?? 0.06, bend = opt.bend ?? 0.14, vib = opt.vib ?? 0.01;
+    const fm = FORM[text.find((c) => c >= 0 && FORM[c]) ?? 0].slice(); let av = 0, an = 0, co = [];
+    const w = TAU * 5200 / SR, al = Math.sin(w) / 2, a0 = 1 + al, na1 = -2 * Math.cos(w) / a0, na2 = (1 - al) / a0, nb = al / a0;
+    for (let i = 0; i < n; i++) {
+      while (cur < st - 1 && i >= seg[cur][2]) cur++;
+      const [c, s, e] = seg[cur], on = i >= T0 && i < T1, voiced = on && c >= 0 && FORM[c], fric = on && c === 6;
+      const inb = Math.min((i - s) / (0.02 * SR), (e - i) / (0.02 * SR), 1);
+      av += ((voiced ? 1 : 0) - av) * 0.0035; an += ((fric ? Math.max(0, inb) : 0) - an) * 0.004;
+      if (i % 40 === 0) {
+        if (voiced) for (let k = 0; k < 4; k++) fm[k] += (FORM[c][k] * (k < 3 ? voice.size : 1) - fm[k]) * 0.09;
+        co = fm.map((f, k) => { const r = Math.exp(-Math.PI * BW[k] / SR), b = 2 * r * Math.cos(TAU * f / SR), d = -r * r; return [1 - b - d, b, d]; });
+      }
+      const u = (i - T0) / (T1 - T0), pos = c >= 0 ? (i - s) / (e - s) : 0;
+      const f0 = voice.f0 * Math.pow(2, bend * (0.5 - u) + acc * Math.sin(Math.PI * Math.min(1, Math.max(0, pos))) + vib * Math.sin(TAU * 5 * i / SR));
+      ph += f0 / SR; if (ph >= 1) ph -= 1;
+      const g = ph < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.4) : ph < 0.56 ? Math.cos(Math.PI / 2 * (ph - 0.4) / 0.16) : 0, src = g + 0.01 * (R() - 0.5);   // 声带慢慢打开、很快合上，放出一团气
+      let y = (src - lp) * 6 * av; lp = src;
+      for (let k = 0; k < 4; k++) { const v = co[k][0] * y + co[k][1] * z1[k] + co[k][2] * z2[k]; z2[k] = z1[k]; z1[k] = v; y = v; }
+      const nz = R() * 2 - 1, h = nb * (nz - hx2) - na1 * hy1 - na2 * hy2; hx2 = hx1; hx1 = nz; hy2 = hy1; hy1 = h;
+      x[i] = y + h * 0.12 * an;
+    }
+    let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); const lv = opt.level ?? 0.7; for (let i = 0; i < n; i++) x[i] *= lv / m;
+    return x;
+  }
+  /* 不是说话的声音：三声铃 */
+  function bell() { const n = 3 * SR - 0 | 0, N = Math.floor(n / HOP) * HOP, x = new Float64Array(N); for (const [t, f] of [[0.1, 660], [0.9, 880], [1.7, 1320]]) { const o = Math.round(t * SR); for (let i = o; i < N; i++) { const u = (i - o) / SR; for (const [r, a, d] of [[1, 1, 2.2], [2.76, 0.6, 4], [5.4, 0.35, 7]]) if (f * r < 7600) x[i] += a * Math.exp(-u * d) * Math.sin(TAU * f * r * u) * Math.min(1, u * 400); } } let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); return x.map((v) => v * 0.7 / m); }
+
+  /* ———— 编码器 ———— */
+  function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let L = 2; L <= n; L <<= 1) { const a = -TAU / L, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += L) { let cr = 1, ci = 0; for (let k = 0; k < L / 2; k++) { const p = i + k, q = p + L / 2, r = re[q] * cr - im[q] * ci, s = re[q] * ci + im[q] * cr; re[q] = re[p] - r; im[q] = im[p] - s; re[p] += r; im[p] += s; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } }
+  const LS = Math.log(6.4) / 27, toMel = (f) => (f < 1000 ? f * 3 / 200 : 15 + Math.log(f / 1000) / LS), toHz = (m) => (m < 15 ? m * 200 / 3 : 1000 * Math.exp((m - 15) * LS));
+  const WIN = 512, KB = WIN / 2 + 1, HANN = Float64Array.from({ length: WIN }, (_, i) => 0.5 - 0.5 * Math.cos(TAU * i / WIN));
+  const PTS = Array.from({ length: NB + 2 }, (_, i) => toHz(toMel(80) + (toMel(7800) - toMel(80)) * i / (NB + 1))), CEN = PTS.slice(1, -1);
+  const BANK = CEN.map((c, b) => { const l = PTS[b], r = PTS[b + 2], row = []; let s = 0; for (let k = 0; k < KB; k++) { const f = k * SR / WIN, w = Math.max(0, Math.min((f - l) / (c - l), (r - f) / (r - c))); if (w > 0) { row.push([k, w]); s += w; } } return row.map(([k, w]) => [k, w / s]); });
+  const FLOOR = -9, PMID = Math.log2(150);        // 强度取以 10 为底的对数，低于 −9 的当作 −9
+  const HE = HANN.reduce((s, v) => s + v * v, 0);
+  function pitchAt(x, c) {                          // 音高：声音和挪了几格的自己比，最像的那个间隔就是声带开合一次的时间
+    const L = 640, o = Math.max(0, Math.min(x.length - L - 260, c - L / 2 - 130)); let e0 = 0; for (let i = 0; i < L; i++) e0 += x[o + i] ** 2; if (e0 < 1e-4) return [0, 0];
+    const lo = 48, hi = 230, ac = []; let best = 0; for (let g = lo; g <= hi; g++) { let s = 0, e = 0; for (let i = 0; i < L; i++) { s += x[o + i] * x[o + i + g]; e += x[o + i + g] ** 2; } ac[g] = s / Math.sqrt(e0 * e + 1e-12); if (ac[g] > best) best = ac[g]; }
+    let g = lo; for (; g <= hi; g++) if (ac[g] > best * 0.93 && ac[g] >= (ac[g - 1] ?? -1) && ac[g] >= (ac[g + 1] ?? -1)) break; if (g > hi) return [0, 0];
+    const a = ac[g - 1] ?? ac[g], b = ac[g], d = ac[g + 1] ?? ac[g], off = a - 2 * b + d ? 0.5 * (a - d) / (a - 2 * b + d) : 0;
+    return [SR / (g + Math.max(-0.5, Math.min(0.5, off))), best];
+  }
+  /* 26 个数：0–23 频带强弱（取对数），24 音高（倍频程 × 3），25 声带振不振（0 或 1）×1.5。乘的倍数决定各项在「最近」里占多大分量 */
+  const WP = 3, WV = 1.5;
+  function encode(x) {
+    const F = Math.floor(x.length / HOP), out = [], re = new Float64Array(WIN), im = new Float64Array(WIN); let last = 0; const raw = [];
+    for (let f = 0; f < F; f++) {
+      const P = new Float64Array(KB); let cnt = 0;
+      for (let o = f * HOP + 64; o + WIN <= (f + 1) * HOP + 64 + 160; o += 160) { for (let i = 0; i < WIN; i++) { re[i] = (x[o + i] ?? 0) * HANN[i]; im[i] = 0; } fft(re, im); for (let k = 0; k < KB; k++) P[k] += (re[k] * re[k] + im[k] * im[k]) / (HE * SR) * 2; cnt++; }
+      const v = BANK.map((row) => Math.max(FLOOR, Math.log10(row.reduce((s, [k, w]) => s + w * P[k], 0) / cnt + 1e-12)));
+      const [p, q] = pitchAt(x, f * HOP + HOP / 2); const on = q > 0.8 && p > 65; if (on) last = Math.log2(p); raw.push([v, on ? Math.log2(p) : null, on ? 1 : 0]);
+    }
+    let nx = null; const bk = raw.map((r) => r[1]); for (let f = F - 1; f >= 0; f--) { if (bk[f] !== null) nx = bk[f]; else if (nx !== null) bk[f] = nx; } let pv = PMID; for (let f = 0; f < F; f++) { if (bk[f] === null) bk[f] = pv; else pv = bk[f]; }
+    raw.forEach(([v, , on], f) => out.push([...v, (bk[f] - PMID) * WP, on * WV])); return out;
+  }
+  /* ———— 解码器：音高决定哪些整数倍的振动，频带强弱决定每一条多响；声带没在振的部分用随机数补 ———— */
+  const MC = CEN.map(toMel);
+  function envAt(v, f) { const m = toMel(f); if (m <= MC[0]) return v[0]; if (m >= MC[NB - 1]) return v[NB - 1]; const u = (m - MC[0]) / (MC[1] - MC[0]), i = Math.min(NB - 2, Math.floor(u)), a = (m - MC[i]) / (MC[i + 1] - MC[i]); return v[i] + (v[i + 1] - v[i]) * a; }
+  function decode(V, seed = 7) {
+    const F = V.length, n = F * HOP, y = new Float32Array(n), R = rng(seed), ST = 80, blocks = n / ST, H = 90, ph = new Float64Array(H + 1), A = new Float64Array(H + 1); for (let h = 0; h <= H; h++) ph[h] = TAU * R();
+    const at = (t) => { const p = t / HOP - 0.5, i = Math.max(0, Math.min(F - 1, Math.floor(p))), j = Math.min(F - 1, i + 1), a = Math.max(0, Math.min(1, p - i)); return V[i].map((v, k) => v + (V[j][k] - v) * a); };
+    for (let b = 0; b < blocks; b++) {
+      const v = at((b + 0.5) * ST), f0 = Math.pow(2, v[NB] / WP + PMID), vc = Math.max(0, Math.min(1, (v[NB + 1] / WV - 0.25) * 2));
+      for (let h = 1; h <= H; h++) {
+        const f = h * f0, a = f < 7600 ? Math.sqrt(2 * Math.pow(10, envAt(v, f)) * f0) * vc : 0, a0 = A[h]; A[h] = a; if (a0 < 1e-5 && a < 1e-5) { ph[h] += TAU * f / SR * ST; continue; }
+        const dw = TAU * f / SR; let p = ph[h]; for (let i = 0; i < ST; i++) { p += dw; y[b * ST + i] += (a0 + (a - a0) * i / ST) * Math.sin(p); } ph[h] = p % TAU;
+      }
+    }
+    const NW = 512, NH = 128; for (let o = -NW + NH; o < n; o += NH) { const v = at(Math.max(0, o + NW / 2)), un = Math.max(0, Math.min(1, 1 - (v[NB + 1] / WV - 0.25) * 2)); if (un < 0.01) continue; const re = new Float64Array(NW), im = new Float64Array(NW); for (let k = 1; k < NW / 2; k++) { const f = k * SR / NW, a = f > 60 && f < 7900 ? Math.sqrt(Math.pow(10, envAt(v, f)) * SR / 2 * NW) * un : 0, p = TAU * R(); re[k] = a * Math.cos(p); im[k] = a * Math.sin(p); re[NW - k] = re[k]; im[NW - k] = -im[k]; } fft(re, im); for (let i = 0; i < NW; i++) if (o + i >= 0 && o + i < n) y[o + i] += re[i] / NW * HANN[i] * 0.8165; }
+    let m = 0; for (const v of y) m = Math.max(m, Math.abs(v)); if (m > 0.98) for (let i = 0; i < n; i++) y[i] *= 0.98 / m; return y;
+  }
+  /* 两组向量差多少：频带用 dB（对数差 × 10），音高用半音 */
+  function diff(A, B) { let s = 0, n = 0, p = 0, m = 0; A.forEach((a, f) => { const b = B[f]; for (let i = 0; i < NB; i++) { s += (a[i] - b[i]) ** 2; n++; } if (a[NB + 1] > WV / 2) { p += Math.abs(a[NB] - b[NB]) / WP * 12; m++; } }); return { db: 10 * Math.sqrt(s / n), semi: m ? p / m : 0 }; }
+
+  /* ———— 写编号的小模型：一个看上文的大网络，每格走一次；一个小网络，每格走 8 次，一层层把 8 个编号写完 ———— */
+  const NC = CHARS.length + 1, NP = 7, IN = NC + NC + 1 + NP + DIM + DIM + 1;   // 当前字、下一个字（多一格是「没有了」）、念到第几格、上一格的声音、样本嗓音、有没有样本
+  const cid = (c) => (c < 0 ? CHARS.length : c);
+  function ctx(cur, nxt, pos, prev, prompt) { const x = new Float32Array(IN); x[cid(cur)] = 1; x[NC + (nxt === null ? NC : cid(nxt))] = 1; let o = NC + NC + 1; x[o + Math.min(NP - 1, pos)] = 1; o += NP; for (let i = 0; i < DIM; i++) x[o + i] = prev ? prev[i] / (i < NB ? 3 : 1) + (i < NB ? 2 : 0) : 0; o += DIM; if (prompt) { for (let i = 0; i < DIM; i++) x[o + i] = prompt[i] / (i < NB ? 3 : 1) + (i < NB ? 2 : 0); x[o + DIM] = 1; } return x; }
+  function trunk(M, x) { const H = M.H, h = new Float32Array(H); for (let j = 0; j < H; j++) h[j] = M.b1[j]; for (let i = 0; i < x.length; i++) if (x[i]) for (let j = 0; j < H; j++) h[j] += x[i] * M.W1[i * H + j]; for (let j = 0; j < H; j++) h[j] = Math.tanh(h[j]); return h; }
+  function depth(M, k, h, part) { const H = M.H, K = M.K, g = new Float32Array(H), z = new Float64Array(K); for (let j = 0; j < H; j++) { let s = h[j] + M.bk[k * H + j]; for (let i = 0; i < DIM; i++) s += part[i] * M.Wk[(k * DIM + i) * H + j]; g[j] = Math.tanh(s); } for (let c = 0; c < K; c++) { let s = M.bo[k * K + c]; for (let j = 0; j < H; j++) s += g[j] * M.Wo[(k * H + j) * K + c]; z[c] = s; } return z; }
+  const endP = (M, h) => { let s = M.be[0]; for (let j = 0; j < M.H; j++) s += h[j] * M.We[j]; return 1 / (1 + Math.exp(-s)); };
+  function softmax(z, T = 1) { let m = -Infinity; for (const v of z) m = Math.max(m, v); let s = 0; const p = Array.from(z, (v) => { const e = Math.exp((v - m) / T); s += e; return e; }); return p.map((v) => v / s); }
+  const draw = (p, u) => { let s = 0; for (let i = 0; i < p.length; i++) { s += p[i]; if (u < s) return i; } return p.length - 1; };
+  /* 样本嗓音：把样本里声带在振的那些格子取平均 */
+  function promptVec(V) { const on = V.filter((v) => v[NB + 1] > WV / 2); const u = on.length ? on : V; return u[0].map((_, i) => u.reduce((s, v) => s + v[i], 0) / u.length); }
+  /* 照着文字一格一格往下写，直到模型自己写出「念完了」 */
+  function write(M, books, text, prompt, seed, T = 0.7) {
+    const R = rng(seed), out = []; let i = 0, pos = 0, prev = null;
+    while (i < text.length && out.length < 200) {
+      const h = trunk(M, ctx(text[i], i + 1 < text.length ? text[i + 1] : null, pos, prev, prompt)); let part = new Array(DIM).fill(0); const codes = [], ps = [];
+      for (let k = 0; k < books.length; k++) { const p = softmax(depth(M, k, h, part), T), c = draw(p, R()); codes.push(c); ps.push(p[c]); part = part.map((v, q) => v + books[k][c][q]); }
+      const pe = endP(M, h), end = R() < pe; out.push({ i, char: text[i], pos, codes, ps, pe, end, v: part }); prev = part; if (end) { i++; pos = 0; } else pos++;
+    }
+    return out;
+  }
+  return { SR, HOP, FPS, NB, DIM, WP, WV, PMID, CEN, CHARS, rng, gauss, d2, nearest, rvq, sumCodes, kmStep, speak, bell, encode, decode, diff, ctx, trunk, depth, endP, softmax, draw, promptVec, write, IN, NC, NP };
+})();
+/* 实验 04、06 用到的固定素材：三段内置合成音、两个样本嗓音、把 codec.js 里的码本和模型解开 */
+const DEMO = (() => {
+  const VOICE = { low: { f0: 110, size: 0.97 }, high: { f0: 225, size: 1.13 } };
+  const say = (text, v, dur, seed, opt) => VOX.speak(text, VOICE[v], dur, VOX.rng(seed), opt);
+  const SOUND = { talk: () => say([0, 3, 4, 6, 1], 'low', [5, 5, 5, 4, 5], 11, { bend: 0.25, acc: 0.1 }), high: () => say([2, 5, 0, -1, 3], 'high', [5, 5, 5, 2, 6], 12, { bend: 0.1, acc: 0.12 }), bell: VOX.bell };
+  const PROMPT = { low: () => say([1, 0, 4, 2, 5, 0], 'low', [6, 6, 6, 6, 6, 6], 21, { bend: 0.12 }), high: () => say([1, 0, 4, 2, 5, 0], 'high', [6, 6, 6, 6, 6, 6], 22, { bend: 0.12 }) };
+  function load(D) {
+    const bytes = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+    const w = new Int16Array(bytes(D.books).buffer), books = []; for (let k = 0, o = 0; k < D.layers; k++) { const b = []; for (let c = 0; c < D.K; c++) { const v = []; for (let i = 0; i < VOX.DIM; i++) v.push(w[o++] / 1000); b.push(v); } books.push(b); }
+    const M = { K: D.K, H: D.H, books }; for (const [n, [s, t]] of Object.entries(D.model)) M[n] = Float32Array.from(new Int8Array(bytes(t).buffer), (v) => v * s); return M;
+  }
+  /* 样本：3 s 左右的一段话，编成编号，再翻回向量，取平均当作「这是谁的嗓音」 */
+  function prompt(id, M) { const x = PROMPT[id](), V = VOX.encode(x).map((v) => VOX.rvq(v, M.books)), vec = VOX.promptVec(V.map((q) => q.q)); return { x, codes: V.map((q) => q.codes), vec, hz: 2 ** (vec[VOX.NB] / VOX.WP + VOX.PMID) }; }
+  /* 实验 02、03 的平面数据：六团点，团有大有小，外加一些散点 */
+  const BLOB = [[2.3, 1.6, 0.55, 0.35, 0.3], [-1.9, 2.4, 0.4, 0.7, -0.4], [-2.6, -1.1, 0.6, 0.4, 0.5], [0.4, -2.6, 0.9, 0.35, 0.1], [2.9, -1.4, 0.35, 0.5, 0], [0.2, 0.5, 0.5, 0.5, 0]];
+  function cloud(n, seed) { const R = VOX.rng(seed), out = []; while (out.length < n) { let p; if (R() < 0.08) p = [8 * R() - 4, 8 * R() - 4]; else { const [x, y, a, b, t] = BLOB[Math.floor(R() * BLOB.length)], u = a * VOX.gauss(R), v = b * VOX.gauss(R); p = [x + u * Math.cos(t) - v * Math.sin(t), y + u * Math.sin(t) + v * Math.cos(t)]; } if (Math.abs(p[0]) < 4 && Math.abs(p[1]) < 4) out.push(p); } return out; }
+  /* 训一张 K 个点的表：从数据里随便挑 K 个当起点，走到不动为止 */
+  function train(X, K, seed, iters = 60) { const R = VOX.rng(seed), pick = new Set(); while (pick.size < Math.min(K, X.length)) pick.add(Math.floor(R() * X.length)); let b = [...pick].map((i) => X[i].slice()), e = Infinity; for (let i = 0; i < iters; i++) { const s = VOX.kmStep(X, b); b = s.next; if (e - s.err < 1e-7) break; e = s.err; } return b; }
+  /* 换五组起点各训一遍，留误差最小的 */
+  const best = (X, K, seed) => { let m = Infinity, r; for (let i = 0; i < 5; i++) { const b = train(X, K, seed + i), e = VOX.kmStep(X, b).err; if (e < m) { m = e; r = b; } } return r; };
+  /* 一层一层训 L 张小表：第 k 张只看前面几张剩下的 */
+  function trainLayers(X, K, L, seed) { let r = X.map((x) => x.slice()); const books = []; for (let k = 0; k < L; k++) { const b = best(r, K, seed + 10 * k); books.push(b); r = r.map((x) => { const c = b[VOX.nearest(x, b)]; return x.map((v, i) => v - c[i]); }); } return books; }
+  const errOf = (X, books) => X.reduce((s, x) => { const q = VOX.rvq(x, books); return s + q.errs[q.errs.length - 1]; }, 0) / X.length;
+  return { VOICE, SOUND, PROMPT, load, prompt, cloud, train, best, trainLayers, errOf };
+})();
+/*ENDCORE*/
+const TOY = /*TOY*/{"x": [2.3, -0.8], "books": [[[2, 2], [-2, 2], [-2, -2], [2, -2]], [[1, 1], [-1, 1], [-1, -1], [1, -1]], [[0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]]], "pts": [[2.6, 2.8], [1.9, 2.4], [1.3, 1.2], [2.2, 1.6], [-0.8, 2.6], [-3.7, 2.2], [-3.1, 1.4], [-0.4, 1.8], [-0.1, -0.6], [-3.4, -0.2], [-3.8, -3.4], [-0.7, -3.8], [2.3, -0.8], [1.2, -0.4], [1.6, -3.2], [2.9, -3.6]], "start": [[0.5, 1.2], [-0.1, 1.2], [-0.5, 0.0], [1.6, 0.1]], "codes4": [[3, 0, 1], [0, 0, 2], [1, 0, 3], [2, 1, 1]], "stepms": 12}/*END*/;
+const $ = (s) => document.getElementById(s), css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const num = (v, d = 2) => { let s = (+v).toFixed(d); if (s.includes('.')) s = s.replace(/\.?0+$/, ''); return (s === '-0' ? '0' : s).replace('-', '−'); }, fmt = (v) => Math.round(v).toLocaleString('en-US');
+const pt = (p, d = 2) => `(${num(p[0], d)}, ${num(p[1], d)})`;
+/* 分段按钮：点一下就改 aria-pressed 并回调 */
+function seg(id, cb) { $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; pick(id, b.dataset.v); cb(b.dataset.v); }); }
+function pick(id, v) { $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+const val = (id) => $(id).querySelector('[aria-pressed=true]').dataset.v;
+/* SVG 小工具：和文章里的图同一套画法。蓝 = 原来的，绿 = 码字，橙 = 剩下的 */
+const f1 = (v) => v.toFixed(1);
+const T = (x, y, s, c = 'fg', a = 'start', z = 16, w) => `<text x="${f1(x)}" y="${f1(y)}" font-size="${z}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${c})">${s}</text>`;
+const LN = (x1, y1, x2, y2, c = 'line', w = 1.5, d) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" style="stroke:var(--${c});stroke-width:${w}${d ? ';stroke-dasharray:' + d : ''}"/>`;
+const DOT = (x, y, r, c, o) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" style="fill:var(--${c})${o ? ';opacity:' + o : ''}"/>`;
+const RING = (x, y, r, c, w = 1.8) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" style="fill:none;stroke:var(--${c});stroke-width:${w}"/>`;
+const BOX = (x, y, w, h, c, sw = 1.5, rx = 4) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${rx}" style="fill:none;stroke:var(--${c});stroke-width:${sw}"/>`;
+const RECT = (x, y, w, h, c, o = 1, rx = 3) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, 0))}" height="${f1(h)}" rx="${rx}" style="fill:var(--${c});opacity:${o}"/>`;
+function ARW(x1, y1, x2, y2, c, w = 2.6, L = 10) { const a = Math.atan2(y2 - y1, x2 - x1), len = Math.hypot(x2 - x1, y2 - y1); if (len < 2) return ''; L = Math.min(L, len * 0.7); const bx = x2 - L * Math.cos(a) * 0.8, by = y2 - L * Math.sin(a) * 0.8, k = 0.42; return LN(x1, y1, bx, by, c, w) + `<path d="M${f1(x2)} ${f1(y2)}L${f1(x2 - L * Math.cos(a - k))} ${f1(y2 - L * Math.sin(a - k))}L${f1(x2 - L * Math.cos(a + k))} ${f1(y2 - L * Math.sin(a + k))}z" style="fill:var(--${c})"/>`; }
+const PL = (pts, c, w = 2, d) => (pts.length > 1 ? `<polyline points="${pts.map(([x, y]) => f1(x) + ',' + f1(y)).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w}${d ? ';stroke-dasharray:' + d : ''}"/>` : '');
+const plane = (ox, oy, side, lim) => ({ ox, oy, side, lim, X: (v) => ox + (v + lim) / (2 * lim) * side, Y: (v) => oy + (lim - v) / (2 * lim) * side });
+const frame = (p, ax = true) => BOX(p.ox, p.oy, p.side, p.side, 'line', 1.2, 0) + (ax ? LN(p.ox, p.Y(0), p.ox + p.side, p.Y(0)) + LN(p.X(0), p.oy, p.X(0), p.oy + p.side) : '');
+
+/* ———— 01 逐层挑 ———— */
+const BK = TOY.books, P1 = plane(64, 4, 352, 4);
+function combos(books) { let a = [[0, 0]]; for (const b of books) a = a.flatMap((p) => b.map((c) => [p[0] + c[0], p[1] + c[1]])); return a; }
+function draw1() {
+  const x = [+$('x1a').value, +$('x1b').value], L = +val('L1'), q = VOX.rvq(x, BK), qh = VOX.sumCodes(q.codes, BK, L), e = q.errs[L - 1]; $('x1av').textContent = num(x[0], 1); $('x1bv').textContent = num(x[1], 1);
+  const p = P1; let s = frame(p); if ($('all1').checked) for (const c of combos(BK.slice(0, L))) s += RING(p.X(c[0]), p.Y(c[1]), 4, 'ok', 1.3);
+  BK[0].forEach((c, j) => { s += j === q.codes[0] ? DOT(p.X(c[0]), p.Y(c[1]), 6, 'ok') : RING(p.X(c[0]), p.Y(c[1]), 6, 'ok', 2); });
+  let c = [0, 0]; for (let k = 0; k < L; k++) { const d = BK[k][q.codes[k]], n = [c[0] + d[0], c[1] + d[1]]; s += ARW(p.X(c[0]), p.Y(c[1]), p.X(n[0]), p.Y(n[1]), 'ok', 3.2 - 0.5 * k); c = n; }
+  s += LN(p.X(x[0]), p.Y(x[1]), p.X(qh[0]), p.Y(qh[1]), 'warn', 3) + `<circle class="hit" cx="${f1(p.X(x[0]))}" cy="${f1(p.Y(x[1]))}" r="18" style="fill:transparent"/>` + `<circle class="hit" cx="${f1(p.X(x[0]))}" cy="${f1(p.Y(x[1]))}" r="7" style="fill:var(--accent)"/>`;
+  $('g1').innerHTML = s;
+  let t = ''; const sd = 148; for (let k = 0; k < 3; k++) { const lim = [4, 2.4, 1.2][k], pp = plane(6 + k * 159, 92, sd, lim), on = k < L, r = q.res[k], hit = q.codes[k]; t += `<g style="opacity:${on ? 1 : 0.28}">` + T(pp.ox + sd / 2, 78, `第 ${k + 1} 层`, 'fg', 'middle', 16, 600) + frame(pp);
+    BK[k].forEach((c, j) => { const cx = pp.X(c[0]), cy = pp.Y(c[1]); t += (j === hit ? DOT(cx, cy, 6, 'ok') : RING(cx, cy, 5, 'ok', 1.8)) + T(cx + (c[0] > 0 ? 9 : -9), cy + (c[1] > 0 ? -7 : 18), j, 'ok', c[0] > 0 ? 'start' : 'end', 14); });
+    const cl = (v) => Math.max(-lim, Math.min(lim, v)); t += ARW(pp.X(0), pp.Y(0), pp.X(cl(r[0])), pp.Y(cl(r[1])), k ? 'warn' : 'accent', 2.6);
+    t += T(pp.ox + sd / 2, 92 + sd + 24, `挑 ${hit} 号`, 'ok', 'middle', 16, 600) + T(pp.ox + sd / 2, 92 + sd + 48, `还差 ${num(q.errs[k])}`, 'warn', 'middle', 15) + '</g>'; }
+  $('g1b').innerHTML = t;
+  $('r1a').textContent = q.codes.slice(0, L).join('、'); $('r1b').textContent = pt(qh); $('r1c').textContent = num(e); $('r1d').textContent = 2 * L; $('r1e').textContent = `${4 * L} / ${4 ** L}`;
+}
+seg('L1', draw1); $('x1a').addEventListener('input', draw1); $('x1b').addEventListener('input', draw1); $('all1').addEventListener('change', draw1);
+$('re1').addEventListener('click', () => { $('x1a').value = TOY.x[0]; $('x1b').value = TOY.x[1]; draw1(); });
+{ let on = false; const g = $('g1'), mv = (e) => { if (!on) return; const r = g.getBoundingClientRect(), u = 480 / r.width, x = ((e.clientX - r.left) * u - P1.ox) / P1.side * 8 - 4, y = 4 - ((e.clientY - r.top) * u - P1.oy) / P1.side * 8, c = (v) => Math.max(-4, Math.min(4, Math.round(v * 10) / 10)); $('x1a').value = c(x); $('x1b').value = c(y); draw1(); };
+  g.addEventListener('pointerdown', (e) => { if (!e.target.classList.contains('hit')) return; on = true; g.setPointerCapture(e.pointerId); e.preventDefault(); }); g.addEventListener('pointermove', mv); g.addEventListener('pointerup', () => (on = false)); g.addEventListener('pointercancel', () => (on = false)); }
+
+/* ———— 02 k-means ———— */
+const S2 = { seed: 1 };
+function data2() { const d = val('d2'); if (d === 'toy') return TOY.pts; if (d === 'even') { const R = VOX.rng(8); return Array.from({ length: 200 }, () => [8 * R() - 4, 8 * R() - 4]); } return DEMO.cloud(200, 5); }
+function init2() { const toy = val('d2') === 'toy'; $('k2').disabled = toy; if (toy) $('k2').value = 4; S2.X = data2(); const K = toy ? 4 : +$('k2').value; if (toy && S2.seed === 1) S2.b = TOY.start.map((c) => c.slice()); else { const R = VOX.rng(S2.seed), S = new Set(); while (S.size < K) S.add(Math.floor(R() * S2.X.length)); S2.b = [...S].map((i) => S2.X[i].slice()); } S2.n = 0; S2.move = null; S2.st = VOX.kmStep(S2.X, S2.b); S2.e = [S2.st.err]; S2.done = false; draw2(); }
+function step2() { if (S2.done) return; const nx = S2.st.next; S2.move = Math.max(...nx.map((c, j) => Math.sqrt(VOX.d2(c, S2.b[j])))); if (S2.move < 1e-9) { S2.done = true; return; } S2.b = nx; S2.n++; S2.st = VOX.kmStep(S2.X, S2.b); S2.e.push(S2.st.err); if (Math.max(...S2.st.next.map((c, j) => VOX.d2(c, S2.b[j]))) < 1e-12) S2.done = true; }
+function draw2() {
+  $('k2v').textContent = S2.b.length; const p = plane(44, 4, 392, 4.1); let s = BOX(p.ox, p.oy, p.side, p.side, 'line', 1.2, 0); S2.X.forEach((x, i) => { const c = S2.b[S2.st.own[i]]; s += LN(p.X(x[0]), p.Y(x[1]), p.X(c[0]), p.Y(c[1]), 'line', 1.1); }); S2.X.forEach((x) => (s += DOT(p.X(x[0]), p.Y(x[1]), 3.2, 'accent'))); S2.b.forEach((c) => (s += DOT(p.X(c[0]), p.Y(c[1]), 7.5, 'ok'))); $('g2').innerHTML = s;
+  const mx = S2.e[0] * 1.08, nr = Math.max(10, S2.e.length - 1), X = (i) => 62 + i / nr * 396, Y = (v) => 340 - v / mx * 300; let t = LN(62, 340, 466, 340) + LN(62, 26, 62, 340) + T(62, 18, '平均误差', 'muted', 'start', 15) + T(466, 380, '第几轮', 'muted', 'end', 15);
+  const st = Math.max(1, Math.ceil(nr / 10)); for (let i = 0; i <= nr; i += st) t += T(X(i), 361, i, 'muted', 'middle', 14); for (const v of [mx / 1.08, mx / 2.16]) t += T(54, Y(v) + 5, num(v, 1), 'muted', 'end', 14); t += PL(S2.e.map((v, i) => [X(i), Y(v)]), 'warn', 2.4); S2.e.forEach((v, i) => (t += DOT(X(i), Y(v), 4, 'warn'))); $('g2b').innerHTML = t;
+  $('r2a').textContent = S2.n + (S2.done ? '，停了' : ''); $('r2b').textContent = num(S2.e[S2.e.length - 1], 3); $('r2c').textContent = S2.move === null ? '–' : num(S2.move, 2); $('r2d').textContent = Math.min(...S2.st.n) + ' / ' + Math.max(...S2.st.n); $('go2').disabled = $('end2').disabled = S2.done;
+  $('n2').textContent = val('d2') === 'toy' ? (S2.seed === 1 ? '16 个向量、4 个码字，两轮就停，误差从 7.067 降到 2.625，就是文章的图 7。再点「换一组起点」，看它是不是还停在 2.625。' : '换了起点，停下的地方多半不同。文章那组起点停在 2.625；多换几组，有的更高，也有的更低。') : val('d2') === 'even' ? '均匀撒开的点没有团，码字最后也差不多均匀铺开。团越明显，同样多的码字误差越小：码本能省，靠的是数据有规律。' : '六团点、8 个码字：运气好，每团至少分到一个；运气不好，两个码字挤在同一团里，别处一个码字要管两团，走到不动时误差就停在高处。换几组起点比一比。';
+}
+seg('d2', () => { S2.seed = 1; if (val('d2') !== 'toy') $('k2').value = 8; init2(); }); $('k2').addEventListener('input', init2); $('go2').addEventListener('click', () => { step2(); draw2(); }); $('end2').addEventListener('click', () => { for (let i = 0; i < 100 && !S2.done; i++) step2(); draw2(); }); $('seed2').addEventListener('click', () => { S2.seed++; init2(); });
+
+/* ———— 03 一张大表对几张小表 ———— */
+const C3 = {}; let X3, Y3;
+function draw3() {
+  X3 = X3 || DEMO.cloud(2000, 5); Y3 = Y3 || DEMO.cloud(1000, 6); const M = +val('M3'), L = +val('L3'), n = M ** L, key = M + '-' + L;
+  $('n3').textContent = '正在训练…'; clearTimeout(draw3.t); draw3.t = setTimeout(() => {
+    const small = (C3['s' + M] = C3['s' + M] || DEMO.trainLayers(X3, M, 4, 1)).slice(0, L); let big = null; if (n <= 512) big = C3[key] = C3[key] || (M === 4 ? DEMO.best(X3, n, 100 * L) : n <= 64 ? DEMO.best(X3, n, 100 * L) : DEMO.train(X3, n, 100 * L, 40));
+    const eb = big ? DEMO.errOf(Y3, [big]) : null, es = DEMO.errOf(Y3, small), cs = combos(small); let s = ''; [[big, '一张大表', big ? fmt(n) + ' 个点' : ''], [cs, `${L} 张小表`, fmt(n) + ' 个位置']].forEach(([pts, a, b], i) => { const p = plane(6 + i * 242, 30, 226, 4.1); s += T(p.ox + 113, 21, a + (b ? '：' + b : ''), 'fg', 'middle', 16, 600) + BOX(p.ox, p.oy, p.side, p.side, 'line', 1.2, 0); let d = ''; if (pts) for (let k = 0; k < Y3.length; k += 2) d += `M${f1(p.X(Y3[k][0]))} ${f1(p.Y(Y3[k][1]))}h.01`; s += `<path d="${d}" style="stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;opacity:.5;fill:none"/>`; if (!pts) { s += T(p.ox + 113, 148, fmt(n) + ' 个点', 'fg', 'middle', 17, 600) + T(p.ox + 113, 172, '比训练用的数据还多，没法训', 'muted', 'middle', 15); return; } let r = ''; const z = n > 2000 ? 0.9 : n > 300 ? 1.6 : n > 64 ? 2.4 : n > 16 ? 3.6 : 5.5; const sk = Math.ceil(pts.length / 4096); for (let q = 0; q < pts.length; q += sk) { const c = pts[q + (q / sk) % sk]; if (c && Math.abs(c[0]) < 4.1 && Math.abs(c[1]) < 4.1) r += `M${f1(p.X(c[0]))} ${f1(p.Y(c[1]))}h.01`; } s += `<path d="${r}" style="stroke:var(--ok);stroke-width:${2 * z};stroke-linecap:round;fill:none"/>`; }); $('g3').innerHTML = s;
+    $('r3a').textContent = Math.log2(M) * L; $('r3b').textContent = fmt(n); $('r3c').textContent = big ? num(eb, 3) : '–'; $('r3d').textContent = fmt(M * L); $('r3e').textContent = num(es, 3);
+    $('n3').textContent = L === 1 ? '只有一层时，两边是同一回事。把层数加上去。' : big ? `大表的误差小一些，因为它的每个点都能单独挑地方；小表的误差是它的 ${num(es / eb, 1)} 倍，但只要存 ${M * L} 个点，不是 ${fmt(n)} 个。右图里能看到同一个小图案在各处重复：第二层用的是同一张表，不管第一层挑了谁。` : `大表要 ${fmt(n)} 个点，比 2,000 个训练点还多，根本训不出来；小表只存 ${M * L} 个点，照样能训，误差 ${num(es, 4)}。真实模型的 2^88 个就更不用说了。`;
+  }, 20);
+}
+seg('M3', draw3); seg('L3', draw3);
+
+/* ———— 声音 ———— */
+let AC, PLAYING; function play(y, cb) { stop(); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (AC.state === 'suspended') AC.resume(); const b = AC.createBuffer(1, y.length, VOX.SR); b.getChannelData(0).set(Float32Array.from(y)); const s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(); const t0 = AC.currentTime; PLAYING = { s }; if (cb) { const me = PLAYING, tick = () => { if (PLAYING !== me) return cb(null); const t = AC.currentTime - t0; if (t > y.length / VOX.SR) { PLAYING = null; return cb(null); } cb(t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } } catch (e) {} }
+function stop() { if (PLAYING) { try { PLAYING.s.stop(); } catch (e) {} PLAYING = null; } }
+const MD = DEMO.load(window.VOXDATA), BKS = MD.books, HZ = (v) => 2 ** (v[VOX.NB] / VOX.WP + VOX.PMID), ON = (v) => v[VOX.NB + 1] > VOX.WV / 2;
+/* 频带图：每列一格，24 个频带从低到高，越绿越强 */
+function heat(V, ox, oy, cw, ch) { const P = {}; V.forEach((v, t) => { for (let k = 0; k < VOX.NB; k++) { const s = Math.max(0, Math.min(9, Math.floor((v[k] + 9) / 5.6 * 10))); if (s) (P[s] = P[s] || []).push(`M${f1(ox + t * cw)} ${f1(oy + (VOX.NB - 1 - k) * ch)}h${cw.toFixed(2)}v${ch}h${(-cw).toFixed(2)}z`); } }); return Object.entries(P).map(([s, d]) => `<path d="${d.join('')}" style="fill:var(--ok);opacity:${(s / 9).toFixed(2)}"/>`).join('') + BOX(ox, oy, cw * V.length, ch * VOX.NB, 'line', 1, 0); }
+function pitch(V, on, ox, cw, Y, c, w, d) { let s = '', run = []; V.forEach((v, t) => { if (on(t)) run.push([ox + (t + 0.5) * cw, Y(HZ(v))]); else { s += PL(run, c, w, d); run = []; } }); return s + PL(run, c, w, d); }
+
+/* ———— 04 压一段真的声音 ———— */
+$('L4').innerHTML = [['0', '不挑编号'], ...Array.from({ length: 8 }, (_, i) => [i + 1, i + 1])].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === 1}">${t}</button>`).join('');
+const C4 = {}, snd4 = () => { const id = val('s4s'), k = id === 'low' ? 'talk' : id; if (!C4[k]) { const x = DEMO.SOUND[k](), V = VOX.encode(x); C4[k] = { x, V, codes: V.map((v) => VOX.rvq(v, BKS).codes) }; } return C4[k]; };
+const rest4 = (o, L) => (L ? o.codes.map((c) => VOX.sumCodes(c, BKS, L)) : o.V);
+function draw4() {
+  const o = snd4(), L = +val('L4'), Q = rest4(o, L), F = o.V.length, cw = 226 / F, d = VOX.diff(o.V, Q), hs = [...o.V, ...Q].filter(ON).map(HZ), lo = Math.min(...hs) * 0.94, hi = Math.max(...hs) * 1.06, Y = (f) => 104 - Math.log(f / lo) / Math.log(hi / lo) * 72; let s = '';
+  [[o.V, '原声'], [Q, L ? `还原，用 ${L} 层` : '不挑编号']].forEach(([V, t], i) => { const ox = 6 + i * 242; s += T(ox + 113, 18, t, 'fg', 'middle', 16, 600) + pitch(o.V, (t) => ON(o.V[t]), ox, cw, Y, 'accent', i ? 1.4 : 2.4) + (i ? pitch(Q, (t) => ON(o.V[t]) && ON(Q[t]), ox, cw, Y, 'warn', 2.6) : '') + heat(V, ox, 118, cw, 6); }); $('g4').innerHTML = s;
+  let t = T(6, 18, '前 12 格的编号（一列一格，一行一层）', 'fg', 'start', 15, 600); for (let f = 0; f < 12; f++) for (let k = 0; k < 8; k++) { const x = 60 + f * 34.5, y = 28 + k * 28, on = k < L; t += RECT(x + 1, y + 1, 32.5, 26, on ? 'ok' : 'line', on ? 0.22 : 0.25) + T(x + 17, y + 19.5, o.codes[f][k], on ? 'ok' : 'muted', 'middle', 15); } for (let k = 0; k < 8; k++) t += T(54, 28 + k * 28 + 19.5, '第 ' + (k + 1) + ' 层', k < L ? 'fg' : 'muted', 'end', 14); $('g4b').innerHTML = t;
+  const bps = VOX.FPS * L * 4; $('r4a').textContent = L ? num(VOX.FPS * L, 1) : '–'; $('r4b').textContent = L ? fmt(bps) : '–'; $('r4c').textContent = L ? fmt(256000 / bps) : '–'; $('r4d').textContent = num(d.db, 1) + ' dB'; $('r4e').textContent = num(d.semi, 1) + ' 半音';
+}
+seg('s4s', () => { stop(); draw4(); }); seg('L4', () => { stop(); draw4(); }); $('p4a').addEventListener('click', () => play(snd4().x)); $('p4b').addEventListener('click', () => play(VOX.decode(rest4(snd4(), +val('L4')))));
+
+/* ———— 05 错开写 ———— */
+const stepOf = (t, k, L, m) => (m === 'flat' ? t * L + k + 1 : t + k + 1), total = (T_, L, m) => (m === 'flat' ? T_ * L : T_ + L - 1);
+function draw5() {
+  const m = val('w5'), N = +$('T5').value, L = +$('L5').value, c = +$('c5').value, tot = total(N, L, m), sl = $('s5r'); sl.max = tot; const cur = Math.min(+sl.value, tot); $('T5v').textContent = N; $('L5v').textContent = L; $('c5v').textContent = c + ' ms'; $('s5v').textContent = cur + ' / ' + tot;
+  const cw = Math.min(410 / N, 40), ch = Math.min(200 / L, 32), oy = 26; let s = T(62, 17, `${N} 格声音，每格 ${L} 个编号`, 'fg', 'start', 15, 600), now = 0, done = 0; for (let t = 0; t < N; t++) for (let k = 0; k < L; k++) { const st = stepOf(t, k, L, m), a = st === cur, b = st < cur; now += a; done += b; s += RECT(62 + t * cw + 1, oy + k * ch + 1, cw - 2, ch - 2, a ? 'accent' : b ? 'ok' : 'line', a ? 1 : b ? 0.5 : 0.45, 2); }
+  const ev = Math.ceil(16 / ch); for (let k = 0; k < L; k += ev) s += T(56, oy + k * ch + ch / 2 + 5, '第 ' + (k + 1) + ' 层', 'muted', 'end', 14); s += T(62, oy + ch * L + 20, `第 ${cur} 步写 ${now} 个，前面已经写好 ${done} 个`, 'accent', 'start', 15); $('g5').setAttribute('viewBox', `0 0 480 ${Math.round(oy + ch * L + 28)}`); $('g5').innerHTML = s;
+  /* 时间线：每格什么时候写完，什么时候放 */
+  const fin = Array.from({ length: N }, (_, t) => stepOf(t, L - 1, L, m) * c), pl = []; let free = 0, gaps = 0; const bad = []; fin.forEach((e, t) => { const st = Math.max(e, free); if (t && st > free + 1e-9) { gaps++; bad.push([free, st]); } pl.push(st); free = st + 80; });
+  const X = (v) => 40 + v / free * 432; let g = T(34, 31, '写', 'muted', 'end', 15) + T(34, 73, '放', 'muted', 'end', 15); fin.forEach((e, t) => { const a = t ? fin[t - 1] : 0; g += RECT(X(a) + 0.4, 12, X(e) - X(a) - 0.8, 28, 'ok', 0.55, 1); }); bad.forEach(([a, b]) => (g += RECT(X(a), 54, X(b) - X(a), 28, 'warn', 1, 0))); pl.forEach((a) => (g += BOX(X(a) + 0.8, 54, X(a + 80) - X(a) - 1.6, 28, 'accent', 1.4, 2)));
+  const nice = [100, 200, 500, 1000, 2000, 5000, 10000].find((v) => free / v <= 6) || 20000; g += LN(40, 96, 472, 96, 'muted', 1.2); for (let v = 0; v <= free; v += nice) g += LN(X(v), 92, X(v), 100, 'muted', 1.2) + (v + nice > free && X(v) > 440 ? T(472, 118, fmt(v) + ' ms', 'muted', 'end', 14) : T(X(v), 118, fmt(v) + (v + nice > free ? ' ms' : ''), 'muted', 'middle', 14)); $('g5b').innerHTML = g;
+  $('r5a').textContent = tot; $('r5b').textContent = fmt(N * 80) + ' ms'; $('r5c').textContent = fmt(tot * c) + ' ms'; $('r5d').textContent = num(tot * c / (N * 80)); $('r5e').textContent = fmt(L * c) + ' ms'; $('r5f').textContent = gaps;
+}
+seg('w5', draw5); ['T5', 'L5', 'c5', 's5r'].forEach((i) => $(i).addEventListener('input', draw5));
+
+/* ———— 06 写编号 ———— */
+const S6 = { text: [0, 3, 4], seed: 1, head: null }, PR = {}, prompt6 = () => { const v = val('v6'); if (v === 'none') return null; return PR[v] || (PR[v] = DEMO.prompt(v, MD)); };
+$('k6').innerHTML = VOX.CHARS.map((c, i) => `<button class="btn" data-c="${i}">${c}</button>`).join('');
+const median = (a) => { a = a.slice().sort((p, q) => p - q); const n = a.length; return n ? (a[(n - 1) >> 1] + a[n >> 1]) / 2 : 0; };
+function write6() { const p = prompt6(); S6.fr = VOX.write(MD, BKS, S6.text, p ? p.vec : null, S6.seed, +$('T6').value); draw6(); }
+function draw6() {
+  const fr = S6.fr, p = prompt6(), V = fr.map((f) => f.v), F = Math.max(fr.length, 1), cw = Math.min(464 / F, 30), ox = 8 + (464 - cw * F) / 2, Y = (f) => 118 - Math.log2(f / 80) / Math.log2(320 / 80) * 76; $('t6').textContent = S6.text.map((c) => VOX.CHARS[c]).join(''); $('T6v').textContent = num($('T6').value, 1);
+  $('k6').querySelectorAll('button').forEach((b) => (b.disabled = S6.text.length >= 8)); $('b6').disabled = S6.text.length <= 1; $('p6a').disabled = !p;
+  let s = ''; S6.text.forEach((c, i) => { const a = fr.findIndex((f) => f.i === i); if (a < 0) return; const n = fr.filter((f) => f.i === i).length; s += T(ox + (a + n / 2) * cw, 20, VOX.CHARS[c], 'fg', 'middle', 17, 600) + LN(ox + (a + n) * cw, 6, ox + (a + n) * cw, 294, 'muted', 1, '3 4'); }); s += LN(ox, 6, ox, 294, 'muted', 1, '3 4');
+  if (p) s += LN(ox, Y(p.hz), ox + cw * F, Y(p.hz), 'muted', 1.6, '6 5'); s += pitch(V, (t) => ON(V[t]), ox, cw, (f) => Math.max(34, Math.min(126, Y(f))), 'accent', 2.6) + heat(V, ox, 132, cw, 5.5);
+  const ev = cw >= 21 ? 1 : cw >= 11 ? 2 : 3; fr.forEach((f, t) => { if (t % ev === 0) s += T(ox + (t + 0.5) * cw, 284, f.codes[0], 'ok', 'middle', 14); }); if (S6.head !== null) s += LN(ox + S6.head * cw, 28, ox + S6.head * cw, 264, 'warn', 2.2); $('g6').innerHTML = s;
+  const hz = V.filter(ON).map(HZ), q = fr.reduce((a, f) => a + f.ps[0], 0) / F; $('r6a').textContent = `${fr.length} / ${fr.length * 8}`; $('r6b').textContent = fmt(fr.length * 80) + ' ms'; $('r6c').textContent = p ? num(p.hz, 0) + ' Hz' : '没给'; $('r6d').textContent = hz.length ? num(median(hz), 0) + ' Hz' : '没有音高'; $('r6e').textContent = num(q * 100, 0) + '%';
+}
+const say6 = () => play(VOX.decode(S6.fr.map((f) => f.v)), (t) => { S6.head = t === null ? null : t * VOX.FPS; draw6(); });
+$('k6').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || S6.text.length >= 8) return; stop(); S6.text.push(+b.dataset.c); write6(); }); $('b6').addEventListener('click', () => { if (S6.text.length > 1) { stop(); S6.text.pop(); write6(); } });
+seg('v6', () => { stop(); write6(); }); $('T6').addEventListener('input', () => { stop(); write6(); }); $('go6').addEventListener('click', () => { S6.seed++; write6(); say6(); }); $('p6b').addEventListener('click', say6); $('p6a').addEventListener('click', () => { const p = prompt6(); if (p) play(p.x); });
+
+draw1(); init2(); draw4(); draw5(); write6(); setTimeout(draw3, 30);
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
