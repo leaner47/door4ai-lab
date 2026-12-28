@@ -108,7 +108,7 @@ td.num{text-align:right}
       <div class="ro ok"><b id="r1c">–</b><span>用这么多卡要训</span></div>
       <div class="ro warn"><b id="r1d">–</b><span>官方卡时反推的利用率</span></div>
     </div>
-    <p class="note">注意看：Llama-3-8B 按 40% 利用率算约 51 万卡时，官方是 130 万卡时；6ND 是「最少要做的运算」，真实账单常常是它的 2–3 倍。</p>
+    <p class="note">注意看：Llama-3-8B 按 40% 利用率算约 51 万卡时，官方是 130 万卡时；6ND 是「最少要做的运算」，真实账单往往是它的 3 到 6 倍。</p>
   </div>
 </section>
 
@@ -208,7 +208,7 @@ td.num{text-align:right}
 
 <section id="s6">
   <h2><span class="n">06</span>公开模型散点图</h2>
-  <p>横轴参数量 \(N\)，纵轴训练 token 数 \(D\)，两个轴都取对数。在这样的图上，\(D = kN\) 是一条斜率为 1 的直线；绿虚线是 Chinchilla 的每参数 20 个 token，灰虚线是每参数 1 个。点旁的数字就是 \(D/N\)。点一个点，下面列出它的 \(6ND\)、官方给的算力和卡时，以及由卡时反推的有效利用率（V100 峰值按 125 TFLOPS，H100 按 989.5 TFLOPS）。</p>
+  <p>横轴参数量 \(N\)，纵轴训练 token 数 \(D\)，两个轴都取对数。在这样的图上，\(D = kN\) 是一条斜率为 1 的直线；绿虚线是 Chinchilla 的每参数 20 个 token，灰虚线是每参数 1 个。点旁的数字就是 \(D/N\)。点一个点，下面列出它的 \(6ND\)、官方给的算力和卡时，以及由卡时反推的有效利用率（V100 峰值按 125 TFLOPS，H100 按 989.4 TFLOPS）。</p>
   <div class="lab">
     <svg id="fig6" viewBox="0 0 800 340" role="img" aria-label="公开模型的参数量与训练 token 数散点图"></svg>
     <div class="detail" id="d6"></div>
@@ -222,7 +222,7 @@ td.num{text-align:right}
 <script>
 try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
 /* 数字来自 labs-src/scaling-laws/toy.json（与文章同一组） */
-const TOY = {"H100": 989.5e12, "V100": 125e12, "A100": 312e12, "kaplan": [0.076, 8.8e13],
+const TOY = {"H100": 989.4e12, "V100": 125e12, "A100": 312e12, "kaplan": [0.076, 8.8e13],
   "fit": [1.8172, 482.01, 2085.43, 0.3478, 0.3658], "fit0": [1.6934, 406.4, 410.7, 0.3392, 0.2849], "CB": 5.76e23,
   "em": [1.2 * Math.pow(1e8, Math.log10(1.2 / 0.02) / 3), Math.log10(1.2 / 0.02) / 3],
   "models": [["GPT-3", 175e9, 300e9, 3.14e23, 3552000, "V100", "2020"], ["Gopher", 280e9, 300e9, 5.76e23, null, "TPU v3", "2021"],

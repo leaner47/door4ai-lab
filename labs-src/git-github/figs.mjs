@@ -40,7 +40,7 @@ fig('fig7', 480, 292, '从第 1 个提交里取回旧的 hello.txt', zones({ wor
   let s = b.svg + tx(2 + 3.5 * 36.5, 74, '头部 7 byte', { col: 'muted', anchor: 'middle', size: 15 }) + tx(2 + 10 * 36.5, 74, '文件内容 6 byte', { anchor: 'middle', size: 15 });
   s += arrow(240, 84, 240, 112, { col: 'muted' }) + rc(190, 114, 100, 32, { stroke: 'fg' }) + tx(240, 136, 'SHA-1', { anchor: 'middle', weight: 600 }) + arrow(240, 148, 240, 176, { col: 'muted' });
   s += `<text x="240" y="198" font-size="18" text-anchor="middle" textLength="456" lengthAdjust="spacing" style="font-family:var(--mono);fill:var(--muted)"><tspan font-weight="700" style="fill:var(--ok)">${h.slice(0, 7)}</tspan>${h.slice(7)}</text>`;
-  fig('fig8', 480, 210, '13 个 byte 送进 SHA-1 得到 40 位哈希', s, '上排每格是一个 byte：大字是字符，小字是它的 16 进制值。灰色 7 格是 Git 加的头部，后面 6 格是文件内容。最下面是算出来的 40 位编号，绿色是平时显示的前 7 位。'); }
+  fig('fig8', 480, 210, '13 个字节送进 SHA-1 得到 40 位哈希', s, '上排每格是一个字节（byte）：大字是字符，小字是它的十六进制值。灰色 7 格是 Git 加的头部，后面 6 格是文件内容。最下面是算出来的 40 位编号，绿色是平时显示的前 7 位。'); }
 
 /* ———— 对象：提交 → 目录 → 内容 ———— */
 { const X = [4, 172, 340], W = 136; let s = '';

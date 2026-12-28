@@ -142,7 +142,7 @@ order: 117.5
 
 这些字都要留在上下文里，后面每转一圈还要重发一遍（Agent Loop 那一讲算过这笔账）。所以常见的做法是两步：**先看一批摘要，再挑一两页打开。**
 
-现成的工具也把这两步分开，细节不同。Claude 的搜索和打开网页是两个工具，`web_search` 和 `web_fetch`；OpenAI 把搜索、打开网页、在页内查找做成同一个工具里的三种动作，`search`、`open_page`、`find_in_page`。有些工具给的「摘要」会长一些，甚至带上一大段正文，那一批结果本身就很占地方。所以新版的 Claude 搜索会让模型先写一小段代码，把搜回来的东西筛一遍，只让相关的部分进上下文。
+现成的工具也把这两步分开，细节不同。Claude 的搜索和打开网页是两个工具，`web_search` 和 `web_fetch`；OpenAI 把搜索、打开网页、在页内查找做成同一个工具里的三种动作，`search`、`open_page`、`find_in_page`。有些工具给的「摘要」会长一些，甚至带上一大段正文，那一批结果本身就很占地方。所以新版的 Claude 搜索会让模型先写一小段代码，把搜回来的东西筛一遍，只让相关的部分进上下文（这个办法在《让模型写代码来调工具》那一讲细说）。
 
 ## 一圈一圈地搜
 
@@ -209,7 +209,7 @@ LangChain 开源的深度研究实现 open_deep_research，在提示里要求模
 
 合并之后是 1 比 2，结论翻过来了。
 
-Agent 很容易栽在这里。EMNLP 2026 的一篇论文专门做过这个试验：把同一条假消息换着说法写成好几页，看起来像有多个来源；深度研究 Agent 给它的信任，常常和看见几份各自查证过的报道时差不多。作者的建议是，先弄清来源之间是不是独立，再动笔写答案。
+Agent 很容易栽在这里。EMNLP 2026 的一篇论文专门做过这个试验：把同一条假消息换着说法写成好几页，页面上留着同一处来的痕迹，比如版式一样、发布的是同一家。深度研究 Agent 给它的信任，常常和看见另一组网页时差不多；那一组说的也是这条假消息，只是文风、网站各不相同，看不出有关联。也就是说，痕迹摆在那里，它往往也没有因此少信多少。作者的建议是，先弄清来源之间是不是独立，再动笔写答案。
 
 <details class="pause"><summary>停一下：假如第 8 页的答主写的是「我上周日刚去过，17:00 就关了」，来源变成几比几？接下来该怎么办？</summary>
 
@@ -329,7 +329,7 @@ Agent 很容易栽在这里。EMNLP 2026 的一篇论文专门做过这个试验
 
 [1] 从 7 到 19。起点算在内，终点**不算**在内，所以实际是第 7 号到第 18 号，一共 $19 - 7 = 12$ 个字符：「它周日 20:00 关门」。[2] 从 20 到 32：「城东馆 18:00 关门」。一句话里的两个数，各有各的出处。
 
-这里有个中文用户容易踩的坑：**这两个数是按「字」数，还是按「字节」数？** Gemini 的 API 参考里写的是按字节。一个汉字或中文标点在 UTF-8 编码里占 3 个字节，数字、英文冒号、空格占 1 个。重新数一遍：
+这里有个中文用户容易踩的坑：**这两个数是按「字」数，还是按「字节」数？** Gemini 的 API 参考里写的是按字节，可它指南里的示例代码又直接拿这两个数去切字符串，那是按字。英文看不出差别，接中文之前，先拿一句话实测。一个汉字或中文标点在 UTF-8 编码里占 3 个字节，数字、英文冒号、空格占 1 个。按字节重新数一遍：
 
 - 前面的「河西馆关得晚：」是 7 个字，$7 \times 3 = 21$，所以起点是 21。
 - 「它周日 20:00 关门」里有 5 个汉字、5 个数字和冒号、2 个空格，$5 \times 3 + 5 + 2 = 22$，所以终点是 $21 + 22 = 43$。
@@ -418,7 +418,7 @@ $$
 
 这两个数来自 2023 年的一篇论文（Liu 等）。他们请人逐句核对了当时四个生成式搜索产品的回答，平均覆盖只有 51.5%，准确 74.5%：将近一半的句子没有得到引用的完整支持，四条引用里有一条对不上。他们数的是「关于外部世界的陈述」，「希望对你有帮助」这类客套话不算在内。
 
-这几年产品换了好几代，问题还在。2025 年的 DeepTRACE 换了一套更细的办法，由另一个模型来判对错，测了几家产品的联网搜索和深度研究模式，引用准确在 40% 到 80% 之间。（两项研究的数法不同，不能直接比谁进步了多少。）
+这几年产品换了好几代，问题还在。2025 年的 DeepTRACE 换了一套更细的办法，由另一个模型来判对错，测了几家产品的联网搜索和深度研究模式，引用准确大多在 40% 到 80% 之间，表里最低的一项只有 31.4%。（两项研究的数法不同，不能直接比谁进步了多少。）
 
 <details class="pause"><summary>停一下：如果回答写的是「河西馆周日 17:00 关门」，挂的是第 8 页「有问必答」。这条引用算对还是算错？</summary>
 
@@ -430,7 +430,7 @@ $$
 
 ## 从一圈搜索到深度研究
 
-产品里的「深度研究」（Deep Research）骨架没有变，还是前面这些动作，只是放大了很多倍。大到什么程度？Gemini 的文档给了一个中等任务的估计：大约搜 80 次，读进 25 万个 token，写出 6 万个，花 1 到 3 美元，多数在 20 min 内做完。我们刚才搜了 6 次，读了三千来个 token。放大之后，多出了几道工序：
+产品里的「深度研究」（Deep Research）骨架没有变，还是前面这些动作，只是放大了很多倍。大到什么程度？Gemini 的文档给了一个中等任务的估计：大约搜 80 次，输入一共约 25 万个 token（其中五到七成命中缓存），输出约 6 万个，花 1 到 3 美元，多数在 20 min 内做完。我们刚才搜了 6 次，新读进来的只有三千来个 token，连每圈重发的一起算，也就 11,000 个。放大之后，多出了几道工序：
 
 <figure class="fig">
 <svg viewBox="0 0 480 300" role="img" aria-label="深度研究的四步：定范围、分头查、汇总、核对引用">
@@ -478,7 +478,7 @@ RAG 那一讲在自己的手册里找一段话，上一讲在自己的代码仓�
 - Nelson F. Liu, Tianyi Zhang, Percy Liang, *Evaluating Verifiability in Generative Search Engines* (2023)，引用覆盖与准确的定义，51.5% 与 74.5% 的出处
 - Ruihua Zhou et al., *Evidence Laundering: Deep Research Agents Mistake Correlated Sources for Independent Evidence* (EMNLP 2026)，把互相抄的网页当成独立证据
 - Shrey Shah, Levent Ozgur, *The Synthetic Web: Adversarially-Curated Mini-Internets for Diagnosing Epistemic Weaknesses of Language Agents* (2026)，第 1 名是假文章时，正确率掉多少
-- *DeepTRACE: Auditing Deep Research AI Systems for Tracking Reliability Across Citations and Evidence* (2025)，引用准确 40% 到 80% 的出处
+- *DeepTRACE: Auditing Deep Research AI Systems for Tracking Reliability Across Citations and Evidence* (2025)，引用准确大多在 40% 到 80% 之间的出处
 - Jeremy Hadfield et al., *How we built our multi-agent research system*, Anthropic (2025-06-13)，先宽后窄、内容农场、CitationAgent
 - LangChain, *open_deep_research*（GitHub 仓库），提示词里写着每搜一次的反思和停止条件
 - Claude 的 web search 与 web fetch 文档、OpenAI 的 web search 文档、Gemini 的 Google Search 与 Deep Research 文档（工具动作、引用格式与价格，2026-12-28 查）

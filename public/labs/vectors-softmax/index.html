@@ -87,7 +87,7 @@ th.num{text-align:right}
 <header class="lab-intro">
   <div class="eyebrow">向量 · 点积 · 矩阵乘法 · softmax · 对数</div>
   <h1>向量、矩阵乘法与 softmax</h1>
-  <p class="lede">读懂大模型需要的全部数学，用 4 个 token、每个 2 个数从头算到尾。下面每个实验都在页面里真实计算。</p>
+  <p class="lede">读懂大模型要反复用到的几种运算，用 4 个 token、每个 2 个数从头算到尾。下面每个实验都在页面里真实计算。</p>
 </header>
 
 <section id="s1">
@@ -195,7 +195,7 @@ th.num{text-align:right}
       <div class="ro"><b id="r4sum">–</b><span>概率之和</span></div>
       <div class="ro"><b id="r4samp">–</b><span>抽 100 次，第一名被抽中</span></div>
     </div>
-    <p class="note">点「都减去 1」：softmax 的概率一点不变，「直接除以总和」那一列却出现负数。温度拉到 0.1，第一名接近 100%；拉到 3，四个越来越接近 25%。温度调到 1.41（\(\sqrt{2} \approx 1.414\)），粮油约 40.9%（取 \(\sqrt{2}\) 的精确值是 40.8%），下一讲会再见到这个数。</p>
+    <p class="note">点「都减去 1」：softmax 的概率一点不变，「直接除以总和」那一列却出现负数。温度拉到 0.1，第一名接近 100%；拉到 3，四个越来越接近 25%。温度调到 1.41（\(\sqrt{2} \approx 1.414\)），粮油约 40.9%（取 \(\sqrt{2}\) 的精确值是 40.8%），注意力那一讲会再见到这个数。</p>
   </div>
 </section>
 

@@ -235,6 +235,10 @@ figs['fig13'] = fig(480, 198, '两个头一起拉平时，小的头仍然小十�
 
 # ———— 文中用到的数字 ————
 d3 = lambda v: f'{v:.3f}'; d4 = lambda v: f'{v:.4f}'
+def sci(v): e = math.floor(math.log10(v)); return f'{v / 10 ** e:.2f} \\times 10^{{{e}}}'
+# MoE 专家矩阵的账。DeepSeek-V4-Pro：config.json 里专家 3072 × 7168、384 个专家每个 token 选 6 个；技术报告 4.2.2 节一批最大 94.4M token，2.4 节迭代 10 次
+MOE_B = 94_400_000 * 6 / 384; MOE_1 = 2 * 3072 ** 2 * 7168 + 3072 ** 3; MOE_T = 3 * 3072 * 7168 * MOE_B
+assert MOE_B == 1_475_000
 N = {
     'norm': d3(NORM), 's9': d3(S9), 's1': d3(S1), 's1l': d4(S1), 'x0p': d4(XS[0][0][0]), 'x0q': d4(XS[0][0][1]), 'xxp': d4(XXT[0][0]), 'xxq': d4(XXT[0][1]), 'cp': d4(XXX[0][0]), 'cq': d4(XXX[0][1]),
     'x1p': d4(XS[1][0][0]), 'x1q': d4(XS[1][0][1]), 'cube': f'{S1 ** 3:.4f}', 'near': f'{f(C3, .99):.5f}',
@@ -244,6 +248,7 @@ N = {
     'adamhit': str(ADAMHIT), 'sgd1': rng_(B1['sgd']), 'adam1': rng_(B1['adam']), 'muon1': rng_(B1['muon']), 'sgd0': rng_(B0['sgd']), 'adam0': rng_(B0['adam']), 'muon0': rng_(B0['muon']),
     'r1': f'{min(RAT1):.1f} 到 {max(RAT1):.1f}', 'r0': f'{min(RAT0):.1f} 到 {max(RAT0):.1f}', 'hs': f'{min(half["sgd"])} 到 {max(half["sgd"])}', 'ha': f'{min(half["adam"])} 到 {max(half["adam"])}', 'hm': f'{min(half["muon"])} 到 {max(half["muon"])}',
     'pmat': f'{P_MAT / 1e8:.1f}', 'pmatpc': f'{sh(P_MAT):.1f}', 'save': f'{P_MAT * 4 / 1e9:.1f}', 'w1': d3(H6['whole'][0][0]), 'w2': d4(H6['whole'][1][0]), 'cost': f'{5 * 16384 / 16e6 * 100:.2f}',
+    'moeb': f'{MOE_B:,.0f}'.replace(',', '{,}'), 'moe1': sci(MOE_1), 'moe10': sci(10 * MOE_1), 'moet': sci(MOE_T), 'moec': f'{10 * MOE_1 / MOE_T * 100:.1f}',
     'momtop': f'{max(a for a, _ in E4["muonMom"]["tr"]):.1f}',
 }
 src = (HERE / 'article.src.md').read_text(encoding='utf-8'); used = set(re.findall(r'\{\{(?:n:)?([A-Za-z0-9_]+)\}\}', src))

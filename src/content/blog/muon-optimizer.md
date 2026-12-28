@@ -396,7 +396,7 @@ $$
 
 ## 第十一步：更急的系数，几次就到
 
-0.110 用了 8 次。真实的更新量可能更扁，比如最弱的方向只有最强的千分之一。小数字每次乘 1.5，从 0.001 爬到 0.78 就要 17 次（$1.5^{17} = 985$），到 0.99 要 19 次。训练时每走一步都要对每个矩阵做一遍，十几次太多了。
+0.110 用了 8 次。真实的更新量可能更扁，比如最弱的方向只有最强的千分之一。小数字每次乘 1.5，从 0.001 爬到 0.78 就要 17 次（$1.5^{17} = 985$），到 0.99 要 19 次。训练时每走一步都要对每个矩阵做一遍，次数能少就少。
 
 想快，就让小数字每次乘得更多。Muon 的作者多加了一项 $x^5$，再在「最后离 1 大致不超过三成」的前提下，把三个系数调到爬得最快：
 
@@ -414,6 +414,8 @@ $$
 </figure>
 
 两个数到了 1 附近以后，在 0.682 到 1.134 之间来回跳，不会停在 1 上。作者试下来，偏离 1 三成左右，训练损失也不受影响，所以原版 Muon 就用它做 5 次收工。刚才那个 0.001 的方向，5 次只抬到 0.47，不过他们试下来也够用。GLM-4.5 也是 5 次。DeepSeek-V4 做 10 次：前 8 次用上面的快系数，最后 2 次换成 $2x - 1.5x^3 + 0.5x^5$，把 1.134 收到 1.018，再收到 1.000。
+
+该做几次，各家的结论不一样。Moonlight 比较过，10 次比 5 次拉得准，模型却没有更好，为了省运算就取 5 次。Qwen3.8-Next 做 8 次，报告说这样比次数少时拉得更准，压力测试里梯度突然变大的情况也更少、更轻；英伟达的实验（第十七步表里的 Khona 等）做 16 次。这两家用的也不是上面那组固定的系数，而是给每一次单独算系数，让规定的次数之内拉得最准。
 
 换成矩阵，$x^5$ 对应 $XX^{\top}XX^{\top}X$，道理和第十步一样：多一个来回。
 
@@ -557,13 +559,32 @@ $$
 \frac{5 \times 16384}{16{,}000{,}000} = 0.51\%
 $$
 
-矩阵再大，一批里的 token 也多得多，这点运算摊下来几乎看不见。按 Moonlight 报告的说法，优化器多花的时间一般是前向加反向的 1% 到 3%。
+一批里的 token 比 $n$ 多得多，这点运算摊下来几乎看不见。
+
+这是稠密模型的账，每个矩阵都要过整批 token。MoE 的专家矩阵不一样：MoE 那一讲说过，每个 token 只送给少数几个专家，所以经过**一个专家**的 token 少得多，分母变小，比例就变大。拿 DeepSeek-V4-Pro 的公开尺寸估一次。它的一批最大是 9440 万个 token，384 个专家里每个 token 选 6 个，平均下来，一个专家分到
+
+$$
+94{,}400{,}000 \times \frac{6}{384} = 1{,}475{,}000 \text{ 个}
+$$
+
+专家的矩阵是 3072 × 7168，不是方的。$XX^{\top}$ 是 3072 × 3072，每格 7168 次乘法；它自己乘自己，每格 3072 次；最后乘 $X$，得到 3072 × 7168，每格 3072 次。三次加起来是 $2 \times 3072^2 \times 7168 + 3072^3 \approx 1.64 \times 10^{11}$ 次。DeepSeek-V4 做 10 次，就是 $1.64 \times 10^{12}$ 次。训练这个矩阵，每个权重、每个 token 还是 3 次乘法：
+
+$$
+\begin{aligned}
+&3 \times 3072 \times 7168 \times 1{,}475{,}000 \\
+&\approx 9.74 \times 10^{13} \text{ 次}
+\end{aligned}
+$$
+
+相除约 1.7%，是上面 0.51% 的三倍多。专家分得越细、批越小、迭代次数越多，这个比例越高。
+
+运算量之外看时间，Moonlight（它也是 MoE）的报告说，优化器多花的时间一般是前向加反向的 1% 到 3%。
 
 真正的麻烦在搬数据。Adam 每个数各算各的，矩阵切成几份放在不同的卡上也没关系；Muon 要拿到整张矩阵才能拉平，得先从各张卡上收齐。DeepSeek-V4、GLM-5、Kimi K3 的报告都专门讲了矩阵怎么分给各张卡、怎么少搬一点。
 
 **省下的显存。** 优化器状态从两份变成一份，每份每个参数 4 字节。照第十四步那 69.8 亿个参数算，省下 27.9 GB（训练时每个参数要占多少字节，分布式训练那一讲会从头算）。
 
-所以标题的答案是：Adam 给每个数单独调步长，看不见整张矩阵在哪些方向上推得太轻；Muon 用几次矩阵乘法把各个方向拉齐，多花的运算不到 1%，省下的训练量，公开的数字从约一成到近一半，看和谁比、在多大规模上比。它管不了的那些参数，还是归 AdamW。
+所以标题的答案是：Adam 给每个数单独调步长，看不见整张矩阵在哪些方向上推得太轻；Muon 用几次矩阵乘法把各个方向拉齐。多花的运算，稠密的大模型不到 1%，MoE 的专家矩阵要高一些；省下的训练量，公开的数字从约一成到近一半，看和谁比、在多大规模上比。它管不了的那些参数，还是归 AdamW。
 
 ## 实验里讲了什么
 
@@ -587,8 +608,8 @@ $$
 - Kimi Team, [*Kimi K2: Open Agentic Intelligence*](https://arxiv.org/abs/2507.20534) (2025)，第 2.1 节 QK-Clip，附录 E 是分数为什么更容易变大
 - GLM-4.5 Team, [*GLM-4.5: Agentic, Reasoning, and Coding (ARC) Foundation Models*](https://arxiv.org/abs/2508.06471) (2025)
 - GLM-5 Team, [*GLM-5: from Vibe Coding to Agentic Engineering*](https://arxiv.org/abs/2602.15763) (2026)，Muon Split
-- DeepSeek-AI, [*DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence*](https://arxiv.org/abs/2606.19348) (2026)，第 2.4 节，8 + 2 次迭代
+- DeepSeek-AI, [*DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence*](https://arxiv.org/abs/2606.19348) (2026)，第 2.4 节是 8 + 2 次迭代，第 4.2.2 节是批的大小；专家矩阵的尺寸出自 Hugging Face 上 DeepSeek-V4-Pro 的 `config.json`
 - Kimi Team, [*Kimi K3: Open Frontier Intelligence*](https://arxiv.org/abs/2607.24653) (2026)，第 2.5 节 Per-Head Muon
-- Zihan Qiu et al., [*On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability*](https://arxiv.org/abs/2608.30320) (2026)，第 3.1 节，哪些参数用 Muon
+- Zihan Qiu et al., [*On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability*](https://arxiv.org/abs/2608.30320) (2026)，第 3.1 节，哪些参数用 Muon，为什么做 8 次
 - Kaiyue Wen et al., [*Fantastic Pretraining Optimizers and Where to Find Them*](https://arxiv.org/abs/2509.02046) (2025)，十种优化器调好之后的对比
-- Mikail Khona et al., [*SOAP, Muon, and Beyond: Pushing LLM Pretraining Scales*](https://arxiv.org/abs/2607.20548) (2026)
+- Mikail Khona et al., [*SOAP, Muon, and Beyond: Pushing LLM Pretraining Scales*](https://arxiv.org/abs/2607.20548) (2026)，表 4 是 16 次迭代，第 3.1 节讲 MoE 的专家为什么分到的 token 少

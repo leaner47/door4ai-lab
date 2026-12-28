@@ -205,6 +205,7 @@ for i, rname in enumerate(RULES):
     rows.append(f'| {rname} | {cell(a)} | {cell(b)} |')
 N['stoptable'] = '\n'.join(rows)
 N['stoptok_a1'] = f"{STOP['甲'][1]['tokens']:,}"; N['stoptok_a2'] = f"{STOP['甲'][2]['tokens']:,}"; N['stoptok_a0'] = f"{STOP['甲'][0]['tokens']:,}"
+N['resend'] = f"{sum(l['tokens'] for l in LOG['甲'][:STOP['甲'][1]['r']]):,}"          # 每圈都把前面搜回来的重发一遍，六圈一共发了多少（不算系统提示和工具说明）
 N['stoptok_b3'] = f"{STOP['乙'][3]['tokens']:,}"; N['stoptok_b2'] = f"{STOP['乙'][2]['tokens']:,}"
 ann = [{'type': 'url_citation', 'url': 'https://' + P_(c[2])[1], 'title': P_(c[2])[2], 'start_index': SP[c[0]][0], 'end_index': SP[c[0]][1]} for c in CITES[:2]]
 N['annjson'] = json.dumps({'type': 'text', 'text': ANSWER[0], 'annotations': ann}, ensure_ascii=False, indent=2)

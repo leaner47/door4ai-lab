@@ -144,7 +144,7 @@ textarea{display:block;font-family:var(--mono);font-size:13.5px;line-height:1.6;
 
 <section id="s2">
   <h2><span class="n">02</span>Content-Length 写错一格</h2>
-  <p>服务器不认识「正文结束」，只会照 <code>Content-Length</code> 数够字节就收手。下面一格是一个字节：英文符号占 1 格，汉字占 3 格。前面一段是写留言的正文，蓝色的是紧跟着发来的下一条请求，它本身没有任何错。</p>
+  <p>这条请求里没有「正文到此为止」的记号，服务器只会照 <code>Content-Length</code> 数够字节就收手。下面一格是一个字节：英文符号占 1 格，汉字占 3 格。前面一段是写留言的正文，蓝色的是紧跟着发来的下一条请求，它本身没有任何错。</p>
   <p>拖动滑块改掉写在头里的长度，橙线就是服务器数到的地方。先看正确的 48，再拖到 30（把字符数错当成字节数），最后拖到 60。</p>
   <div class="lab">
     <div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,3fr)"><div><label for="n2t">名字</label><input id="n2t" type="text" maxlength="8" autocomplete="off" style="font-family:var(--sans);font-size:16px"></div><div><label for="t2">留言内容</label><input id="t2" type="text" maxlength="24" autocomplete="off" style="font-family:var(--sans);font-size:16px"></div></div>
@@ -546,7 +546,7 @@ const CASES = [
   { q: build('DELETE /api/messages/1 HTTP/1.1', [H0]), who: ['me'], re: ['no'], why: '401 是「不知道你是谁」。带上密钥再发。' },
   { q: build('DELETE /api/messages/1 HTTP/1.1', [H0, 'Authorization: Bearer sk-member-1']), who: ['me'], re: ['no'], why: '403 是「知道你是谁，答案是不行」。密钥没错，是这个身份不能删留言。' },
   { q: P4(J(TOY.lin)), setup: (S) => { for (let i = 0; i < 10; i++) S.hits.push(-1); }, who: ['me'], re: ['wait'], why: '请求本身没写错，是发得太密。按 Retry-After 等够时间，同一条请求就过了。' },
-  { q: build('GET /api/stats HTTP/1.1', [H0]), who: ['srv'], re: ['wait', 'no'], why: '500 说不准：可能是偶然的，试一两次说得过去。这一条是代码里真有 bug，所以怎么发都是 500，得等对方修。' },
+  { q: build('GET /api/stats HTTP/1.1', [H0]), who: ['srv'], re: ['wait', 'no'], why: '500 说不准：可能是偶然的，这又是一条 GET，试一两次说得过去（换成 POST，就要先查有没有办成）。这一条是代码里真有 bug，所以怎么发都是 500，得等对方修。' },
   { q: build('GET /api/messages HTTP/1.1', [H0, 'Accept: application/json']), setup: (S) => { S.upAt = 4; }, who: ['srv'], re: ['wait'], why: '服务器在重启，4 s 后就好。等一等，同一条请求就成了。' },
   { q: build('GET /api/post HTTP/1.1', [H0]), who: ['me'], re: ['no'], why: '地址对，方法不对：写留言要用 POST。响应里的 Allow 写着它接受什么。' },
   { q: P4(J(TOY.lin)), lost: true, who: ['unk'], re: ['check'], why: '没收到回答，不等于没办成。这一条其实已经存进去了，回答丢在路上；每重发一次就多一条一模一样的留言。先取一次留言看看在不在。' },

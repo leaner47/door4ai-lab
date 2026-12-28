@@ -45,7 +45,7 @@ assert R['nobox']['code'] == 0 and 'notes.txt' not in R['nobox']['tree'] and 'sh
 assert BAD in R['run1']['err'] and not R['run1']['log'] and 'notes.txt' in R['run1']['tree']
 assert [v[1] for v in R['run2']['log']] == ['ok', '403'] and R['run3']['code'] == 0 and R['run3']['tree'] == R['run2']['tree'] and 'notes.txt' in R['run3']['tree']
 assert all(kept for *_, kept in R['ways']) and R['modules'][1] == 0
-assert R['loosen'][0] and R['child'] == ['rm: ../notes.txt: Operation not permitted', True] and R['direct_ip']['err'].endswith('Operation not permitted')
+assert R['loosen'][0] and R['tighten'][0] and R['child'] == ['rm: ../notes.txt: Operation not permitted', True] and R['direct_ip']['err'].endswith('Operation not permitted')
 NCMD, NOUT = 50, 8
 
 # ———— 正文里的数字和输出 ————

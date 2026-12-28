@@ -80,7 +80,7 @@ assert round(V3['total'] / 1e9) == 671 and f"{V3['active_noemb'] / 1e9:.1f}" == 
 V4 = dict(L=43, d=4096, ff=2048, E=256, k=6, S=1, ex=3 * 4096 * 2048); V4['other'] = 5_120_558_679; V4['emb'] = 2 * 129280 * 4096; V4['router'] = 43 * 256 * 4096 + 40 * 256
 V4['rest'] = V4['other'] + V4['emb'] + V4['router']; V4['total'] = V4['rest'] + 43 * 257 * V4['ex']; V4['active'] = V4['total'] - 43 * 250 * V4['ex']; V4['active_noemb'] = V4['active'] - 129280 * 4096
 assert round(V4['total'] / 1e9) == 284 and round(V4['active_noemb'] / 1e9) == 13
-BW = 3.35e12                                                  # H100 SXM，和上一讲同一张卡
+BW = 3.35e12                                                  # H100 SXM，和推理服务那一讲同一张卡
 def mxread(B): u = union(8, 2, B); return u, MX['rest'] + 32 * u * MX['ex']   # FP8：1 个参数 1 字节
 
 # ———— SVG 小工具（和注意力一讲同一套画法） ————

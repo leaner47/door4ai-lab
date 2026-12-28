@@ -86,8 +86,9 @@ for show, cmd in WAYS:
 # 二之二、脚本自己不删，启动子进程 rm 去删
 world(); r = run([PY, '-c', "import subprocess; subprocess.run(['rm', '../notes.txt'])"]); R['child'] = [r['err'], (HOME / 'notes.txt').exists()]
 
-# 二之三、贴上之后，想在里面换一张宽松的表
+# 二之三、贴上之后，想在里面换一张表：更宽松的，更严的
 r = run(['sandbox-exec', '-p', '(version 1)(allow default)', '/usr/bin/true']); R['loosen'] = [r['code'], r['err']]
+r = run(['sandbox-exec', '-p', PROFILE + '\n(deny file-read* (subpath "/Users"))', '/usr/bin/true']); R['tighten'] = [r['code'], r['err']]
 
 # 三、几条路径
 world(); R['paths'] = []

@@ -55,6 +55,10 @@ def group(kind, G=4, c=0.0):
     return ms, sum(sum(w * (v - m) ** 2 for w, v in zip(W, a)) for a, m in zip(acc, ms))
 GV = {(k, c): group(k, 4, c)[1] for k in ('raw', 'V', 'mean') for c in (0.0, 10.0)}
 GRPO_SCALE = group('grpo')[0][0] / TRUE[0]
+# 除以 σ 之后放大几倍：0 / 1 奖励时平均票 = E[σ] × (1, −p_j/(1−p)…)，真实梯度 = p(1−p) × 同一个方向，所以倍数是 E[σ] / (p(1−p))
+def sigma_scale(p, G): return sum(math.comb(G, k) * p ** k * (1 - p) ** (G - k) * math.sqrt(k / G * (1 - k / G)) for k in range(G + 1)) / (p * (1 - p))
+assert abs(sigma_scale(P[0], 4) - GRPO_SCALE) < 1e-9
+assert all(abs(a / b - GRPO_SCALE) < 1e-9 for a, b in zip(group('grpo')[0], TRUE))      # 四格同一个倍数，方向不变
 # 组平均当基准线（乘回 G/(G−1)）比「准确的平均」多出来的方差倍数
 def ratio_mean(G): return 1 + (P[0] * (1 - P[0]) * (1 - S2) + sum(t * t for t in TRUE)) / ((G - 1) * tot(AVG))
 assert abs(ratio_mean(4) - GV[('mean', 0.0)] / GV[('V', 0.0)]) < 1e-9
@@ -101,7 +105,7 @@ N = {
     'n10': f'{stats(0, 10)[0][1]/(TRUE[0]*.1)**2/1e4:.0f}',
     'bstar': f2(BSTAR), 'tot0': f3(tot(0)), 'totb': f3(tot(AVG)), 'tots': f3(tot(BSTAR)), 'tot1': f3(tot(1)), 'totx': f'{(tot(AVG)/tot(BSTAR)-1)*100:.0f}%',
     'gr0': f4(GV[('raw', 0.0)]), 'gr10': f'{GV[("raw", 10.0)]:.1f}', 'gv0': f4(GV[('V', 0.0)]), 'gv10': f4(GV[('V', 10.0)]), 'gm0': f4(GV[('mean', 0.0)]), 'gm10': f4(GV[('mean', 10.0)]),
-    'gx4': f'{ratio_mean(4):.0f}', 'gx16': f'{ratio_mean(16):.1f}', 'gx64': f'{ratio_mean(64):.2f}', 'gscale': f'{GRPO_SCALE:.2f}',
+    'gx4': f'{ratio_mean(4):.0f}', 'gx16': f'{ratio_mean(16):.1f}', 'gx64': f'{ratio_mean(64):.2f}', 'gscale': f'{GRPO_SCALE:.2f}', 'sc35': f'{sigma_scale(.35, 16):.1f}', 'sc95': f'{sigma_scale(.95, 16):.1f}',
     'g4a': pt(binom(4)[0]), 'g4b': pt(binom(4)[1]), 'g4c': pt(binom(4)[2]), 'g4d': pt(binom(4)[3]), 'g4e': pt(binom(4)[4]),
     'rh0': f4(RHO1[0]), 'rh1': f4(RHO1[1]), 'pn0': f4(P1[0]), 'v2a': f4(v2a), 'v2b': f4(v2b), 'v2': f4(v2), 'z2': f3(W0[2]['z'][0]), 'pstep2': f3(W0[2]['p'][0]),
     'e1': f3(W0[1]['est']), 'e10': f3(W0[10]['est']), 'e3': f3(W0[3]['est']),

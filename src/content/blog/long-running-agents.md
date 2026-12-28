@@ -321,7 +321,7 @@ $ node check.mjs --passed
 <figcaption>图 8　绿点是提交，每做完一项打一个。断在第 3 项中间，一条命令退回第 2 项做完时的样子。</figcaption>
 </figure>
 
-收拾半成品从 1.5 万变成一条命令。白费的只有没提交的那一段，前面的一点都不会丢。（`git restore` 会直接盖掉没提交的改动，平时要小心，这里要的就是这个效果。如果那半截很有价值，就先提交一次，说明里注明「半成品」。）
+收拾半成品从 1.5 万变成一条命令。白费的只有没提交的那一段，前面的一点都不会丢。（`git restore` 会直接盖掉没提交的改动，平时要小心，这里要的就是这个效果。如果那半截很有价值，就先提交一次，说明里注明「半成品」。）还有一处要留心：`git restore` 只退回 Git 已经认识的文件。半成品里新建的文件它不动，在 `git status --short` 里显示成 `??`，要看过以后另外删掉。
 
 ## 一次只做一项，剩下不够就停
 
@@ -516,14 +516,14 @@ def relay(max_windows=20):
 <svg viewBox="0 0 480 180" role="img" aria-label="窗口满了以后，压缩和重置各留下什么">
 <text x="8.0" y="23.0" font-size="15" text-anchor="start" font-weight="600" style="fill:var(--fg)">满了</text><text x="8.0" y="41.0" font-size="13" text-anchor="start" style="fill:var(--muted)">10 万</text><rect x="119.0" y="8.0" width="32.0" height="30.0" rx="4" style="fill:var(--muted)"/><text x="135.0" y="28.0" font-size="14" text-anchor="middle" style="fill:var(--paper)">固定</text><rect x="153.5" y="8.8" width="201.0" height="28.4" rx="4" style="fill:none;stroke:var(--fg);stroke-width:1.6"/><text x="254.0" y="28.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">早一些的对话</text><rect x="357.5" y="8.8" width="99.0" height="28.4" rx="4" style="fill:none;stroke:var(--fg);stroke-width:1.6"/><text x="407.0" y="28.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">最近几圈</text><text x="8.0" y="89.0" font-size="15" text-anchor="start" font-weight="600" style="fill:var(--fg)">压缩</text><text x="8.0" y="107.0" font-size="13" text-anchor="start" style="fill:var(--muted)">同一段对话</text><rect x="119.0" y="74.0" width="32.0" height="30.0" rx="4" style="fill:var(--muted)"/><text x="135.0" y="94.0" font-size="14" text-anchor="middle" style="fill:var(--paper)">固定</text><rect x="153.0" y="74.0" width="38.8" height="30.0" rx="4" style="fill:var(--warn)"/><text x="172.4" y="94.0" font-size="14" text-anchor="middle" style="fill:var(--paper)">摘要</text><rect x="194.3" y="74.8" width="99.0" height="28.4" rx="4" style="fill:none;stroke:var(--fg);stroke-width:1.6"/><text x="243.8" y="94.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">最近几圈</text><text x="8.0" y="155.0" font-size="15" text-anchor="start" font-weight="600" style="fill:var(--fg)">重置</text><text x="8.0" y="173.0" font-size="13" text-anchor="start" style="fill:var(--muted)">全新的窗口</text><rect x="119.0" y="140.0" width="32.0" height="30.0" rx="4" style="fill:var(--muted)"/><text x="135.0" y="160.0" font-size="14" text-anchor="middle" style="fill:var(--paper)">固定</text><rect x="153.0" y="140.0" width="62.6" height="30.0" rx="4" style="fill:var(--ok)"/><text x="184.3" y="160.0" font-size="14" text-anchor="middle" style="fill:var(--paper)">文件</text><text x="306.8" y="94.0" font-size="14" text-anchor="start" style="fill:var(--warn)">模型临时写的，只在窗口里</text><text x="228.6" y="160.0" font-size="14" text-anchor="start" style="fill:var(--ok)">一路写下来的，在硬盘上</text>
 </svg>
-<figcaption>图 11　同一个装满的窗口，两种处理。「固定」是系统提示和工具清单，两种都不动。色块的长短是示意。</figcaption>
+<figcaption>图 11　同一个装满的窗口，两种处理。「固定」是系统提示和工具清单，两种都不动。压缩画的是保留最近几圈原文的那一种。色块的长短是示意。</figcaption>
 </figure>
 
 | | 压缩 | 重置 |
 | --- | --- | --- |
 | 谁来写 | 快满时让模型临时总结 | 干活时一路写进文件 |
 | 存在哪 | 窗口里 | 硬盘上，能翻旧的，人也能改 |
-| 最近几圈 | 原文还在 | 没了 |
+| 最近几圈 | 看做法：有的留着原文，有的也压进摘要 | 没了 |
 | 没写下来的 | 多半还留个大意 | 彻底没了 |
 
 各丢各的。用一组示意的数看它们怎么变。设压缩一次能留住九成的事；第二次压缩，压的是上一次的摘要加上后来的内容，早先那些事又只剩九成：
@@ -564,7 +564,7 @@ $$
 - 换成 Opus 4.5，这个毛病基本没有了。2026 年 3 月那篇文章里，他们就去掉了重置，一段对话做到底，由程序自动压缩。
 - Claude 的文档（2026 年 12 月查）又建议考虑直接开新窗口，理由是新模型很擅长从文件里找回进度。OpenAI 的建议则是把压缩当成长任务的默认做法。
 
-所以没有定论，要拿自己的任务和自己用的模型去试。产品里两样都有：在 Claude Code 里，`/compact` 是压缩，`/clear` 是清空重来；不去管它，快满时会自动压缩。不管选哪样，**清单、进度文件和提交都要有**。压缩时它们是保底的，重置时它们是全部。
+所以没有定论，要拿自己的任务和自己用的模型去试。产品里两样都有：在 Claude Code 里，`/compact` 是压缩，整段对话换成一份摘要，最近几圈的原文也不留；`/clear` 是清空重来。不去管它，快满时会自动压缩，做法和 `/compact` 一样。不管选哪样，**清单、进度文件和提交都要有**。压缩时它们是保底的，重置时它们是全部。
 
 ## 谁说了算「做完」
 

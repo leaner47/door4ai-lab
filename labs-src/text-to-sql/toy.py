@@ -23,6 +23,9 @@ assert V['distinct'] == V['city'] == V['notref'] == V['items'] == V['rewrite'] =
 assert R['pre']['rows'] == [[200, 5]] and R['count']['rows'] == [[7, 4]]
 N_ITEMS = {o[0]: sum(1 for i in ITEMS if i[0] == o[0]) for o in ORDERS}
 assert all(sum(i[2] for i in ITEMS if i[0] == o[0]) == o[3] for o in ORDERS)      # 明细的价钱加起来等于订单金额
+# 再来一张已付款、但还没录明细的订单：普通 JOIN 把它整张丢掉，LEFT JOIN 留得住
+bare = make(ORDERS + [EXTRA_B[0]], ITEMS)
+LJ = [one(q, bare) for q in (Q['good'], Q['pre'], Q['pre'].replace('\nJOIN', '\nLEFT JOIN'))]; assert LJ == [260, 200, 260]
 AMT = {o[0]: o[3] for o in ORDERS}; PAID = [o[0] for o in ORDERS if o[4] == 'paid']
 # 只读打开同一个数据库文件，再试着删
 with tempfile.TemporaryDirectory() as d:
@@ -105,7 +108,7 @@ def cn(v): return f'{v/10000:g}' + ' 万'
 wrong1 = {**N_ITEMS, 1: 1}
 N = {**{'v_' + k: str(v) for k, v in V.items() if v is not None},
      'err_total': R['err']['error'], 'ro_err': RO_ERR, 'ddl': DDL, 'p_rows': P_ROWS, 'p_def': P_DEF, 'p_grain': P_GRAIN, 'p_base': P_BASE,
-     'q_pre': Q['pre'],
+     'q_pre': Q['pre'], 'lj_good': str(LJ[0]), 'lj_pre': str(LJ[1]), 'lj_left': str(LJ[2]),
      't_base': str(COMBO[0]['tok']), 't_c': str(COMBO[1]['tok']), 't_cs': str(COMBO[3]['tok']), 't_all': str(COMBO[7]['tok']), 't_def': str(COMBO[7]['tok'] - COMBO[3]['tok']),
      'rowtok': f'{ROWTOK:g}', 'bigtok': cn(BIG_TOK), 'crossrows': '3 \\times 10^{10}', 'cross_s': f0(CROSS_S), 'cross_min': f0(CROSS_S / 60),
      'manytok': f0(MANY_TOK), 't_tabs': str(MANY), 'pertab': f'{COMBO[7]["tok"]/2:g}',
@@ -260,7 +263,7 @@ for i, (s, head, writes) in enumerate(GATE):
         b += cell(x - 48, y, 96, 34, 'warn' if leak else 'line', None, .16 if leak else 0, 1.8 if leak else 1.2)
         b += text(x, y + 22.5, '放过去了' if leak else ('放行' if passes else '拦下'), 'warn' if leak else ('ok' if not writes else 'fg'), 15, 'middle', weight=600 if leak else None)
 figs['fig8'] = fig(480, 34 + 4 * 42, '四种语句分别遇到查开头和只读账号两种防护', b,
-                   '图 8　只看开头是不是 <code>SELECT</code> 或 <code>WITH</code>，下面两条会被放过去，数据就没了。只读账号不看写法，凡是要改数据的都执行不了。')
+                   '图 8　只看开头是不是 <code>SELECT</code> 或 <code>WITH</code>，下面两条会被放过去，数据就没了。只读账号不看写法，图里这几种改数据的都执行不了。')
 
 # 图 9：三份数据
 b = text(8, 22, '查询', 'muted', 15) + ''.join(text(x, 22, t, 'muted', 15, 'middle') for x, t in ((212, '原来的'), (316, '多一张 60'), (420, '多一张待付')))

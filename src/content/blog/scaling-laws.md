@@ -142,7 +142,7 @@ $$
 
 <figure class="fig">
 <svg viewBox="0 0 480 248" role="img" aria-label="每个 token 的计算量 6N 和 Llama-3-8B 换算成的 H100 卡时">
-<rect x="20.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--accent)"/><text x="82.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="82.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--accent)">前向</text><rect x="148.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--warn)"/><text x="210.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="210.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">反向 ①</text><rect x="276.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--warn)"/><text x="338.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="338.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">反向 ②</text><text x="414.0" y="53.0" font-size="18" text-anchor="start" style="fill:var(--fg)">= 6<tspan font-style="italic">N</tspan></text><text x="20.0" y="20.0" font-size="14" text-anchor="start" style="fill:var(--muted)">每个 token</text><text x="110.0" y="143.0" font-size="15" text-anchor="end" style="fill:var(--muted)">利用率 100%</text><rect x="120.0" y="124.0" width="46.8" height="26.0" rx="4" style="fill:var(--line)"/><text x="172.8" y="143.0" font-size="15" text-anchor="start" style="fill:var(--muted)">20.3 万</text><text x="110.0" y="183.0" font-size="15" text-anchor="end" style="fill:var(--muted)">利用率 40%</text><rect x="120.0" y="164.0" width="117.0" height="26.0" rx="4" style="fill:var(--accent)"/><text x="243.0" y="183.0" font-size="15" text-anchor="start" style="fill:var(--accent)">50.7 万</text><text x="110.0" y="223.0" font-size="15" text-anchor="end" style="fill:var(--muted)">官方报告</text><rect x="120.0" y="204.0" width="300.0" height="26.0" rx="4" style="fill:var(--fg)"/><text x="426.0" y="223.0" font-size="15" text-anchor="start" style="fill:var(--fg)">130.0 万</text><text x="20.0" y="114.0" font-size="14" text-anchor="start" style="fill:var(--muted)">Llama-3-8B 的 H100 卡时</text>
+<rect x="20.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--accent)"/><text x="82.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="82.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--accent)">前向</text><rect x="148.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--warn)"/><text x="210.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="210.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">反向 ①</text><rect x="276.0" y="30.0" width="124.0" height="34.0" rx="5" style="fill:var(--warn)"/><text x="338.0" y="53.0" font-size="17" text-anchor="middle" style="fill:var(--bg)">2<tspan font-style="italic">N</tspan></text><text x="338.0" y="88.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">反向 ②</text><text x="414.0" y="53.0" font-size="18" text-anchor="start" style="fill:var(--fg)">= 6<tspan font-style="italic">N</tspan></text><text x="20.0" y="20.0" font-size="14" text-anchor="start" style="fill:var(--muted)">每个 token</text><text x="110.0" y="143.0" font-size="15" text-anchor="end" style="fill:var(--muted)">利用率 100%</text><rect x="120.0" y="124.0" width="46.8" height="26.0" rx="4" style="fill:var(--line)"/><text x="172.8" y="143.0" font-size="15" text-anchor="start" style="fill:var(--muted)">20.3 万</text><text x="110.0" y="183.0" font-size="15" text-anchor="end" style="fill:var(--muted)">利用率 40%</text><rect x="120.0" y="164.0" width="117.1" height="26.0" rx="4" style="fill:var(--accent)"/><text x="243.1" y="183.0" font-size="15" text-anchor="start" style="fill:var(--accent)">50.7 万</text><text x="110.0" y="223.0" font-size="15" text-anchor="end" style="fill:var(--muted)">官方报告</text><rect x="120.0" y="204.0" width="300.0" height="26.0" rx="4" style="fill:var(--fg)"/><text x="426.0" y="223.0" font-size="15" text-anchor="start" style="fill:var(--fg)">130.0 万</text><text x="20.0" y="114.0" font-size="14" text-anchor="start" style="fill:var(--muted)">Llama-3-8B 的 H100 卡时</text>
 </svg>
 <figcaption>图 3　上：每个 token 要算 6<i>N</i> 次浮点运算，前向 2<i>N</i>，反向两件事各 2<i>N</i>。下：Llama-3-8B 的 7.23 × 10<sup>23</sup> 次运算换成 H100 卡时；官方报告的 130 万卡时，相当于平均只用上了峰值的 15.6%。</figcaption>
 </figure>
@@ -160,35 +160,35 @@ $$
 
 1. **注意力里 $q \cdot k$ 和加权求和**。它们算的是 token 和 token 之间的乘积，不对应参数，所以不在 $2N$ 里。Kaplan 等人给的估计是每 token 前向多 $2\, n_{\text{layer}}\, n_{\text{ctx}}\, d$ 次（层数 × 上下文长度 × 宽度 × 2）。Llama-3-8B 是 32 层、上下文 8192、宽度 4096，算出来是 $2.15 \times 10^{9}$，而 $2N = 1.61 \times 10^{10}$，多出约 13.4%。上下文越长，这一项越大。
 2. **LayerNorm、激活函数、softmax** 这些逐个元素的运算，每个 token 只有几万到几十万次，和几十亿的 $2N$ 比可以忽略。
-3. **优化器更新参数**。每一**步**更新一次，不是每个 token 一次。一步通常处理几百万个 token，摊到每个 token 上几乎为零。
+3. **优化器更新参数**。每一**步**更新一次，不是每个 token 一次。一步通常处理几百万个 token，摊到每个 token 上几乎为零。（Muon 每步要多做几次矩阵乘法，那一讲按 405B 的尺寸算过，也只多约 0.5%。）
 
 所以 $6ND$ 是一个偏低一点、但足够准的估计。论文和技术报告里大都用它。
 
 ## 第四步：换成 GPU 卡时
 
-有了总运算次数，除以显卡速度就是时间。H100 做 BF16 矩阵乘法的峰值是 989.5 TFLOPS，即每秒 $9.895 \times 10^{14}$ 次（NVIDIA 数据表写的 1979 TFLOPS 是按「稀疏」算的，正常训练用不上，要减半）。
+有了总运算次数，除以显卡速度就是时间。推理服务那一讲用过，H100 做 BF16 矩阵乘法的峰值是 989.4 TFLOPS，即每秒 $9.894 \times 10^{14}$ 次（NVIDIA 数据表写的 1979 TFLOPS 是按「稀疏」算的，正常训练用不上，要减半）。
 
 如果一张 H100 一直跑满峰值：
 
 $$
-\frac{7.23 \times 10^{23}}{9.895 \times 10^{14}} = 7.30 \times 10^{8} \ \text{s}
+\frac{7.23 \times 10^{23}}{9.894 \times 10^{14}} = 7.30 \times 10^{8} \ \text{s}
 $$
 
-一小时是 3600 s，除一下是 202,880 卡时，约 20.3 万 卡时。也就是 1 张卡跑 20 万小时，或 1 万张卡跑 20 小时。
+一小时是 3600 s，除一下是 202,901 卡时，约 20.3 万卡时。也就是 1 张卡跑 20 万小时，或 1 万张卡跑 20 小时。
 
 实际上显卡不可能一直跑满：要等数据从显存搬进来，要和别的卡通信，还有一些不是矩阵乘法的运算。实际算力占峰值的比例叫 **MFU**（Model FLOPs Utilization，模型算力利用率）。Llama 3 技术报告里 405B 模型的 MFU 是 38%–43%。按 40% 算，卡时要除以 0.4：
 
 $$
-\frac{202{,}880}{0.4} \approx 507{,}201 \ \text{卡时}
+\frac{202{,}901}{0.4} \approx 507{,}252 \ \text{卡时}
 $$
 
 Meta 的官方模型卡给的是 **130 万 H100 卡时**，比 50 万多出一倍半。反过来算，130 万卡时里平均只用上了峰值的
 
 $$
-\frac{202{,}880}{1{,}300{,}000} = 15.6\%
+\frac{202{,}901}{1{,}300{,}000} = 15.6\%
 $$
 
-原因模型卡没有拆开写。可以想到的有：8B 这样的小模型分到上万张卡上，每张卡上的矩阵太小，通信占比大，MFU 比 405B 低；训练中途出故障、重启、回退到检查点；卡时里可能还算了调试和评测。所以 **$6ND$ 算的是「最少要做的运算」，真实账单通常是它的 2–3 倍**。
+原因模型卡没有拆开写。可以想到的有：8B 这样的小模型分到上万张卡上，每张卡上的矩阵太小，通信占比大，MFU 比 405B 低；训练中途出故障、重启、回退到检查点；卡时里可能还算了调试和评测。所以 **$6ND$ 算的是「最少要做的运算」，真实账单往往是它的 3 到 6 倍**：文末用四个模型公开的卡时核算，最少的是 2.9 倍，最多的就是这个 8B，6.4 倍。
 
 <details class="pause"><summary>停一下：同样 1.3 × 10<sup>6</sup> 卡时，如果用 1 万张 H100 同时训，要训多少天？</summary>
 
@@ -553,7 +553,7 @@ Schaeffer 等人说明了：**很多看上去的突变，换一种连续的度�
 
 ## 用公开数字核算一遍
 
-最后把几个公开了数字的模型放在一起，用 $6ND$ 算一遍，和官方给的数对照。「有效利用率」是用 $6ND$ 除以「卡时 × 3600 × 单卡峰值」反推出来的平均值（V100 的 FP16 峰值按 125 TFLOPS，H100 的 BF16 按 989.5 TFLOPS）。
+最后把几个公开了数字的模型放在一起，用 $6ND$ 算一遍，和官方给的数对照。「有效利用率」是用 $6ND$ 除以「卡时 × 3600 × 单卡峰值」反推出来的平均值（V100 的 FP16 峰值按 125 TFLOPS，H100 的 BF16 按 989.4 TFLOPS）。
 
 | 模型 | $N$ | $D$ | 每参数 token | $6ND$ | 官方报告的 $C$ | 训练卡时 | 有效利用率 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

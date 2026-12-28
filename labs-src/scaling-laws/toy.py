@@ -17,7 +17,7 @@ DW = [[G[i] * X[j] for j in range(3)] for i in range(2)]                 # g x�
 NPAR = 6
 
 # ———— 第二部分：6ND 与卡时（Llama-3-8B） ————
-H100 = 989.5e12          # H100 SXM BF16 稠密峰值（数据表 1979 TFLOPS 含稀疏，稀疏去掉减半）
+H100 = 989.4e12          # H100 SXM BF16 稠密峰值（数据表 1979 TFLOPS 是稀疏 1978.9 取整，去掉稀疏减半；和推理服务那一讲同一个数）
 V100 = 125e12            # V100 Tensor Core FP16 峰值
 N8, D8 = 8.03e9, 15e12
 C8 = 6 * N8 * D8
@@ -144,6 +144,9 @@ for nm, n, d, crep, hrs, peak, card in MODELS:
     eff = f'{c6 / (hrs * 3600 * peak) * 100:.0f}%' if hrs else '—'
     rows.append(f'| {nm} | {big(n)} | {big(d)} | {(f"{d/n:,.0f}" if d/n>=10 else f"{d/n:.1f}")} | ${sci(c6)}$ | {("$" + sci(crep) + "$") if crep else "—"} | {(f"{hrs/1e6:.2f}M {card}") if hrs else f"未公开（{card}）"} | {eff} |')
 N['mtable'] = '\n'.join(rows)
+# 真实卡时是 6ND 按峰值算出来的几倍：取有卡时的四个模型里最少和最多的
+BILL = [hrs * 3600 * peak / (6 * n * d) for nm, n, d, crep, hrs, peak, card in MODELS if hrs]
+N['billmin'] = f'{min(BILL):.1f}'; N['billmax'] = f'{max(BILL):.1f}'
 for nm, n, d, crep, hrs, peak, card in MODELS:
     key = re.sub(r'[^a-z0-9]', '', nm.lower())
     N[key + 'c'] = sci(6 * n * d); N[key + 'r'] = f'{d/n:,.0f}' if d / n >= 10 else f'{d/n:.1f}'

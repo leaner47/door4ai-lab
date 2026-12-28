@@ -566,7 +566,7 @@ const RUNS = {}; const PS = [0, 0.2, 0.5]; let curP = 0.2;
 function lossChart(run, cur) {
   const xs = run.log.map(q => q.step);
   const b = run.best;
-  return P.errChart(xs, run.log.map(q => q.train), run.log.map(q => q.val), { xl: '训练步数', xt: [0, 500, 1000, 1500, 2000], yr: [-3, 0.5], cur, noise: 0, mark: b.step != null ? { x: b.step, y: b.val, label: '最低 ' + num(b.val, 3), dy: 26, anchor: 'start', dx: 8 } : null, legend: true });
+  return P.errChart(xs, run.log.map(q => q.train), run.log.map(q => q.val), { xl: '训练步数', xt: [0, 500, 1000, 1500, 2000].filter(t => t <= xs[xs.length - 1]), yr: [-3, 0.5], cur, noise: 0, mark: b.step != null ? { x: b.step, y: b.val, label: '最低 ' + num(b.val, 3), dy: 26, anchor: 'start', dx: 8 } : null, legend: true });
 }
 function draw4() {
   const R = RUNS[0]; if (!R) return;
