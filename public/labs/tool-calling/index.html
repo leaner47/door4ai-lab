@@ -185,7 +185,7 @@ input[type=range]:disabled{opacity:.4}
     </div>
     <p class="cap" style="margin-top:14px">校验不过时，不要把异常抛出去中断整个循环，而是把错误当成这次调用的结果回给模型，让它自己改：</p>
     <pre id="retry2"></pre>
-    <p class="note">官方文档的说法是：失败就回一个 <code>is_error: true</code> 的 <code>tool_result</code>，把错误写得可操作，模型一般会改两三次再放弃。更省事的办法是在工具定义里开 <code>strict</code>（OpenAI）或按文档建议约束 schema，让非法参数一开始就出不来。</p>
+    <p class="note">官方文档的说法是：失败就回一个 <code>is_error: true</code> 的 <code>tool_result</code>，把错误写得可操作，模型一般会改两三次再放弃。更省事的办法是在工具定义里写 <code>strict: true</code>（OpenAI 和 Anthropic 都支持），让不合 schema 的参数一开始就写不出来。</p>
   </div>
 </section>
 
@@ -501,7 +501,7 @@ let TOKCOUNT = null, TOKNAME = '按字符估算（分词器未加载）';
 function countTok(s) { return TOKCOUNT ? TOKCOUNT(s) : Math.ceil(s.length / 3.2); }
 function onTK() {
   if (window.TK && window.TK.o200k) { TOKCOUNT = (s) => window.TK.o200k.encode(s).length; TOKNAME = 'o200k_base（GPT-4o / GPT-4.1 的分词器）'; }
-  $('tkinfo').textContent = `token 由 ${TOKNAME} 对紧凑 JSON 序列化后的文本真实计数；真实请求里的序列化由 API 内部决定，量级一致。系统提示开销 ${TOOL_SYS_TOKENS} token 取自 Anthropic 文档（tool_choice 为 auto / none 时的当前模型值）。`;
+  $('tkinfo').textContent = `token 由 ${TOKNAME} 对紧凑 JSON 序列化后的文本真实计数；真实请求里的序列化由 API 内部决定，量级一致。系统提示开销 ${TOOL_SYS_TOKENS} token 取自 Anthropic 文档（Claude Sonnet 5.5，tool_choice 为 auto / none 时）。`;
   draw1(); draw4();
 }
 window.addEventListener('tk-ready', onTK);
