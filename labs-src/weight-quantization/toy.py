@@ -2,7 +2,7 @@
 运行：python3 labs-src/weight-quantization/toy.py
   → 写 labs-src/weight-quantization/toy.json，并填进 public/labs/weight-quantization/index.html 的 /*TOY*/…/*END*/
   → 把 article.src.md 里的 {{figN}} 与 {{n:名字}} 填好，写到 src/content/blog/weight-quantization.md
-只用标准库。量化部分全用分数（Fraction）精确计算；正好落在两条线中间时往上取，和上一讲、实验页的 JS 一致。
+只用标准库。量化部分全用分数（Fraction）精确计算；正好落在两条线中间时往上取，和 KV Cache 那一讲、实验页的 JS 一致。
 """
 import json, math, pathlib, random, re, struct
 from fractions import Fraction as F

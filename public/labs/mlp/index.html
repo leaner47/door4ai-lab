@@ -85,7 +85,7 @@ td.num{text-align:right}
 <section id="s0">
   <h2><span class="n">00</span>参数都花在哪：注意力还是 MLP</h2>
   <p>一层 Transformer 由一个注意力和一个 MLP 组成，模型就是把这样的层叠几十遍。想知道哪一半更大，把矩阵里的数一个个数出来就行：一个矩阵有几行几列，参数就是行数乘列数。</p>
-  <p>先认识几个符号：\(d\) 是每个词的向量有几个数，\(h\) 是查询头的个数，\(h_{kv}\) 是键和值的头数，\(d_h\) 是每个头用几个数，\(d_{ff}\) 是 MLP 中间有多少路神经元，\(m\) 是 MLP 里有几个矩阵（GPT-3 是 2 个，Llama 和 Qwen 用 SwiGLU，是 3 个）。忽略偏置和归一化层，每层的参数量是：</p>
+  <p>先认识几个符号：\(d\) 是每个词的向量有几个数，\(h\) 是查询头的个数，\(h_{kv}\) 是键和值的头数（就是多头那一讲的 \(g\)；这一讲的 \(g\) 要留给 SwiGLU 的门），\(d_h\) 是每个头用几个数，\(d_{ff}\) 是 MLP 中间有多少路神经元，\(m\) 是 MLP 里有几个矩阵（GPT-3 是 2 个，Llama 和 Qwen 用 SwiGLU，是 3 个）。忽略偏置和归一化层，每层的参数量是：</p>
   <div class="eq">\[ N_{\text{attn}} = \underbrace{2\,d\,h\,d_h}_{W_Q,\ W_O} + \underbrace{2\,d\,h_{kv}\,d_h}_{W_K,\ W_V} \]</div>
   <div class="eq">\[ N_{\text{MLP}} = m\,d\,d_{ff} \]</div>
   <p>切换模型，图下面会把数字代进这两个式子，算出每层多少个。</p>
