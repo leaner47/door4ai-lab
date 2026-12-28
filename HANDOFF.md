@@ -3,7 +3,7 @@
 > 这份文件是本项目的唯一交接入口。任何 AI 或人接手时**先读完本文件**，再动手。
 > 任何一次工作结束前，**必须**按文末「更新协议」更新本文件并提交。没有更新 HANDOFF 的工作视为未完成。
 
-最后更新：2026-12-28 02:35 America/New_York · 更新者：Claude（重写旧讲的主会话）
+最后更新：2026-12-28 03:57 America/New_York · 更新者：Claude（重写旧讲的主会话）
 
 ---
 
@@ -160,7 +160,7 @@ door4ai-lab/
 - [ ] **按新标准重写还停在旧标准的 28 讲**（2026-12-28 本人放行；图文、一小步一小步、贯穿算例、静态分镜 SVG、「停一下」、KaTeX、无视频，标准见 skill `write-lesson` 第 4、5 节，样板 `attention-qkv` 与 `tool-calling`）。按课程顺序分 4 批，每讲一个写手 + 一个审校，各在独立 git worktree 里写，一批合并、验收、推送完再开下一批：
   - [x] 第 1 批 基础篇：`computer-anatomy` 2 · `internet-basics` 2.5 · `git-github` 3 · `cloudflare-basics` 3.5 · `ai-coding-tools` 3.8（2026-12-28）
   - [x] 第 2 批 模型篇：`tokenizer-llm` 4 · `multihead-gqa` 7 · `mlp` 8 · `kv-cache-quantization` 10 · `weight-quantization` 12 · `mixture-of-experts` 15（2026-12-28）
-  - [ ] 第 3 批 模型篇：`gradient-descent` 20 · `residual-connection` 25 · `backpropagation` 30 · `layernorm` 35 · `lora` 40 · `rlhf-alignment` 42 · `model-evaluation` 45
+  - [x] 第 3 批 模型篇：`gradient-descent` 20 · `residual-connection` 25 · `backpropagation` 30 · `layernorm` 35 · `lora` 40 · `rlhf-alignment` 42 · `model-evaluation` 45（2026-12-28）
   - [ ] 第 4 批 Agent 篇：`agent-loop` 105 · `agent-harness` 107 · `context-window` 110 · `rag-embedding` 115 · `mcp` 120 · `browser-computer-use` 122 · `streaming` 125 · `trace-eval` 130 · `gateway-orchestration` 135 · `agent-frameworks` 140
 
 - [x] 仓库、Pages、域名、首篇文章全部上线（2026-10-13）
@@ -169,7 +169,7 @@ door4ai-lab/
 - [x] 安装包镜像上线并验证：12 个文件（FlClash v0.9.0 ×6、Claude 2.37337.1 ×5、Codex/ChatGPT.dmg ×1），登录后点击即下，支持断点续传（2026-10-14）
 - [x] 新增《注意力里的 Q、K、V 到底在干什么》+「注意力实验室」六个实验，排为第 1 讲（order 5），KV Cache 顺延为第 2 讲（2026-10-14）
 - [x] 注意力讲重写为一词多义主线 + Qwen3-0.6B 真实数据（00–07 八个实验 + 动画 ScaledDotProduct）；多头、参数量、MLP 移出，新增《MLP：注意力之后，每个词自己查一查》(order 8，4 实验)；全站接入 KaTeX（2026-10-19）
-- [ ] 用 HTML/Unicode 拼的公式迁移到 KaTeX：随上面的重写逐讲完成，第 1、2 批已迁完
+- [ ] 用 HTML/Unicode 拼的公式迁移到 KaTeX：随上面的重写逐讲完成，第 1–3 批已迁完，只剩 Agent 篇 10 讲
 - [x] 新增入门讲《电脑里到底有什么：CPU、GPU、内存、显存与 Docker》+ 五个等距图解实验，排在课程最前（order 2）（2026-10-14）
 - [x] 新增《Token 是什么：一句话是怎么进出大模型的》+「Token 实验室」七个实验（00–06），排为第 2 讲（order 4，在硬件讲与注意力讲之间）（2026-10-14）
 - [x] 新增入门讲《Git 和 GitHub：代码的时光机与云端仓库》+「Git 实验室」五个实验，排为 order 3（硬件讲之后、Token 讲之前）（2026-10-15）
@@ -208,8 +208,15 @@ door4ai-lab/
   - kv-cache-quantization：每组 scale、zero 各占 16 位是假设（KIVI 没写存储格式）；DeepSeek-V2 少 93.3% 的拆法是按公开参数推算
   - weight-quantization：llama.cpp README 的 29.2 → 71.9 token/s 没写测试机器；GPTQ 手算是只对一个 x 的简化版
   - mixture-of-experts：专家并集（222 / 256 等）假设 token 均匀随机选专家，没有真实路由的统计
+- [ ] 待补查（重写第 3 批留下的；正文里都已写明是示意、假设或推算）：
+  - gradient-descent：「损失突然飙升常见原因是学习率相对曲率太大」是由 2/a 推出的通行说法；两篇 Hessian 谱论文（Sagun、Ghorbani）只核对了摘要
+  - residual-connection：GPT-2 的 N = 24 按 nanoGPT 的写法推，论文没说明怎么数；30 层网络删层的具体数字只对实验页这份代码成立（换 6 组随机数，差别一直在）
+  - backpropagation：186 天假设一次前向 1 ms；本机没装 PyTorch，autograd 的描述只对照了官方文档和源码
+  - layernorm：「常见开源大模型都用 RMSNorm」每家只核对了部分版本，DeepSeek-V4 的 config 没取到；实验 04、05 的结论只对 16 维小网络成立
+  - lora：显存 16.3 GB / 5.9 GB 是权重 + 优化器状态的推算，没有实测训练显存
+  - rlhf-alignment：Codex 官方提示指南里「模型在 apply_patch 格式上训练过」那句 2026-12-28 已找不到，正文改成不引用它
+  - model-evaluation：Terminal-Bench 官网没写误差条算法，「只算了作答的随机」是从宽度推断；benchmark 状态表是 2026-12-28 的快照，下次改这讲要重新核对
 - [ ] 待补查（第一批并行写手标注的）：INT8 按每权重 8.125 位（组 128 + FP16 scale）是写手自设；Orca / SGLang 论文出处凭记忆。分布式训练讲 405B 气泡 48%（假设 m = 16）与每卡 6.7 GB 是推算；激活值 34sbh 按 GPT 结构，对 Llama 为量级估算
-- [ ] 待补查（写手凭记忆、未找到原文出处）：RLHF 讲里 GPT-3 预训练 300 B token、InstructGPT 每题 4–9 个回答排序、Llama 2 双奖励模型与四档评分
 - [ ] 本人自学时发现缺口再补
 - [ ] 没有统计/分析（可考虑 Cloudflare Web Analytics，免费，一行脚本）
 - [x] 账号系统第 0 期代码完成并推送（默认关闭，线上行为不变）：邮箱验证码注册/登录、Passkey、单会话、注册来源、门禁、登录/账号/购买占位页；本地端到端 22/22 通过（2026-10-14）
@@ -227,6 +234,17 @@ door4ai-lab/
 - [ ] 哪几讲免费试听未定（在文章 frontmatter 写 `access: free` 即可）
 
 ## 6. 工作日志（倒序，每次工作追加一条）
+
+- **2026-12-28 · Claude（重写旧讲，第 3 批：模型篇 20–45，7 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留；7 讲的 `public/videos/<slug>/` 与 `manim-src/<slug>/` 都已删除。`toy.py` 都只用标准库；layernorm、model-evaluation 另需 node（`lab_numbers.mjs` 直接跑实验页里的计算核心取读数）：
+  - `gradient-descent`（20）：四次排队买奶茶的记录，一个参数 L = 2.5w² − 16w + 27（谷底 3.2），再到两个参数（谷底 (2, 2)）；学习率上限 2/a、小批量、窄谷、Momentum 与 Adam 手算，三种走法 234 / 44 / 40 步。17 图、5 个「停一下」、实验 00–06（新增 00、06）。
+  - `residual-connection`（25）：每层一个数（w = b = 0.5）看 0.125 对 3.375，展开成 8 条路，分支除以 √L；真的 16 维 100 层网络误差 0.728 对 0.015。14 图、4 个「停一下」、实验 00–05（新增 05）。改了实验页 `/*NET*/` 段要先跑 `node labs-src/residual-connection/real.mjs`（约 1.5 min）。
+  - `backpropagation`（30）：(ab + c)² 的 42 / 28 / 14，再手算 2 → 3 → 1 小网络的 13 个梯度，走一步损失 0.6272 → 0.0741；前向 9 次乘法、反向 18 次。16 图、5 个「停一下」、实验 00–05（新增 05 分叉相加）。
+  - `layernorm`（35）：x = (5, −1, 7, 5)（均值 4、标准差 3、均方根 5），每层长度乘 √2；BatchNorm 对照、RMSNorm、Pre / Post-Norm 用同一个分支手算。14 图、5 个「停一下」、实验 00–07（新增 06、07）。
+  - `lora`（40）：4 × 4 的 W 从秩 1 梯度讲到合并；Llama-3-8B 全量 128.5 GB、LoRA 16.3 GB、QLoRA 5.9 GB（旧稿 4.2 GB 漏了不压的嵌入表和输出矩阵）。14 图、5 个「停一下」、实验 00–06（新增 06）。旧稿里残留的 git 冲突标记已随重写消失。改了实验页共用核心要先跑 `smallnet.mjs`。
+  - `rlhf-alignment`（42）：同一问题三个回答，从 Bradley–Terry、奖励黑客、KL 惩罚讲到 DPO；GPT-3 300 B token、InstructGPT 4–9 个回答、Llama 2 双奖励模型与四档评分已对原论文查实，那条待补查已清掉。15 图、7 个「停一下」、实验 00–06。
+  - `model-evaluation`（45）：10 道题小考卷三种判法、标准误、逐题比较要 116 题、pass@k、数据污染、Elo、裁判的位置偏差；benchmark 状态表截至 2026-12-28。18 图、5 个「停一下」、实验 00–07（新增 06、07）。
+  - 衔接句：`pretraining`（碗的记号）、`scaling-laws`（损失是预训练那一讲讲的；下一讲是分布式训练）、`overfitting`（私有卷「几乎不动」）、`post-training`（去掉「第 30 讲」）、`distillation`（「词元级」改「token 级」，含图 8），各重跑生成脚本。
+  - 验收：`npm run build` 通过；七讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
 
 - **2026-12-28 · Claude（重写旧讲，第 2 批：模型篇 4–15，6 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留。6 讲的 `toy.py` 都只用标准库（tokenizer-llm 另需 node；kv-cache-quantization、mixture-of-experts 需要 Python 3.12 及以上）：
   - `tokenizer-llm`（4）：BPE 用 low ×5 / lower ×2 / newest ×6 / widest ×3 逐次数对（79 → 70 → 61 → 54 → 47），「小猫坐在」按 Llama 3 公开词表从 12 个字节合并成 3 个 token，再走完 Llama-3-8B 的五站；KV Cache 单位改成 1000 进位。17 图、5 个「停一下」、实验 00–06。`tiktoken.js` 未动。
