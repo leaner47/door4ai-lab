@@ -1,0 +1,1 @@
+{"code": ["n = 0", "while n < 3:", "    n = n + 1", "print(n)"], "names": ["赋值", "比较", "跳走", "加 1", "跳回", "打印", "停机"], "slice": 4, "cost": 1, "a0": 100, "b0": 200, "size": 8, "nAddr": 7, "pidA": 4101, "pidB": 4102, "pidWeb": 4300, "stop": 13, "k": 5, "goal": 20, "ctxUs": 2.0, "np": 10, "reqs": 6, "sid": 1868, "total": 17, "tend": 43, "nsw": 9}
