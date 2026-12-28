@@ -1,114 +1,617 @@
 ---
 title: "上下文窗口是 Agent 的工作记忆：塞什么、丢什么、记在哪"
-description: "模型一次只能看见窗口里的 token：系统提示、工具定义、历史、工具结果、检索片段都挤在同一条带子上。窗口越长越贵越慢，放在中间的信息还容易被忽略。六个实验：容量条、长度与代价、Lost in the Middle、三种压缩策略、持久记忆、prompt cache。"
+description: "模型每次只能看见送进去的那串 token，总长度有上限。用一个安排出差的 Agent 走完 15 圈：五类内容各占多少、第 12 圈怎么装不下、截断 / 滚动窗口 / 摘要 / 清工具结果各丢了什么、后来哪句话因此答错，再算显存、计算量、Lost in the Middle、持久记忆和 prompt cache 的账。六个实验。"
 pubDate: 2026-10-17
+updatedDate: 2026-12-28
 tags: ["Agent", "上下文窗口", "记忆", "上下文工程", "Prompt Cache"]
 lab: /labs/context-window/
 series: ai-mastery
 order: 110
 ---
 
+<!-- 本文由 labs-src/context-window/toy.py 从 article.src.md 生成，图和数字都由脚本算出。改文章请改 article.src.md 再运行脚本。 -->
+
 ## 一句话版本
 
-模型没有记忆，它只有一个**上下文窗口**：这次调用送进去的全部 token，就是它此刻知道的全部。系统提示、工具定义、每一轮对话、每一次工具返回、检索来的片段，统统排在这条长度有限的带子上。带子不会变长，所以 Agent 工程的一大半功夫，是决定**往里塞什么、什么时候丢什么、不该放在窗口里的东西记在哪**。
+模型没有记忆。每次调用，它能看见的只有这一次送进去的那串 token，这串 token 的长度有上限，叫**上下文窗口**（context window）。Agent 每转一圈，要送的东西就多一截，迟早会装不下。所以要回答三个问题：**窗口里放什么，装不下时丢什么，丢掉的东西记在哪。**
 
-## 窗口里到底有什么
+这一讲跟着一个安排出差的 Agent 走 15 圈。它在第 12 圈装不下了，我们用四种办法处理同一段历史，看各自丢了什么，后来哪句话因此答错。
 
-第 105 讲的 Agent Loop 每转一圈，都把新的东西追加进对话：模型的回复、它要调的工具、工具返回的结果。把一次调用送进模型的内容摊开看，是五类：
+## 贯穿全讲的例子
 
-<figure class="clip"><video src="/videos/context-window/ContextBudget.webm" poster="/videos/context-window/ContextBudget.png" controls loop muted playsinline preload="metadata"></video></figure>
+Agent Loop 那一讲说过，Agent 是一个循环：调一次模型，模型写一张便条，程序照着执行工具，把结果接在后面，再调一次模型。下面说的「一圈」，就是调一次模型。
 
-1. **系统提示**：角色、规则、格式要求，一般几百到几千 token。
-2. **工具定义**：每个工具的名字、说明和参数 schema。工具一多，几十个工具就是上万 token，而且每一轮都在。
-3. **历史消息**：你说过的、它答过的，一轮不落。
-4. **工具结果**：读文件、查数据库、搜网页返回的原文。这是最容易失控的一类，一次 `cat` 一个大文件就是几万 token。
-5. **检索片段**：从知识库里按问题取回的几段文字（下一讲 RAG）。
+这个 Agent 有六个工具：工具调用那一讲的 `get_weather`，加上查高铁的 `search_trains`、找商家的 `search_places`、查路线的 `get_route`、查酒店的 `search_hotels`、订酒店的 `book_hotel`。用户的第一句话是：
 
-它们都是同一种东西：token。模型的输出也要占窗口，所以输入必须给输出留出空间。超了就不是「效果变差」，而是请求直接被拒绝。实验 00 的容量条可以拖着玩。
+> 下周二从北京去上海出差，周四下午回，帮我安排一下。先说两条硬要求：酒店每晚不超过 500 元；我对花生过敏，吃的不能带花生。
 
-各家模型的窗口有多大？下面是 2026 年 10 月 16 日查官方文档的结果：
+请记住后半句的两条硬要求。它们只有 30 个 token，整段对话里只说过这一次，后面要一直盯着它们还在不在。
 
-| 模型 | 上下文窗口 | 单次最大输出 |
-|---|---|---|
-| Claude Opus 5.5 / Sonnet 5.5 / Haiku 5.5 | 1M token（上一代为 200K） | 128K |
-| GPT-5.4 | 1,050,000 token | 128K |
-| GPT-5.5 | 1M token | — |
-| Gemini 4 Argon | 1,048,576 token（输入输出合计） | 65,536（长解码模式可到 1M） |
-| Llama 4 Scout / Maverick（开源权重） | 10M / 1M token | — |
-| Llama 3.1（开源权重） | 128K token | — |
+前 11 圈发生的事是这样（班次、店名、价格都是虚构的示例数据）：
 
-数字在变大，但它们不改变下面要讲的三件事：长度要花钱，中间的东西会被忽略，会话一结束窗口就清空。
+```
+圈  谁    内容
+1   用户  下周二从北京去上海出差，周四下午回……两条硬要求……
+    模型  便条：get_weather(上海)
+    工具  24 ℃，多云
+2   模型  便条：search_trains(北京, 上海, 下周二)
+    工具  12 班车
+3   模型  便条：search_trains(上海, 北京, 下周四)
+    工具  12 班车
+4   模型  去程建议 G9005，回程建议 G9034……
+5   用户  车次可以。找一家能坐下来谈事的咖啡馆。
+    模型  便条：search_places(静安寺, 咖啡馆)
+    工具  8 家咖啡馆
+6   模型  推荐南窗咖啡……
+7   用户  就这家。从虹桥站到静安寺怎么走？
+    模型  便条：get_route(上海虹桥站, 静安寺)
+    工具  4 种走法
+8   模型  坐地铁 2 号线最稳……
+9   用户  周三晚上想请客户吃本帮菜，附近有什么？
+    模型  便条：search_places(静安寺, 本帮菜)
+    工具  8 家餐馆
+10  模型  推荐弄堂小馆……评分最高的那家招牌菜里有花生，没有选它。
+11  用户  好。再看酒店，把静安寺附近的都列出来。
+    模型  便条：search_hotels(静安寺, 下周二, 2)
+    工具  10 家酒店
+```
 
-## 为什么不能一直塞：越长越贵、越慢
+第 10 圈那句话说明，模型这时还看得见「对花生过敏」。
 
-KV Cache 那一讲算过显存：每个 token 在每一层都要存一份 K 和一份 V。Llama-3-70B 是 80 层 × 8 个 KV 头 × 128 维，bf16 下每个 token 约 328 KB，128K 上下文就是 43 GB，超过一张 H100 显存的一半，还没算模型权重。这是**线性**的：长度翻倍，显存翻倍。
+## 第一步：第一圈的请求里有什么
 
-计算量更糟。注意力里每个 token 都要和前面所有 token 算一次相似度，<i>n</i> 个 token 就是 <i>n</i>² 对：
+用户说完第一句话，程序把请求拼成一串 token。用工具调用那一讲的写法，左边标出每一段是谁写的：
 
-<p class="formula">注意力计算量 ≈ 4 · <i>n</i>² · <i>d</i> · 头数 · 层数　　矩阵乘法计算量 ≈ 2 · 参数量 · <i>n</i></p>
+```
+程序  <|im_start|>system
+程序  你是一个出差助手，帮用户查天气、车次、路线、餐馆和酒店。
+程序  规则：
+程序  1. 只用工具返回的数据回答，不要编造班次、店名和价格。
+程序  …（一共 6 条规则）
+程序  # Tools
+程序  …（6 个工具的名字、说明和参数，写成 JSON）
+程序  # 参考资料
+程序  [资料 1] 差旅制度·交通：城市之间优先坐高铁，可报销二等座。…
+程序  …（一共 3 段资料）<|im_end|>
+程序  <|im_start|>user
+用户  下周二从北京去上海出差，周四下午回，帮我安排一下。先说两条硬要求：…
+程序  <|im_end|>
+程序  <|im_start|>assistant
+```
 
-左边是**平方**的，右边是线性的。实验 01 里可以看到，对 Llama-3-70B 来说，上下文在 5 万 token 左右以前，矩阵乘法占大头；过了这个点，注意力反超，到 128K 时已经是矩阵乘法的 2.4 倍，到 1M 是 19 倍。这就是为什么 1M 窗口的模型存在，但把一整本书塞进去每次都要等几十秒、花几十倍的钱。服务商的定价也反映这一点：有的模型对超过某个长度的请求按更高的单价收费。
+Agent 的请求不管多长，里面的东西都可以分成五类：
 
-所以「窗口够大」从来不是「全塞进去」的理由。
+1. **系统提示**：角色和规则，150 个 token。
+2. **工具定义**：每个工具的名字、说明、参数。6 个工具，加上教模型怎么写便条的那段格式说明，一共 742 个 token，每一圈都要带上。
+3. **检索片段**：程序从公司的资料库里找出来的 3 段差旅制度，171 个 token。怎么找，是下一讲 RAG 的内容。
+4. **历史消息**：用户说过的话和模型写过的东西，包括便条。现在只有用户的第一句话，连同包着它的标记和末尾那行 `<|im_start|>assistant`，是 58 个 token。
+5. **工具结果**：工具返回的原文。现在还没有，是 0。
 
-## Lost in the Middle：装得下，不等于看得见
+（token 的数法和工具调用那一讲一样：`<|im_start|>` 这类特殊 token 各算 1 个，其余文字用 o200k 分词器数。换一家的分词器，数字会不一样，道理相同。）
 
-2023 年 Liu 等人做了一个干净的实验：问模型一个问题，给它 20 篇文档，其中只有一篇包含答案，然后把这篇放在第 1、5、10、15、20 的位置。结果是一条 U 形曲线：放在开头，正确率 75.8%；放在结尾，63.2%；放在中间，掉到 53.8%，比**根本不给文档、让模型闭卷回答**的 56.1% 还低。也就是说，关键信息埋在长上下文的中间时，模型几乎等于没看见它。
+<figure class="fig">
+<svg viewBox="0 0 480 186" role="img" aria-label="第 1 圈请求里五类内容各有多少 token">
+<text x="8.0" y="24.0" font-size="16" text-anchor="start" style="fill:var(--fg)">系统提示</text><rect x="88.0" y="8.0" width="50.5" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><text x="146.5" y="24.0" font-size="16" text-anchor="start" style="fill:var(--fg)">150</text><text x="8.0" y="60.0" font-size="16" text-anchor="start" style="fill:var(--fg)">工具定义</text><rect x="88.0" y="44.0" width="250.0" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="346.0" y="60.0" font-size="16" text-anchor="start" style="fill:var(--fg)">742</text><text x="8.0" y="96.0" font-size="16" text-anchor="start" style="fill:var(--fg)">检索片段</text><rect x="88.0" y="80.0" width="57.6" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><text x="153.6" y="96.0" font-size="16" text-anchor="start" style="fill:var(--fg)">171</text><text x="8.0" y="132.0" font-size="16" text-anchor="start" style="fill:var(--fg)">历史消息</text><rect x="88.0" y="116.0" width="19.5" height="22.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="115.5" y="132.0" font-size="16" text-anchor="start" style="fill:var(--fg)">58</text><text x="8.0" y="168.0" font-size="16" text-anchor="start" style="fill:var(--fg)">工具结果</text><text x="96.0" y="168.0" font-size="16" text-anchor="start" style="fill:var(--fg)">0</text>
+</svg>
+<figcaption>图 1　第 1 圈的请求，一共 1,121 个 token。三条蓝色的每一圈都一字不改；灰色和绿色的会越来越长。</figcaption>
+</figure>
 
-这个现象在后来的模型上减轻了，但没有消失。它对上下文工程的含义很直接：
+加起来就是第 1 圈的输入：
 
-- 最要紧的规则放系统提示的开头，不要藏在第 40 条。
-- 当前任务、最新的用户要求放在最末尾。
-- 一大段工具结果塞进来之前先裁剪：只留相关的部分，别让关键的两行淹在中间。
+$$
+\begin{aligned}
+&\underbrace{ 150 + 742 + 171 }_{\text{固定的三样}} + 58 + 0 \\
+&= 1{,}063 + 58 = 1{,}121
+\end{aligned}
+$$
 
-实验 02 用一条拟合论文数据的示意曲线，让你拖着关键事实的位置看命中率。
+用户说的话只占一小点，固定的三样占了 1,063 个。
 
-## 上下文工程：放什么、怎么排、怎么压
+## 第二步：先给输出留出位置
 
-Agent 跑几十轮以后，历史和工具结果迟早把窗口填满。到那时只有三条路，实验 03 把它们放在同一段 40 轮对话上比较：
+窗口管的是输入和输出**加在一起**的长度，因为模型写出来的 token 也接在同一串后面。所以输入不能把窗口占满，要给回答留位置。
 
-- **截断**：删掉最早的轮次。最简单，也最危险：用户第 2 轮说的「不能用 Python 3.13」会在第 8 轮被悄悄删掉，Agent 从此不知道这条规则存在。
-- **滚动窗口**：永远只留最近 <i>k</i> 轮。占用稳定，但和截断一样，早期信息注定丢。
-- **摘要**：占用到一定比例时，让模型把前半段压成一段几百 token 的总结，再接着跑。关键事实可以保住，但代价是多一次调用，而且细节会在总结里被磨平。
+真实的窗口很大，要转很多圈才会满。为了看清楚，像 Harness 那一讲一样，先给它一个小窗口，数字取整好算：窗口 8,000 个 token，留 2,000 给输出，那么
 
-现在的 API 已经把其中一部分做成了服务端功能：比如自动清掉旧的工具结果、在逼近上限时由服务端做摘要（Anthropic 称为 compaction），不必自己写。但原理没变：窗口不会变大，只能决定留什么、丢什么。
+$$
+\text{输入最多} = 8{,}000 - 2{,}000 = 6{,}000
+$$
 
-## 记忆的三层：工作记忆、持久记忆、外部知识
+超过了会怎样？以 Claude 的 API 为例（2026 年 12 月的文档），分两种情况：
 
-把前面的事放在一起看，Agent 的记忆其实是三层：
+- **输入本身就超过窗口**：请求直接被拒绝，返回 400 错误 `prompt is too long`，模型一个字都不会写。
+- **输入放得下，但加上预留的输出超过窗口**：早一些的模型同样拒绝；Claude 4.5 和更新的模型会接受请求，写到窗口装满为止，返回 `stop_reason: "model_context_window_exceeded"`，回答断在半句。
 
-<figure class="clip"><video src="/videos/context-window/MemoryLayers.webm" poster="/videos/context-window/MemoryLayers.png" controls loop muted playsinline preload="metadata"></video></figure>
+两种都不是用户想看到的。所以程序要在每次发请求**之前**数一遍 token，超过 6,000 就先处理。
 
-1. **工作记忆**就是上下文窗口。每次调用都看见，但有上限、越长越贵，而且会话一结束就清空。
-2. **持久记忆**在窗口外面：一个文件、一张表。会话结束前把要紧的几行写进去（用户是谁、项目用什么、做到哪了），下次开始时读回来。实验 04 模拟了两天的会话：第二天开头读一个 100 多字的 `memory.json`，就能接着干；不读，模型只能反问，或者你得把第一天的对话整段塞回去。你在用的 AI 编程工具里的 `CLAUDE.md`、`AGENTS.md`，还有聊天产品的「记忆」功能，都是这一层。
-3. **外部知识**量太大，不可能放进窗口，也不该放进记忆文件。它留在外面，每次按问题检索，只把相关的几段带回窗口。这就是下一讲的 RAG。
+## 第三步：一圈一圈地涨
 
-三层的原则是一样的：窗口里只放现在要用的。
+第 1 圈，模型写了一张便条（查上海天气，25 个 token），工具返回一行 JSON（39 个 token），两个数都把外面包着的标记算在内。它们要接在后面，所以第 2 圈的输入是：
 
-## Prompt cache：固定前缀只付一次全价
+$$
+1{,}121 + 25 + 39 = 1{,}185
+$$
 
-最后一件事关乎钱。每一轮的输入都是「同样的前缀 + 末尾新增的一小段」：系统提示和工具定义一字不变，历史只在后面追加。KV Cache 那一讲说过，前文不变则它的 K、V 就不变，所以服务商可以把算过的前缀存起来，下一轮直接复用，只收很低的「读缓存」费用。
+第 2 圈，模型又写一张便条（40 个），这次工具返回 12 班车的完整信息，895 个 token。第 3 圈的输入：
 
-查证时（2026 年 10 月 16 日）的公开计价：Claude 的缓存读取是基础输入价的 0.1 倍，写入是 1.25 倍，最新几款模型读取更低到 0.05 倍甚至 0.025 倍；GPT-5.4 的缓存输入是 \$0.25 / 百万 token，对应普通输入 \$2.50 的 10%。实验 05 按 0.1× / 1.25× 算：20K 前缀、每轮新增 1K、跑 30 轮，累计输入 106 万 token，不用缓存 \$3.20，用缓存 \$0.49，省 85%。
+$$
+1{,}185 + 40 + 895 = 2{,}120
+$$
 
-要吃到这个便宜，前缀必须**一字不差**地固定。在系统提示开头放一个时间戳或随机数，每轮前缀都不同，缓存就全废了。所以上下文的排法有了第二条理由：固定的放前面，变化的放后面，这既是 Lost in the Middle 的要求，也是省钱的要求。
+<figure class="fig">
+<svg viewBox="0 0 480 248" role="img" aria-label="前三圈输入的长度">
+<text x="12.0" y="26.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">第 1 圈</text><text x="72.0" y="26.0" font-size="16" text-anchor="start" style="fill:var(--muted)">1,121</text><rect x="12.0" y="34.0" width="440.0" height="30.0" rx="2" style="fill:none;stroke:var(--line);stroke-width:1.5"/><rect x="12.0" y="34.0" width="11.0" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><rect x="23.0" y="34.0" width="54.4" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="77.4" y="34.0" width="12.5" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="90.0" y="34.0" width="4.3" height="30.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="12.0" y="100.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">第 2 圈</text><text x="72.0" y="100.0" font-size="16" text-anchor="start" style="fill:var(--muted)">1,185　（比上一圈多 64）</text><rect x="12.0" y="108.0" width="440.0" height="30.0" rx="2" style="fill:none;stroke:var(--line);stroke-width:1.5"/><rect x="12.0" y="108.0" width="11.0" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><rect x="23.0" y="108.0" width="54.4" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="77.4" y="108.0" width="12.5" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="90.0" y="108.0" width="6.1" height="30.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.0" y="108.0" width="2.9" height="30.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="12.0" y="174.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">第 3 圈</text><text x="72.0" y="174.0" font-size="16" text-anchor="start" style="fill:var(--muted)">2,120　（比上一圈多 935）</text><rect x="12.0" y="182.0" width="440.0" height="30.0" rx="2" style="fill:none;stroke:var(--line);stroke-width:1.5"/><rect x="12.0" y="182.0" width="11.0" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><rect x="23.0" y="182.0" width="54.4" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="77.4" y="182.0" width="12.5" height="30.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="90.0" y="182.0" width="9.0" height="30.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="99.0" y="182.0" width="68.5" height="30.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><line x1="452.0" y1="14.0" x2="452.0" y2="222.0" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><text x="444.0" y="238.0" font-size="15" text-anchor="end" style="fill:var(--warn)">输入最多 6,000</text><rect x="12.0" y="227.0" width="13.0" height="13.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="30.0" y="238.0" font-size="14" text-anchor="start" style="fill:var(--muted)">固定</text><rect x="70.0" y="227.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="88.0" y="238.0" font-size="14" text-anchor="start" style="fill:var(--muted)">历史</text><rect x="128.0" y="227.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="146.0" y="238.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text>
+</svg>
+<figcaption>图 2　前三圈的输入。外框是输入最多能放的 6,000 个 token。看第 3 圈那一大段绿色：一次查车次就多了近一千。</figcaption>
+</figure>
+
+一直加到第 12 圈：
+
+| 圈 | 比上一圈多了什么 | 多多少 | 输入 |
+| --- | --- | --- | --- |
+| 1 | 固定三样 + 用户的第一句话 | 1,121 | 1,121 |
+| 2 | 便条 25 + 天气 39 | 64 | 1,185 |
+| 3 | 便条 40 + 去程 12 班车 895 | 935 | 2,120 |
+| 4 | 便条 40 + 回程 12 班车 895 | 935 | 3,055 |
+| 5 | 回答 76 + 用户 33 | 109 | 3,164 |
+| 6 | 便条 36 + 8 家咖啡馆 610 | 646 | 3,810 |
+| 7 | 回答 42 + 用户 19 | 61 | 3,871 |
+| 8 | 便条 36 + 4 种走法 331 | 367 | 4,238 |
+| 9 | 回答 54 + 用户 19 | 73 | 4,311 |
+| 10 | 便条 35 + 8 家餐馆 654 | 689 | 5,000 |
+| 11 | 回答 53 + 用户 28 | 81 | 5,081 |
+| 12 | 便条 43 + 10 家酒店 889 | 932 | 6,013 |
+
+第 12 圈的输入是 6,013，比 6,000 多了 13 个。加上留给输出的 2,000 就是 8,013，超过了 8,000 的窗口。
+
+<figure class="fig">
+<svg viewBox="0 0 480 274" role="img" aria-label="前 12 圈输入长度的堆叠柱状图">
+<rect x="56.9" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="56.9" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="191.7" width="25.0" height="1.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="91.8" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="91.8" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="91.8" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="91.8" y="191.0" width="25.0" height="2.4" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="91.8" y="189.9" width="25.0" height="1.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="126.6" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="126.6" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="126.6" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="126.6" y="189.9" width="25.0" height="3.5" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="126.6" y="163.0" width="25.0" height="26.9" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="161.4" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="161.4" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="161.4" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="161.4" y="188.7" width="25.0" height="4.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="161.4" y="136.1" width="25.0" height="52.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="196.2" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="196.2" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="196.2" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="196.2" y="185.6" width="25.0" height="7.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="196.2" y="132.9" width="25.0" height="52.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="231.1" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="231.1" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="231.1" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="231.1" y="184.5" width="25.0" height="8.9" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="231.1" y="114.3" width="25.0" height="70.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="265.9" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="265.9" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="265.9" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="265.9" y="182.8" width="25.0" height="10.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="265.9" y="112.6" width="25.0" height="70.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="300.8" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="300.8" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="300.8" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="300.8" y="181.7" width="25.0" height="11.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="300.8" y="102.0" width="25.0" height="79.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="335.6" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="335.6" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="335.6" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="335.6" y="179.6" width="25.0" height="13.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="335.6" y="99.9" width="25.0" height="79.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="370.4" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="370.4" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="370.4" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="370.4" y="178.6" width="25.0" height="14.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="370.4" y="80.1" width="25.0" height="98.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="405.2" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="405.2" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="405.2" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="405.2" y="176.3" width="25.0" height="17.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="405.2" y="77.7" width="25.0" height="98.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="440.1" y="219.7" width="25.0" height="4.3" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="440.1" y="198.3" width="25.0" height="21.4" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="440.1" y="193.4" width="25.0" height="4.9" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="440.1" y="175.1" width="25.0" height="18.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="440.1" y="50.9" width="25.0" height="124.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><line x1="52.0" y1="51.3" x2="470.0" y2="51.3" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><line x1="52.0" y1="224.0" x2="470.0" y2="224.0" style="stroke:var(--line);stroke-width:1.5"/><text x="46.0" y="229.0" font-size="14" text-anchor="end" style="fill:var(--muted)">0</text><text x="46.0" y="171.4" font-size="14" text-anchor="end" style="fill:var(--muted)">2,000</text><text x="46.0" y="113.8" font-size="14" text-anchor="end" style="fill:var(--muted)">4,000</text><text x="46.0" y="56.3" font-size="14" text-anchor="end" style="fill:var(--warn)">6,000</text><text x="69.4" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">1</text><text x="139.1" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">3</text><text x="208.8" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">5</text><text x="278.4" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">7</text><text x="348.1" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">9</text><text x="417.8" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">11</text><text x="452.6" y="243.0" font-size="14" text-anchor="middle" style="fill:var(--warn)">12</text><text x="464.6" y="41.9" font-size="15" text-anchor="end" font-weight="600" style="fill:var(--warn)">6,013</text><text x="69.4" y="183.7" font-size="14" text-anchor="middle" style="fill:var(--muted)">1,121</text><text x="56.0" y="42.3" font-size="15" text-anchor="start" style="fill:var(--warn)">输入最多 6,000</text><text x="470.0" y="264.0" font-size="14" text-anchor="end" style="fill:var(--muted)">第几圈</text><rect x="52.0" y="253.0" width="13.0" height="13.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="70.0" y="264.0" font-size="14" text-anchor="start" style="fill:var(--muted)">固定</text><rect x="110.0" y="253.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="128.0" y="264.0" font-size="14" text-anchor="start" style="fill:var(--muted)">历史</text><rect x="168.0" y="253.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="186.0" y="264.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text>
+</svg>
+<figcaption>图 3　前 12 圈的输入长度。蓝色一直不变，几乎全是绿色在涨。第 12 圈刚刚越过橙色虚线。</figcaption>
+</figure>
+
+看表里「多多少」那一列：每次跳几百个 token 的，都是工具返回结果的那几圈；用户和模型说一句话，只多几十个。把第 12 圈的输入按五类拆开：
+
+<figure class="fig">
+<svg viewBox="0 0 480 292" role="img" aria-label="第 12 圈的窗口里五类内容各占多少">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">第 12 圈：输入 6,013</text><rect x="12.0" y="32.0" width="8.6" height="38.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><rect x="20.6" y="32.0" width="42.3" height="38.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="62.8" y="32.0" width="9.7" height="38.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="72.6" y="32.0" width="36.3" height="38.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="108.9" y="32.0" width="245.8" height="38.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="354.0" y="32.0" width="114.0" height="38.0" rx="2" style="fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3"/><text x="411.0" y="56.0" font-size="15" text-anchor="middle" style="fill:var(--muted)">留给输出</text><line x1="354.0" y1="24.0" x2="354.0" y2="82.0" style="stroke:var(--warn);stroke-width:2"/><text x="354.0" y="98.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">6,000</text><text x="468.0" y="98.0" font-size="15" text-anchor="end" style="fill:var(--muted)">窗口 8,000</text><text x="8.0" y="130.0" font-size="16" text-anchor="start" style="fill:var(--fg)">系统提示</text><rect x="88.0" y="114.0" width="8.7" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><text x="104.7" y="130.0" font-size="16" text-anchor="start" style="fill:var(--fg)">150　2%</text><text x="8.0" y="166.0" font-size="16" text-anchor="start" style="fill:var(--fg)">工具定义</text><rect x="88.0" y="150.0" width="43.0" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="139.0" y="166.0" font-size="16" text-anchor="start" style="fill:var(--fg)">742　12%</text><text x="8.0" y="202.0" font-size="16" text-anchor="start" style="fill:var(--fg)">检索片段</text><rect x="88.0" y="186.0" width="9.9" height="22.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><text x="105.9" y="202.0" font-size="16" text-anchor="start" style="fill:var(--fg)">171　3%</text><text x="8.0" y="238.0" font-size="16" text-anchor="start" style="fill:var(--fg)">历史消息</text><rect x="88.0" y="222.0" width="36.9" height="22.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="132.9" y="238.0" font-size="16" text-anchor="start" style="fill:var(--fg)">637　11%</text><text x="8.0" y="274.0" font-size="16" text-anchor="start" style="fill:var(--fg)">工具结果</text><rect x="88.0" y="258.0" width="250.0" height="22.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="346.0" y="274.0" font-size="16" text-anchor="start" style="fill:var(--fg)">4,313　72%</text>
+</svg>
+<figcaption>图 4　第 12 圈的窗口。上面那条是整个窗口，下面是五类各占输入的百分之几：工具结果占了 72%。</figcaption>
+</figure>
+
+**工具结果占了 72%**，用户和模型说的所有话加起来只有 637 个。真实的 Agent 往往也是这样：读一个文件、跑一遍测试，返回的原文动辄几百行，用户说的话只有一两句。
+
+<details class="pause"><summary>停一下：把窗口换成 16,000，同样留 2,000 给输出，它大概在第几圈装不下？</summary>
+
+输入最多变成 $16{,}000 - 2{,}000 = 14{,}000$。第 12 圈用了 6,013，还剩 $14{,}000 - 6{,}013 = 7{,}987$。
+
+前面平均每圈涨多少？从第 1 圈到第 12 圈涨了 11 次：$(6{,}013 - 1{,}121) / 11 \approx 445$。
+
+照这个速度，还能再撑 $7{,}987 / 445 \approx 18$ 圈，大约到第 30 圈。窗口大一倍，只是晚一点装不下。
+
+</details>
+
+## 现在的模型窗口有多大
+
+例子用的 8,000 是为了好算。2026 年 12 月 28 日查各家官方文档，真实的窗口是：
+
+| 模型 | 上下文窗口 | 一次最多写 |
+| --- | --- | --- |
+| Claude Opus 5.6、Sonnet 5.6、Haiku 5.5 | 1M | 128K |
+| GPT-6.3 Astra、6.2 Sol、6.1 Terra | 1.05M | 128K |
+| Gemini 4 Carbon、4 Neon | 1,048,576 | 默认 64K |
+| Llama 4 Scout / Maverick（开放权重） | 10M / 1M | 没有单列 |
+| Llama 3.1（开放权重） | 128K | 没有单列 |
+
+（单位都是 token，1M 是一百万。前三行的窗口都是输入和输出共用的。）
+
+一百万听起来用不完。假设一个写代码的 Agent 每圈带回 20,000 个 token 的文件和日志（示意），留出 128,000 给输出，$(1{,}000{,}000 - 128{,}000) / 20{,}000 \approx 44$ 圈也就满了。
+
+而且就算放得下，也不该全放进去。原因有三个：越长越贵越慢；中间的东西容易被忽略；会话一结束，窗口就清空。下面一个一个讲。
+
+## 越长越贵（一）：显存跟着长度走
+
+KV Cache 那一讲算过：模型要把前面每个 token 的 $k$ 和 $v$ 存在显存里。那一讲用的是 8B 的模型，这里换成 70B 的 Llama-3-70B（能读 128K 的 3.1 版，下面这几个数和它一样）：80 层，每层 8 个 KV 头，每个头的 $k$、$v$ 各 128 个数，每个数 2 字节。一个 token 要存：
+
+$$
+\begin{aligned}
+&\underbrace{2}_{k\ \text{和}\ v} \times \underbrace{80}_{\text{层}} \times \underbrace{8}_{\text{KV 头}} \times \underbrace{128}_{\text{每头}} \times \underbrace{2\ \text{B}}_{\text{每个数}} \\
+&= 327{,}680\ \text{B} \approx 328\ \text{KB}
+\end{aligned}
+$$
+
+乘上 token 数就是总大小：
+
+- 我们的 Agent 装满 6,000 个：$6{,}000 \times 327{,}680\ \text{B} \approx 1.97$ GB。
+- 128K 个（$128 \times 1024 = 131{,}072$）：约 42.9 GB，占掉一张 H100（80 GB）的一半多，模型参数还没算。
+- 1M 个（这里和下一节都按 $1024 \times 1024 = 1{,}048{,}576$ 算）：约 344 GB，要 4.3 张 H100 的全部显存，只服务一个用户。
+
+这是**线性**的：长度翻一倍，显存翻一倍。
+
+## 越长越慢（二）：注意力按平方涨
+
+时间花在哪？注意力里，每个 token 都要和它前面的每个 token（包括自己）配一次对，算一个相似度。先用 4 个 token 数格子：第 1 个看 1 个，第 2 个看 2 个，第 3 个看 3 个，第 4 个看 4 个，一共 $1 + 2 + 3 + 4 = 10$ 对。
+
+<figure class="fig">
+<svg viewBox="0 0 480 236" role="img" aria-label="4 个 token 和 8 个 token 两两配对的格子">
+<rect x="56.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="79.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="102.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="125.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="56.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="79.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="102.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="125.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="56.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="79.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="102.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="125.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="56.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="79.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="102.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="125.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="268.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="314.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="337.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="360.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="383.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="406.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="44.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="337.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="360.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="383.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="406.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="67.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="360.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="383.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="406.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="90.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="360.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="383.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="406.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="113.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="360.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="383.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="406.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="136.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="360.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="383.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="406.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="429.0" y="159.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="360.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="383.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="406.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="429.0" y="182.0" width="21.0" height="21.0" rx="2" style="fill:var(--line);fill-opacity:0.6"/><rect x="268.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="291.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="314.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="337.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="360.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="383.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="406.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><rect x="429.0" y="205.0" width="21.0" height="21.0" rx="2" style="fill:var(--accent);fill-opacity:0.85"/><text x="48.0" y="60.0" font-size="14" text-anchor="end" style="fill:var(--muted)">1</text><text x="66.0" y="38.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">1</text><text x="48.0" y="83.0" font-size="14" text-anchor="end" style="fill:var(--muted)">2</text><text x="89.0" y="38.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">2</text><text x="48.0" y="106.0" font-size="14" text-anchor="end" style="fill:var(--muted)">3</text><text x="112.0" y="38.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">3</text><text x="48.0" y="129.0" font-size="14" text-anchor="end" style="fill:var(--muted)">4</text><text x="135.0" y="38.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">4</text><text x="8.0" y="18.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--accent)">4 个 token：10 格</text><text x="268.0" y="18.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--accent)">8 个 token：36 格</text><text x="8.0" y="168.0" font-size="15" text-anchor="start" style="fill:var(--muted)">行：谁在看</text><text x="8.0" y="190.0" font-size="15" text-anchor="start" style="fill:var(--muted)">列：看谁</text>
+</svg>
+<figcaption>图 5　每一行是一个 token，它看自己和前面的 token，蓝格是要算的配对，灰格是后面的 token，不看。token 数翻一倍，蓝格从 10 变成 36。</figcaption>
+</figure>
+
+8 个 token 是 $1 + 2 + \cdots + 8 = 36$ 对。长度变成 2 倍，配对变成 3.6 倍。一般地，$n$ 个 token 有
+
+$$
+1 + 2 + \cdots + n = \frac{n(n+1)}{2}
+$$
+
+对。$n$ 很大时，加的那个 1 可以忽略，约等于 $n^2/2$。代入我们的 Agent：6,000 个 token 是 18,003,000 对，12,000 个是 72,006,000 对，约 4 倍。**长度翻一倍，配对数翻四倍。**
+
+再算每一对要花多少次运算。在一个头里，$q$ 和 $k$ 各有 128 个数，点积要乘 128 次、加 128 次，共 256 次；算完份额，还要用它去加权 $v$ 的 128 个数，又是 256 次。所以每一对 512 次。Llama-3-70B 每层有 64 个查询头，一共 80 层。（上一节说每层只有 8 个 KV 头，因为每 8 个查询头共用一组 $k$、$v$：存只存 8 组，算分数还是 64 个头各算各的。）乘起来：
+
+$$
+\begin{aligned}
+\text{注意力} &\approx 512 \times \frac{n^2}{2} \times 64 \times 80 \\
+&= 1{,}310{,}720 \times n^2
+\end{aligned}
+$$
+
+除了注意力，每个 token 还要和模型的 70.6B 个参数各做一次乘、一次加，这部分是 $2 \times 70.6 \times 10^9 \times n$ 次，和长度成正比。两部分放在一起比：
+
+| 输入长度 $n$ | 注意力（次） | 乘参数（次） | 注意力 ÷ 乘参数 |
+| --- | --- | --- | --- |
+| 6,000 | $4.72 \times 10^{13}$ | $8.47 \times 10^{14}$ | 0.06 |
+| 128K | $2.25 \times 10^{16}$ | $1.85 \times 10^{16}$ | 1.22 |
+| 1M | $1.44 \times 10^{18}$ | $1.48 \times 10^{17}$ | 9.7 |
+
+短的时候注意力是零头。什么时候追上？令两边相等，约掉一个 $n$：
+
+$$
+n = \frac{2 \times 70.6 \times 10^9}{ 1{,}310{,}720 } \approx 107{,}727
+$$
+
+大约 10.8 万个 token。过了这个点，平方项就占了上风。
+
+<figure class="fig">
+<svg viewBox="0 0 480 226" role="img" aria-label="KV cache 随长度线性增长，注意力的计算量随长度平方增长">
+<text x="6.0" y="18.0" font-size="15" text-anchor="start" font-weight="600" style="fill:var(--fg)">KV cache 的大小</text><line x1="40.0" y1="200.0" x2="218.0" y2="200.0" style="stroke:var(--line);stroke-width:1.5"/><line x1="40.0" y1="40.0" x2="40.0" y2="200.0" style="stroke:var(--line);stroke-width:1.5"/><text x="35.0" y="205.0" font-size="14" text-anchor="end" style="fill:var(--muted)">0</text><text x="35.0" y="135.4" font-size="14" text-anchor="end" style="fill:var(--muted)">40</text><text x="35.0" y="65.9" font-size="14" text-anchor="end" style="fill:var(--muted)">80</text><text x="129.0" y="218.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">128K</text><text x="218.0" y="218.0" font-size="14" text-anchor="end" style="fill:var(--muted)">256K</text><text x="45.0" y="42.0" font-size="14" text-anchor="start" style="fill:var(--muted)">GB</text><line x1="40.0" y1="60.9" x2="218.0" y2="60.9" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4"/><text x="46.0" y="78.9" font-size="14" text-anchor="start" style="fill:var(--muted)">H100 的 80 GB</text><polyline points="40.0,200.0 218.0,50.6" style="fill:none;stroke:var(--accent);stroke-width:2.5"/><circle cx="129.0" cy="125.3" r="5" style="fill:var(--accent)"/><text x="139.0" y="139.3" font-size="15" text-anchor="start" style="fill:var(--accent)">42.9 GB</text><text x="250.0" y="18.0" font-size="15" text-anchor="start" font-weight="600" style="fill:var(--fg)">读一遍输入要算多少次</text><line x1="284.0" y1="200.0" x2="462.0" y2="200.0" style="stroke:var(--line);stroke-width:1.5"/><line x1="284.0" y1="40.0" x2="284.0" y2="200.0" style="stroke:var(--line);stroke-width:1.5"/><text x="279.0" y="205.0" font-size="14" text-anchor="end" style="fill:var(--muted)">0</text><text x="279.0" y="125.0" font-size="14" text-anchor="end" style="fill:var(--muted)">5</text><text x="279.0" y="45.0" font-size="14" text-anchor="end" style="fill:var(--muted)">10</text><text x="373.0" y="218.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">128K</text><text x="462.0" y="218.0" font-size="14" text-anchor="end" style="fill:var(--muted)">256K</text><text x="289.0" y="42.0" font-size="14" text-anchor="start" style="fill:var(--muted)">10<tspan font-size="10" dy="-5">16</tspan><tspan dy="5"> 次</tspan></text><polyline points="284.0,200.0 462.0,140.8" style="fill:none;stroke:var(--ok);stroke-width:2.5"/><polyline points="284.0,200.0 288.4,199.9 292.9,199.6 297.4,199.2 301.8,198.6 306.2,197.7 310.7,196.8 315.1,195.6 319.6,194.2 324.1,192.7 328.5,191.0 332.9,189.1 337.4,187.0 341.9,184.8 346.3,182.3 350.8,179.7 355.2,176.9 359.6,174.0 364.1,170.8 368.6,167.5 373.0,164.0 377.4,160.3 381.9,156.4 386.4,152.4 390.8,148.1 395.2,143.7 399.7,139.1 404.1,134.3 408.6,129.4 413.0,124.2 417.5,118.9 422.0,113.4 426.4,107.8 430.9,101.9 435.3,95.9 439.8,89.7 444.2,83.3 448.6,76.7 453.1,69.9 457.5,63.0 462.0,55.9" style="fill:none;stroke:var(--warn);stroke-width:2.5"/><circle cx="357.1" cy="175.7" r="4.5" style="fill:var(--fg)"/><text x="432.0" y="81.9" font-size="15" text-anchor="end" style="fill:var(--warn)">注意力</text><text x="462.0" y="182.8" font-size="15" text-anchor="end" style="fill:var(--ok)">乘参数</text><text x="349.1" y="161.7" font-size="15" text-anchor="end" style="fill:var(--fg)">10.8 万</text>
+</svg>
+<figcaption>图 6　Llama-3-70B，横轴是输入的 token 数。左边是一条直线；右边橙线是平方增长，在圆点处（约 10.8 万个 token）追上绿线。</figcaption>
+</figure>
+
+换成时间：一张 H100 每秒最多做 $989 \times 10^{12}$ 次，光是读完 128K 的输入，就要 $(2.25 + 1.85) \times 10^{16} / (989 \times 10^{12}) \approx 41$ s。这是推算出来的下限，按标准的注意力、单张卡、一直跑满来算；实际服务会把活分给很多张卡，还会用后面讲的缓存。
+
+有的服务商对长输入收更高的单价。GPT-6.3 Astra 的输入在 272,000 个 token 以内是每百万 <span>\$8</span>，超过以后整个请求按 <span>\$16</span> 算；Claude Haiku 5.5 超过 100,000 个 token，从 <span>\$0.10</span> 变成 <span>\$0.50</span>。Claude 的 Opus 和 Sonnet 目前全程一个价。
+
+<details class="pause"><summary>停一下：输入从 32K 变成 64K，KV cache 变成几倍？注意力的计算量变成几倍？</summary>
+
+KV cache 和长度成正比，变成 2 倍。注意力和长度的平方成正比，变成 $2^2 = 4$ 倍。
+
+</details>
+
+## 装得下，不等于看得见
+
+2023 年，Liu 等人做了一个干净的实验。给模型一个问题和 20 篇文档，只有一篇里有答案；其他都不变，只挪动这一篇的位置，分别放在第 1、5、10、15、20 篇，看答对的比例。下面是论文里 GPT-3.5-Turbo 的成绩：
+
+| 有答案的那篇在 | 第 1 篇 | 第 5 篇 | 第 10 篇 | 第 15 篇 | 第 20 篇 |
+| --- | --- | --- | --- | --- | --- |
+| 答对 | 75.8% | 57.2% | 53.8% | 55.4% | 63.2% |
+
+<figure class="fig">
+<svg viewBox="0 0 480 260" role="img" aria-label="答案所在文档的位置与正确率的 U 形曲线">
+<line x1="52.0" y1="198.1" x2="464.0" y2="198.1" style="stroke:var(--line);stroke-width:1"/><text x="46.0" y="203.1" font-size="14" text-anchor="end" style="fill:var(--muted)">50%</text><line x1="52.0" y1="138.8" x2="464.0" y2="138.8" style="stroke:var(--line);stroke-width:1"/><text x="46.0" y="143.8" font-size="14" text-anchor="end" style="fill:var(--muted)">60%</text><line x1="52.0" y1="79.4" x2="464.0" y2="79.4" style="stroke:var(--line);stroke-width:1"/><text x="46.0" y="84.4" font-size="14" text-anchor="end" style="fill:var(--muted)">70%</text><line x1="52.0" y1="20.0" x2="464.0" y2="20.0" style="stroke:var(--line);stroke-width:1"/><text x="46.0" y="25.0" font-size="14" text-anchor="end" style="fill:var(--muted)">80%</text><line x1="52.0" y1="161.9" x2="464.0" y2="161.9" style="stroke:var(--muted);stroke-width:2;stroke-dasharray:6 4"/><polyline points="52.0,45.0 56.1,55.2 60.2,64.7 64.4,73.4 68.5,81.5 72.6,89.1 76.7,96.0 80.8,102.4 85.0,108.4 89.1,113.9 93.2,119.0 97.3,123.7 101.4,128.1 105.6,132.1 109.7,135.8 113.8,139.3 117.9,142.5 122.0,145.4 126.2,148.1 130.3,150.6 134.4,152.9 138.5,155.1 142.6,157.1 146.8,158.9 150.9,160.6 155.0,162.1 159.1,163.5 163.2,164.8 167.4,166.0 171.5,167.1 175.6,168.1 179.7,169.1 183.8,169.9 188.0,170.7 192.1,171.4 196.2,172.0 200.3,172.6 204.4,173.1 208.6,173.5 212.7,173.9 216.8,174.3 220.9,174.6 225.0,174.9 229.2,175.1 233.3,175.3 237.4,175.4 241.5,175.5 245.6,175.6 249.8,175.6 253.9,175.7 258.0,175.6 262.1,175.6 266.2,175.5 270.4,175.4 274.5,175.3 278.6,175.1 282.7,174.9 286.8,174.7 291.0,174.4 295.1,174.1 299.2,173.8 303.3,173.5 307.4,173.1 311.6,172.7 315.7,172.3 319.8,171.8 323.9,171.3 328.0,170.7 332.2,170.2 336.3,169.6 340.4,168.9 344.5,168.2 348.6,167.5 352.8,166.7 356.9,165.9 361.0,165.1 365.1,164.2 369.2,163.2 373.4,162.2 377.5,161.1 381.6,160.0 385.7,158.8 389.8,157.5 394.0,156.2 398.1,154.8 402.2,153.4 406.3,151.8 410.4,150.2 414.6,148.5 418.7,146.7 422.8,144.9 426.9,142.9 431.0,140.8 435.2,138.6 439.3,136.3 443.4,133.9 447.5,131.3 451.6,128.6 455.8,125.8 459.9,122.8 464.0,119.7" style="fill:none;stroke:var(--accent);stroke-width:2.5"/><circle cx="52.0" cy="44.9" r="5.5" style="fill:var(--warn)"/><text x="62.0" y="49.9" font-size="15" text-anchor="start" style="fill:var(--warn)">75.8%</text><text x="52.0" y="229.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">1</text><circle cx="138.7" cy="155.4" r="5.5" style="fill:var(--warn)"/><text x="144.7" y="144.4" font-size="15" text-anchor="start" style="fill:var(--warn)">57.2%</text><text x="138.7" y="229.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">5</text><circle cx="247.2" cy="175.6" r="5.5" style="fill:var(--warn)"/><text x="247.2" y="198.6" font-size="15" text-anchor="middle" style="fill:var(--warn)">53.8%</text><text x="247.2" y="229.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">10</text><circle cx="355.6" cy="166.1" r="5.5" style="fill:var(--warn)"/><text x="355.6" y="189.1" font-size="15" text-anchor="middle" style="fill:var(--warn)">55.4%</text><text x="355.6" y="229.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">15</text><circle cx="464.0" cy="119.7" r="5.5" style="fill:var(--warn)"/><text x="456.0" y="108.7" font-size="15" text-anchor="end" style="fill:var(--warn)">63.2%</text><text x="464.0" y="229.0" font-size="14" text-anchor="middle" style="fill:var(--muted)">20</text><text x="203.8" y="153.9" font-size="15" text-anchor="start" style="fill:var(--muted)">一篇都不给：56.1%</text><text x="464.0" y="250.0" font-size="15" text-anchor="end" style="fill:var(--muted)">有答案的那篇排在第几</text>
+</svg>
+<figcaption>图 7　橙点是论文实测的 GPT-3.5-Turbo，蓝线是穿过五个点的示意曲线。看中间两个橙点：比灰色虚线还低。</figcaption>
+</figure>
+
+两头高、中间低。再看一个对照：同一批问题，**一篇文档都不给**，让模型凭记忆回答，它能答对 56.1%。答案放在第 10 篇时是 53.8%，还不如不给。答案明明就在窗口里，模型却没用上。论文把这个现象叫 **Lost in the Middle**。
+
+结论要说准。第一，幅度因模型而异。同一篇论文里，Claude-1.3 在这五个位置是 59.9%、55.9%、56.8%、57.2%、60.1%，也是两头略高，但起伏小得多，而且都高于它不看文档时的 48.3%。
+
+第二，这是 2023 年的模型。2025 年，Chroma 测了 18 个较新的模型，包括 GPT-4.1、Claude 4、Gemini 2.5：输入越长，它们越不可靠，他们把这叫 **context rot**（上下文腐烂）。不过在「从长文里找一句话」这个任务上，他们把那句话放在 11 个不同的位置，没有看出明显差别。所以**长度的影响一直都在；位置的影响要看模型和任务，得自己测**。把要紧的话放在两头几乎不花钱，可以当作一道保险。
+
+回到我们的 Agent。第 11 圈的输入是 5,081 个 token，那两条硬要求在哪里？
+
+<figure class="fig">
+<svg viewBox="0 0 480 134" role="img" aria-label="两条硬要求在第 11 圈输入里的位置">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">第 11 圈的输入，5,081 个 token</text><rect x="12.0" y="62.0" width="13.0" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:1"/><rect x="25.0" y="62.0" width="64.3" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="89.2" y="62.0" width="14.8" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="104.1" y="62.0" width="6.9" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="111.0" y="62.0" width="3.4" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="114.4" y="62.0" width="3.5" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="117.8" y="62.0" width="77.5" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="195.3" y="62.0" width="3.5" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="198.8" y="62.0" width="77.5" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="276.3" y="62.0" width="6.6" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="282.9" y="62.0" width="6.0" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="288.9" y="62.0" width="52.8" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="341.7" y="62.0" width="3.6" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="345.3" y="62.0" width="4.8" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="350.1" y="62.0" width="28.7" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="378.7" y="62.0" width="4.7" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="383.4" y="62.0" width="4.7" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="388.1" y="62.0" width="56.6" height="34.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><rect x="444.7" y="62.0" width="4.6" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><rect x="449.3" y="62.0" width="2.7" height="34.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><path d="M107.0 44.0 L113.0 50.0 L107.0 56.0 L101.0 50.0 z" style="fill:var(--fg)"/><text x="118.0" y="46.0" font-size="15" text-anchor="start" style="fill:var(--fg)">两条硬要求：在 21% 处</text><text x="452.0" y="118.0" font-size="15" text-anchor="end" style="fill:var(--muted)">最新的问题</text><line x1="449.0" y1="98.0" x2="449.0" y2="104.0" style="stroke:var(--muted);stroke-width:1.5"/><line x1="116.0" y1="104.0" x2="362.0" y2="104.0" style="stroke:var(--warn);stroke-width:2"/><text x="239.0" y="124.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">后面又压了 3,965 个 token</text>
+</svg>
+<figcaption>图 8　菱形是用户说的那两条硬要求。它不在开头，也不在结尾，后面压着六次查询的结果。</figcaption>
+</figure>
+
+它们在从头数 21% 的位置，后面压着 3,965 个 token，大部分是查回来的车次、咖啡馆、路线和餐馆。还看得见，但已经不在两头了。能做的有三件事：
+
+- **重要的放两头**：用户的硬要求，由程序在每圈输入的末尾再抄一遍。每圈多花的就是那 30 来个 token。
+- **长资料在前，问题在后**：Claude 的文档也这样建议：把长文档放在上面、问题放在最后，在他们的测试里最多能让回答质量提高 30%。
+- **工具结果先裁剪再放进去**：去程的 12 班车，每班只留车次、出发时间、到达时间和二等座票价，就从 895 个 token 减到 405 个。
+
+## 装不下了（一）：截断
+
+裁剪和重复只能推迟，不能避免。现在是第 12 圈，输入 6,013，超了 13 个，程序必须删掉点什么。
+
+最简单的办法叫**截断**：从最早的内容开始删，删到放得下为止。固定的三样不能动，历史从第 1 圈删起，而且要整圈一起删，因为便条和它的结果必须成对出现。Claude 的 API 会检查这一点，只留一半会报错。
+
+第 1 圈的全部内容（都含标记）是用户的第一句话 55 个、便条 25 个、天气 39 个，一共 119 个。删掉它：
+
+$$
+6{,}013 - 119 = 5{,}894 \le 6{,}000
+$$
+
+<figure class="fig">
+<svg viewBox="0 0 480 230" role="img" aria-label="截断：删掉最早的一圈">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理前 6,013</text><rect x="12.0" y="62.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="85.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="62.0" width="5.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.7" y="62.0" width="2.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="89.9" y="59.0" width="10.6" height="40.0" rx="3" style="fill:none;stroke:var(--warn);stroke-width:2"/><rect x="99.6" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="102.4" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="134.8" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="167.2" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="170.1" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="202.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="234.9" y="62.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="240.4" y="62.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="245.4" y="62.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="267.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="289.6" y="62.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="292.6" y="62.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.6" y="62.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="308.6" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="320.5" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="324.4" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="328.4" y="62.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="352.0" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><rect x="375.7" y="62.0" width="3.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="379.5" y="62.0" width="5.1" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="384.7" y="62.0" width="64.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="416.8" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">11</text><path d="M94.9 44.0 L100.9 50.0 L94.9 56.0 L88.9 50.0 z" style="fill:var(--fg)"/><text x="104.9" y="54.0" font-size="15" text-anchor="start" style="fill:var(--fg)">两条硬要求</text><text x="12.0" y="124.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理后 5,894</text><rect x="12.0" y="160.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="183.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="93.8" y="160.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="126.2" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="158.6" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="161.5" y="160.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="193.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="226.3" y="160.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="231.8" y="160.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="236.8" y="160.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="258.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="280.9" y="160.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="284.0" y="160.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="288.0" y="160.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="299.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="311.9" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="315.8" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="319.7" y="160.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="343.4" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><rect x="367.1" y="160.0" width="3.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="370.9" y="160.0" width="5.1" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="376.0" y="160.0" width="64.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="408.2" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">11</text><text x="92.9" y="152.0" font-size="15" text-anchor="start" style="fill:var(--warn)">两条硬要求不在了</text><line x1="446.3" y1="34.0" x2="446.3" y2="202.0" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><text x="446.3" y="220.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">6,000</text><rect x="12.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="30.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">用户和模型说的</text><rect x="140.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="158.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text>
+</svg>
+<figcaption>图 9　截断，第 12 圈。橙框是删掉的第 1 圈，只有 119 个 token，两条硬要求正好在里面。</figcaption>
+</figure>
+
+放得下了。但是只超了 13 个 token，丢掉的却是用户的第一句话，两条硬要求就在里面。没有报错，也没有提示，用户不会知道。
+
+错在哪里，下一圈就看得出来。第 12 圈，模型照着查到的结果，告诉用户有 10 家酒店，问要定哪一家。第 13 圈，用户说：<b>「按我一开始说的标准，定评分最高的那家。」</b>窗口里有第 11 圈查到的酒店，评分最高的三家是：
+
+| 酒店 | 评分 | 每晚 | 不超过 500 元 |
+| --- | --- | --- | --- |
+| 静安云顶酒店 | 4.9 | 980 元 | 否 |
+| 百乐汇大酒店 | 4.8 | 1,280 元 | 否 |
+| 梧桐里精选酒店 | 4.7 | 468 元 | 是 |
+
+硬要求还在，模型会跳过前两家，订梧桐里精选。硬要求不在了，窗口里剩下的线索只有「评分最高」。这时它可能反问「您说的标准是什么」，也可能直接订下 980 元的静安云顶。走哪条路要看模型，但它**不可能**知道 500 元这条线，因为窗口里没有。
+
+## 装不下了（二）：滚动窗口
+
+第二种办法不等到装不下，每一圈都只带**最近 $k$ 圈**的内容，这叫**滚动窗口**。取 $k = 6$。
+
+第 7 圈的前面正好有 6 圈，全带上。到第 8 圈，前面有 7 圈，只留第 2 到第 7 圈，第 1 圈被删掉：
+
+<figure class="fig">
+<svg viewBox="0 0 480 230" role="img" aria-label="滚动窗口：只留最近 6 圈">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理前 4,238</text><rect x="12.0" y="62.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="85.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="62.0" width="5.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.7" y="62.0" width="2.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="89.9" y="59.0" width="10.6" height="40.0" rx="3" style="fill:none;stroke:var(--warn);stroke-width:2"/><rect x="99.6" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="102.4" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="134.8" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="167.2" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="170.1" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="202.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="234.9" y="62.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="240.4" y="62.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="245.4" y="62.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="267.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="289.6" y="62.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="292.6" y="62.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.6" y="62.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="308.6" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><path d="M94.9 44.0 L100.9 50.0 L94.9 56.0 L88.9 50.0 z" style="fill:var(--fg)"/><text x="104.9" y="54.0" font-size="15" text-anchor="start" style="fill:var(--fg)">两条硬要求</text><text x="12.0" y="124.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理后 4,119</text><rect x="12.0" y="160.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="183.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="93.8" y="160.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="126.2" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="158.6" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="161.5" y="160.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="193.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="226.3" y="160.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="231.8" y="160.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="236.8" y="160.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="258.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="280.9" y="160.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="284.0" y="160.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="288.0" y="160.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="299.9" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><text x="92.9" y="152.0" font-size="15" text-anchor="start" style="fill:var(--warn)">两条硬要求不在了</text><line x1="446.3" y1="34.0" x2="446.3" y2="202.0" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><text x="446.3" y="220.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">6,000</text><rect x="12.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="30.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">用户和模型说的</text><rect x="140.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="158.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text>
+</svg>
+<figcaption>图 10　滚动窗口（留 6 圈），第 8 圈。离橙色虚线还很远，第 1 圈已经被删了。</figcaption>
+</figure>
+
+好处是长度稳定：从第 9 圈到第 15 圈，一直在 3,000 到 3,400 之间。只要单独一圈的内容不太长，聊多少圈都不会撑爆。坏处看图里那条橙色虚线：第 8 圈不删也只有 4,238，离 6,000 还很远，硬要求就已经丢了。
+
+它比截断更早出错。第 10 圈要推荐餐馆，查到的 8 家里评分最高的是老灶头本帮菜，4.9 分，招牌是花生酱拌面。原来的对话里模型避开了它，因为看得见「花生过敏」；用滚动窗口，第 10 圈只看得见第 4 到第 9 圈，模型没有理由避开它。
+
+## 装不下了（三）：摘要
+
+前两种都是整段丢掉。第三种是**先压缩再丢**：让模型把早期的内容写成一小段话，用这段话代替原文。
+
+什么时候压，由程序定。这里的规则是：输入超过上限的八成，$6{,}000 \times 0.8 = 4{,}800$，就压一次。第 10 圈的输入是 5,000，第一次超过。这时前面有 9 圈，把较早的一半（$9 / 2$ 往上取整，是 5 圈）压成摘要，后 4 圈原样保留。
+
+程序为此要**多调一次模型**，把前 5 圈的原文交给它，请它写清楚三件事：用户的要求、已经定下来的事、做到哪一步了。得到的摘要是（为了演示，这段是我们手写的）：
+
+```
+[前 5 圈的摘要]
+任务：下周二北京去上海出差，周四下午回。
+用户的硬要求：酒店每晚不超过 500 元；对花生过敏，吃的不能带花生。
+已定：去程 G9005（周二 08:00 到 12:28），回程 G9034（周四 16:00 到 20:29）。
+进行中：周三上午在静安寺附近见客户，已查到 8 家咖啡馆，首选南窗咖啡（260 m，二楼有 6 人长桌，可留位）。
+```
+
+前 5 圈的原文是 2,744 个 token，摘要连同包着它的标记是 144 个：
+
+$$
+5{,}000 - 2{,}744 + 144 = 2{,}400
+$$
+
+<figure class="fig">
+<svg viewBox="0 0 480 230" role="img" aria-label="摘要：把前 5 圈压成一段">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理前 5,000</text><rect x="12.0" y="62.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="85.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="62.0" width="5.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.7" y="62.0" width="2.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="99.6" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="102.4" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="134.8" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="167.2" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="170.1" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="202.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="234.9" y="62.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="240.4" y="62.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="245.4" y="62.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="267.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="89.9" y="59.0" width="200.6" height="40.0" rx="3" style="fill:none;stroke:var(--warn);stroke-width:2"/><rect x="289.6" y="62.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="292.6" y="62.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.6" y="62.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="308.6" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="320.5" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="324.4" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="328.4" y="62.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="352.0" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><path d="M94.9 44.0 L100.9 50.0 L94.9 56.0 L88.9 50.0 z" style="fill:var(--fg)"/><text x="104.9" y="54.0" font-size="15" text-anchor="start" style="fill:var(--fg)">两条硬要求</text><text x="12.0" y="124.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理后 2,400</text><rect x="12.0" y="160.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="183.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="160.0" width="10.4" height="34.0" rx="2" style="fill:var(--fg);fill-opacity:0.75"/><rect x="103.4" y="160.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="106.4" y="160.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="110.4" y="160.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="122.4" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="134.3" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="138.3" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="142.2" y="160.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="165.8" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><path d="M94.9 142.0 L100.9 148.0 L94.9 154.0 L88.9 148.0 z" style="fill:var(--fg)"/><text x="104.9" y="152.0" font-size="15" text-anchor="start" style="fill:var(--fg)">写在摘要里</text><line x1="446.3" y1="34.0" x2="446.3" y2="202.0" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><text x="446.3" y="220.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">6,000</text><rect x="12.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="30.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">用户和模型说的</text><rect x="140.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="158.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text><rect x="226.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--fg);fill-opacity:0.75"/><text x="244.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">摘要</text>
+</svg>
+<figcaption>图 11　摘要，第 10 圈。橙框里的 5 圈换成了紧跟在「固定」后面的一小截摘要，硬要求写在里面。</figcaption>
+</figure>
+
+腾出了一大半，两条硬要求也在。第 13 圈能订对酒店。
+
+那它丢了什么？第 15 圈，用户问：<b>「周四的回程，G9034 后面还有几班车？」</b>第 3 圈查到的 12 班车已经压没了，摘要里只有一句「回程 G9034」。模型只能再写一张便条，重新查一次，多转一圈。
+
+所以摘要有两个代价：多一次模型调用；细节会被磨掉，而且写摘要的时候，谁也不知道后面会问到哪个细节。
+
+## 装不下了（四）：只清工具结果
+
+再看一眼图 4：输入的 72% 是工具结果，而且旧的那些，模型看过一次、写出结论以后，多半就不用了。Harness 那一讲用的就是这个办法：<b>对话一句不动，只把旧的工具结果换成一行占位。</b>这里的占位写着「旧的工具结果已清除，需要时可以再调一次工具」。放到这段历史上，看看它留下了什么。
+
+用和摘要一样的八成规则，也在第 10 圈动手，保留最近 3 次工具结果（第 5、7、9 圈），清掉更早的 3 次。清掉的是天气 39、去程 895、回程 895，一共 1,829 个；换上 3 行占位，每行 24 个，一共 72 个：
+
+$$
+5{,}000 - 1{,}829 + 72 = 3{,}243
+$$
+
+<figure class="fig">
+<svg viewBox="0 0 480 230" role="img" aria-label="只清掉旧的工具结果">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理前 5,000</text><rect x="12.0" y="62.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="85.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="62.0" width="5.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.7" y="62.0" width="2.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="99.6" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="102.4" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="134.8" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">2</text><rect x="167.2" y="62.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="170.1" y="62.0" width="64.8" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="202.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">3</text><rect x="89.9" y="59.0" width="146.0" height="40.0" rx="3" style="fill:none;stroke:var(--warn);stroke-width:2"/><rect x="234.9" y="62.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="240.4" y="62.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="245.4" y="62.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="267.5" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="289.6" y="62.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="292.6" y="62.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.6" y="62.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="308.6" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="320.5" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="324.4" y="62.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="328.4" y="62.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="352.0" y="85.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><path d="M94.9 44.0 L100.9 50.0 L94.9 56.0 L88.9 50.0 z" style="fill:var(--fg)"/><text x="104.9" y="54.0" font-size="15" text-anchor="start" style="fill:var(--fg)">两条硬要求</text><text x="12.0" y="124.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">处理后 3,243</text><rect x="12.0" y="160.0" width="76.9" height="34.0" rx="2" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><text x="50.5" y="183.0" font-size="15" text-anchor="middle" style="fill:var(--fg)">固定</text><rect x="90.9" y="160.0" width="5.8" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="96.7" y="160.0" width="1.7" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="98.5" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="101.4" y="160.0" width="1.7" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="103.1" y="160.0" width="2.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="106.0" y="160.0" width="1.7" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><rect x="107.7" y="160.0" width="5.5" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="113.2" y="160.0" width="5.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="118.2" y="160.0" width="44.2" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="140.3" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">5</text><rect x="162.4" y="160.0" width="3.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="165.4" y="160.0" width="4.0" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="169.4" y="160.0" width="24.0" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="181.4" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">7</text><rect x="193.4" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="197.3" y="160.0" width="3.9" height="34.0" rx="1" style="fill:var(--muted);fill-opacity:0.8"/><rect x="201.2" y="160.0" width="47.3" height="34.0" rx="1" style="fill:var(--ok);fill-opacity:0.85"/><text x="224.8" y="183.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">9</text><path d="M94.9 142.0 L100.9 148.0 L94.9 154.0 L88.9 148.0 z" style="fill:var(--fg)"/><text x="104.9" y="152.0" font-size="15" text-anchor="start" style="fill:var(--fg)">还在</text><line x1="446.3" y1="34.0" x2="446.3" y2="202.0" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><text x="446.3" y="220.0" font-size="15" text-anchor="middle" style="fill:var(--warn)">6,000</text><rect x="12.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--muted);fill-opacity:0.8"/><text x="30.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">用户和模型说的</text><rect x="140.0" y="209.0" width="13.0" height="13.0" rx="2" style="fill:var(--ok);fill-opacity:0.85"/><text x="158.0" y="220.0" font-size="14" text-anchor="start" style="fill:var(--muted)">工具结果</text>
+</svg>
+<figcaption>图 12　清工具结果，第 10 圈。前三次查询的绿色只剩一条细线，灰色的对话一句没少。</figcaption>
+</figure>
+
+没有多调模型，用户说过的话一句没少。第 15 圈问车次时，它和摘要一样要重查一次，但便条还在，照着再调一遍就行。
+
+这里有一条值得记住的区别：<b>工具结果丢了，可以再查一遍；用户说过的话丢了，就再也没有了。</b>所以要丢，先丢查得回来的。它的限度也在这里：聊得足够久，光是对话也会装不下，那时还得靠摘要。实际的 harness 常常两样都用，先清工具结果，不够再摘要。
+
+四种办法放在一起：
+
+<figure class="fig">
+<svg viewBox="0 0 480 302" role="img" aria-label="四种办法下 15 圈的输入长度">
+<text x="12.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">截断</text><rect x="13.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="13.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="13.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="13.7" y="110.4" width="11.0" height="0.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="28.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="28.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="28.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="28.1" y="110.0" width="11.0" height="1.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="28.1" y="109.5" width="11.0" height="0.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="42.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="42.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="42.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="42.5" y="109.5" width="11.0" height="1.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="42.5" y="96.4" width="11.0" height="13.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="56.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="56.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="108.9" width="11.0" height="2.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="56.9" y="83.4" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="71.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="71.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="71.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="71.3" y="107.4" width="11.0" height="3.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="71.3" y="81.9" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="85.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="85.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="85.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="85.7" y="106.9" width="11.0" height="4.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="85.7" y="72.9" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="100.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="100.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="100.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="100.1" y="106.0" width="11.0" height="5.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="100.1" y="72.0" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="114.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="114.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="114.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="114.5" y="105.5" width="11.0" height="5.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="114.5" y="66.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="128.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="128.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="128.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="128.9" y="104.5" width="11.0" height="6.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="128.9" y="65.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="143.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="143.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="143.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="143.3" y="104.0" width="11.0" height="7.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="143.3" y="56.3" width="11.0" height="47.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="157.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="157.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="157.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="157.7" y="102.9" width="11.0" height="8.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="157.7" y="55.2" width="11.0" height="47.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="172.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="172.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="172.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="172.1" y="103.4" width="11.0" height="7.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="172.1" y="43.8" width="11.0" height="59.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="186.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="186.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="186.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="186.5" y="102.1" width="11.0" height="9.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="186.5" y="42.5" width="11.0" height="59.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="200.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="200.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="200.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="200.9" y="102.2" width="11.0" height="9.0" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="200.9" y="54.3" width="11.0" height="47.9" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="215.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="215.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="215.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="215.3" y="101.4" width="11.0" height="9.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="215.3" y="53.5" width="11.0" height="47.9" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><line x1="12.0" y1="42.4" x2="228.0" y2="42.4" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><line x1="12.0" y1="126.0" x2="228.0" y2="126.0" style="stroke:var(--line);stroke-width:1.5"/><text x="19.2" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">1</text><text x="76.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">5</text><text x="148.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">10</text><text x="220.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">15</text><text x="228.0" y="20.0" font-size="14" text-anchor="end" style="fill:var(--warn)">第 12 圈起丢了硬要求</text><text x="252.0" y="20.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">滚动窗口</text><rect x="253.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="253.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="253.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="253.7" y="110.4" width="11.0" height="0.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="268.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="268.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="268.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="268.1" y="110.0" width="11.0" height="1.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="268.1" y="109.5" width="11.0" height="0.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="282.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="282.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="282.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="282.5" y="109.5" width="11.0" height="1.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="282.5" y="96.4" width="11.0" height="13.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="296.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="296.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="296.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="296.9" y="108.9" width="11.0" height="2.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.9" y="83.4" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="311.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="311.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="311.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="311.3" y="107.4" width="11.0" height="3.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="311.3" y="81.9" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="325.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="325.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="325.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="325.7" y="106.9" width="11.0" height="4.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="325.7" y="72.9" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="340.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="340.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="340.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="340.1" y="106.0" width="11.0" height="5.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="340.1" y="72.0" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="354.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="354.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="354.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="354.5" y="106.7" width="11.0" height="4.5" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="354.5" y="68.6" width="11.0" height="38.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="368.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="368.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="368.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="368.9" y="106.2" width="11.0" height="5.0" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="368.9" y="80.6" width="11.0" height="25.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="383.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="383.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="383.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="383.3" y="106.3" width="11.0" height="4.9" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="383.3" y="84.0" width="11.0" height="22.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="397.7" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="397.7" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="397.7" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="397.7" y="106.2" width="11.0" height="5.0" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="397.7" y="84.0" width="11.0" height="22.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="412.1" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="412.1" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="412.1" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="412.1" y="106.6" width="11.0" height="4.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="412.1" y="80.4" width="11.0" height="26.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="426.5" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="426.5" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="426.5" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="426.5" y="105.8" width="11.0" height="5.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="426.5" y="79.7" width="11.0" height="26.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="440.9" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="440.9" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="440.9" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="440.9" y="106.1" width="11.0" height="5.0" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="440.9" y="83.8" width="11.0" height="22.3" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="455.3" y="123.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="455.3" y="113.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="455.3" y="111.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="455.3" y="106.0" width="11.0" height="5.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="455.3" y="83.7" width="11.0" height="22.3" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><line x1="252.0" y1="42.4" x2="468.0" y2="42.4" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><line x1="252.0" y1="126.0" x2="468.0" y2="126.0" style="stroke:var(--line);stroke-width:1.5"/><text x="259.2" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">1</text><text x="316.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">5</text><text x="388.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">10</text><text x="460.8" y="142.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">15</text><text x="468.0" y="20.0" font-size="14" text-anchor="end" style="fill:var(--warn)">第 8 圈起丢了硬要求</text><text x="12.0" y="170.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">摘要</text><rect x="13.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="13.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="13.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="13.7" y="260.4" width="11.0" height="0.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="28.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="28.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="28.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="28.1" y="260.0" width="11.0" height="1.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="28.1" y="259.5" width="11.0" height="0.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="42.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="42.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="42.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="42.5" y="259.5" width="11.0" height="1.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="42.5" y="246.4" width="11.0" height="13.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="56.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="56.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="56.9" y="258.9" width="11.0" height="2.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="56.9" y="233.4" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="71.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="71.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="71.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="71.3" y="257.4" width="11.0" height="3.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="71.3" y="231.9" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="85.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="85.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="85.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="85.7" y="256.9" width="11.0" height="4.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="85.7" y="222.9" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="100.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="100.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="100.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="100.1" y="256.0" width="11.0" height="5.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="100.1" y="222.0" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="114.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="114.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="114.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="114.5" y="255.5" width="11.0" height="5.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="114.5" y="216.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="128.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="128.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="128.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="128.9" y="254.5" width="11.0" height="6.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="128.9" y="215.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="143.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="143.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="143.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="143.3" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="143.3" y="256.3" width="11.0" height="2.9" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="143.3" y="242.5" width="11.0" height="13.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="157.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="157.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="157.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="157.7" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="157.7" y="255.1" width="11.0" height="4.0" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="157.7" y="241.4" width="11.0" height="13.7" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="172.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="172.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="172.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="172.1" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="172.1" y="254.5" width="11.0" height="4.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="172.1" y="228.4" width="11.0" height="26.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="186.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="186.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="186.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="186.5" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="186.5" y="253.3" width="11.0" height="5.9" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="186.5" y="227.1" width="11.0" height="26.1" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="200.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="200.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="200.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="200.9" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="200.9" y="252.8" width="11.0" height="6.4" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="200.9" y="225.9" width="11.0" height="26.9" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="215.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="215.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="215.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="215.3" y="259.2" width="11.0" height="2.0" rx="0" style="fill:var(--fg);fill-opacity:0.75"/><rect x="215.3" y="251.9" width="11.0" height="7.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="215.3" y="225.0" width="11.0" height="26.9" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><line x1="12.0" y1="192.4" x2="228.0" y2="192.4" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><line x1="12.0" y1="276.0" x2="228.0" y2="276.0" style="stroke:var(--line);stroke-width:1.5"/><text x="19.2" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">1</text><text x="76.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">5</text><text x="148.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">10</text><text x="220.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">15</text><text x="228.0" y="170.0" font-size="14" text-anchor="end" style="fill:var(--ok)">硬要求一直在</text><text x="252.0" y="170.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">清工具结果</text><rect x="253.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="253.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="253.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="253.7" y="260.4" width="11.0" height="0.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="268.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="268.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="268.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="268.1" y="260.0" width="11.0" height="1.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="268.1" y="259.5" width="11.0" height="0.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="282.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="282.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="282.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="282.5" y="259.5" width="11.0" height="1.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="282.5" y="246.4" width="11.0" height="13.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="296.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="296.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="296.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="296.9" y="258.9" width="11.0" height="2.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="296.9" y="233.4" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="311.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="311.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="311.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="311.3" y="257.4" width="11.0" height="3.8" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="311.3" y="231.9" width="11.0" height="25.5" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="325.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="325.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="325.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="325.7" y="256.9" width="11.0" height="4.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="325.7" y="222.9" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="340.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="340.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="340.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="340.1" y="256.0" width="11.0" height="5.1" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="340.1" y="222.0" width="11.0" height="34.0" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="354.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="354.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="354.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="354.5" y="255.5" width="11.0" height="5.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="354.5" y="216.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="368.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="368.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="368.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="368.9" y="254.5" width="11.0" height="6.7" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="368.9" y="215.9" width="11.0" height="38.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="383.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="383.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="383.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="383.3" y="254.0" width="11.0" height="7.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="383.3" y="230.8" width="11.0" height="23.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="397.7" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="397.7" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="397.7" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="397.7" y="252.9" width="11.0" height="8.3" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="397.7" y="229.7" width="11.0" height="23.2" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="412.1" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="412.1" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="412.1" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="412.1" y="252.3" width="11.0" height="8.9" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="412.1" y="216.7" width="11.0" height="35.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="426.5" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="426.5" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="426.5" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="426.5" y="251.0" width="11.0" height="10.2" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="426.5" y="215.4" width="11.0" height="35.6" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="440.9" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="440.9" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="440.9" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="440.9" y="250.5" width="11.0" height="10.6" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="440.9" y="214.1" width="11.0" height="36.4" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><rect x="455.3" y="273.9" width="11.0" height="2.1" rx="0" style="fill:var(--accent);fill-opacity:1"/><rect x="455.3" y="263.6" width="11.0" height="10.3" rx="0" style="fill:var(--accent);fill-opacity:0.5;stroke:var(--accent);stroke-width:1"/><rect x="455.3" y="261.2" width="11.0" height="2.4" rx="0" style="fill:var(--accent);fill-opacity:0.2;stroke:var(--accent);stroke-width:1"/><rect x="455.3" y="249.7" width="11.0" height="11.5" rx="0" style="fill:var(--muted);fill-opacity:0.8"/><rect x="455.3" y="213.3" width="11.0" height="36.4" rx="0" style="fill:var(--ok);fill-opacity:0.85"/><line x1="252.0" y1="192.4" x2="468.0" y2="192.4" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:5 4"/><line x1="252.0" y1="276.0" x2="468.0" y2="276.0" style="stroke:var(--line);stroke-width:1.5"/><text x="259.2" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">1</text><text x="316.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">5</text><text x="388.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">10</text><text x="460.8" y="292.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">15</text><text x="468.0" y="170.0" font-size="14" text-anchor="end" style="fill:var(--ok)">硬要求一直在</text>
+</svg>
+<figcaption>图 13　横轴是第几圈，橙色虚线是 6,000。四种办法都没有越线，差别在右上角那句话。</figcaption>
+</figure>
+
+| 办法 | 第 13 圈的输入 | 订对酒店 | 第 15 圈答车次 |
+| --- | --- | --- | --- |
+| 截断 | 5,987 | 不能 | 能 |
+| 滚动窗口（6 圈） | 3,320 | 不能 | 要重查 |
+| 摘要 | 3,506 | 能 | 要重查 |
+| 清工具结果 | 4,349 | 能 | 要重查 |
+
+（为了好比较，四种办法用的是同一段历史，后面几圈的对话没有因为答错而改写。）
+
+现在这些事可以交给服务商做。Claude 的 API 有两个（2026 年 12 月都还是 beta）：由服务器写摘要的叫 compaction，可以由程序决定什么时候压，也可以设一个门槛自动触发，默认是输入到 150,000 个 token；清旧工具结果的叫 context editing，带上它的 beta 请求头，再在请求里加上这一段，下面写的正好是它的默认值：
+
+```json
+"context_management": {
+  "edits": [{
+    "type": "clear_tool_uses_20250919",
+    "trigger": { "type": "input_tokens", "value": 100000 },
+    "keep": { "type": "tool_uses", "value": 3 }
+  }]
+}
+```
+
+<details class="pause"><summary>停一下：如果程序在第 1 圈就把两条硬要求抄进系统提示，四种办法里哪几种能订对酒店？</summary>
+
+四种都能。系统提示属于固定的三样，四种办法都不动它，所以硬要求一直在窗口里，而且在靠前的位置。代价是每一圈多带 30 来个 token。
+
+做法很简单，花费也很小：把不能丢的东西，从会被删的地方挪到不会被删的地方。
+
+</details>
+
+## 记在哪：记忆的三层
+
+摘要还是写在窗口里的。用户关掉这次对话，下个月再打开，历史从零开始，摘要也没有了。那时他说：
+
+> 下个月还要去上海两天，酒店按老标准找。
+
+模型不知道什么是老标准。要让它知道，就得把东西写到窗口**外面**。
+
+做法是：会话结束之前，程序再调一次模型，请它把下次还用得上的事写成一小段 JSON，存成一个文件 `memory.json`：
+
+```json
+{
+  "用户": "从北京去上海出差",
+  "硬要求": [
+    "酒店每晚不超过 500 元",
+    "对花生过敏"
+  ],
+  "住过": "梧桐里精选酒店（静安寺，468 元一晚）",
+  "习惯": "高铁二等座；市内坐地铁"
+}
+```
+
+下次会话开始时，程序读出这个文件，接在系统提示后面。算一下账：第一次会话的全部内容，到第 15 圈答完是 6,295 个 token；记忆文件存成一行（上面分行只是为了好读），只有 72 个，是它的 1.1%。新会话第 1 圈的输入是固定的三样、记忆（连标题和换行 77 个）、用户的话和末尾的标记：
+
+$$
+1{,}063 + 77 + 20 + 3 = 1{,}163
+$$
+
+不到 1,200 个 token，模型就知道该找 500 元以内的酒店，吃的要避开花生。
+
+写什么也有讲究：写**下次还成立**的事。「酒店不超过 500 元」下个月还成立，该写；「G9005 还剩 87 张票」明天就过期了，写进去反而会误导模型，该用的时候重新查。
+
+现在可以把 Agent 的记忆分成三层：
+
+<figure class="fig">
+<svg viewBox="0 0 480 326" role="img" aria-label="工作记忆、持久记忆、外部知识三层">
+<rect x="12.0" y="10.0" width="300.0" height="62.0" rx="8" style="fill:none;stroke:var(--accent);stroke-width:2.2"/><text x="28.0" y="36.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--accent)">工作记忆：上下文窗口</text><text x="28.0" y="58.0" font-size="15" text-anchor="start" style="fill:var(--fg)">每圈都看得见，会话结束就清空</text><rect x="12.0" y="132.0" width="300.0" height="62.0" rx="8" style="fill:none;stroke:var(--warn);stroke-width:2.2"/><text x="28.0" y="158.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--warn)">持久记忆：memory.json</text><text x="28.0" y="180.0" font-size="15" text-anchor="start" style="fill:var(--fg)">在窗口外面，下次还在</text><rect x="12.0" y="254.0" width="300.0" height="62.0" rx="8" style="fill:none;stroke:var(--ok);stroke-width:2.2"/><text x="28.0" y="280.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--ok)">外部知识：公司资料库</text><text x="28.0" y="302.0" font-size="15" text-anchor="start" style="fill:var(--fg)">量很大，每次只取几段</text><line x1="80.0" y1="76.0" x2="80.0" y2="120.0" style="stroke:var(--warn);stroke-width:2.2"/><path d="M80.0 128.0 L75.9 118.9 L84.1 118.9 z" style="fill:var(--warn)"/><text x="90.0" y="108.0" font-size="15" text-anchor="start" style="fill:var(--warn)">结束前写</text><line x1="200.0" y1="128.0" x2="200.0" y2="84.0" style="stroke:var(--warn);stroke-width:2.2"/><path d="M200.0 76.0 L204.1 85.1 L195.9 85.1 z" style="fill:var(--warn)"/><text x="210.0" y="108.0" font-size="15" text-anchor="start" style="fill:var(--warn)">下次开头读</text><line x1="312.0" y1="285.0" x2="350.0" y2="285.0" style="stroke:var(--ok);stroke-width:2.2"/><line x1="350.0" y1="285.0" x2="350.0" y2="41.0" style="stroke:var(--ok);stroke-width:2.2"/><line x1="350.0" y1="41.0" x2="326.0" y2="41.0" style="stroke:var(--ok);stroke-width:2.2"/><path d="M318.0 41.0 L327.1 36.9 L327.1 45.1 z" style="fill:var(--ok)"/><text x="362.0" y="150.0" font-size="15" text-anchor="start" style="fill:var(--ok)">按问题查，</text><text x="362.0" y="172.0" font-size="15" text-anchor="start" style="fill:var(--ok)">只带回几段</text>
+</svg>
+<figcaption>图 14　记忆的三层。模型只能看见最上面一层，下面两层的东西都要先搬进窗口才有用。</figcaption>
+</figure>
+
+1. **工作记忆**：上下文窗口。模型每圈都看得见，但有上限，会话结束就清空。
+2. **持久记忆**：窗口外面的一个文件或一张表，只写要紧的几行，下次开头读回来。编程工具里的 `CLAUDE.md`、`AGENTS.md`，聊天产品的「记忆」，都是这一层。也可以让模型自己来管：Claude 的 memory 工具就是这样，模型写便条说要读写哪个记忆文件，由你的程序去执行，存在哪里也由你的程序决定。
+3. **外部知识**：公司的全部制度、几千篇文档。既放不进窗口，也不该写进记忆文件，留在外面，按问题去查，每次只取几段。第一步里那 171 个 token 的检索片段，就是这样来的。
+
+三层的规矩是同一条：**窗口里只放这一圈用得上的，其余的放在外面，知道去哪儿找就行。**
+
+## 压缩会打碎缓存
+
+最后算钱。Agent Loop 那一讲讲过 **prompt cache**：这一圈的输入，前面一大段和上一圈一字不差，服务商把算过的开头存着，这一圈直接用，按很低的价钱收。用 Claude Sonnet 5.6 的价格（2026 年 12 月 28 日的官方价格页），每百万个输入 token：
+
+- **普通输入**：\$2。
+- **写缓存**，第一次出现、顺便存下来：1.25 倍，\$2.50。
+- **读缓存**，以前存过、直接用：0.05 倍，\$0.10。
+
+先算不压缩的前 11 圈，也就是装不下之前。不用缓存，11 圈的输入加起来是 36,956 个 token：
+
+$$
+\frac{ 36{,}956 }{1{,}000{,}000} \times \$2 = \$0.0739
+$$
+
+用缓存，每个 token 只在第一次出现时写一次，所以写的总数就是第 11 圈输入的长度，5,081 个；其余 $36{,}956 - 5{,}081 = 31{,}875$ 个都是读：
+
+$$
+\begin{aligned}
+\text{写} &= \frac{ 5{,}081 }{1{,}000{,}000} \times \$2.50 = \$0.0127 \\[6pt]
+\text{读} &= \frac{ 31{,}875 }{1{,}000{,}000} \times \$0.10 = \$0.0032
+\end{aligned}
+$$
+
+合计 <span>\$0.0159</span>，省了 78.5%。每天有一万个这样的会话，就是 <span>\$739</span> 和 <span>\$159</span> 的差别。（只算输入，输出的钱两边一样。）
+
+省到这笔钱的条件是开头**一字不差**。Harness 那一讲看过几种不小心打碎它的写法，比如在最前面写当前时间。而压缩是**故意**改历史：从改动的地方往后，存过的全部作废。
+
+看第 8 圈，滚动窗口第一次删东西的时候：
+
+- **不压缩**：输入 4,238。前 3,871 个和上一圈一样，读；新增的 367 个，写。一共 \$0.0013。
+- **滚动窗口**：输入 4,119，还少了一百多个。但第 1 圈的内容没了，后面的整体往前挪，和上一圈对得上的只剩固定的 1,063 个，读；其余 3,056 个都要重写。一共 \$0.0077。
+
+少读了一点，花的钱却是不压缩的 6 倍。而且滚动窗口每一圈都往前滚一格，所以从第 8 圈起，**每一圈**都是这样：
+
+<figure class="fig">
+<svg viewBox="0 0 480 230" role="img" aria-label="第 7 到第 11 圈，不压缩与滚动窗口各读写多少缓存">
+<text x="66.0" y="48.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">不压缩</text><text x="276.0" y="48.0" font-size="16" text-anchor="start" font-weight="600" style="fill:var(--fg)">滚动窗口</text><text x="8.0" y="77.0" font-size="15" text-anchor="start" style="fill:var(--fg)">第 7 圈</text><rect x="66.0" y="60.0" width="112.5" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="178.5" y="60.0" width="1.8" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="186.3" y="77.0" font-size="14" text-anchor="start" style="fill:var(--warn)">61</text><rect x="276.0" y="60.0" width="112.5" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="388.5" y="60.0" width="1.8" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="396.3" y="77.0" font-size="14" text-anchor="start" style="fill:var(--warn)">61</text><text x="8.0" y="111.0" font-size="15" text-anchor="start" style="fill:var(--fg)">第 8 圈</text><rect x="66.0" y="94.0" width="114.3" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="180.3" y="94.0" width="10.8" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="197.1" y="111.0" font-size="14" text-anchor="start" style="fill:var(--warn)">367</text><rect x="276.0" y="94.0" width="31.4" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="307.4" y="94.0" width="90.2" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="403.6" y="111.0" font-size="14" text-anchor="start" style="fill:var(--warn)">3,056</text><text x="8.0" y="145.0" font-size="15" text-anchor="start" style="fill:var(--fg)">第 9 圈</text><rect x="66.0" y="128.0" width="125.1" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="191.1" y="128.0" width="2.2" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="199.3" y="145.0" font-size="14" text-anchor="start" style="fill:var(--warn)">73</text><rect x="276.0" y="128.0" width="31.4" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="307.4" y="128.0" width="64.8" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="378.2" y="145.0" font-size="14" text-anchor="start" style="fill:var(--warn)">2,194</text><text x="8.0" y="179.0" font-size="15" text-anchor="start" style="fill:var(--fg)">第 10 圈</text><rect x="66.0" y="162.0" width="127.3" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="193.3" y="162.0" width="20.3" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="219.6" y="179.0" font-size="14" text-anchor="start" style="fill:var(--warn)">689</text><rect x="276.0" y="162.0" width="31.4" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="307.4" y="162.0" width="57.5" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="370.9" y="179.0" font-size="14" text-anchor="start" style="fill:var(--warn)">1,948</text><text x="8.0" y="213.0" font-size="15" text-anchor="start" style="fill:var(--fg)">第 11 圈</text><rect x="66.0" y="196.0" width="147.6" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="213.6" y="196.0" width="2.4" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="222.0" y="213.0" font-size="14" text-anchor="start" style="fill:var(--warn)">81</text><rect x="276.0" y="196.0" width="31.4" height="23.0" rx="1" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><rect x="307.4" y="196.0" width="57.7" height="23.0" rx="1" style="fill:var(--warn);fill-opacity:0.9"/><text x="371.0" y="213.0" font-size="14" text-anchor="start" style="fill:var(--warn)">1,953</text><rect x="66.0" y="9.0" width="13.0" height="13.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="84.0" y="20.0" font-size="15" text-anchor="start" style="fill:var(--muted)">读缓存，0.05 倍</text><rect x="212.2" y="9.0" width="13.0" height="13.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="230.2" y="20.0" font-size="15" text-anchor="start" style="fill:var(--muted)">写缓存，1.25 倍</text>
+</svg>
+<figcaption>图 15　蓝色是读缓存，橙色是写缓存，右边的数字是写了多少个 token。滚动窗口的总长更短，但从第 8 圈起，大半条都是橙的。</figcaption>
+</figure>
+
+摘要和清工具结果也会打碎缓存，但它们一次腾出很多地方，后面好几圈都不用再动，15 圈里只碎了一次。把 15 圈的账全算出来：
+
+<figure class="fig">
+<svg viewBox="0 0 480 214" role="img" aria-label="五种做法 15 圈的总输入与总费用">
+<text x="104.0" y="20.0" font-size="15" text-anchor="start" style="fill:var(--muted)">15 圈一共读多少</text><text x="300.0" y="20.0" font-size="15" text-anchor="start" style="fill:var(--muted)">用缓存，一共花多少</text><text x="96.0" y="51.0" font-size="15" text-anchor="end" style="fill:var(--fg)">不压缩</text><rect x="104.0" y="34.0" width="120.0" height="23.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="230.0" y="51.0" font-size="14" text-anchor="start" style="fill:var(--muted)">61,530</text><rect x="300.0" y="34.0" width="40.2" height="23.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="346.2" y="51.0" font-size="14" text-anchor="start" style="fill:var(--muted)">$0.0212</text><text x="96.0" y="87.0" font-size="15" text-anchor="end" style="fill:var(--fg)">清工具结果</text><rect x="104.0" y="70.0" width="99.4" height="23.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="209.4" y="87.0" font-size="14" text-anchor="start" style="fill:var(--muted)">50,988</text><rect x="300.0" y="70.0" width="44.6" height="23.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="350.6" y="87.0" font-size="14" text-anchor="start" style="fill:var(--muted)">$0.0235</text><text x="96.0" y="123.0" font-size="15" text-anchor="end" style="fill:var(--fg)">摘要</text><rect x="104.0" y="106.0" width="97.0" height="23.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="207.0" y="123.0" font-size="14" text-anchor="start" style="fill:var(--muted)">49,737</text><rect x="300.0" y="106.0" width="57.3" height="23.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="363.3" y="123.0" font-size="14" text-anchor="start" style="fill:var(--muted)">$0.0302</text><text x="96.0" y="159.0" font-size="15" text-anchor="end" style="fill:var(--fg)">截断</text><rect x="104.0" y="142.0" width="115.4" height="23.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="225.4" y="159.0" font-size="14" text-anchor="start" style="fill:var(--muted)">59,184</text><rect x="300.0" y="142.0" width="75.7" height="23.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="381.7" y="159.0" font-size="14" text-anchor="start" style="fill:var(--muted)">$0.0399</text><text x="96.0" y="195.0" font-size="15" text-anchor="end" style="fill:var(--warn)">滚动窗口</text><rect x="104.0" y="178.0" width="86.5" height="23.0" rx="2" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--accent);stroke-width:1"/><text x="196.5" y="195.0" font-size="14" text-anchor="start" style="fill:var(--muted)">44,375</text><rect x="300.0" y="178.0" width="106.0" height="23.0" rx="2" style="fill:var(--warn);fill-opacity:0.9"/><text x="412.0" y="195.0" font-size="14" text-anchor="start" style="fill:var(--warn)">$0.0558</text>
+</svg>
+<figcaption>图 16　左边是 15 圈输入的总 token 数，右边是用了缓存以后的输入费用。滚动窗口读得最少，花得却最多。</figcaption>
+</figure>
+
+（命中多少，按这一圈和上一圈开头相同的最长一段算。Claude 的 API 要由程序用 `cache_control` 标出存到哪里，这里假设固定三样的末尾和每圈输入的末尾都标了。「不压缩」假设窗口够大。摘要那一行已经加上写摘要的那次调用：读进 3,807 个、写出 139 个 token，约 \$0.0090。）
+
+滚动窗口 15 圈只读了 44,375 个 token，最少；花了 \$0.0558，却是不压缩的 2.6 倍。原因是写缓存的单价是读的 $2.50 / 0.10 = 25$ 倍，少读一点，抵不过每圈重写。所以压缩的规矩是：**少做几次，每次多压一些。**
+
+另外三点容易忽略：缓存只省钱和时间，命中的 token 照样占窗口；Claude 的缓存默认存 5 min，每用一次重新计时；开头太短不会存，Sonnet 5.6 至少要 512 个 token。
+
+<details class="pause"><summary>停一下：第 10 圈答完，用户离开了 10 min 才说第 11 圈那句话。第 11 圈的输入费用是平时的几倍？</summary>
+
+过了 5 min，缓存没了，第 11 圈的 5,081 个 token 全部重写：
+
+$$
+\frac{ 5{,}081 }{1{,}000{,}000} \times \$2.50 = \$0.0127
+$$
+
+如果缓存还在，读 5,000 个、写 81 个：
+
+$$
+\begin{aligned}
+&\frac{ 5{,}000 }{1{,}000{,}000} \times \$0.10 \\
+&\quad + \frac{ 81 }{1{,}000{,}000} \times \$2.50 \\
+&\approx \$0.0007
+\end{aligned}
+$$
+
+相差约 18 倍。
+
+</details>
 
 ## 实验里讲了什么
 
-0. **窗口里有什么**：五种内容各一个滑块，拖到超过窗口，超出的部分变红，读数显示谁占大头、还剩多少给输出。
-1. **长度与代价**：按 Llama-3-70B 真实算 KV cache 显存（线性）和注意力计算量（平方），看注意力在约 5.4 万 token 处反超矩阵乘法。
-2. **Lost in the Middle**：拖关键事实在 20 块内容里的位置，示意曲线拟合论文的五个实测点，中间最低。
-3. **三种压缩策略**：40 轮对话、固定种子的长度，截断 / 滚动窗口 / 摘要三条占用曲线，下面标出第 2 轮的关键事实是否还在。
-4. **持久记忆**：一步步走完两次会话，看写入 `memory.json` 再读回来和不读的区别，以及第二次会话开头要带多少上下文。
-5. **Prompt cache**：固定前缀、每轮新增、轮数三个滑块，累计费用两条曲线。
+0. **窗口里有什么**：五类内容各一个滑块，再加一个「留给输出」。默认就是第 12 圈的数字，刚好超出一点；拖一拖，看谁占大头。
+1. **长度与代价**：Llama-3-70B 的 KV cache 是直线，注意力的计算量是抛物线，拖到 10.8 万附近看它追上来。
+2. **Lost in the Middle**：把关键事实拖到 20 块内容里的任何位置，看示意曲线怎么走。
+3. **装不下时丢什么**：四种办法处理同一段历史。默认是正文的 15 圈，能看到每一圈窗口里还剩哪几条消息、订的是哪家酒店；也可以换成随机生成的 40 轮。
+4. **持久记忆**：走完两次会话，比较读和不读 `memory.json`。
+5. **Prompt cache**：正文 15 圈的账，切换五种做法，看哪一圈打碎了缓存；也可以自己设前缀、每圈新增和圈数，换不同的折扣。
 
 ## 和前后两讲的关系
 
-第 105 讲 Agent Loop 每转一圈都往对话里追加内容，这一讲回答「追加到装不下怎么办」。上一讲说过，管理上下文是 harness 最重要的一项工作，这一讲就是它的细节。显存和计算量的算法直接来自第 2 讲 KV Cache，prompt cache 也是它的推论。记忆三层里的最外层——外部知识按需检索——就是下一讲 Embedding 与 RAG。
+Agent Loop 那一讲每转一圈就往后面加东西，这一讲回答加到装不下怎么办。上一讲 Harness 里，「上下文管理」和「状态与记忆」是两个部件，规则各只有几行；这一讲把它们展开，比较了四种压缩办法和三层记忆。显存的账来自 KV Cache 那一讲。
+
+下一讲是 Embedding 与 RAG，讲记忆的第三层：资料库里有几千段文字，用户问一句话，程序怎么知道该把哪几段搬进窗口。取回来以后放在什么位置，还会再用到这一讲的 Lost in the Middle。
 
 ## 延伸阅读
 
-- Nelson F. Liu et al., *Lost in the Middle: How Language Models Use Long Contexts* (2023, TACL)，U 形曲线的出处，实验 02 的数据来自其表 6
-- Anthropic, *Context windows* 与 *Prompt caching* 文档，窗口里什么算 token、缓存计价与最短可缓存长度
-- Anthropic, *Effective context engineering for AI agents* (2025)，上下文工程的实践总结
-- Meta, *The Llama 3 Herd of Models* (2024)，实验 01 用的 70B 架构参数
+- Nelson F. Liu 等，[Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172)（2023）。正文的数字来自表 1 和表 6。
+- Kelly Hong 等，[Context Rot](https://www.trychroma.com/research/context-rot)（Chroma，2025）。18 个模型随输入变长的表现。
+- Anthropic，[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)（2025）。压缩、记笔记、子 Agent 三种办法。
+- Claude 文档：[Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows)、[Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)、[Context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing)、[Memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)。
+- Tri Dao，[FlashAttention-2](https://arxiv.org/abs/2307.08691)（2023）。注意力计算量的算法：整个方格 $4n^2 \times$ 头维度 $\times$ 头数，只算看得见的一半再除以 2。
