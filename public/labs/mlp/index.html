@@ -51,7 +51,7 @@ svg text{font-family:var(--sans)}
 .ro{background:var(--bg);border-radius:6px;padding:6px 10px}
 .ro b{display:block;font-size:20px;font-weight:600}
 .ro span{font-size:12px;color:var(--muted)}
-.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)} .ro.acc b{color:var(--accent)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
 .sum{font-size:15px;margin-top:10px;line-height:1.9}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
@@ -59,6 +59,17 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-
 th{font-weight:500;color:var(--muted);font-size:12px}
 td.num{text-align:right}
 .tw{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.nr{border:1px solid var(--line);border-radius:6px;padding:7px 12px;margin:8px 0;font-size:14px;line-height:1.75;color:var(--muted);font-variant-numeric:tabular-nums}
+.nr b{font-weight:600}
+.nr.on{border-color:var(--accent);background:var(--accent-soft);color:var(--fg)}
+.nr .w{color:var(--ok)}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+#h4{cursor:grab;touch-action:none;outline:none}
+#h4 circle{touch-action:none}
+#h4:focus-visible circle{stroke:var(--accent);stroke-width:2}
+@media (max-width:560px){#tb2{font-size:12px}#tb2 th,#tb2 td{padding:7px 3px}#tb2 th{font-size:11px}}
 .key{margin-top:72px}
 .key ul{line-height:2}
 </style>
@@ -68,54 +79,70 @@ td.num{text-align:right}
 <header class="lab-intro">
   <div class="eyebrow">MLP · SwiGLU · neurons · Qwen3-0.6B</div>
   <h1>MLP 实验室：注意力之后，每个词自己查一查</h1>
-  <p class="lede">注意力让词和词交换信息，紧接着的 MLP 让每个词单独"想一想"。模型的大部分参数在这里。四个实验：参数花在哪、MLP 长什么样、一个神经元怎样像与门，以及 Qwen3-0.6B 里真正在分辨两个「小米」的神经元。</p>
+  <p class="lede">注意力让词和词交换信息，紧接着的 MLP 让每个词单独回答一排问题：答案是「是」，对应的神经元就亮，往向量里写一笔。五个实验：参数花在哪、激活函数怎么开关、一个神经元怎样像与门、Qwen3-0.6B 里真正在分辨两个「小米」的神经元，以及一个可以拖着玩的小 MLP。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>参数都花在哪：注意力还是 MLP</h2>
-  <p>一层注意力后面紧跟一个 MLP，这一对组成一个 Transformer 块，模型就是把这种块叠几十层。设向量维度为 \(d\)，查询头数 \(h\)，键值头数 \(h_{kv}\)，每头维度 \(d_h\)，MLP 中间维度 \(d_{ff}\)，每层的参数量是（忽略偏置和归一化层）：</p>
+  <p>一层 Transformer 由一个注意力和一个 MLP 组成，模型就是把这样的层叠几十遍。想知道哪一半更大，把矩阵里的数一个个数出来就行：一个矩阵有几行几列，参数就是行数乘列数。</p>
+  <p>先认识几个符号：\(d\) 是每个词的向量有几个数，\(h\) 是查询头的个数，\(h_{kv}\) 是键和值的头数，\(d_h\) 是每个头用几个数，\(d_{ff}\) 是 MLP 中间有多少路神经元，\(m\) 是 MLP 里有几个矩阵（GPT-3 是 2 个，Llama 和 Qwen 用 SwiGLU，是 3 个）。忽略偏置和归一化层，每层的参数量是：</p>
   <div class="eq">\[ N_{\text{attn}} = \underbrace{2\,d\,h\,d_h}_{W_Q,\ W_O} + \underbrace{2\,d\,h_{kv}\,d_h}_{W_K,\ W_V} \]</div>
   <div class="eq">\[ N_{\text{MLP}} = m\,d\,d_{ff} \]</div>
-  <p>\(m\) 是 MLP 里矩阵的个数：GPT-3 是 2 个，Llama 和 Qwen 用 SwiGLU，是 3 个。</p>
+  <p>切换模型，图下面会把数字代进这两个式子，算出每层多少个。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>模型</label><div class="seg" id="seg2"></div></div>
     </div>
     <svg id="svg2" viewBox="0 0 800 150" role="img" aria-label="注意力与 MLP 参数占比"></svg>
+    <div class="eq" id="eq0a"></div>
+    <div class="eq" id="eq0b"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r0a">—</b><span>每层注意力</span></div>
+      <div class="ro acc"><b id="r0b">—</b><span>每层 MLP</span></div>
+      <div class="ro acc"><b id="r0c">—</b><span>MLP 占一层</span></div>
+      <div class="ro"><b id="r0d">—</b><span>整个模型（含词表）</span></div>
+    </div>
     <div class="tw"><table id="tb2"></table></div>
-    <p class="note">按公开架构参数计算。GPT-3 算出来约 1750 亿，Qwen3-0.6B 约 6 亿，都和官方数字对得上。不管哪个模型，MLP 都是最大的一块。</p>
+    <p class="note">注意看「MLP 占一层」：Qwen3-0.6B 是 60%，Llama-3-70B 到了 82%。Qwen3-0.6B 低一些，是因为它 16 个头合起来有 2048 个数，是 \(d\) 的 2 倍，注意力的四个矩阵都跟着大一倍。GPT-3 合计约 1746 亿、Qwen3-0.6B 约 6 亿，都和官方说的 175B、0.6B 对得上。</p>
   </div>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>MLP 长什么样：升维、激活、降维</h2>
-  <p>MLP 对每个位置单独计算，位置之间不交流：先把 \(d\) 维向量升到 \(d_{ff}\) 维（通常是 3～4 倍），逐个数过一个非线性函数，再降回 \(d\) 维，通过残差加回原向量。最早的写法用 ReLU：</p>
+  <h2><span class="n">01</span>激活函数：给答案装一个开关</h2>
+  <p>MLP 对每个词单独计算，分三步：先用一个矩阵把 \(d\) 个数变成 \(d_{ff}\) 个（升维，每个数是对一个问题的回答），再逐个数过一个激活函数，最后用另一个矩阵变回 \(d\) 个数（降维），加回原来的向量。最早的写法用 ReLU：</p>
   <div class="eq">\[ \operatorname{MLP}(x) = W_{\text{down}}\,\operatorname{ReLU}\!\left(W_{\text{up}}\,x + b\right) \]</div>
-  <p>Llama、Qwen 用的是 SwiGLU：多一个"门"矩阵 \(W_{\text{gate}}\)，它算出的数经过 SiLU 后，逐个乘到 \(W_{\text{up}}\,x\) 上，决定每一路放行多少：</p>
-  <div class="eq">\[ \operatorname{MLP}(x) = W_{\text{down}}\left(\operatorname{SiLU}\!\left(W_{\text{gate}}\,x\right)\odot W_{\text{up}}\,x\right) \qquad \operatorname{SiLU}(z) = \frac{z}{1+e^{-z}} \]</div>
+  <p>这个实验只看中间那一步。神经元算出一个数 \(z\)，正数表示「是」，负数表示「不是」。ReLU 把负数全部变成 0。SiLU 是它的平滑版本：先算一个 0 到 1 之间的放行比例 \(\sigma(z)\)，再拿 \(z\) 乘上去：</p>
+  <div class="eq">\[ \sigma(z) = \frac{1}{1+e^{-z}} \]</div>
+  <div class="eq">\[ \operatorname{SiLU}(z) = z \times \sigma(z) \]</div>
+  <p>拖动 \(z\)，或者点一个正文里算过的数，看三条曲线上的点落在哪里。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="z1">输入 \(z\)</label><input id="z1" type="range" min="-5" max="5" step="0.05" value="-1"><b id="z1v">−1.00</b></div>
+      <div class="ctrl"><label for="z1">神经元算出的 \(z\)</label><input id="z1" type="range" min="-5" max="5" step="0.001" value="-0.5"><b id="z1v">−0.500</b></div>
+      <div class="ctrl"><label>正文里的数</label><div class="seg" id="seg1"></div></div>
     </div>
     <svg id="svg1" viewBox="0 0 800 300" role="img" aria-label="ReLU、SiLU、GELU 三种激活函数"></svg>
     <div class="readout">
-      <div class="ro"><b id="r1a">—</b><span>ReLU(z)</span></div>
-      <div class="ro warn"><b id="r1b">—</b><span>SiLU(z)</span></div>
-      <div class="ro ok"><b id="r1c">—</b><span>GELU(z)</span></div>
+      <div class="ro"><b id="r1a">—</b><span>ReLU(<i>z</i>)</span></div>
+      <div class="ro"><b id="r1d">—</b><span>放行比例 <i>σ</i>(<i>z</i>)</span></div>
+      <div class="ro acc"><b id="r1b">—</b><span>SiLU(<i>z</i>)</span></div>
+      <div class="ro"><b id="r1c">—</b><span>GELU(<i>z</i>)</span></div>
     </div>
-    <p class="note">ReLU 在 0 处折一下，负数全部清零；SiLU、GELU 是它的平滑版本，负数一侧留一点点，处处可导。正因为有这个"折"，MLP 才能表达"满足条件才输出"这类非线性的判断。</p>
+    <p class="note">注意看 0 附近：ReLU 折了一下，左边全平；SiLU 和 GELU 把折角磨圆，负数一侧留了一点点。离 0 远了，三条线几乎重合。没有这个弯，升维和降维两个矩阵会合成一个，MLP 就做不出「满足条件才输出」。</p>
   </div>
+  <p>Llama、Qwen 用的是 SwiGLU，把开关和内容分给两个矩阵：\(W_{\text{gate}}\) 算出门，过 SiLU；\(W_{\text{up}}\) 算出内容；两边逐个相乘（\(\odot\)）：</p>
+  <div class="eq">\[ \begin{aligned} a &= \operatorname{SiLU}(W_{\text{gate}}\,x) \odot (W_{\text{up}}\,x) \\ \operatorname{MLP}(x) &= W_{\text{down}}\,a \end{aligned} \]</div>
+  <p>在实验 04 里可以切到这个版本，看门怎么开、怎么关。</p>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>一个神经元像一个与门</h2>
-  <p>把 MLP 拆成一个个神经元来看（3Blue1Brown 的讲法）：</p>
+  <p>模型读到「迈克尔·乔丹」，为什么会想到篮球？用 3Blue1Brown 的例子把 MLP 拆成三步看。经过注意力之后，「乔丹」这个位置的向量里已经带上了「名字是迈克尔」。</p>
   <ol>
-    <li><b>升维 \(W_{\text{up}}\)</b>：每一行是一个"问题"，和向量做点积。比如一行问："这是不是迈克尔·乔丹？"</li>
-    <li><b>\(\operatorname{ReLU}\)</b>：负数清零，正数保留。配合偏置 \(b\)，它像一个"与门"：只有"迈克尔"和"乔丹"同时出现，这个神经元才亮。</li>
-    <li><b>降维 \(W_{\text{down}}\)</b>：每个亮起的神经元往向量里加一个方向。"迈克尔·乔丹"神经元加的是"篮球"方向。</li>
+    <li><b>提问</b>：\(W_{\text{up}}\) 的每一行是一个问题，和向量做点积。第一个神经元问「是不是迈克尔·乔丹」，向量里有「迈克尔」加 1，有「乔丹」再加 1。</li>
+    <li><b>判断</b>：加上偏置 \(b = -1\)，再过 ReLU。只有一个条件时 \(1 - 1 = 0\)，不亮；两个都有时 \(2 - 1 = 1\)，亮。这就是与门。</li>
+    <li><b>写入</b>：\(W_{\text{down}}\) 的一列是神经元亮起时要写的内容。这个神经元写的是「篮球」。</li>
   </ol>
-  <p>经过注意力后，「乔丹」这个位置的向量里已经带上了"名字是迈克尔"的信息。勾选它里面有哪些成分，看 MLP 会往里加什么。</p>
+  <p>勾选输入里有哪些成分（橙色），看哪个神经元亮（蓝色），往向量里写了什么（绿色）。</p>
   <div class="lab">
     <div class="ctrls">
       <label class="toggle"><input type="checkbox" class="f3" data-i="0" checked> 名：迈克尔</label>
@@ -126,29 +153,67 @@ td.num{text-align:right}
     </div>
     <svg id="svg3" viewBox="0 0 800 330" role="img" aria-label="MLP：输入特征经过神经元，输出方向"></svg>
     <div class="sum" id="sum3"></div>
-    <p class="note">只勾"迈克尔"：三个神经元的点积都是 1，偏置 −1 把它们全部压到 0，模型不会乱联想。勾上"去掉偏置"再试：只有"迈克尔"也会同时亮起篮球、游泳、音乐。这是理想化的版本，真实的神经元见下一个实验。</p>
+    <p class="note">先取消「乔丹」，只留「迈克尔」：三个神经元的点积都是 1，偏置把它们全部压到 0，模型不会乱联想。再勾上「去掉偏置」：篮球、游泳、音乐一起亮了。这是理想化的版本，真实的神经元见下一个实验。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>真实模型：谁在分辨两个「小米」</h2>
-  <p>Qwen3-0.6B 每层 MLP 有 3072 个神经元。把两句话分别送进模型，在「小米」这个位置记下每个神经元的激活，找出两句话里差得最多的几个；再看每个神经元通过 \(W_{\text{down}}\) 往向量里加的方向，和词表里哪些词最接近。</p>
+  <p>Qwen3-0.6B 每层 MLP 有 3072 个神经元，问题是训练出来的，没有人给它们起名字。要知道哪些神经元在分辨两个「小米」，可以这样找：</p>
+  <ol>
+    <li>把 A、B 两句话分别送进模型，在「小米」这个位置记下每个神经元的激活，也就是乘 \(W_{\text{down}}\) 之前的那个数。</li>
+    <li>两句话的激活相减，挑出差得最多的 6 个，画成下面的条形。橙色是 A 句，蓝色是 B 句。</li>
+    <li>每个神经元写进向量的方向，拿去和词表里所有词比，最接近的几个写在「→」后面。</li>
+  </ol>
+  <p>先看默认的第 9 层第一行，再拖动层数，看浅层、深层各有什么。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>多义词</label><div class="seg" id="seg4p"></div></div>
       <div class="ctrl"><label for="l4">第几层</label><input id="l4" type="range" min="1" max="28" step="1" value="9"><b id="l4v">9</b></div>
     </div>
     <svg id="svg4" viewBox="0 0 800 450" role="img" aria-label="两句话里激活差别最大的神经元"></svg>
-    <p class="note">第 9 层的 2190 号神经元：粮油店那句里激活 6.9，数码店那句里几乎为 0，它加进去的方向最接近"面粉、米饭、淀粉"。第 21 层的 2170 号神经元在「小米」（手机）和「长城」（汽车）两组里都出现了，方向接近"系列、配备、造价"，像是一个"商品"特征。也有很多神经元的方向读不出意思：一个神经元往往同时参与好几件事。</p>
+    <p class="note">第 9 层的 2190 号：粮油店那句里激活 6.9，数码店那句里几乎为 0，写进去的方向最接近「面粉、米饭、淀粉」。第 22 层的 2094 号在「小米」（手机）和「长城」（汽车）两组里都出现，方向接近「设备、传感器、机型」。也有很多神经元的方向读不出意思：一个神经元往往同时参与好几件事。激活可以是负的（SwiGLU 的内容那一路有正有负），这时写进去的是相反的方向，图里的词已经按正负号取好。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>正文里的小 MLP：拖动「小米」，看谁亮</h2>
+  <p>这是正文里手算的那个 2 → 4 → 2 的 MLP，数字完全相同。平面的横轴是「像手机」，纵轴是「像粮食」：</p>
+  <ul>
+    <li>橙色箭头是送进 MLP 的向量 \(x\)，尖端可以拖。</li>
+    <li>每条蓝线是一个神经元的分界线，蓝底的一侧它才亮，蓝色越深，亮着的神经元越多。</li>
+    <li>绿色细箭头是亮着的神经元写进去的每一笔，绿色粗箭头是最后的输出。</li>
+  </ul>
+  <p>先对照正文看「小米（注意力之后）」，再换成「小米（查表之后）」，看它为什么一动不动；然后自己拖，跨过蓝线时留意旁边哪个神经元跟着切换。最后换成 SwiGLU，或者把激活函数去掉，比较同一个输入的结果。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>MLP 的版本</label><div class="seg" id="seg5v"></div></div>
+      <div class="ctrl"><label>送进去的向量</label><div class="seg q" id="seg5i"></div></div>
+    </div>
+    <div class="two">
+      <svg id="svg5" viewBox="0 0 440 470" role="group" aria-label="输入向量、神经元分界线、写入的修改和输出"></svg>
+      <div>
+        <div class="eq" id="eq4"></div>
+        <div id="nrs"></div>
+      </div>
+    </div>
+    <div class="readout">
+      <div class="ro warn"><b id="r4a">—</b><span>送进去</span></div>
+      <div class="ro ok"><b id="r4b">—</b><span>MLP 写进去的</span></div>
+      <div class="ro ok"><b id="r4c">—</b><span>输出</span></div>
+      <div class="ro"><b id="r4d">—</b><span>和横轴的夹角</span></div>
+    </div>
+    <p class="note" id="note4"></p>
   </div>
 </section>
 
 <section class="key">
   <h2>小结</h2>
   <ul>
-    <li>注意力负责词与词之间交换信息，MLP 负责每个词单独加工，参数大部分在 MLP。</li>
-    <li>MLP = 升维、非线性、降维；Llama、Qwen 用带门的 SwiGLU。</li>
-    <li>一个神经元先用点积"提问"，激活函数决定亮不亮，亮了就往向量里加一个方向；真实模型里有些神经元能读出意思，很多读不出。</li>
+    <li>注意力负责词与词之间交换信息，MLP 负责每个词单独加工；实验 00 的四个模型里，一层有 60% 到 82% 的参数在 MLP。</li>
+    <li>一个神经元先用点积提问，再用激活函数决定亮不亮，亮了就往向量里写一笔。没有激活函数，两个矩阵会合成一个。</li>
+    <li>Llama、Qwen 用带门的 SwiGLU：门决定放不放行，内容决定送多少。</li>
+    <li>真实模型里有些神经元能读出意思，很多读不出。</li>
   </ul>
 </section>
 </div>
@@ -165,7 +230,7 @@ function seg(id,labels,init,cb){const s=document.getElementById(id);s.innerHTML=
 const pct=x=>(x>=0.995?'100':x<0.005?(x>0?'<1':'0'):Math.round(x*100))+'%';
 function marker(svg,id,color){const d=E('defs',{},svg);const m=E('marker',{id,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},d);E('path',{d:'M2 1L8 5L2 9',fill:'none',stroke:color,'stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round'},m);}
 function W(svg,h){const w=Math.round(Math.max(340,Math.min(800,svg.getBoundingClientRect().width||800)));svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML='';return w;}
-function mt(p,x,y,parts,o={}){const t=E('text',Object.assign({x,y,'font-size':15},o),p);parts.forEach(([s,k])=>{const sp=E('tspan',{},t,s);if(k==='i')sp.setAttribute('font-style','italic');if(k==='sub'){sp.setAttribute('font-size','.72em');sp.setAttribute('dy','4');}});return t;}
+function mt(p,x,y,parts,o={}){const t=E('text',Object.assign({x,y,'font-size':15},o),p);let dn=false;parts.forEach(([s,k])=>{const sp=E('tspan',{},t,s);if(k==='i')sp.setAttribute('font-style','italic');if(k==='sub'){sp.setAttribute('font-size','.72em');if(!dn){sp.setAttribute('dy','4');dn=true;}}else if(dn){sp.setAttribute('dy','-4');dn=false;}});return t;}
 
 /* 02 参数量 */
 const M2=[
@@ -174,7 +239,9 @@ const M2=[
  {n:'Llama-3-70B',d:8192,L:80,h:64,hkv:8,dh:128,ff:28672,mm:3,vocab:128256,tied:false},
  {n:'GPT-3 175B',d:12288,L:96,h:96,hkv:96,dh:128,ff:49152,mm:2,vocab:50257,tied:true}];
 let m2=0;
-const B=x=>x>=1e9?(x/1e9).toFixed(1)+' B':(x/1e6).toFixed(0)+' M';
+const B=x=>x>=1e9?(x/1e9).toFixed(1)+' B':(x/1e6).toFixed(x<1e7?2:0)+' M';
+const K=(t,d)=>window.katex?katex.renderToString(t,{throwOnError:false,displayMode:!!d}):t;
+const kn=n=>n.toLocaleString('en-US').replace(/,/g,'{,}');
 function draw2(){
  const m=M2[m2];const at=2*m.d*m.h*m.dh+2*m.d*m.hkv*m.dh,ml=m.mm*m.d*m.ff,emb=m.vocab*m.d*(m.tied?1:2);
  const A=at*m.L,Mt=ml*m.L,tot=A+Mt+emb;
@@ -182,11 +249,15 @@ function draw2(){
  const warn=css('--warn'),acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted');
  let x=0;
  [[A,warn,'注意力'],[Mt,acc,'MLP'],[emb,line,'词表嵌入']].forEach(([v,c,t])=>{const bw=w*v/tot;E('rect',{x,y:30,width:bw,height:46,fill:c},svg);
-  if(bw>90)E('text',{x:x+bw/2,y:53,fill:t==='词表嵌入'?fg:'#fff','font-size':14,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central'},svg,t+' '+pct(v/tot));x+=bw;});
+  if(bw>32)E('text',{x:x+bw/2,y:53,fill:t==='词表嵌入'?fg:'#fff','font-size':14,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central'},svg,(bw>90?t+' ':bw>62?t.slice(0,3).replace('词表嵌','词表')+' ':'')+pct(v/tot));x+=bw;});
  E('text',{x:0,y:18,fill:mu,'font-size':13},svg,m.n+' 参数构成（合计约 '+B(tot)+'）');
- E('text',{x:0,y:108,fill:mu,'font-size':13},svg,'每层：注意力 '+B(at)+'，MLP '+B(ml)+'；共 '+m.L+' 层');
- E('text',{x:0,y:132,fill:mu,'font-size':13},svg,'词表 '+m.vocab+' × '+m.d+(m.tied?'（输入输出共用）':'（输入输出各一份）'));
- document.getElementById('tb2').innerHTML='<tr><th>模型</th><th>层数</th>'+['d','h','h_{kv}','d_h','d_{ff}','m'].map(t=>'<th>'+(window.katex?katex.renderToString(t,{throwOnError:false}):t)+'</th>').join('')+'</tr>'+
+ E('text',{x:0,y:108,fill:mu,'font-size':13},svg,'共 '+m.L+' 层');
+ E('text',{x:0,y:130,fill:mu,'font-size':13},svg,'词表 '+m.vocab+' × '+m.d+(m.tied?'（输入输出共用）':'（输入输出各一份）'));
+ const nar=w<560,br=nar?String.raw`\\ &\quad `:'';
+ document.getElementById('eq0a').innerHTML=K(String.raw`\begin{aligned} N_{\text{attn}} &= 2 \times ${m.d} \times ${m.h} \times ${m.dh} ${br}+ 2 \times ${m.d} \times ${m.hkv} \times ${m.dh} \\ &= ${kn(at)} \end{aligned}`,1);
+ document.getElementById('eq0b').innerHTML=K(String.raw`\begin{aligned} N_{\text{MLP}} &= ${m.mm} \times ${m.d} \times ${m.ff} \\ &= ${kn(ml)} \end{aligned}`,1);
+ document.getElementById('r0a').textContent=B(at);document.getElementById('r0b').textContent=B(ml);document.getElementById('r0c').textContent=(100*ml/(at+ml)).toFixed(0)+'%';document.getElementById('r0d').textContent=B(tot);
+ document.getElementById('tb2').innerHTML='<tr><th>模型</th><th style="text-align:right">层数</th>'+['d','h','h_{kv}','d_h','d_{ff}','m'].map(t=>'<th style="text-align:right">'+K(t)+'</th>').join('')+'</tr>'+
   M2.map((o,i)=>`<tr${i===m2?' style="color:var(--warn)"':''}><td>${o.n}</td><td class="num">${o.L}</td><td class="num">${o.d}</td><td class="num">${o.h}</td><td class="num">${o.hkv}</td><td class="num">${o.dh}</td><td class="num">${o.ff}</td><td class="num">${o.mm}</td></tr>`).join('');
 }
 seg('seg2',M2.map(m=>m.n),0,i=>{m2=i;draw2();});
@@ -202,25 +273,25 @@ function draw3(){
  const svg=document.getElementById('svg3');const w=W(svg,330);const s=w/800,X=v=>v*s;const fs=w<520?12:14;
  const warn=css('--warn'),acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),ok=css('--ok'),paper=css('--paper');
  E('text',{x:X(80),y:22,fill:mu,'font-size':12,'text-anchor':'middle'},svg,'输入');
- mt(svg,X(400),22,[['W','i'],['up','sub'],[' x',''],[' + b','']],{fill:mu,'font-size':12,'text-anchor':'middle'});
- mt(svg,X(700),22,[['W','i'],['down','sub'],[' 加上的方向','']],{fill:mu,'font-size':12,'text-anchor':'middle'});
+ mt(svg,X(400),22,[['W','i'],['up','sub'],[' x','i'],[' + ',''],['b','i']],{fill:mu,'font-size':12,'text-anchor':'middle'});
+ mt(svg,X(700),22,[['W','i'],['down','sub'],[' 写入','']],{fill:mu,'font-size':12,'text-anchor':'middle'});
  const iy=i=>70+i*70,ny=i=>90+i*85,oy=i=>90+i*85;
  N3.forEach((n,j)=>n.w.forEach((wt,i)=>{if(!wt)return;E('line',{x1:X(140),y1:iy(i),x2:X(290),y2:ny(j),stroke:x[i]?warn:line,'stroke-width':x[i]?2:1,opacity:x[i]?.8:.6},svg);}));
  N3.forEach((n,j)=>E('line',{x1:X(510),y1:ny(j),x2:X(630),y2:oy(n.o),stroke:post[j]>0?ok:line,'stroke-width':post[j]>0?2+2*post[j]:1},svg));
  F3.forEach((f,i)=>{E('rect',{x:X(20),y:iy(i)-20,width:X(120),height:40,rx:5,fill:x[i]?css('--warn-soft'):paper,stroke:x[i]?warn:line},svg);
-  E('text',{x:X(80),y:iy(i),fill:x[i]?fg:mu,'font-size':fs,'text-anchor':'middle','dominant-baseline':'central'},svg,f);});
+  E('text',{x:X(80),y:iy(i),fill:x[i]?fg:mu,'font-size':w<520&&f.length>3?11:fs,'text-anchor':'middle','dominant-baseline':'central'},svg,f);});
  N3.forEach((n,j)=>{const y=ny(j);E('rect',{x:X(290),y:y-28,width:X(220),height:56,rx:5,fill:post[j]>0?css('--accent-soft'):paper,stroke:post[j]>0?acc:line},svg);
   E('text',{x:X(400),y:y-10,fill:fg,'font-size':fs,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central'},svg,w<520?n.s:n.n);
-  E('text',{x:X(400),y:y+12,fill:post[j]>0?acc:mu,'font-size':fs-1,'text-anchor':'middle','dominant-baseline':'central'},svg,(w<520?'':(nob?'点积 ':'点积 + b = '))+(pre[j]<0?'−'+(-pre[j]):pre[j])+' → '+post[j]);});
+  mt(svg,X(400),y+12,[...(w<520?[]:nob?[['点积 = ','']]:[['点积 + ',''],['b','i'],[' = ','']]),[(pre[j]<0?'−'+(-pre[j]):pre[j])+' → '+post[j],'']],{fill:post[j]>0?acc:mu,'font-size':fs-1,'text-anchor':'middle','dominant-baseline':'central'});});
  O3.forEach((o,k)=>{const y=oy(k);E('rect',{x:X(630),y:y-20,width:X(140),height:40,rx:5,fill:out[k]>0?css('--accent-soft'):paper,stroke:out[k]>0?ok:line},svg);
   E('text',{x:X(700),y:y,fill:out[k]>0?ok:mu,'font-size':fs,'font-weight':out[k]>0?600:400,'text-anchor':'middle','dominant-baseline':'central'},svg,'+ '+out[k]+' × '+o);});
  const on=O3.filter((_,k)=>out[k]>0);
- document.getElementById('sum3').innerHTML=on.length?'MLP 往这个位置的向量里加入：<b>'+on.join('、')+'</b>':'没有神经元被激活，MLP 不往向量里加任何东西';
+ document.getElementById('sum3').innerHTML=on.length?'MLP 往这个位置的向量里写入：<b>'+on.join('、')+'</b>':'没有神经元亮，MLP 什么也不写';
 }
 document.querySelectorAll('.f3,#nob3').forEach(c=>c.onchange=draw3);
 
 /* 01 激活函数 */
-let z1=-1;
+let z1=-0.5;
 const relu=z=>Math.max(0,z),silu=z=>z/(1+Math.exp(-z)),gelu=z=>0.5*z*(1+Math.tanh(Math.sqrt(2/Math.PI)*(z+0.044715*z**3)));
 function draw1(){
  const svg=document.getElementById('svg1');const w=W(svg,300);
@@ -228,17 +299,21 @@ function draw1(){
  const x0=40,x1=w-12,y0=260,y1=20,lo=-5,hi=5,ylo=-1,yhi=5;
  const X=v=>x0+(x1-x0)*(v-lo)/(hi-lo),Y=v=>y0-(y0-y1)*(v-ylo)/(yhi-ylo);
  E('line',{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:line},svg);E('line',{x1:X(0),y1:y0,x2:X(0),y2:y1,stroke:line},svg);
- for(let v=lo;v<=hi;v++)E('text',{x:X(v),y:Y(0)+16,fill:mu,'font-size':11,'text-anchor':'middle'},svg,v<0?'−'+(-v):String(v));
+ for(let v=lo;v<=hi;v++)E('text',{x:X(v)+(v?0:9),y:v<0?Y(0)-9:Y(0)+16,fill:mu,'font-size':11,'text-anchor':'middle'},svg,v<0?'−'+(-v):String(v));
  for(let v=1;v<=yhi;v++)E('text',{x:X(0)-6,y:Y(v),fill:mu,'font-size':11,'text-anchor':'end','dominant-baseline':'central'},svg,String(v));
- [[relu,acc,'ReLU'],[silu,warn,'SiLU'],[gelu,ok,'GELU']].forEach(([f,c,n],k)=>{let d='';for(let i=0;i<=200;i++){const v=lo+(hi-lo)*i/200;d+=(i?'L':'M')+X(v).toFixed(1)+' '+Y(f(v)).toFixed(1);}
+ [[relu,fg,'ReLU'],[gelu,mu,'GELU'],[silu,acc,'SiLU']].forEach(([f,c,n],k)=>{let d='';for(let i=0;i<=200;i++){const v=lo+(hi-lo)*i/200;d+=(i?'L':'M')+X(v).toFixed(1)+' '+Y(f(v)).toFixed(1);}
   E('path',{d,fill:'none',stroke:c,'stroke-width':k===0?2:2.5,'stroke-dasharray':k===0?'6 4':'none'},svg);
   E('text',{x:x0+6,y:y1+14+k*18,fill:c,'font-size':13},svg,n);
   E('circle',{cx:X(z1),cy:Y(f(z1)),r:5,fill:c},svg);});
- E('line',{x1:X(z1),y1:y0,x2:X(z1),y2:y1,stroke:mu,'stroke-dasharray':'3 3',opacity:.6},svg);
- const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(3);
- document.getElementById('r1a').textContent=f(relu(z1));document.getElementById('r1b').textContent=f(silu(z1));document.getElementById('r1c').textContent=f(gelu(z1));
+ E('line',{x1:X(z1),y1:y0,x2:X(z1),y2:y1,stroke:warn,'stroke-dasharray':'3 3'},svg);
+ const zl=z1>3||(z1<=0&&z1>-3);mt(svg,X(z1)+(zl?-6:6),y0-6,[['z','i'],[' = '+(z1<0?'−':'')+Math.abs(z1).toFixed(3),'']],{fill:warn,'font-size':14,'text-anchor':zl?'end':'start'});
+ const f=v=>(v<-0.0005?'−':'')+Math.abs(v).toFixed(3);
+ document.getElementById('r1a').textContent=f(relu(z1));document.getElementById('r1b').textContent=f(silu(z1));document.getElementById('r1c').textContent=f(gelu(z1));document.getElementById('r1d').textContent=(1/(1+Math.exp(-z1))).toFixed(4);
 }
-document.getElementById('z1').oninput=e=>{z1=+e.target.value;document.getElementById('z1v').textContent=(z1<0?'−':'')+Math.abs(z1).toFixed(2);draw1();};
+const Z1=[-3.684,-0.5,0,0.421,3.684];
+function setZ(v){z1=v;document.getElementById('z1').value=v;document.getElementById('z1v').textContent=(v<0?'−':'')+Math.abs(v).toFixed(3);[...document.getElementById('seg1').children].forEach((b,i)=>b.setAttribute('aria-pressed',Z1[i]===v));draw1();}
+seg('seg1',Z1.map(v=>String(v).replace('-','−')),1,i=>setZ(Z1[i]));
+document.getElementById('z1').oninput=e=>setZ(+e.target.value);
 
 /* 03 真实神经元 */
 const MN=window.MLPN;let p4=0,l4=9;
@@ -259,12 +334,72 @@ function draw4(){
   const words=t.promote.slice(0,4).join('、');
   if(narrow)E('text',{x:labW,y:y+44,fill:fg,'font-size':12},svg,'→ '+words);
   else E('text',{x:mid+30,y:y+14,fill:fg,'font-size':14,'dominant-baseline':'central'},svg,'→ '+words);});
- E('text',{x:narrow?labW:mid+30,y:narrow?444:436,fill:mu,'font-size':12},svg,'条形 = 激活值（浅色为负）；→ 后是这个神经元加进去的方向最接近的词');
+ (narrow?['条形 = 激活（浅色为负）','→ 后是写进去的方向最接近的词']:['条形 = 激活（浅色为负）；→ 后是这个神经元写进去的方向最接近的词']).forEach((t,i)=>E('text',{x:narrow?0:mid+30,y:(narrow?428:436)+i*17,fill:mu,'font-size':12},svg,t));
 }
 seg('seg4p',MN.map(p=>'「'+p.word+'」'),0,i=>{p4=i;draw4();});
 document.getElementById('l4').oninput=e=>{l4=+e.target.value;document.getElementById('l4v').textContent=l4;draw4();};
 
-function all(){draw1();draw2();draw3();draw4();}
+/* 04 正文里的小 MLP：数字由 labs-src/mlp/toy.py 写入 */
+const TOY=/*TOY*/{"names": ["是粮食、不是手机？", "是手机、不是粮食？", "粮食的意思够足？", "手机的意思够足？"], "wup": [[-1, 1], [1, -1], [0, 1], [1, 0]], "b": [-0.5, -0.5, -1.0, -1.0], "wdn": [[-1, 0, 0, 1], [0, -1, 1, 0]], "wg": [[-4, 4], [4, -4], [-4, 4], [4, -4]], "wu": [[-0.1, 0.1], [0.1, -0.1], [0.0, 0.1], [0.1, 0.0]], "inputs": [{"n": "小米（注意力之后）", "x": [0.736, 1.657]}, {"n": "小米（查表之后）", "x": [0.5, 0.5]}, {"n": "粮油", "x": [0.0, 1.0]}, {"n": "数码", "x": [1.0, 0.0]}]}/*END*/;
+let v5=0,x5=[...TOY.inputs[0].x];
+const mm=(M,v)=>M.map(r=>r.reduce((a,c,i)=>a+c*v[i],0)),sg=z=>1/(1+Math.exp(-z));
+const n3=(v,k=3)=>{const t=Math.abs(v).toFixed(k);return (v<0&&+t!==0?'−':'')+t;},tx=(v,k=3)=>n3(v,k).replace('−','-');
+function mlp5(x){
+ const up=v5===1?TOY.wu:TOY.wup,d=mm(up,x),g=mm(TOY.wg,x);
+ const z=d.map((t,i)=>t+TOY.b[i]);
+ const a=v5===1?d.map((u,i)=>silu(g[i])*u):v5===0?z.map(relu):z;
+ const m=mm(TOY.wdn,a);return{d,g,z,a,m,y:[x[0]+m[0],x[1]+m[1]]};}
+const svg5=document.getElementById('svg5'),G5=E('g',{},svg5),H5=E('g',{id:'h4',tabindex:0,role:'slider','aria-label':'送进 MLP 的向量，方向键微调','aria-valuemin':0,'aria-valuemax':2,'aria-valuenow':x5[1]},svg5);
+E('circle',{r:20,fill:'transparent'},H5);E('circle',{r:7,'data-c':1},H5);
+const R5={x0:-1.7,x1:2.75,y0:-1.7,y1:3.95};let g5={};
+function draw5(){
+ const w=Math.round(Math.max(300,Math.min(440,svg5.parentElement.getBoundingClientRect().width/(innerWidth>760?2.1:1)||440)));
+ const U=(w-20)/(R5.x1-R5.x0),h=Math.round(U*(R5.y1-R5.y0)+30);svg5.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ const X=v=>10+(v-R5.x0)*U,Y=v=>14+(R5.y1-v)*U;g5={w,h,U,X,Y};
+ G5.innerHTML='';const acc=css('--accent'),warn=css('--warn'),ok=css('--ok'),line=css('--line'),mu=css('--muted'),fg=css('--fg');
+ marker(G5,'m5g',line);marker(G5,'m5o',warn);marker(G5,'m5k',ok);
+ const cp=E('clipPath',{id:'c5'},E('defs',{},G5));E('rect',{x:X(R5.x0),y:Y(R5.y1),width:U*(R5.x1-R5.x0),height:U*(R5.y1-R5.y0)},cp);
+ const C5=E('g',{'clip-path':'url(#c5)'},G5),P=v=>[X(v[0]),Y(v[1])];
+ const pg=(pts,op)=>E('polygon',{points:pts.map(p=>P(p).map(t=>t.toFixed(1)).join(',')).join(' '),fill:acc,opacity:op},C5);
+ const ln=(a,b,c,sw,o={})=>{const p=P(a),q=P(b);return E('line',Object.assign({x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:c,'stroke-width':sw},o),C5);};
+ const far=9;
+ if(v5===0){ /* 四条分界线：x2−x1=0.5、x1−x2=0.5、x2=1、x1=1 */
+  pg([[-far,-far+.5],[far,far+.5],[-far,far]],.13);pg([[-far+.5,-far],[far+.5,far],[far,-far]],.13);pg([[-far,1],[far,1],[far,far],[-far,far]],.13);pg([[1,-far],[far,-far],[far,far],[1,far]],.13);
+  ln([-far,-far+.5],[far,far+.5],acc,1.2);ln([-far+.5,-far],[far+.5,far],acc,1.2);ln([-far,1],[far,1],acc,1.2);ln([1,-far],[1,far],acc,1.2);
+ }else if(v5===1){pg([[-far,-far],[far,far],[-far,far]],.13);pg([[-far,-far],[far,far],[far,-far]],.13);ln([-far,-far],[far,far],acc,1.2);}
+ ln([R5.x0,0],[R5.x1-.05,0],line,1.5,{'marker-end':'url(#m5g)'});ln([0,R5.y0],[0,R5.y1-.05],line,1.5,{'marker-end':'url(#m5g)'});
+ E('text',{x:X(R5.x1)-2,y:Y(0)-8,fill:mu,'font-size':13,'text-anchor':'end'},G5,'像手机');E('text',{x:X(0)-9,y:Y(R5.y1)+14,fill:mu,'font-size':13,'text-anchor':'end'},G5,'像粮食');
+ [1,2].forEach(t=>E('text',{x:X(t)-4,y:Y(0)+20,fill:mu,'font-size':12,'text-anchor':'end'},G5,String(t)));[1,2,3].forEach(t=>E('text',{x:X(0)-11,y:Y(t)+14,fill:mu,'font-size':12,'text-anchor':'end'},G5,String(t)));
+ const r=mlp5(x5);let cur=[...x5];
+ ln([0,0],x5,warn,3,{'marker-end':'url(#m5o)'});
+ r.a.forEach((a,i)=>{const c=[TOY.wdn[0][i]*a,TOY.wdn[1][i]*a];if(Math.hypot(...c)<.02)return;const nx=[cur[0]+c[0],cur[1]+c[1]];ln(cur,nx,ok,1.8,{'marker-end':'url(#m5k)'});cur=nx;});
+ const moved=Math.hypot(...r.m)>.02;if(moved)ln([0,0],r.y,ok,3.5,{'marker-end':'url(#m5k)'});
+ const inside=r.y[0]>R5.x0+.1&&r.y[0]<R5.x1-.1&&r.y[1]>R5.y0+.1&&r.y[1]<R5.y1-.2,lf=r.y[0]>R5.x1-.6||(r.y[0]<0&&r.y[0]>R5.x0+.7);
+ if(moved&&inside)E('text',{x:X(r.y[0])+(lf?-12:12),y:Y(r.y[1])+(r.y[1]<x5[1]-.3?14:-6),fill:ok,'font-size':14,'font-weight':600,'text-anchor':lf?'end':'start'},G5,'输出');
+ E('text',{x:X(x5[0])+8,y:Y(x5[1])-9,fill:warn,'font-size':16,'font-weight':600,'font-style':'italic'},G5,'x');
+ H5.setAttribute('transform',`translate(${X(x5[0])},${Y(x5[1])})`);H5.querySelector('[data-c]').setAttribute('fill',warn);H5.setAttribute('aria-valuenow',x5[1].toFixed(2));H5.setAttribute('aria-valuetext',`像手机 ${n3(x5[0])}，像粮食 ${n3(x5[1])}`);
+ document.getElementById('nrs').innerHTML=TOY.names.map((nm,i)=>{
+  const col=`(${TOY.wdn[0][i]},\\ ${TOY.wdn[1][i]})`,on=v5===1?r.g[i]>1e-9:v5===0?r.a[i]>1e-9:true,k=v5===1?4:3;let l;
+  if(v5===1)l='门 '+K(`\\operatorname{SiLU}(${tx(r.g[i])}) = ${tx(silu(r.g[i]))}`)+'，放行 '+(100*sg(r.g[i])).toFixed(1)+'%<br>内容 '+K(`u = ${tx(r.d[i],4)}`)+'，激活 '+K(`a = ${tx(r.a[i],4)}`);
+  else l=K(`z = ${tx(r.d[i])} - ${Math.abs(TOY.b[i])} = ${tx(r.z[i])}`)+(v5===0?(on?'，亮':'，不亮，激活 0'):'，直接送出');
+  const wr=Math.abs(r.a[i])>1e-9?`<br><span class="w">写入 ${K(`${r.a[i]<0?`(${tx(r.a[i],k)})`:tx(r.a[i],k)} \\times ${col}`)}</span>`:'<br>什么也不写';
+  return `<div class="nr${on?' on':''}"><b>${i+1}　${v5===1?['粮食多于手机时放行','手机多于粮食时放行'][i%2]:nm}</b><br>${l}${wr}</div>`;}).join('');
+ document.getElementById('eq4').innerHTML=K([String.raw`\operatorname{MLP}(x) = W_{\text{down}}\operatorname{ReLU}(W_{\text{up}}\,x + b)`,String.raw`\begin{aligned} g &= W_{\text{gate}}\,x \qquad u = W_{\text{up}}\,x \\ a &= \operatorname{SiLU}(g) \odot u \\ \operatorname{MLP}(x) &= W_{\text{down}}\,a \end{aligned}`,String.raw`\begin{aligned} &W_{\text{down}}(W_{\text{up}}\,x + b) \\ &= \begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix} x + \begin{pmatrix} -0.5 \\ -0.5 \end{pmatrix} \end{aligned}`][v5],1);
+ const pr=v=>'('+n3(v[0])+', '+n3(v[1])+')',ang=v=>n3(Math.atan2(v[1],v[0])*180/Math.PI,0)+'°';
+ document.getElementById('r4a').textContent=pr(x5);document.getElementById('r4b').textContent=pr(r.m);document.getElementById('r4c').textContent=pr(r.y);document.getElementById('r4d').textContent=ang(x5)+' → '+ang(r.y);
+ document.getElementById('note4').textContent=['「小米（查表之后）」落在中间没有颜色的那一块，四个神经元都不亮，输出就是输入。把它往上拖，越过左上方那条斜线，神经元 1 开始亮，越往上写得越多。','没有偏置，门只看「像粮食」和「像手机」谁多，所以分界线只剩一条对角线：上方是 1、3 两路放行，下方是 2、4 两路放行。正好在对角线上，门的值是 0，什么也不写；离对角线越远，一边的门开得越彻底，另一边关得越死。','没有激活函数，四个神经元不管答案是什么都照写，合起来只是一个 2 × 2 的矩阵加一个固定向量。平面上没有分界线：「小米（查表之后）」不动只是几笔恰好抵消，往任何方向拖一点点，写进去的量马上就不是 0 了。'][v5];
+}
+function set5(x,keep){x5=[Math.max(0,Math.min(1.6,x[0])),Math.max(0,Math.min(2,x[1]))];if(!keep)[...document.getElementById('seg5i').children].forEach(b=>b.setAttribute('aria-pressed',false));draw5();}
+seg('seg5v',['ReLU + 偏置','SwiGLU','去掉激活函数'],0,i=>{v5=i;draw5();});
+seg('seg5i',TOY.inputs.map(o=>o.n),0,i=>set5(TOY.inputs[i].x,true));
+{let on=false;const at=e=>{const b=svg5.getBoundingClientRect(),s=g5.w/b.width,px=(e.clientX-b.left)*s,py=(e.clientY-b.top)*s;return[R5.x0+(px-10)/g5.U,R5.y1-(py-14)/g5.U];};
+ H5.addEventListener('pointerdown',e=>{on=true;H5.setPointerCapture(e.pointerId);e.preventDefault();H5.focus({preventScroll:true});});
+ H5.addEventListener('pointermove',e=>{if(on)set5(at(e).map(v=>Math.round(v*100)/100));});
+ H5.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+ const up=()=>{on=false;};H5.addEventListener('pointerup',up);H5.addEventListener('pointercancel',up);
+ H5.addEventListener('keydown',e=>{const d={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,.05],ArrowDown:[0,-.05]}[e.key];if(!d)return;e.preventDefault();set5([x5[0]+d[0],x5[1]+d[1]]);});}
+
+function all(){draw1();draw2();draw3();draw4();draw5();}
 all();
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(all,120);});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
