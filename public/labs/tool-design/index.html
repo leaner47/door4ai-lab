@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>工具设计实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code,td code,label code{font-family:var(--mono);font-size:.84em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap;min-width:0}
+.ctrl>label,.ctrl>.lb{color:var(--muted);white-space:nowrap}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.4em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;text-align:left}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed=true],:root[data-theme="dark"] .btn.pri{color:#0b1220}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed=true],:root:not([data-theme="light"]) .btn.pri{color:#0b1220}}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+input[type=text]{font-family:var(--mono);font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;min-width:0;width:290px;max-width:100%;box-sizing:border-box}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.msgs{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.msg{border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:4px;padding:8px 10px;font-size:14px;min-width:0}
+.msg .role{font-size:13px;color:var(--muted);display:block}
+.msg.call{border-left-color:var(--accent)} .msg.res{border-left-color:var(--ok)} .msg.err{border-left-color:var(--warn)} .msg.err .blk{color:var(--warn)}
+.msg.ans{border-left-color:var(--accent);font-size:16px}
+.blk{font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--fg);margin-top:2px;overflow-wrap:anywhere;max-height:8em;overflow-y:auto}
+.good{color:var(--ok);font-weight:600} .bad{color:var(--warn);font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px 16px;margin-bottom:14px}
+.checks label,.sw{display:flex;gap:7px;align-items:flex-start;font-size:14px;cursor:pointer}
+.checks input,.sw input{margin-top:7px;accent-color:var(--accent);flex:none}
+.sw.off{opacity:.45}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+td small{display:block;font-size:13px;color:var(--muted)}
+.tw{overflow-x:auto}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.three{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){th,td{padding:7px 4px}.lab{padding:14px}input[type=range]{width:108px}}
+.col{background:var(--bg);border-radius:8px;padding:12px 14px;min-width:0}
+.col h3{font-size:15px;margin:0 0 6px;font-weight:700}
+.col .q{font-size:14px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
+.chain{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain div{overflow-wrap:anywhere}
+.chip{display:inline-block;border:1.5px solid var(--warn);color:var(--warn);border-radius:5px;padding:0 8px;font-size:14px;overflow-wrap:anywhere}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.toks{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--mono);font-size:13px;line-height:1.6;margin:6px 0 14px}
+.tk{padding:0 6px;border-radius:3px;border:1.5px solid var(--accent);white-space:pre}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">工具设计 · 合并 · 返回字段 · 截断 · 报错 · 评测</div>
+  <h1>工具设计实验室</h1>
+  <p class="lede">同一个功能写三版工具，在同一份 40 张订单上真的执行。数据是编的，token 用 o200k 分词器数；「模型」是一段写死的规则，规则列在最后一个实验里。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>三版工具，同一句话</h2>
+  <p>店员问一句话，模型写便条，程序去办。先选「第一版」，点「下一步」一张一张往下看：每张便条要了什么，返回了多少 token。再换成第二版、第三版，问同一句话。</p>
+  <p>最后把订单加到 400 张：店员的问题没有变，看哪一版的读数跟着变。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">工具</span><div class="seg" id="v1"><button data-v="v1" aria-pressed="true">第一版：三个接口</button><button data-v="v2" aria-pressed="false">第二版：合成一个</button><button data-v="v3" aria-pressed="false">第三版：写给模型看</button></div></div>
+      <div class="ctrl"><span class="lb">店里的订单</span><div class="seg" id="n1"><button data-v="40" aria-pressed="true">40 张</button><button data-v="100" aria-pressed="false">100 张</button><button data-v="400" aria-pressed="false">400 张</button></div></div>
+    </div>
+    <div class="ctrls"><div class="ctrl"><span class="lb">店员的话</span><div class="seg" id="q1"></div></div></div>
+    <div class="ctrls"><div class="btns"><button class="btn pri" id="next1">下一步</button><button class="btn" id="end1">走到底</button><button class="btn" id="re1">重来</button></div></div>
+    <div class="msgs" id="m1"></div>
+    <svg id="fig1" viewBox="0 0 800 150" role="img" aria-label="三版工具回答这句话一共读了多少 token"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">–</b><span>便条</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>报错</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>工具返回的 token</span></div>
+      <div class="ro"><b id="r1d">–</b><span>到这一步一共读的 token</span></div>
+    </div>
+    <p class="note">第一版的 token 几乎都花在订单列表上，订单变成 10 倍，这句话要读的 token 也变成 8 倍多；后两版只返回符合条件的那几张，读数不变。再试「上周一共有多少张订单」：第二版答成 10 张，返回里没有一个字提到自己截断过。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>一张订单该返回哪些字段</h2>
+  <p>原始订单有 14 个字段。去掉一个，每张订单就少几个 token，但店员接着问的事可能就答不出来了。下面用 A-1042 这张订单逐个字段数 token，再看六个接着会问的问题各答不答得了。</p>
+  <p>先看「原样」：token 最多，却有两个问题答不了。再点「精简」，然后自己动手：想回答「花了多少钱」，最少要加哪个字段？</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">从这里开始</span><div class="btns"><button class="btn" id="p2raw">原样 14 个</button><button class="btn" id="p2slim">精简 6 个</button><button class="btn" id="p2full">再加金额和单号</button></div></div>
+      <div class="ctrl"><span class="lb">编号和字段名</span><div class="seg" id="id2"><button data-v="raw" aria-pressed="true">原来的，32 位</button><button data-v="short" aria-pressed="false">改短，A-1042</button></div></div>
+      <div class="ctrl"><label for="k2">返回几张</label><input id="k2" type="range" min="1" max="40" step="1" value="2"><b id="k2v"></b></div>
+    </div>
+    <div class="checks" id="c2"></div>
+    <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="勾选的每个字段占多少 token"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>勾选的字段</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>A-1042 这一张的 token</span></div>
+      <div class="ro ok"><b id="r2c">–</b><span>一次返回的 token</span></div>
+      <div class="ro warn"><b id="r2d">–</b><span>编号抄对的概率（每个 token 0.99）</span></div>
+    </div>
+    <table id="t2"><thead><tr><th>店员接着问</th><th>答不答得了</th></tr></thead><tbody></tbody></table>
+    <p class="note">注意「是谁买的」：有 customer_id 也不行，那是一串编号，还得再查一次才知道是谁。字段有没有用，看模型读完能不能直接用，不看信息在不在里面。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>太多时怎么截</h2>
+  <p>店员问「有几张」，工具最多只返回若干张。三种做法放在一起比：全给；悄悄截断，什么都不说；截断，并写明一共多少张。模型只能根据它看到的来回答。</p>
+  <p>拖动上限。看第二行什么时候答对、什么时候答错，再看第三行为了说清楚多花了几个 token。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">店员问</span><div class="seg" id="q3"><button data-v="week" aria-pressed="true">上周一共有多少张</button><button data-v="open" aria-pressed="false">没发货的有几张</button><button data-v="all" aria-pressed="false">这个月一共有多少张</button></div></div>
+      <div class="ctrl"><label for="l3">最多返回</label><input id="l3" type="range" min="1" max="40" step="1" value="10"><b id="l3v"></b></div>
+    </div>
+    <svg id="fig3" viewBox="0 0 800 260" role="img" aria-label="三种截法各返回几张、多少 token、模型回答几张"></svg>
+    <div class="msg res" style="margin-top:14px"><span class="role">第三种做法里的提示</span><div class="blk" id="n3"></div></div>
+    <p class="note">上限比总数大时，悄悄截断也能答对，所以平时测试很容易发现不了，等订单多起来才出错。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>报错改写：下一张便条会写成什么</h2>
+  <p>你来当那个写错参数的模型：填一个日期或状态，交给真的在跑的 <code>find_orders</code>。填日期时查的是小王从那天起的订单，填状态时查的是全店的。写对了就查到；写错了，三列各用一种报错文字，看模型拿到报错之后怎么改。</p>
+  <p>规则和文章里一样：报错写了怎么改，就照着改；只说哪里错，就换个写法再猜；什么都没说，就原样再试一次，还不行就放弃。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">参数</span><div class="seg" id="p4"><button data-v="since" aria-pressed="true">since（日期）</button><button data-v="status" aria-pressed="false">status（状态）</button></div></div>
+      <div class="ctrl"><label for="i4">第一张便条填的值</label><input id="i4" type="text" value="上周" spellcheck="false" autocomplete="off"></div>
+      <div class="btns" id="ex4"></div>
+    </div>
+    <div class="three" id="o4"></div>
+    <p class="note">再试 2026-12-32 和「月底」：报错写得再清楚，模型也不知道店员指的是哪天，这时它该回头问人，而不是接着猜。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>抄编号：越长越容易错</h2>
+  <p>模型抄编号是一个 token 一个 token 写出来的。设每个 token 抄错的概率是 \(p\)，编号有 \(k\) 个 token，要全对就得连着对 \(k\) 次；一个任务里要抄 \(m\) 个编号，就再连乘 \(m\) 次：</p>
+  <div class="eq">\[ P(\text{全对}) = (1-p)^{\,k\,m} \]</div>
+  <p>先点几种编号，看各切成几个 token。再把 \(p\) 往小拖：真模型抄错的概率可能远比 1% 小，看两种编号的差距还剩多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="i5">编号</label><input id="i5" type="text" value="6c59b9f593912b12a43c39bbaadbb2ed" spellcheck="false" autocomplete="off"></div>
+      <div class="btns" id="ex5"></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="p5">每个 token 抄错的概率 \(p\)</label><input id="p5" type="range" min="0" max="5" step="0.1" value="1"><b id="p5v"></b></div>
+      <div class="ctrl"><label for="m5">要抄几个编号 \(m\)</label><input id="m5" type="range" min="1" max="10" step="1" value="1"><b id="m5v"></b></div>
+    </div>
+    <div class="toks" id="tk5"></div>
+    <svg id="fig5" viewBox="0 0 800 300" role="img" aria-label="编号的 token 数与全部抄对的概率"></svg>
+    <div class="eq" id="eq5"></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r5a">–</b><span>这个编号的 token 数</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>全部抄对的概率</span></div>
+      <div class="ro warn"><b id="r5c">–</b><span>平均几次里错一次</span></div>
+      <div class="ro"><b id="r5d">–</b><span>换成 A-1042，全部抄对的概率</span></div>
+    </div>
+    <p class="note">0.99 是示意的数。短编号的代价也别忘了：抄错一位的 A-1043 是另一张真的订单，查得到，也不报错。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>自己评一次</h2>
+  <p>12 个小任务，正确答案直接从数据里算。跑任务的「模型」是五条写死的规则：说明里写了格式就照格式填，没写就照店员的原话填；报错写了怎么改就照着改，否则再猜或原样重试；抄 32 位编号每个 token 有一定概率抄错；返回里没写的事它不知道；一次写一张便条，最多写 10 张。</p>
+  <p>五个开关对应五处改动。从「第二版」出发，一次只打开一个，看哪几题从错变对、哪个总数变了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">从这里开始</span><div class="btns" id="ps6"><button class="btn" data-v="v1">第一版</button><button class="btn" data-v="v2">第二版</button><button class="btn" data-v="v3">第三版</button></div></div>
+      <div class="ctrl"><label for="p6">抄 32 位编号时每个 token 抄错的概率</label><input id="p6" type="range" min="0" max="5" step="0.5" value="1"><b id="p6v"></b></div>
+      <button class="btn" id="seed6">换一次随机</button>
+    </div>
+    <div class="checks" id="sw6">
+      <label class="sw"><input type="checkbox" id="d_merge">三个接口合成一个</label>
+      <label class="sw"><input type="checkbox" id="d_spec">参数名、格式和例子</label>
+      <label class="sw"><input type="checkbox" id="d_err">报错写清怎么改</label>
+      <label class="sw"><input type="checkbox" id="d_hint">截断和空结果说清楚</label>
+      <label class="sw"><input type="checkbox" id="d_detail">加一个详细档</label>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r6a">–</b><span>12 题做对</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>便条</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>报错</span></div>
+      <div class="ro"><b id="r6d">–</b><span>一共读的 token</span></div>
+    </div>
+    <p class="note" id="d6"></p>
+    <table id="t6"><thead><tr><th>店员的话和模型的回答</th><th>结果</th><th class="num">便条</th><th class="num">报错</th><th class="num">读 token</th></tr></thead><tbody></tbody></table>
+    <p class="note">只打开「参数名、格式和例子」：做对的题数不变，报错却从 11 次变成 0 次。只看成功率，会以为这一处白改了。这张成绩单出自写死的规则，只用来练习怎么读，不代表真模型的水平。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 数据由 labs-src/tool-design/toy.py 写入（来源 data.py），和文章同一份 */
+const TOY = /*TOY*/{"today": "2026-12-28", "customers": [{"id": "4538990f0bcb1a15663a82145cfc2f51", "name": "小王", "phone": "138****7732", "city": "上海", "created_at": "2025-01-03T09:00:00+08:00"}, {"id": "f4c7a25576454cb0bd2afa895e2e4ab7", "name": "小李", "phone": "138****7206", "city": "北京", "created_at": "2025-02-05T10:07:13+08:00"}, {"id": "f5327e55ecef281800c7644a11ff887f", "name": "小陈", "phone": "138****9479", "city": "合肥", "created_at": "2025-03-07T11:14:26+08:00"}, {"id": "c5f47e969ee934fd367da33f62ab0250", "name": "小赵", "phone": "138****2482", "city": "广州", "created_at": "2025-04-09T12:21:39+08:00"}, {"id": "340cb351c16983afb11052bd07933426", "name": "小周", "phone": "138****9012", "city": "成都", "created_at": "2025-05-11T13:28:52+08:00"}, {"id": "119a2c58017e97946adae50d057e6fc7", "name": "小孙", "phone": "138****9202", "city": "武汉", "created_at": "2025-06-13T14:35:05+08:00"}, {"id": "0049ba85ebcbf583a2c4d23ba4d133e0", "name": "小吴", "phone": "138****8910", "city": "上海", "created_at": "2025-07-15T15:42:18+08:00"}, {"id": "10de7d56accfa1bc3a4c0ec1d8a30316", "name": "小郑", "phone": "138****7811", "city": "北京", "created_at": "2025-08-17T16:49:31+08:00"}, {"id": "ac24bd95f473cd0164f883a05d88d60d", "name": "小林", "phone": "138****3278", "city": "合肥", "created_at": "2025-09-19T17:56:44+08:00"}, {"id": "6fa16d325e4bc6bdc45bc158e2fba5fe", "name": "小何", "phone": "138****3373", "city": "广州", "created_at": "2025-10-21T09:03:57+08:00"}, {"id": "f0c5dd50d4b0a5236c4d02e52f3f6193", "name": "小高", "phone": "138****5071", "city": "成都", "created_at": "2025-11-23T10:10:10+08:00"}, {"id": "bfc0fdefcf343dfbe2f51ab05548f737", "name": "小马", "phone": "138****4672", "city": "武汉", "created_at": "2025-12-25T11:17:23+08:00"}], "orders": [{"id": "6c6df11facb541f814d3eb7d491610c7", "customer_id": "bfc0fdefcf343dfbe2f51ab05548f737", "sku": "PC-104-CL", "product_name": "手机壳", "quantity": 1, "unit_price": 39, "discount": 0, "total": 39, "currency": "CNY", "warehouse_id": "WH-04", "channel": "mini_app", "image_url": "https://img.example.com/p/pc-104-cl_256.jpg", "created_at": "2026-12-01T09:35:17+08:00", "updated_at": "2026-12-04T15:57:21+08:00", "_no": "A-1011"}, {"id": "eb562fcb3f4fb86b39749577643ee681", "customer_id": "6fa16d325e4bc6bdc45bc158e2fba5fe", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-01", "channel": "web", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-01T10:42:17+08:00", "updated_at": "2026-12-04T16:04:32+08:00", "_no": "A-1012"}, {"id": "b62b188a977c0952d4c7d85ea26e970a", "customer_id": "0049ba85ebcbf583a2c4d23ba4d133e0", "sku": "CP-500-GN", "product_name": "水杯", "quantity": 1, "unit_price": 69, "discount": 0, "total": 69, "currency": "CNY", "warehouse_id": "WH-02", "channel": "store", "image_url": "https://img.example.com/p/cp-500-gn_256.jpg", "created_at": "2026-12-02T09:10:58+08:00", "updated_at": "2026-12-05T17:11:43+08:00", "_no": "A-1013"}, {"id": "1b5ba60b32e826e09aac2a2e25991c17", "customer_id": "f0c5dd50d4b0a5236c4d02e52f3f6193", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-03", "channel": "mini_app", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-02T11:31:29+08:00", "updated_at": "2026-12-05T18:18:54+08:00", "_no": "A-1014"}, {"id": "e2aca44068b19b645443f1f339ff999a", "customer_id": "4538990f0bcb1a15663a82145cfc2f51", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-04", "channel": "web", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-03T09:12:44+08:00", "updated_at": "2026-12-06T19:25:05+08:00", "_no": "A-1015"}, {"id": "a96b4edf80b230e2d6835442cb7990ab", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "LP-012-WH", "product_name": "台灯", "quantity": 1, "unit_price": 129, "discount": 0, "total": 129, "currency": "CNY", "warehouse_id": "WH-01", "channel": "store", "image_url": "https://img.example.com/p/lp-012-wh_256.jpg", "created_at": "2026-12-03T10:25:50+08:00", "updated_at": "2026-12-06T12:32:16+08:00", "_no": "A-1016"}, {"id": "722687b10303240048eebd84ea8f1dc8", "customer_id": "10de7d56accfa1bc3a4c0ec1d8a30316", "sku": "CB-001-WH", "product_name": "数据线", "quantity": 1, "unit_price": 25, "discount": 0, "total": 25, "currency": "CNY", "warehouse_id": "WH-02", "channel": "mini_app", "image_url": "https://img.example.com/p/cb-001-wh_256.jpg", "created_at": "2026-12-05T09:12:24+08:00", "updated_at": "2026-12-08T13:39:27+08:00", "_no": "A-1017"}, {"id": "28a74cdb844438409a0eb7afa076bcf7", "customer_id": "bfc0fdefcf343dfbe2f51ab05548f737", "sku": "KB-087-WH", "product_name": "键盘", "quantity": 2, "unit_price": 259, "discount": 0, "total": 518, "currency": "CNY", "warehouse_id": "WH-03", "channel": "web", "image_url": "https://img.example.com/p/kb-087-wh_256.jpg", "created_at": "2026-12-05T10:54:58+08:00", "updated_at": "2026-12-08T14:46:38+08:00", "_no": "A-1018"}, {"id": "6d264cc532949de3ac44b180d4329b80", "customer_id": "f0c5dd50d4b0a5236c4d02e52f3f6193", "sku": "SP-050-BK", "product_name": "音箱", "quantity": 3, "unit_price": 199, "discount": 0, "total": 597, "currency": "CNY", "warehouse_id": "WH-04", "channel": "store", "image_url": "https://img.example.com/p/sp-050-bk_256.jpg", "created_at": "2026-12-08T09:15:10+08:00", "updated_at": "2026-12-11T15:53:49+08:00", "_no": "A-1019"}, {"id": "f424f83959010924cc8ebb5452a3deaf", "customer_id": "10de7d56accfa1bc3a4c0ec1d8a30316", "sku": "PB-100-BK", "product_name": "充电宝", "quantity": 1, "unit_price": 99, "discount": 0, "total": 99, "currency": "CNY", "warehouse_id": "WH-01", "channel": "mini_app", "image_url": "https://img.example.com/p/pb-100-bk_256.jpg", "created_at": "2026-12-08T11:43:47+08:00", "updated_at": "2026-12-11T16:00:00+08:00", "_no": "A-1020"}, {"id": "4280c5bab0092240bddc14de2292e0fd", "customer_id": "ac24bd95f473cd0164f883a05d88d60d", "sku": "MP-300-GY", "product_name": "鼠标垫", "quantity": 1, "unit_price": 35, "discount": 0, "total": 35, "currency": "CNY", "warehouse_id": "WH-02", "channel": "web", "image_url": "https://img.example.com/p/mp-300-gy_256.jpg", "created_at": "2026-12-08T13:04:42+08:00", "updated_at": "2026-12-11T17:07:11+08:00", "_no": "A-1021"}, {"id": "e222998f93a4831aa254349b219a15ef", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "ST-008-SV", "product_name": "支架", "quantity": 1, "unit_price": 45, "discount": 0, "total": 45, "currency": "CNY", "warehouse_id": "WH-03", "channel": "store", "image_url": "https://img.example.com/p/st-008-sv_256.jpg", "created_at": "2026-12-08T14:32:15+08:00", "updated_at": "2026-12-11T18:14:22+08:00", "_no": "A-1022"}, {"id": "c8215796d810e9dca14fe8f6732bfc31", "customer_id": "6fa16d325e4bc6bdc45bc158e2fba5fe", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-04", "channel": "mini_app", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-08T16:16:26+08:00", "updated_at": "2026-12-11T19:21:33+08:00", "_no": "A-1023"}, {"id": "29b73af35aff971a6ea749e11d740f3f", "customer_id": "0049ba85ebcbf583a2c4d23ba4d133e0", "sku": "CB-001-WH", "product_name": "数据线", "quantity": 2, "unit_price": 25, "discount": 0, "total": 50, "currency": "CNY", "warehouse_id": "WH-01", "channel": "web", "image_url": "https://img.example.com/p/cb-001-wh_256.jpg", "created_at": "2026-12-12T09:20:15+08:00", "updated_at": "2026-12-15T12:28:44+08:00", "_no": "A-1024"}, {"id": "0ec9c3583aaca48fbddf8701dbd9db1c", "customer_id": "10de7d56accfa1bc3a4c0ec1d8a30316", "sku": "CB-001-WH", "product_name": "数据线", "quantity": 1, "unit_price": 25, "discount": 0, "total": 25, "currency": "CNY", "warehouse_id": "WH-02", "channel": "store", "image_url": "https://img.example.com/p/cb-001-wh_256.jpg", "created_at": "2026-12-12T10:59:54+08:00", "updated_at": "2026-12-15T13:35:55+08:00", "_no": "A-1025"}, {"id": "a75488f93888f978ed6deb4a53b7df91", "customer_id": "f0c5dd50d4b0a5236c4d02e52f3f6193", "sku": "BG-020-NV", "product_name": "背包", "quantity": 1, "unit_price": 189, "discount": 0, "total": 189, "currency": "CNY", "warehouse_id": "WH-03", "channel": "mini_app", "image_url": "https://img.example.com/p/bg-020-nv_256.jpg", "created_at": "2026-12-12T13:17:29+08:00", "updated_at": "2026-12-15T14:42:06+08:00", "_no": "A-1026"}, {"id": "c0c64b112b5352f44384826c982a2288", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "LP-012-WH", "product_name": "台灯", "quantity": 1, "unit_price": 129, "discount": 0, "total": 129, "currency": "CNY", "warehouse_id": "WH-04", "channel": "web", "image_url": "https://img.example.com/p/lp-012-wh_256.jpg", "created_at": "2026-12-12T15:22:33+08:00", "updated_at": "2026-12-15T15:49:17+08:00", "_no": "A-1027"}, {"id": "1ee415590547199a89f32a7430fe4ce4", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "CB-001-WH", "product_name": "数据线", "quantity": 1, "unit_price": 25, "discount": 0, "total": 25, "currency": "CNY", "warehouse_id": "WH-01", "channel": "store", "image_url": "https://img.example.com/p/cb-001-wh_256.jpg", "created_at": "2026-12-12T17:27:36+08:00", "updated_at": "2026-12-15T16:56:28+08:00", "_no": "A-1028"}, {"id": "dd3daa09daccdf717bb93864c0046bef", "customer_id": "10de7d56accfa1bc3a4c0ec1d8a30316", "sku": "KB-087-WH", "product_name": "键盘", "quantity": 1, "unit_price": 259, "discount": 0, "total": 259, "currency": "CNY", "warehouse_id": "WH-02", "channel": "mini_app", "image_url": "https://img.example.com/p/kb-087-wh_256.jpg", "created_at": "2026-12-12T18:58:39+08:00", "updated_at": "2026-12-15T17:03:39+08:00", "_no": "A-1029"}, {"id": "915a24d59cbd9178b912adeb06603477", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "PB-100-BK", "product_name": "充电宝", "quantity": 1, "unit_price": 99, "discount": 0, "total": 99, "currency": "CNY", "warehouse_id": "WH-03", "channel": "web", "image_url": "https://img.example.com/p/pb-100-bk_256.jpg", "created_at": "2026-12-12T21:18:23+08:00", "updated_at": "2026-12-15T18:10:50+08:00", "_no": "A-1030"}, {"id": "b2f2f2b2f5397df23d995f0614c0d457", "customer_id": "119a2c58017e97946adae50d057e6fc7", "sku": "MP-300-GY", "product_name": "鼠标垫", "quantity": 2, "unit_price": 35, "discount": 5, "total": 65, "currency": "CNY", "warehouse_id": "WH-04", "channel": "store", "image_url": "https://img.example.com/p/mp-300-gy_256.jpg", "created_at": "2026-12-18T09:16:42+08:00", "updated_at": "2026-12-21T19:17:01+08:00", "_no": "A-1031"}, {"id": "d1b690e6abf77876daefa58647cd14ae", "customer_id": "f5327e55ecef281800c7644a11ff887f", "sku": "CP-500-GN", "product_name": "水杯", "quantity": 1, "unit_price": 69, "discount": 0, "total": 69, "currency": "CNY", "warehouse_id": "WH-01", "channel": "mini_app", "image_url": "https://img.example.com/p/cp-500-gn_256.jpg", "created_at": "2026-12-18T10:17:17+08:00", "updated_at": "2026-12-21T12:24:12+08:00", "_no": "A-1032"}, {"id": "e7524d72310f259e07fff862422f6db9", "customer_id": "0049ba85ebcbf583a2c4d23ba4d133e0", "sku": "ST-008-SV", "product_name": "支架", "quantity": 1, "unit_price": 45, "discount": 0, "total": 45, "currency": "CNY", "warehouse_id": "WH-02", "channel": "web", "image_url": "https://img.example.com/p/st-008-sv_256.jpg", "created_at": "2026-12-19T09:21:20+08:00", "updated_at": "2026-12-22T13:31:23+08:00", "_no": "A-1033"}, {"id": "35e3e539c58f79a9efa47aafe71263ae", "customer_id": "f0c5dd50d4b0a5236c4d02e52f3f6193", "sku": "KB-087-WH", "product_name": "键盘", "quantity": 2, "unit_price": 259, "discount": 0, "total": 518, "currency": "CNY", "warehouse_id": "WH-03", "channel": "store", "image_url": "https://img.example.com/p/kb-087-wh_256.jpg", "created_at": "2026-12-19T10:35:31+08:00", "updated_at": "2026-12-22T14:38:34+08:00", "_no": "A-1034"}, {"id": "18edfbd459eee48aacfab4a3e6c32264", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "CP-500-GN", "product_name": "水杯", "quantity": 1, "unit_price": 69, "discount": 0, "total": 69, "currency": "CNY", "warehouse_id": "WH-04", "channel": "mini_app", "image_url": "https://img.example.com/p/cp-500-gn_256.jpg", "created_at": "2026-12-19T13:00:02+08:00", "updated_at": "2026-12-22T15:45:45+08:00", "_no": "A-1035"}, {"id": "e811f4f256baa21b94e1747459c4299b", "customer_id": "f5327e55ecef281800c7644a11ff887f", "sku": "ST-008-SV", "product_name": "支架", "quantity": 1, "unit_price": 45, "discount": 0, "total": 45, "currency": "CNY", "warehouse_id": "WH-01", "channel": "web", "image_url": "https://img.example.com/p/st-008-sv_256.jpg", "created_at": "2026-12-20T09:06:51+08:00", "updated_at": "2026-12-23T16:52:56+08:00", "_no": "A-1036"}, {"id": "027dd909cbb3a9bd70c0601b44d256c4", "customer_id": "f5327e55ecef281800c7644a11ff887f", "sku": "PB-100-BK", "product_name": "充电宝", "quantity": 1, "unit_price": 99, "discount": 0, "total": 99, "currency": "CNY", "warehouse_id": "WH-02", "channel": "store", "image_url": "https://img.example.com/p/pb-100-bk_256.jpg", "created_at": "2026-12-21T09:29:10+08:00", "updated_at": "2026-12-24T17:59:07+08:00", "_no": "A-1037"}, {"id": "9f0853ed1291a4ad5bb5c4d3ff92f5b1", "customer_id": "4538990f0bcb1a15663a82145cfc2f51", "sku": "PC-104-CL", "product_name": "手机壳", "quantity": 1, "unit_price": 39, "discount": 0, "total": 39, "currency": "CNY", "warehouse_id": "WH-03", "channel": "mini_app", "image_url": "https://img.example.com/p/pc-104-cl_256.jpg", "created_at": "2026-12-21T11:50:32+08:00", "updated_at": "2026-12-24T18:06:18+08:00", "_no": "A-1038"}, {"id": "7ed65ec4e922a8221adb85976645c8f9", "customer_id": "0049ba85ebcbf583a2c4d23ba4d133e0", "sku": "BG-020-NV", "product_name": "背包", "quantity": 1, "unit_price": 189, "discount": 20, "total": 169, "currency": "CNY", "warehouse_id": "WH-04", "channel": "web", "image_url": "https://img.example.com/p/bg-020-nv_256.jpg", "created_at": "2026-12-22T09:27:16+08:00", "updated_at": "2026-12-25T19:13:29+08:00", "_no": "A-1039"}, {"id": "29085fd7c0d535c787cb33e63d194479", "customer_id": "f4c7a25576454cb0bd2afa895e2e4ab7", "sku": "KB-087-WH", "product_name": "键盘", "quantity": 1, "unit_price": 259, "discount": 0, "total": 259, "currency": "CNY", "warehouse_id": "WH-01", "channel": "store", "image_url": "https://img.example.com/p/kb-087-wh_256.jpg", "created_at": "2026-12-22T10:48:25+08:00", "updated_at": "2026-12-25T12:20:40+08:00", "_no": "A-1040"}, {"id": "e510b182683668a27dd2d01ba0cf052c", "customer_id": "6fa16d325e4bc6bdc45bc158e2fba5fe", "sku": "CB-001-WH", "product_name": "数据线", "quantity": 3, "unit_price": 25, "discount": 0, "total": 75, "currency": "CNY", "warehouse_id": "WH-02", "channel": "mini_app", "image_url": "https://img.example.com/p/cb-001-wh_256.jpg", "created_at": "2026-12-23T09:33:17+08:00", "updated_at": "2026-12-26T13:27:51+08:00", "_no": "A-1041"}, {"id": "6c59b9f593912b12a43c39bbaadbb2ed", "customer_id": "4538990f0bcb1a15663a82145cfc2f51", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-03", "channel": "web", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-24T09:29:07+08:00", "updated_at": "2026-12-27T14:34:02+08:00", "_no": "A-1042"}, {"id": "3199b12b04b194e0636d631489292cd6", "customer_id": "c5f47e969ee934fd367da33f62ab0250", "sku": "LP-012-WH", "product_name": "台灯", "quantity": 1, "unit_price": 129, "discount": 0, "total": 129, "currency": "CNY", "warehouse_id": "WH-04", "channel": "store", "image_url": "https://img.example.com/p/lp-012-wh_256.jpg", "created_at": "2026-12-24T11:07:11+08:00", "updated_at": "2026-12-27T15:41:13+08:00", "_no": "A-1043"}, {"id": "e2644b5f728300df0e12de914085c635", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "MS-031-BK", "product_name": "鼠标", "quantity": 1, "unit_price": 89, "discount": 0, "total": 89, "currency": "CNY", "warehouse_id": "WH-01", "channel": "mini_app", "image_url": "https://img.example.com/p/ms-031-bk_256.jpg", "created_at": "2026-12-25T09:13:27+08:00", "updated_at": "2026-12-27T16:48:24+08:00", "_no": "A-1044"}, {"id": "d80a384561151310d060e2bfcf4107df", "customer_id": "0049ba85ebcbf583a2c4d23ba4d133e0", "sku": "KB-087-WH", "product_name": "键盘", "quantity": 1, "unit_price": 259, "discount": 10, "total": 249, "currency": "CNY", "warehouse_id": "WH-02", "channel": "web", "image_url": "https://img.example.com/p/kb-087-wh_256.jpg", "created_at": "2026-12-25T10:05:49+08:00", "updated_at": "2026-12-27T17:55:35+08:00", "_no": "A-1045"}, {"id": "a74b388180f37677be4b0fd8d8f7fe8e", "customer_id": "ac24bd95f473cd0164f883a05d88d60d", "sku": "CP-500-GN", "product_name": "水杯", "quantity": 2, "unit_price": 69, "discount": 0, "total": 138, "currency": "CNY", "warehouse_id": "WH-03", "channel": "store", "image_url": "https://img.example.com/p/cp-500-gn_256.jpg", "created_at": "2026-12-26T09:19:56+08:00", "updated_at": "2026-12-26T18:02:46+08:00", "_no": "A-1046"}, {"id": "5dc5ef1bf445aa9444cd28c99e44ac8a", "customer_id": "bfc0fdefcf343dfbe2f51ab05548f737", "sku": "PC-104-CL", "product_name": "手机壳", "quantity": 1, "unit_price": 39, "discount": 0, "total": 39, "currency": "CNY", "warehouse_id": "WH-04", "channel": "mini_app", "image_url": "https://img.example.com/p/pc-104-cl_256.jpg", "created_at": "2026-12-26T10:29:55+08:00", "updated_at": "2026-12-26T19:09:57+08:00", "_no": "A-1047"}, {"id": "d54609eb020f2472adc098a8232bcd69", "customer_id": "f5327e55ecef281800c7644a11ff887f", "sku": "ST-008-SV", "product_name": "支架", "quantity": 1, "unit_price": 45, "discount": 0, "total": 45, "currency": "CNY", "warehouse_id": "WH-01", "channel": "web", "image_url": "https://img.example.com/p/st-008-sv_256.jpg", "created_at": "2026-12-26T11:26:02+08:00", "updated_at": "2026-12-26T12:16:08+08:00", "_no": "A-1048"}, {"id": "47e02587b040926775762935f9d8bf5e", "customer_id": "10de7d56accfa1bc3a4c0ec1d8a30316", "sku": "EP-220-BK", "product_name": "耳机", "quantity": 1, "unit_price": 299, "discount": 0, "total": 299, "currency": "CNY", "warehouse_id": "WH-02", "channel": "store", "image_url": "https://img.example.com/p/ep-220-bk_256.jpg", "created_at": "2026-12-27T09:12:55+08:00", "updated_at": "2026-12-27T13:23:19+08:00", "_no": "A-1049"}, {"id": "b02484e79911366df05989ba7822e624", "customer_id": "340cb351c16983afb11052bd07933426", "sku": "PB-100-BK", "product_name": "充电宝", "quantity": 1, "unit_price": 99, "discount": 0, "total": 99, "currency": "CNY", "warehouse_id": "WH-03", "channel": "mini_app", "image_url": "https://img.example.com/p/pb-100-bk_256.jpg", "created_at": "2026-12-27T10:05:49+08:00", "updated_at": "2026-12-27T14:30:30+08:00", "_no": "A-1050"}], "shipping": {"6c6df11facb541f814d3eb7d491610c7": {"order_id": "6c6df11facb541f814d3eb7d491610c7", "tracking_no": "YT294324296028", "status": "已签收", "eta": "2026-12-04", "events": [{"time": "2026-12-01 20:00", "text": "已下单"}, {"time": "2026-12-02 16:30", "text": "快递已揽收"}, {"time": "2026-12-04 11:20", "text": "已签收"}], "_latest": "12-04 已签收", "_place": null}, "eb562fcb3f4fb86b39749577643ee681": {"order_id": "eb562fcb3f4fb86b39749577643ee681", "tracking_no": "YT903904420654", "status": "已签收", "eta": "2026-12-04", "events": [{"time": "2026-12-01 20:00", "text": "已下单"}, {"time": "2026-12-02 16:30", "text": "快递已揽收"}, {"time": "2026-12-04 11:20", "text": "已签收"}], "_latest": "12-04 已签收", "_place": null}, "b62b188a977c0952d4c7d85ea26e970a": {"order_id": "b62b188a977c0952d4c7d85ea26e970a", "tracking_no": "YT519166294653", "status": "已签收", "eta": "2026-12-05", "events": [{"time": "2026-12-02 20:00", "text": "已下单"}, {"time": "2026-12-03 16:30", "text": "快递已揽收"}, {"time": "2026-12-05 11:20", "text": "已签收"}], "_latest": "12-05 已签收", "_place": null}, "1b5ba60b32e826e09aac2a2e25991c17": {"order_id": "1b5ba60b32e826e09aac2a2e25991c17", "tracking_no": "YT233251050697", "status": "已签收", "eta": "2026-12-05", "events": [{"time": "2026-12-02 20:00", "text": "已下单"}, {"time": "2026-12-03 16:30", "text": "快递已揽收"}, {"time": "2026-12-05 11:20", "text": "已签收"}], "_latest": "12-05 已签收", "_place": null}, "e2aca44068b19b645443f1f339ff999a": {"order_id": "e2aca44068b19b645443f1f339ff999a", "tracking_no": "YT368619025486", "status": "已签收", "eta": "2026-12-06", "events": [{"time": "2026-12-03 20:00", "text": "已下单"}, {"time": "2026-12-04 16:30", "text": "快递已揽收"}, {"time": "2026-12-06 11:20", "text": "已签收"}], "_latest": "12-06 已签收", "_place": null}, "a96b4edf80b230e2d6835442cb7990ab": {"order_id": "a96b4edf80b230e2d6835442cb7990ab", "tracking_no": "YT304271645583", "status": "已签收", "eta": "2026-12-06", "events": [{"time": "2026-12-03 20:00", "text": "已下单"}, {"time": "2026-12-04 16:30", "text": "快递已揽收"}, {"time": "2026-12-06 11:20", "text": "已签收"}], "_latest": "12-06 已签收", "_place": null}, "722687b10303240048eebd84ea8f1dc8": {"order_id": "722687b10303240048eebd84ea8f1dc8", "tracking_no": "YT353671635395", "status": "已签收", "eta": "2026-12-08", "events": [{"time": "2026-12-05 20:00", "text": "已下单"}, {"time": "2026-12-06 16:30", "text": "快递已揽收"}, {"time": "2026-12-08 11:20", "text": "已签收"}], "_latest": "12-08 已签收", "_place": null}, "28a74cdb844438409a0eb7afa076bcf7": {"order_id": "28a74cdb844438409a0eb7afa076bcf7", "tracking_no": "YT169562266253", "status": "已签收", "eta": "2026-12-08", "events": [{"time": "2026-12-05 20:00", "text": "已下单"}, {"time": "2026-12-06 16:30", "text": "快递已揽收"}, {"time": "2026-12-08 11:20", "text": "已签收"}], "_latest": "12-08 已签收", "_place": null}, "6d264cc532949de3ac44b180d4329b80": {"order_id": "6d264cc532949de3ac44b180d4329b80", "tracking_no": "YT356386992179", "status": "已签收", "eta": "2026-12-11", "events": [{"time": "2026-12-08 20:00", "text": "已下单"}, {"time": "2026-12-09 16:30", "text": "快递已揽收"}, {"time": "2026-12-11 11:20", "text": "已签收"}], "_latest": "12-11 已签收", "_place": null}, "f424f83959010924cc8ebb5452a3deaf": {"order_id": "f424f83959010924cc8ebb5452a3deaf", "tracking_no": "YT392913431052", "status": "已签收", "eta": "2026-12-11", "events": [{"time": "2026-12-08 20:00", "text": "已下单"}, {"time": "2026-12-09 16:30", "text": "快递已揽收"}, {"time": "2026-12-11 11:20", "text": "已签收"}], "_latest": "12-11 已签收", "_place": null}, "4280c5bab0092240bddc14de2292e0fd": {"order_id": "4280c5bab0092240bddc14de2292e0fd", "tracking_no": "YT343619445938", "status": "已签收", "eta": "2026-12-11", "events": [{"time": "2026-12-08 20:00", "text": "已下单"}, {"time": "2026-12-09 16:30", "text": "快递已揽收"}, {"time": "2026-12-11 11:20", "text": "已签收"}], "_latest": "12-11 已签收", "_place": null}, "e222998f93a4831aa254349b219a15ef": {"order_id": "e222998f93a4831aa254349b219a15ef", "tracking_no": "YT113519336491", "status": "已签收", "eta": "2026-12-11", "events": [{"time": "2026-12-08 20:00", "text": "已下单"}, {"time": "2026-12-09 16:30", "text": "快递已揽收"}, {"time": "2026-12-11 11:20", "text": "已签收"}], "_latest": "12-11 已签收", "_place": null}, "c8215796d810e9dca14fe8f6732bfc31": {"order_id": "c8215796d810e9dca14fe8f6732bfc31", "tracking_no": "YT071616479437", "status": "已签收", "eta": "2026-12-11", "events": [{"time": "2026-12-08 20:00", "text": "已下单"}, {"time": "2026-12-09 16:30", "text": "快递已揽收"}, {"time": "2026-12-11 11:20", "text": "已签收"}], "_latest": "12-11 已签收", "_place": null}, "29b73af35aff971a6ea749e11d740f3f": {"order_id": "29b73af35aff971a6ea749e11d740f3f", "tracking_no": "YT699235224412", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "0ec9c3583aaca48fbddf8701dbd9db1c": {"order_id": "0ec9c3583aaca48fbddf8701dbd9db1c", "tracking_no": "YT645324151352", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "a75488f93888f978ed6deb4a53b7df91": {"order_id": "a75488f93888f978ed6deb4a53b7df91", "tracking_no": "YT361312650755", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "c0c64b112b5352f44384826c982a2288": {"order_id": "c0c64b112b5352f44384826c982a2288", "tracking_no": "YT296402551324", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "1ee415590547199a89f32a7430fe4ce4": {"order_id": "1ee415590547199a89f32a7430fe4ce4", "tracking_no": "YT154693064947", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "dd3daa09daccdf717bb93864c0046bef": {"order_id": "dd3daa09daccdf717bb93864c0046bef", "tracking_no": "YT831365826852", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "915a24d59cbd9178b912adeb06603477": {"order_id": "915a24d59cbd9178b912adeb06603477", "tracking_no": "YT603762290520", "status": "已签收", "eta": "2026-12-15", "events": [{"time": "2026-12-12 20:00", "text": "已下单"}, {"time": "2026-12-13 16:30", "text": "快递已揽收"}, {"time": "2026-12-15 11:20", "text": "已签收"}], "_latest": "12-15 已签收", "_place": null}, "b2f2f2b2f5397df23d995f0614c0d457": {"order_id": "b2f2f2b2f5397df23d995f0614c0d457", "tracking_no": "YT000541341479", "status": "已签收", "eta": "2026-12-21", "events": [{"time": "2026-12-18 20:00", "text": "已下单"}, {"time": "2026-12-19 16:30", "text": "快递已揽收"}, {"time": "2026-12-21 11:20", "text": "已签收"}], "_latest": "12-21 已签收", "_place": null}, "d1b690e6abf77876daefa58647cd14ae": {"order_id": "d1b690e6abf77876daefa58647cd14ae", "tracking_no": "YT516043342016", "status": "已签收", "eta": "2026-12-21", "events": [{"time": "2026-12-18 20:00", "text": "已下单"}, {"time": "2026-12-19 16:30", "text": "快递已揽收"}, {"time": "2026-12-21 11:20", "text": "已签收"}], "_latest": "12-21 已签收", "_place": null}, "e7524d72310f259e07fff862422f6db9": {"order_id": "e7524d72310f259e07fff862422f6db9", "tracking_no": "YT943312183265", "status": "已签收", "eta": "2026-12-22", "events": [{"time": "2026-12-19 20:00", "text": "已下单"}, {"time": "2026-12-20 16:30", "text": "快递已揽收"}, {"time": "2026-12-22 11:20", "text": "已签收"}], "_latest": "12-22 已签收", "_place": null}, "35e3e539c58f79a9efa47aafe71263ae": {"order_id": "35e3e539c58f79a9efa47aafe71263ae", "tracking_no": "YT829256851959", "status": "已签收", "eta": "2026-12-22", "events": [{"time": "2026-12-19 20:00", "text": "已下单"}, {"time": "2026-12-20 16:30", "text": "快递已揽收"}, {"time": "2026-12-22 11:20", "text": "已签收"}], "_latest": "12-22 已签收", "_place": null}, "18edfbd459eee48aacfab4a3e6c32264": {"order_id": "18edfbd459eee48aacfab4a3e6c32264", "tracking_no": "YT762251808133", "status": "已签收", "eta": "2026-12-22", "events": [{"time": "2026-12-19 20:00", "text": "已下单"}, {"time": "2026-12-20 16:30", "text": "快递已揽收"}, {"time": "2026-12-22 11:20", "text": "已签收"}], "_latest": "12-22 已签收", "_place": null}, "e811f4f256baa21b94e1747459c4299b": {"order_id": "e811f4f256baa21b94e1747459c4299b", "tracking_no": "YT158484875613", "status": "已签收", "eta": "2026-12-23", "events": [{"time": "2026-12-20 20:00", "text": "已下单"}, {"time": "2026-12-21 16:30", "text": "快递已揽收"}, {"time": "2026-12-23 11:20", "text": "已签收"}], "_latest": "12-23 已签收", "_place": null}, "027dd909cbb3a9bd70c0601b44d256c4": {"order_id": "027dd909cbb3a9bd70c0601b44d256c4", "tracking_no": "YT531363568629", "status": "已签收", "eta": "2026-12-24", "events": [{"time": "2026-12-21 20:00", "text": "已下单"}, {"time": "2026-12-22 16:30", "text": "快递已揽收"}, {"time": "2026-12-24 11:20", "text": "已签收"}], "_latest": "12-24 已签收", "_place": null}, "9f0853ed1291a4ad5bb5c4d3ff92f5b1": {"order_id": "9f0853ed1291a4ad5bb5c4d3ff92f5b1", "tracking_no": "YT975341630180", "status": "已签收", "eta": "2026-12-24", "events": [{"time": "2026-12-21 20:00", "text": "已下单"}, {"time": "2026-12-22 16:30", "text": "快递已揽收"}, {"time": "2026-12-24 11:20", "text": "已签收"}], "_latest": "12-24 已签收", "_place": null}, "7ed65ec4e922a8221adb85976645c8f9": {"order_id": "7ed65ec4e922a8221adb85976645c8f9", "tracking_no": "YT653457450236", "status": "运输中", "eta": "2026-12-29", "events": [{"time": "2026-12-22 20:00", "text": "已下单"}, {"time": "2026-12-23 16:30", "text": "快递已揽收"}, {"time": "2026-12-27 21:10", "text": "到达上海转运中心"}], "_latest": "12-27 到达上海转运中心，预计 12-29 送达", "_place": "上海转运中心"}, "29085fd7c0d535c787cb33e63d194479": {"order_id": "29085fd7c0d535c787cb33e63d194479", "tracking_no": "YT446936546648", "status": "已签收", "eta": "2026-12-25", "events": [{"time": "2026-12-22 20:00", "text": "已下单"}, {"time": "2026-12-23 16:30", "text": "快递已揽收"}, {"time": "2026-12-25 11:20", "text": "已签收"}], "_latest": "12-25 已签收", "_place": null}, "e510b182683668a27dd2d01ba0cf052c": {"order_id": "e510b182683668a27dd2d01ba0cf052c", "tracking_no": "YT113182267926", "status": "已签收", "eta": "2026-12-26", "events": [{"time": "2026-12-23 20:00", "text": "已下单"}, {"time": "2026-12-24 16:30", "text": "快递已揽收"}, {"time": "2026-12-26 11:20", "text": "已签收"}], "_latest": "12-26 已签收", "_place": null}, "6c59b9f593912b12a43c39bbaadbb2ed": {"order_id": "6c59b9f593912b12a43c39bbaadbb2ed", "tracking_no": "YT961519234151", "status": "运输中", "eta": "2026-12-29", "events": [{"time": "2026-12-24 20:00", "text": "已下单"}, {"time": "2026-12-25 16:30", "text": "快递已揽收"}, {"time": "2026-12-27 21:10", "text": "到达上海转运中心"}], "_latest": "12-27 到达上海转运中心，预计 12-29 送达", "_place": "上海转运中心"}, "3199b12b04b194e0636d631489292cd6": {"order_id": "3199b12b04b194e0636d631489292cd6", "tracking_no": "YT430648573315", "status": "运输中", "eta": "2026-12-29", "events": [{"time": "2026-12-24 20:00", "text": "已下单"}, {"time": "2026-12-25 16:30", "text": "快递已揽收"}, {"time": "2026-12-27 21:10", "text": "到达广州转运中心"}], "_latest": "12-27 到达广州转运中心，预计 12-29 送达", "_place": "广州转运中心"}, "e2644b5f728300df0e12de914085c635": {"order_id": "e2644b5f728300df0e12de914085c635", "tracking_no": "YT454015160254", "status": "运输中", "eta": "2026-12-30", "events": [{"time": "2026-12-25 20:00", "text": "已下单"}, {"time": "2026-12-26 16:30", "text": "快递已揽收"}, {"time": "2026-12-27 21:10", "text": "到达成都转运中心"}], "_latest": "12-27 到达成都转运中心，预计 12-30 送达", "_place": "成都转运中心"}, "d80a384561151310d060e2bfcf4107df": {"order_id": "d80a384561151310d060e2bfcf4107df", "tracking_no": "YT490951052433", "status": "运输中", "eta": "2026-12-30", "events": [{"time": "2026-12-25 20:00", "text": "已下单"}, {"time": "2026-12-26 16:30", "text": "快递已揽收"}, {"time": "2026-12-27 21:10", "text": "到达上海转运中心"}], "_latest": "12-27 到达上海转运中心，预计 12-30 送达", "_place": "上海转运中心"}, "a74b388180f37677be4b0fd8d8f7fe8e": {"order_id": "a74b388180f37677be4b0fd8d8f7fe8e", "tracking_no": null, "status": "未发货", "eta": null, "events": [{"time": "2026-12-26 20:00", "text": "已下单"}], "_latest": "还没有揽收，预计 12-29 发货", "_place": null}, "5dc5ef1bf445aa9444cd28c99e44ac8a": {"order_id": "5dc5ef1bf445aa9444cd28c99e44ac8a", "tracking_no": null, "status": "未发货", "eta": null, "events": [{"time": "2026-12-26 20:00", "text": "已下单"}], "_latest": "还没有揽收，预计 12-29 发货", "_place": null}, "d54609eb020f2472adc098a8232bcd69": {"order_id": "d54609eb020f2472adc098a8232bcd69", "tracking_no": null, "status": "未发货", "eta": null, "events": [{"time": "2026-12-26 20:00", "text": "已下单"}], "_latest": "还没有揽收，预计 12-29 发货", "_place": null}, "47e02587b040926775762935f9d8bf5e": {"order_id": "47e02587b040926775762935f9d8bf5e", "tracking_no": null, "status": "未发货", "eta": null, "events": [{"time": "2026-12-27 20:00", "text": "已下单"}], "_latest": "还没有揽收，预计 12-29 发货", "_place": null}, "b02484e79911366df05989ba7822e624": {"order_id": "b02484e79911366df05989ba7822e624", "tracking_no": null, "status": "未发货", "eta": null, "events": [{"time": "2026-12-27 20:00", "text": "已下单"}], "_latest": "还没有揽收，预计 12-29 发货", "_place": null}}, "tasks": [{"q": "小王上周买的耳机到哪了？", "customer": "小王", "item": "耳机", "since": ["上周", "2026-12-21"], "want": "where", "no": 1}, {"q": "小李的键盘签收了吗？", "customer": "小李", "item": "键盘", "want": "signed", "no": 2}, {"q": "小赵买的台灯什么时候能到？", "customer": "小赵", "item": "台灯", "want": "eta", "no": 3}, {"q": "小王上周一共下了几张订单？", "customer": "小王", "since": ["上周", "2026-12-21"], "want": "count", "no": 4}, {"q": "上周一共有多少张订单？", "since": ["上周", "2026-12-21"], "want": "count", "no": 5}, {"q": "现在没发货的订单有几张？", "status": ["没发货", "未发货"], "want": "count", "no": 6}, {"q": "上周的订单里，签收了几张？", "since": ["上周", "2026-12-21"], "status": ["签收", "已签收"], "want": "count", "no": 7}, {"q": "小吴在路上的订单有几张？", "customer": "小吴", "status": ["在路上", "运输中"], "want": "count", "no": 8}, {"q": "小孙的鼠标垫花了多少钱？", "customer": "小孙", "item": "鼠标垫", "want": "total", "no": 9}, {"q": "小汪的耳机到哪了？", "customer": "小汪", "item": "耳机", "want": "where", "no": 10}, {"q": "最贵的一张订单是谁买的？", "want": "max", "no": 11}, {"q": "帮我写一句感谢顾客的话。", "want": "none", "no": 12}], "seed": 1}/*END*/;
+/* 计算核心由 toy.py 从 labs-src/tool-design/core.js 原样写入，要改请改那边再重跑 */
+/*CORE*/
+/* 《给模型写工具》一讲的计算核心：文章（toy.py 经 run_core.mjs 调用）和实验页（toy.py 原样嵌进去）用的是同一份。
+   工具和数据是真的执行；「模型」是一段写死的规则（示意），规则写在 runTask 上面。不碰 DOM。 */
+const TD = (() => {
+  let DATA = null, tk = (s) => Math.ceil(s.length / 2);
+  const LIMIT = 10, CAP = 10;
+  const STATUS = ['未发货', '运输中', '已签收'];
+  const PINYIN = { 王: 'wang', 汪: 'wang', 李: 'li', 黎: 'li', 陈: 'chen', 程: 'cheng', 赵: 'zhao', 周: 'zhou', 孙: 'sun', 吴: 'wu', 武: 'wu', 郑: 'zheng', 林: 'lin', 何: 'he', 贺: 'he', 高: 'gao', 马: 'ma' };
+
+  /* ---------- token 计数：特殊 token 各算 1 个，其余交给分词器（与工具调用那一讲相同） ---------- */
+  const SPECIAL = ['<|im_start|>', '<|im_end|>', '<tool_call>', '</tool_call>', '<tool_response>', '</tool_response>'];
+  const SP = new RegExp('(' + SPECIAL.map((s) => s.replace(/[|/]/g, '\\$&')).join('|') + ')');
+  const memo = new Map();
+  function count(s) {
+    if (memo.has(s)) return memo.get(s);
+    let n = 0; for (const p of s.split(SP)) if (p) n += SPECIAL.includes(p) ? 1 : tk(p);
+    memo.set(s, n); return n;
+  }
+  /* 带空格的 JSON（和对话模板里便条的写法一致）；工具返回用紧凑写法 JSON.stringify */
+  function sj(o) {
+    if (Array.isArray(o)) return '[' + o.map(sj).join(', ') + ']';
+    if (o && typeof o === 'object') return '{' + Object.entries(o).map(([k, v]) => JSON.stringify(k) + ': ' + sj(v)).join(', ') + '}';
+    return JSON.stringify(o);
+  }
+
+  /* ---------- 三个现成接口 ---------- */
+  const api = {
+    list_customers: () => DATA.customers,
+    list_orders: () => DATA.orders,
+    get_shipping: ({ id }) => { const s = DATA.shipping[id]; if (!s) throw new Error('404 Not Found'); return s; },
+  };
+
+  /* ---------- 合并后的工具。design：spec 说明写清格式；err 报错级别 0/1/2；hint 截断与空结果说清楚；detail 有详细档 ---------- */
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+  const similar = (name) => { const p = [...name].map((c) => PINYIN[c] || c).join(''); return DATA.customers.map((c) => c.name).filter((n) => n !== name && [...n].map((c) => PINYIN[c] || c).join('') === p); };
+  function errText(level, param, got) {
+    if (level === 0) return '400 Bad Request';
+    if (level === 1) return param === 'since' ? '400 invalid date' : '400 invalid status';
+    return param === 'since' ? `since 要写成 YYYY-MM-DD，例如 2026-12-21。你写的是「${got}」。今天是 ${DATA.today}，周一。`
+      : `status 只能是 ${STATUS.join('、')} 之一。你写的是「${got}」。`;
+  }
+  function brief(o) {
+    const s = DATA.shipping[o.id], c = DATA.customers.find((x) => x.id === o.customer_id);
+    return { order_id: o._no, customer: c.name, item: o.product_name, ordered_on: o.created_at.slice(0, 10), status: s.status, latest: s._latest };
+  }
+  const full = (o) => { const s = DATA.shipping[o.id]; return { ...brief(o), quantity: o.quantity, amount: o.total, tracking_no: s.tracking_no, events: s.events.map((e) => e.time.slice(5) + ' ' + e.text) }; };
+  function query(a) {   // a：{name, since, status}，都已经合法
+    let rows = [...DATA.orders].reverse();                       // 从新到旧
+    if (a.name != null) { const c = DATA.customers.find((x) => x.name === a.name); rows = c ? rows.filter((o) => o.customer_id === c.id) : []; }
+    if (a.since != null) rows = rows.filter((o) => o.created_at.slice(0, 10) >= a.since);
+    if (a.status != null) rows = rows.filter((o) => DATA.shipping[o.id].status === a.status);
+    return rows;
+  }
+  function find_orders(args, d, limit = LIMIT) {
+    const name = args.customer_name ?? args.user;
+    if (args.since != null && !isDate(args.since)) { const e = new Error(errText(d.err, 'since', args.since)); e.param = 'since'; throw e; }
+    if (args.status != null && !STATUS.includes(args.status)) { const e = new Error(errText(d.err, 'status', args.status)); e.param = 'status'; throw e; }
+    const rows = query({ name, since: args.since, status: args.status });
+    const shape = d.detail && args.detail === 'full' ? full : brief;
+    const out = rows.slice(0, limit).map(shape);
+    if (!d.hint) return out;
+    const r = { total: rows.length };
+    if (name != null && !DATA.customers.some((c) => c.name === name)) { const s = similar(name); r.note = `没有叫「${name}」的顾客。` + (s.length ? `名字相近的有：${s.join('、')}。` : ''); }
+    else if (rows.length > limit) r.note = `这里只列了最近的 ${limit} 张，一共 ${rows.length} 张。要看其余的，用 customer_name、since、status 缩小范围。`;
+    r.orders = out; return r;
+  }
+
+  /* ---------- 工具清单 ---------- */
+  const fn = (name, description, properties, required, extra) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required: required || [] }, ...(extra || {}) } });
+  const str = (description, more) => ({ type: 'string', ...(more || {}), ...(description ? { description } : {}) });
+  function toolDefs(d) {
+    if (!d.merge) return [fn('list_customers', '返回全部顾客。', {}), fn('list_orders', '返回全部订单。', {}), fn('get_shipping', '查询物流。', { id: str('') }, ['id'])];
+    if (!d.spec) {
+      const p = { user: str(''), since: str(''), status: str('') };
+      if (d.detail) p.detail = str('填 full 时多给数量、金额、快递单号和全部物流记录', { enum: ['brief', 'full'] });
+      return [fn('find_orders', '查询订单。', p)];
+    }
+    const p = { customer_name: str('顾客登记的名字，例如 小王。不填就查所有顾客'), since: str('从哪天起下的单，写成 YYYY-MM-DD，例如 2026-12-21'), status: str('只看这种状态的订单', { enum: STATUS }) };
+    if (d.detail) p.detail = str('默认 brief。填 full 时多给数量、金额、快递单号和全部物流记录', { enum: ['brief', 'full'] });
+    return [fn('find_orders', `查订单和它的最新物流，从新到旧，最多列 ${LIMIT} 张${d.hint ? '，total 是符合条件的总数' : ''}。几个条件可以只填一部分，同时填就是都要满足。只能查，不能改订单。`, p, [],
+      d.examples ? { input_examples: [{ customer_name: '小王', since: '2026-12-21' }, { status: '未发货' }] } : null)];
+  }
+  const DESIGNS = {
+    v1: { merge: false, spec: false, err: 0, hint: false, detail: false, examples: false },
+    v2: { merge: true, spec: false, err: 1, hint: false, detail: false, examples: false },
+    v3: { merge: true, spec: true, err: 2, hint: true, detail: true, examples: true },
+  };
+
+  /* ---------- 对话模板（Qwen 的 Hermes 式，和工具调用那一讲相同） ---------- */
+  const SYS_HEAD = () => `你是一家网店的客服助手。今天是 ${DATA.today}，周一。`;
+  const sysText = (defs) => '<|im_start|>system\n' + SYS_HEAD() + '\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\n'
+    + 'You are provided with function signatures within <tools></tools> XML tags:\n<tools>\n' + defs.map(sj).join('\n') + '\n</tools>\n\n'
+    + 'For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n'
+    + '{"name": <function-name>, "arguments": <args-json-object>}\n</tool_call><|im_end|>\n';
+  const HDR = '<|im_start|>assistant\n';
+  const callText = (name, args) => '<tool_call>\n' + sj({ name, arguments: args }) + '\n</tool_call><|im_end|>';
+  const T_DEFS = (d) => toolDefs(d).reduce((n, t) => n + count(sj(t)), 0);
+
+  /* ---------- 随机数：固定种子，可复现 ---------- */
+  function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  /* ---------- 正确答案：直接从数据里算 ---------- */
+  function truth(t) {
+    if (t.want === 'none') return 'no-tool';
+    const c = t.customer ? DATA.customers.find((x) => x.name === t.customer) : null;
+    if (t.customer && !c) return 'no-customer';
+    const rows = DATA.orders.filter((o) => (!c || o.customer_id === c.id) && (!t.item || o.product_name === t.item) && (!t.since || o.created_at.slice(0, 10) >= t.since[1]) && (!t.status || DATA.shipping[o.id].status === t.status[1]));
+    if (t.want === 'count') return rows.length;
+    if (t.want === 'max') { const m = rows.reduce((a, b) => (b.total > a.total ? b : a)); return DATA.customers.find((x) => x.id === m.customer_id).name; }
+    const o = rows[rows.length - 1], s = DATA.shipping[o.id];
+    return { where: s._place, signed: s.status === '已签收', eta: s.eta, total: o.total }[t.want];
+  }
+
+  /* ---------- 示意模型：五条写死的规则，三版工具都用同一套 ----------
+     1 填参数：说明里写了格式就照格式写，没写就照用户的原话写。
+     2 读报错：写了怎么改，就照着改；只说哪里错，就换一种写法再猜；什么都没说，就原样再试一次，还不行就放弃。
+     3 抄 32 位编号：每抄一个 token，有 p 的可能抄错。
+     4 返回里没写的事，它不知道：没说截断就当作全部，没说查无此人就当作没下过单，没有金额就答不出金额。
+     5 一次写一张便条，一个任务最多写 10 张。 */
+  function runTask(t, d, opt = {}) {
+    const p = opt.p ?? 0.01, r = rng((opt.seed ?? 1) * 1000 + (t.no || 0)), cap = opt.cap ?? CAP;
+    const defs = toolDefs(d), steps = [], S = { notes: 0, errors: 0, returned: 0, reads: [], read: 0 };
+    let ctx = count(sysText(defs)) + count('<|im_start|>user\n') + count(t.q) + count('<|im_end|>\n') + count(HDR);
+    const ask = () => { S.reads.push(ctx); S.read += ctx; };
+    class Stop extends Error {}
+    function call(name, args, run) {
+      if (S.notes >= cap) throw new Stop(`便条写满 ${cap} 张，还没查完`);
+      ask(); S.notes++;
+      const note = callText(name, args); let text, err = null, val;
+      try { val = run(); text = JSON.stringify(val, (k, v) => (k[0] === '_' ? undefined : v)); } catch (e) { err = e; text = e.message; S.errors++; }
+      const tr = count(text); S.returned += tr;
+      ctx += count(note) + count('\n<|im_start|>user\n<tool_response>\n') + tr + count('\n</tool_response><|im_end|>\n') + count(HDR);
+      steps.push({ kind: 'call', name, args, text: sj({ name, arguments: args }), tokens: count(note) }, { kind: 'result', err: !!err, text, tokens: tr, rows: Array.isArray(val) ? val.length : (val && val.orders ? val.orders.length : null) });
+      return { val, err };
+    }
+    let key = null, say = '';
+    try {
+      if (t.want === 'none') { key = 'no-tool'; say = '感谢您的支持，祝您新年快乐！'; }
+      else if (!d.merge) [key, say] = playRaw(t, call, r, p, Stop);
+      else [key, say] = playMerged(t, d, call, Stop);
+    } catch (e) { if (!(e instanceof Stop)) throw e; key = null; say = '没有查到：' + e.message + '。'; }
+    ask();
+    const ans = truth(t);
+    steps.push({ kind: 'answer', text: say, ok: key === ans });
+    return { steps, ok: key === ans, key, truth: ans, defs: T_DEFS(d), ...S };
+  }
+  const sayOf = (t, k) => ({
+    where: () => `${t.customer}上周买的${t.item}在运输中，已经到${k}。`, signed: () => (k ? '已经签收了。' : '还没有签收。'), eta: () => `预计 ${k} 送达。`,
+    count: () => `一共 ${k} 张。`, total: () => `花了 ${k} 元。`, max: () => `最贵的一张是${k}买的。`,
+  }[t.want]());
+  function playRaw(t, call, r, p, Stop) {
+    let cid = null, people = null;
+    if (t.customer) {
+      people = call('list_customers', {}, api.list_customers).val;
+      const c = people.find((x) => x.name === t.customer);
+      if (!c) return ['no-customer', `顾客名单里没有叫${t.customer}的，请确认一下名字。`];
+      cid = c.id;
+    }
+    let rows = call('list_orders', {}, api.list_orders).val.filter((o) => (!cid || o.customer_id === cid) && (!t.item || o.product_name === t.item) && (!t.since || o.created_at.slice(0, 10) >= t.since[1]));
+    if (t.want === 'max') { const m = rows.reduce((a, b) => (b.total > a.total ? b : a)); people = call('list_customers', {}, api.list_customers).val; const k = people.find((x) => x.id === m.customer_id).name; return [k, sayOf(t, k)]; }
+    if (t.want === 'total') { const k = rows[rows.length - 1].total; return [k, sayOf(t, k)]; }
+    if (t.want === 'count' && !t.status) return [rows.length, sayOf(t, rows.length)];
+    if (t.want !== 'count') rows = rows.slice(-1);
+    const ships = rows.map((o) => {
+      for (let k = 0; k < 2; k++) {
+        const id = r() < 1 - Math.pow(1 - p, count(o.id)) ? miscopy(o.id, r) : o.id;
+        const x = call('get_shipping', { id }, () => api.get_shipping({ id })); if (!x.err) return x.val;
+      }
+      throw new Stop('接口两次都说 404');
+    });
+    if (t.want === 'count') { const k = ships.filter((s) => s.status === t.status[1]).length; return [k, sayOf(t, k)]; }
+    const s = ships[0], k = { where: s._place, signed: s.status === '已签收', eta: s.eta }[t.want]; return [k, sayOf(t, k)];
+  }
+  function miscopy(id, r) { const i = Math.floor(r() * id.length), h = '0123456789abcdef', c = h[(h.indexOf(id[i]) + 1 + Math.floor(r() * 15)) % 16]; return id.slice(0, i) + c + id.slice(i + 1); }
+  /* 猜的顺序：先照原话写，再写月日，再写全 */
+  const guesses = (pair, param) => (param === 'since' ? [pair[0], pair[1].slice(5), pair[1]] : [pair[0], pair[1]]);
+  function playMerged(t, d, call, Stop) {
+    const G = {}, at = { since: 0, status: 0 }, tries = { since: 0, status: 0 };
+    for (const k of ['since', 'status']) if (t[k]) G[k] = guesses(t[k], k).filter((v, i, a) => a.indexOf(v) === i);
+    if (d.spec) for (const k in G) at[k] = G[k].length - 1;
+    const build = () => { const a = {}; if (t.customer) a[d.spec ? 'customer_name' : 'user'] = t.customer; for (const k in G) a[k] = G[k][at[k]]; if (d.detail && (t.want === 'total' || t.want === 'max')) a.detail = 'full'; return a; };
+    let x;
+    for (;;) {
+      const a = build(); x = call('find_orders', a, () => find_orders(a, d)); if (!x.err) break;
+      const k = x.err.param; tries[k]++;
+      if (d.err === 2) at[k] = G[k].length - 1; else if (d.err === 1) at[k] = Math.min(at[k] + 1, G[k].length - 1); else if (tries[k] >= 2) throw new Stop('接口两次都说 400');
+    }
+    const v = x.val, rows = Array.isArray(v) ? v : v.orders, total = Array.isArray(v) ? null : v.total;
+    if (v.note && /没有叫/.test(v.note)) return ['no-customer', `没有叫${t.customer}的顾客。${v.note.includes('相近') ? '您说的是不是' + v.note.split('：')[1].replace('。', '') + '？' : ''}`];
+    const hit = rows.filter((o) => !t.item || o.item === t.item);
+    if (t.want === 'count') { const k = total ?? rows.length; return [k, sayOf(t, k)]; }
+    if (!hit.length) return ['none-found', `${t.customer}没有下过订单。`];
+    if (t.want === 'total' || t.want === 'max') {
+      if (hit[0].amount === undefined) return [null, '返回的订单里没有金额，查不到。'];
+      if (t.want === 'max') { if (total != null && total > rows.length) return [null, `只看到最近 ${rows.length} 张，共 ${total} 张，没法确定哪张最贵。`]; const m = hit.reduce((a, b) => (b.amount > a.amount ? b : a)); return [m.customer, sayOf(t, m.customer)]; }
+      return [hit[0].amount, sayOf(t, hit[0].amount)];
+    }
+    const o = hit[0], k = { where: (/(?:到达|离开)(.+?)，/.exec(o.latest) || [])[1], signed: o.status === '已签收', eta: (/预计 (\d\d-\d\d) 送达/.exec(o.latest) || [])[1] }[t.want];
+    const kk = t.want === 'eta' && k ? DATA.today.slice(0, 5) + k : k;
+    return [kk, sayOf(t, kk)];
+  }
+  function evalAll(d, opt = {}) {
+    const rs = DATA.tasks.map((t) => runTask(t, d, opt)); const sum = (f) => rs.reduce((a, x) => a + f(x), 0);
+    return { rs, ok: sum((x) => +x.ok), notes: sum((x) => x.notes), errors: sum((x) => x.errors), read: sum((x) => x.read), returned: sum((x) => x.returned) };
+  }
+  return { init(data, tokenizer) { DATA = data; if (tokenizer) { tk = tokenizer; memo.clear(); } }, setTokenizer(f) { tk = f; memo.clear(); }, get data() { return DATA; }, set data(v) { DATA = v; },
+    count, sj, api, find_orders, query, brief, full, toolDefs, DESIGNS, sysText, callText, T_DEFS, truth, runTask, evalAll, rng, errText, isDate, similar, guesses, STATUS, LIMIT, CAP };
+})();
+/*ENDCORE*/
+</script>
+<script>
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+const $ = (s) => document.getElementById(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+function seg(id, cb) {
+  const el = $(id);
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); cb(b.dataset.v); });
+  const set = (v) => el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v));
+  return { get: () => el.querySelector('[aria-pressed=true]').dataset.v, set };
+}
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 620, W = n ? nw : w, H = n ? nh : h; const v = `0 0 ${W} ${H}`; if (el.getAttribute('viewBox') !== v) { el.setAttribute('viewBox', v); setTimeout(() => dispatchEvent(new Event('resize'))); } return [W, H, n]; }
+/* SVG 小工具：颜色只用 CSS 变量，主题切换自动跟着变 */
+const F = (v) => `style="fill:var(--${v})"`;
+const tx = (x, y, s, col = 'fg', size = 16, anc = 'start', w = 400) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anc}" font-weight="${w}" ${F(col)}>${esc(s)}</text>`;
+const rc = (x, y, w, h, col, rx = 3) => `<rect x="${x}" y="${y}" width="${Math.max(w, 1)}" height="${h}" rx="${rx}" ${F(col)}/>`;
+const hollow = (x, y, w, h, dash) => `<rect x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${h - 1}" rx="2" style="fill:none;stroke:var(--line);stroke-width:1.3${dash ? ';stroke-dasharray:3 3' : ''}"/>`;
+const ln = (x1, y1, x2, y2, col = 'line', w = 1.5, dash) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+
+/* 分词器没装好之前先按字符估算，装好后（tk-ready）全部重算 */
+const guess = (s) => { let n = 0; for (const c of s) n += c.charCodeAt(0) > 0x2e7f ? 0.9 : 0.33; return Math.ceil(n); };
+const BASE = TOY; TD.init(BASE, guess);
+let ENC = null;
+const D = TD.DESIGNS, SEED = TOY.seed;
+
+/* ================= 01 三版对打 ================= */
+/* 加订单：往前补几个月的旧订单，照着原来 26 张旧订单的样子造，编号随机但固定种子 */
+const grown = {};
+function grow(n) {
+  if (n <= 40) return BASE; if (grown[n]) return grown[n];
+  const r = TD.rng(7), hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(r() * 16)]).join('');
+  const old = BASE.orders.slice(0, 26), extra = [], ship = { ...BASE.shipping };
+  for (let i = 0; i < n - 40; i++) {
+    const o = old[25 - (i % 26)], mon = 11 - Math.floor(i / 26) % 11, yr = mon > 0 ? 2026 : 2025, mm = String(mon).padStart(2, '0'), id = hex();
+    const mv = (s) => s.replace('2026-12', `${yr}-${mm}`);
+    extra.unshift({ ...o, id, created_at: mv(o.created_at), updated_at: mv(o.updated_at), _no: 'A-' + (1010 - i) });
+    const s = BASE.shipping[o.id]; ship[id] = { ...s, order_id: id, eta: mv(s.eta), events: s.events.map((e) => ({ ...e, time: mv(e.time) })), _latest: s._latest };
+  }
+  return (grown[n] = { ...BASE, orders: [...extra, ...BASE.orders], shipping: ship });
+}
+const Q1 = [0, 4, 5, 9]; $('q1').innerHTML = Q1.map((i, j) => `<button data-v="${i}" aria-pressed="${j === 0}">${esc(TOY.tasks[i].q)}</button>`).join('');
+let step1 = 1;
+const g1v = seg('v1', () => { step1 = 1; draw1(); }), g1n = seg('n1', () => { step1 = 1; draw1(); }), g1q = seg('q1', () => { step1 = 1; draw1(); });
+function run1(v) { TD.data = grow(+g1n.get()); const r = TD.runTask(TOY.tasks[+g1q.get()], D[v], { seed: SEED }); TD.data = BASE; return r; }
+function draw1() {
+  const v = g1v.get(), R = { v1: run1('v1'), v2: run1('v2'), v3: run1('v3') }, r = R[v];
+  step1 = Math.min(step1, r.steps.length);
+  const vis = r.steps.slice(0, step1); let nc = 0, ne = 0, ret = 0;
+  $('m1').innerHTML = `<div class="msg"><span class="role">店员</span>${esc(TOY.tasks[+g1q.get()].q)}</div>` + vis.map((s) => {
+    if (s.kind === 'call') { nc++; return `<div class="msg call"><span class="role">第 ${nc} 张便条，${s.tokens} 个 token</span><div class="blk">${esc(s.text)}</div></div>`; }
+    if (s.kind === 'result') { if (s.err) ne++; ret += s.tokens; const long = s.text.length > 1500; return `<div class="msg ${s.err ? 'err' : 'res'}"><span class="role">${s.err ? '报错' : '工具返回'}，${fmt(s.tokens)} 个 token${s.rows != null ? `，${s.rows} 行` : ''}</span><div class="blk">${esc(long ? s.text.slice(0, 1500) : s.text)}${long ? ' ……（后面省略）' : ''}</div></div>`; }
+    return `<div class="msg ans"><span class="role">模型回答</span>${esc(s.text)} <span class="${s.ok ? 'good' : 'bad'}">${s.ok ? '对' : '错'}</span></div>`;
+  }).join('');
+  const done = step1 >= r.steps.length; $('next1').disabled = $('end1').disabled = done;
+  const reqs = done ? r.reads.length : Math.ceil(step1 / 2), sofar = r.reads.slice(0, reqs).reduce((a, b) => a + b, 0);
+  $('r1a').textContent = nc; $('r1b').textContent = ne; $('r1c').textContent = fmt(ret); $('r1d').textContent = fmt(sofar);
+  const [W, , nar] = vb('fig1', 800, 132, 460, 132), x0 = 84, mx = Math.max(R.v1.read, R.v2.read, R.v3.read), sc = (W - x0 - 100) / mx;
+  let s = ''; ['v1', 'v2', 'v3'].forEach((k, i) => { const y = 6 + i * 42, cur = k === v, full = R[k].read * sc;
+    s += tx(x0 - 12, y + 21, ['第一版', '第二版', '第三版'][i], cur ? 'accent' : 'fg', 16, 'end', cur ? 600 : 400) + rc(x0, y, full, 30, 'line');
+    if (cur) s += rc(x0, y, sofar * sc, 30, 'accent');
+    s += tx(x0 + full + 8, y + 21, fmt(R[k].read), cur ? 'accent' : 'muted', 16); });
+  $('fig1').innerHTML = s;
+}
+$('next1').addEventListener('click', () => { step1++; draw1(); }); $('end1').addEventListener('click', () => { step1 = 99; draw1(); }); $('re1').addEventListener('click', () => { step1 = 1; draw1(); });
+
+/* ================= 02 字段开关 ================= */
+const FIELDS = [['id', '订单编号'], ['customer_id', '顾客编号'], ['customer', '顾客名字'], ['sku', '货号'], ['product_name', '商品'], ['ordered_on', '下单日期'], ['status', '状态'], ['latest', '最新物流'], ['quantity', '数量'], ['unit_price', '单价'], ['discount', '优惠'], ['total', '金额'], ['currency', '币种'], ['warehouse_id', '仓库'], ['channel', '渠道'], ['image_url', '图片地址'], ['created_at', '下单时间（到秒）'], ['updated_at', '更新时间（到秒）'], ['tracking_no', '快递单号']];
+const RAW14 = ['id', 'customer_id', 'sku', 'product_name', 'quantity', 'unit_price', 'discount', 'total', 'currency', 'warehouse_id', 'channel', 'image_url', 'created_at', 'updated_at'];
+const SLIM = ['id', 'customer', 'product_name', 'ordered_on', 'status', 'latest'];
+let on2 = new Set(RAW14);
+$('c2').innerHTML = FIELDS.map(([k, zh]) => `<label><input type="checkbox" data-k="${k}"><span><code>${k}</code> ${zh}</span></label>`).join('');
+const g2 = seg('id2', () => draw2());
+const RENAME = { id: 'order_id', product_name: 'item', total: 'amount' };
+function shape2(o) {
+  const b = TD.brief(o), sh = BASE.shipping[o.id], short = g2.get() === 'short', out = {};
+  for (const [k] of FIELDS) if (on2.has(k)) out[short && RENAME[k] ? RENAME[k] : k] = k === 'id' ? (short ? o._no : o.id) : k in b ? b[k] : k === 'tracking_no' ? sh.tracking_no : o[k];
+  return out;
+}
+const preset2 = (set, m) => { on2 = new Set(set); g2.set(m); draw2(); };
+$('p2raw').addEventListener('click', () => preset2(RAW14, 'raw')); $('p2slim').addEventListener('click', () => preset2(SLIM, 'short')); $('p2full').addEventListener('click', () => preset2([...SLIM, 'quantity', 'total', 'tracking_no'], 'short'));
+$('c2').addEventListener('change', (e) => { const k = e.target.dataset.k; if (e.target.checked) on2.add(k); else on2.delete(k); draw2(); });
+$('k2').addEventListener('input', () => draw2());
+function draw2() {
+  $('c2').querySelectorAll('input').forEach((i) => { i.checked = on2.has(i.dataset.k); });
+  const k = +$('k2').value; $('k2v').textContent = k + ' 张';
+  const o42 = BASE.orders.find((o) => o._no === 'A-1042'), row = shape2(o42), ks = Object.keys(row);
+  const rows = [o42, ...[...BASE.orders].reverse().filter((o) => o !== o42)].slice(0, k).map(shape2);
+  const one = TD.count(JSON.stringify(row)), all = TD.count(JSON.stringify(rows));
+  const per = ks.map((x) => TD.count(JSON.stringify(x) + ':' + JSON.stringify(row[x]) + ','));
+  const [W, , nar] = vb('fig2', 800, Math.max(60, Math.ceil(ks.length / 2) * 28 + 8), 460, Math.max(60, ks.length * 28 + 8));
+  const half = nar ? ks.length : Math.ceil(ks.length / 2), cw = nar ? 460 : 400, mx = 26; let s = '';
+  ks.forEach((x, i) => { const X = Math.floor(i / half) * cw, y = 4 + (i % half) * 28; s += tx(X + 124, y + 17, x, 'fg', 16, 'end') + rc(X + 134, y, per[i] * (nar ? 11 : 8), 22, 'ok') + tx(X + 134 + per[i] * (nar ? 11 : 8) + 7, y + 17, per[i], 'muted', 16); });
+  $('fig2').innerHTML = ks.length ? s : tx(10, 34, '一个字段都没勾', 'muted', 16);
+  const has = (x) => on2.has(x), idn = has('id') ? TD.count(String(row.id ?? row.order_id)) : 0, pid = Math.pow(0.99, idn);
+  $('r2a').textContent = ks.length; $('r2b').textContent = one; $('r2c').textContent = fmt(all); $('r2d').textContent = idn ? pct(pid) : '没有编号';
+  const L = [['到哪了？', has('latest'), has('status') ? '只知道状态，不知道位置' : '返回里没有物流，还得再查一次'], ['是谁买的？', has('customer'), has('customer_id') ? '只有一串编号，还得再查一次' : '返回里没有'],
+    ['买的是什么？', has('product_name'), has('sku') ? '只有货号，看不出是什么' : '返回里没有'], ['哪天下的单？', has('ordered_on') || has('created_at'), '返回里没有'], ['花了多少钱？', has('total'), has('unit_price') && has('quantity') && has('discount') ? '要拿单价、数量、优惠自己算' : '返回里没有'],
+    ['帮他改一下收货地址', has('id'), '没有编号，下一张便条不知道写哪张订单']];
+  $('t2').tBodies[0].innerHTML = L.map(([q, ok, why]) => `<tr><td>${q}</td><td>${ok ? '<span class="good">能</span>' : `<span class="bad">不能</span>　${why}`}</td></tr>`).join('');
+}
+
+/* ================= 03 截断 ================= */
+const Q3 = { week: { since: '2026-12-21' }, open: { status: '未发货' }, all: { since: '2026-12-01' } };
+const g3 = seg('q3', () => draw3()); $('l3').addEventListener('input', () => draw3());
+function draw3() {
+  const a = Q3[g3.get()], lim = +$('l3').value; $('l3v').textContent = lim + ' 张';
+  const all = TD.find_orders(a, D.v2, 999), cut = TD.find_orders(a, D.v2, lim), h = TD.find_orders(a, D.v3, lim), n = all.length;
+  const [W, , nar] = vb('fig3', 800, 246, 460, 330), rh = nar ? 110 : 82, cw = nar ? 11 : 12.5; let s = '';
+  [['全给', all.length, all, n], ['悄悄截断', cut.length, cut, cut.length], ['截断，并写明总数', h.orders.length, h, h.total]].forEach(([name, shown, v, ans], i) => {
+    const y = 4 + i * rh; s += tx(10, y + 18, `${name}：${fmt(TD.count(JSON.stringify(v)))} token`, 'fg', 17, 'start', 600);
+    for (let j = 0; j < n; j++) s += j < shown ? rc(10 + j * cw, y + 30, cw - 3, 26, 'ok', 2) : hollow(10 + j * cw, y + 30, cw - 3, 26, 1);
+    const good = ans === n; s += tx(nar ? 10 : 10 + n * cw + 22, nar ? y + 80 : y + 49, `模型答：${ans} 张，${good ? '对' : `错，其实有 ${n} 张`}`, good ? 'ok' : 'warn', 17, 'start', 600);
+  });
+  $('fig3').innerHTML = s; $('n3').textContent = h.note || '没有截断，不需要提示。';
+}
+
+/* ================= 04 报错改写 ================= */
+const EX4 = { since: ['上周', '12-21', '2026/12/21', '昨天', '2026-12-21', '2026-12-32', '月底'], status: ['没发货', '在路上', '签收了', '未发货', 'S3'] };
+const g4 = seg('p4', (v) => { $('i4').value = EX4[v][0]; draw4(); });
+$('i4').addEventListener('input', () => draw4()); $('ex4').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('i4').value = b.textContent; draw4(); } });
+/* 店员的意思对应哪个正确的值；看不懂就返回 null */
+function intend(param, s) {
+  s = s.trim();
+  if (param === 'status') return /没|未|待/.test(s) ? '未发货' : /路|途|运|寄/.test(s) ? '运输中' : /签|收到|送达/.test(s) ? '已签收' : null;
+  const rel = { 上周: '2026-12-21', 昨天: '2026-12-27', 前天: '2026-12-26', 今天: '2026-12-28', 本周: '2026-12-28', 这周: '2026-12-28', 这个月: '2026-12-01', 本月: '2026-12-01' };
+  if (rel[s]) return rel[s];
+  const m = /^(?:(\d{4})\D+)?(\d{1,2})\D+(\d{1,2})\D?$/.exec(s); if (!m) return null;
+  const d = `${m[1] || 2026}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; return TD.isDate(d) ? d : null;
+}
+function chain4(param, raw, level) {
+  const good = intend(param, raw), out = [];
+  const tryIt = (v) => { const a = param === 'since' ? { customer_name: '小王', since: v } : { status: v }; try { const r = TD.find_orders(a, { ...D.v3, err: level }); out.push([v, `查到 ${r.total} 张订单`, true]); return true; } catch (e) { out.push([v, e.message, false]); return false; } };
+  if (tryIt(raw)) return [out, null];
+  if (level === 0) return tryIt(raw) ? [out, null] : [out, '两次都是 400，放弃：「系统出错了，查不到。」'];
+  if (good == null) return [out, level === 2 ? (param === 'since' ? '格式知道了，日子还是不知道，回头问店员：「请问从哪天算起？」' : '三种状态都对不上，回头问店员：「您说的是哪种状态？」') : '猜不出该怎么写，放弃：「没有查到。」'];
+  const seq = level === 2 ? [good] : TD.guesses([raw, good], param).slice(1).filter((x) => x !== raw);
+  for (const g of seq) if (tryIt(g)) return [out, null];
+  return [out, '没有查到。'];
+}
+function draw4() {
+  const p = g4.get(), raw = $('i4').value;
+  $('ex4').innerHTML = EX4[p].map((x) => `<button class="btn">${esc(x)}</button>`).join('');
+  $('o4').innerHTML = [['只给一个 400', 0], ['说了哪里错', 1], ['说清怎么改', 2]].map(([name, lv]) => {
+    const [st, end] = chain4(p, raw, lv), okk = st[st.length - 1][2], etk = st.filter((x) => !x[2]).reduce((a, x) => a + TD.count(x[1]), 0);
+    return `<div class="col"><h3>${name}</h3><div class="chain">` + st.map(([v, m, ok], i) => `<div>第 ${i + 1} 张便条　<span class="chip${ok ? ' ok' : ''}">${esc(v) || '（空）'}</span></div><div class="${ok ? 'good' : 'bad'}">${esc(m)}</div>`).join('') + (end ? `<div>${esc(end)}</div>` : '') + `</div><p class="q" style="margin:10px 0 0">${st.length} 张便条，报错的文字共 ${etk} 个 token</p></div>`;
+  }).join('');
+}
+
+/* ================= 05 抄编号 ================= */
+const EX5 = [['32 位编号', '6c59b9f593912b12a43c39bbaadbb2ed'], ['带横线的 UUID', '6c59b9f5-9391-2b12-a43c-39bbaadbb2ed'], ['A-1042', 'A-1042'], ['快递单号', 'YT961519234151'], ['从 0 数的序号', '1']];
+$('ex5').innerHTML = EX5.map(([n, v]) => `<button class="btn" data-v="${v}">${n}</button>`).join('');
+$('ex5').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('i5').value = b.dataset.v; draw5(); } });
+['i5', 'p5', 'm5'].forEach((i) => $(i).addEventListener('input', () => draw5()));
+function pieces(s) {
+  if (!ENC) return [s]; const out = []; let buf = [];
+  for (const id of ENC.encode(s)) { buf.push(...ENC.bytes(id)); const t = new TextDecoder().decode(new Uint8Array(buf)); if (!t.includes('\ufffd')) { out.push(t); buf = []; } } return out;
+}
+function draw5() {
+  const id = $('i5').value, p = +$('p5').value / 100, m = +$('m5').value, k = id ? TD.count(id) : 0, ks = TD.count('A-1042');
+  $('p5v').textContent = (p * 100).toFixed(1) + '%'; $('m5v').textContent = m;
+  $('tk5').innerHTML = id ? pieces(id).map((t) => `<span class="tk">${esc(t)}</span>`).join('') : '';
+  const f = (n) => Math.pow(1 - p, n * m), v = f(k);
+  $('r5a').textContent = k; $('r5b').textContent = pct(v); $('r5c').textContent = v >= 1 - 1e-12 ? '不会错' : (1 / (1 - v)).toFixed(1) + ' 次'; $('r5d').textContent = pct(f(ks));
+  const q = (1 - p).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+  $('eq5').innerHTML = katex.renderToString(`${q}^{\\,${k} \\times ${m}} = ${v.toFixed(3)}`, { displayMode: true, throwOnError: false });
+  const [W, H, nar] = vb('fig5', 800, 300, 460, 300), x0 = 58, x1 = W - 24, y0 = 40, y1 = H - 44, K = Math.max(40, Math.ceil(k / 10) * 10), X = (n) => x0 + (x1 - x0) * n / K, Y = (u) => y1 - (y1 - y0) * u;
+  let s = ''; for (const u of [0, .5, 1]) s += ln(x0, Y(u), x1, Y(u), 'line', 1, u ? '3 4' : '') + tx(x0 - 8, Y(u) + 5, u * 100 + '%', 'muted', 16, 'end');
+  for (let n = 0; n <= K; n += K / 4) s += tx(X(n), H - 22, n, 'muted', 16, 'middle'); s += tx(x1, H - 4, '编号的 token 数', 'muted', 16, 'end');
+  let d = ''; for (let i = 0; i <= 80; i++) d += (i ? 'L' : 'M') + X(K * i / 80).toFixed(1) + ' ' + Y(f(K * i / 80)).toFixed(1); s += `<path d="${d}" style="fill:none;stroke:var(--fg);stroke-width:2.2"/>`;
+  /* 曲线一路往下走：右上方和左下方总是空的，标签只放这两处 */
+  const dot = (n, col, lab, below) => { const cx = X(n), cy = Y(f(n)); return `<circle cx="${cx}" cy="${cy}" r="6" ${F(col)}/>` + (below ? tx(Math.max(cx - 8, x0 + 130), Math.min(cy + 40, y1 - 8), lab, col, 16, 'end', 600) : tx(cx + 9, cy - 15, lab, col, 16, 'start', 600)); };
+  const near = Math.abs(X(k) - X(ks)) < 150 && Math.abs(Y(f(k)) - Y(f(ks))) < 24;
+  if (k !== ks) s += dot(ks, 'ok', `A-1042：${pct(f(ks))}`, near && k > ks);
+  if (k) s += dot(k, 'accent', `${k} 个 token：${pct(v)}`, X(k) + 150 > W || (near && k < ks));
+  $('fig5').innerHTML = s;
+}
+
+/* ================= 06 自己评一次 ================= */
+const SW = ['merge', 'spec', 'err', 'hint', 'detail']; let seed6 = SEED;
+const design6 = () => { const o = {}; for (const k of SW) o[k] = $('d_' + k).checked; const m = o.merge; return { merge: m, spec: m && o.spec, examples: m && o.spec, err: m && o.err ? 2 : 1, hint: m && o.hint, detail: m && o.detail }; };
+const preset6 = (v) => { const d = D[v]; $('d_merge').checked = d.merge; $('d_spec').checked = d.spec; $('d_err').checked = d.err === 2; $('d_hint').checked = d.hint; $('d_detail').checked = d.detail; seed6 = SEED; draw6(); };
+$('ps6').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) preset6(b.dataset.v); });
+SW.forEach((k) => $('d_' + k).addEventListener('change', () => draw6())); $('p6').addEventListener('input', () => draw6()); $('seed6').addEventListener('click', () => { seed6++; draw6(); });
+function draw6() {
+  const d = design6(), p = +$('p6').value / 100; $('p6v').textContent = (p * 100).toFixed(1) + '%';
+  for (const k of SW.slice(1)) { const i = $('d_' + k); i.disabled = !d.merge; i.closest('label').classList.toggle('off', !d.merge); }
+  $('p6').disabled = $('seed6').disabled = d.merge;
+  const e = TD.evalAll(d, { seed: seed6, p }), ref = TD.evalAll(D.v2, { seed: SEED, p });
+  $('r6a').textContent = `${e.ok} / 12`; $('r6b').textContent = e.notes; $('r6c').textContent = e.errors; $('r6d').textContent = fmt(e.read);
+  const up = [], dn = []; e.rs.forEach((x, i) => { if (x.ok && !ref.rs[i].ok) up.push(i + 1); if (!x.ok && ref.rs[i].ok) dn.push(i + 1); });
+  let msg = `和第二版逐题比：${up.length ? `第 ${up.join('、')} 题从错变对` : '没有题从错变对'}，${dn.length ? `第 ${dn.join('、')} 题从对变错` : '没有题从对变错'}。`;
+  if (!d.merge) { let m = 0, er = 0; for (let s = 1; s <= 200; s++) { const z = TD.evalAll(d, { seed: s, p }); m += z.ok / 200; er += z.errors / 200; } msg += `抄错编号是随机的：换 200 个种子各跑一遍，平均做对 ${m.toFixed(1)} 题，报错 ${er.toFixed(1)} 次。`; }
+  $('d6').textContent = msg;
+  $('t6').tBodies[0].innerHTML = e.rs.map((x, i) => `<tr><td>${i + 1}. ${esc(TOY.tasks[i].q)}<small>${esc(x.steps[x.steps.length - 1].text)}</small></td><td>${x.ok ? '<span class="good">对</span>' : '<span class="bad">错</span>'}</td><td class="num">${x.notes}</td><td class="num">${x.errors}</td><td class="num">${fmt(x.read)}</td></tr>`).join('');
+}
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+function onTK() { if (window.TK && window.TK.o200k && !ENC) { ENC = window.TK.o200k; TD.setTokenizer((s) => ENC.encode(s).length); all(); } }
+addEventListener('tk-ready', onTK);
+preset6('v2'); all(); onTK();
+let W0 = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - W0) > 1) { W0 = innerWidth; draw1(); draw2(); draw3(); draw5(); } });
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
