@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>自编码器实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+@media (max-width:640px){#eq6 .katex-display>.katex{font-size:1em}}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+svg.drag{touch-action:none;cursor:crosshair}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)} .ro.warn{border-color:var(--warn)} .ro.ok{border-color:var(--ok)}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">autoencoder · VAE · latent space · codebook · image token</div>
+  <h1>自编码器实验室</h1>
+  <p class="lede">把一张图压成几个数，再还原回来。前三个实验压成小数，后面两个压成编号，最后一个换成真实尺寸算账。网络、码本和写图的表都是在这个页面里当场算出来的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>转动压缩方向</h2>
+  <p>一张图只有左右两个像素，画出来就是平面上的一个点。压缩时选一个方向（蓝线），只记这张图沿着蓝线走了多远，得到一个数 \(z\)；还原时从原点出发，沿蓝线走 \(z\) 那么远，落在绿点上。橙色线段是原图和还原图的差，长度的平方就是误差。</p>
+  <p>先拖「方向」，看四张训练图的平均误差怎么变。再点「回到 0°」和「走一步」，让梯度下降自己转。也可以在平面上按住拖动，自己造一张图。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="th1">方向 \(\theta\)</label><input id="th1" type="range" min="-90" max="90" step="0.5" value="-45"><b id="th1v"></b></div>
+      <div class="ctrl"><label>看哪张图</label><div class="seg" id="im1"><button data-v="0" aria-pressed="true">甲</button><button data-v="1" aria-pressed="false">乙</button><button data-v="2" aria-pressed="false">丙</button><button data-v="3" aria-pressed="false">丁</button><button data-v="full" aria-pressed="false">全亮</button><button data-v="own" aria-pressed="false">自己拖</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="btns"><button class="btn" id="zero1">回到 0°</button><button class="btn pri" id="step1">走一步</button><button class="btn" id="run1">连走 6 步</button></div>
+      <div class="ctrl"><label for="eta1">学习率</label><input id="eta1" type="range" min="0.1" max="1.2" step="0.05" value="0.5"><b id="eta1v"></b></div>
+      <label class="toggle"><input type="checkbox" id="vq1">只记编号（两个码字）</label>
+    </div>
+    <svg id="fig1" class="drag" viewBox="0 0 800 330" role="img" aria-label="两像素平面上的压缩方向、原图、还原图，以及平均误差随角度的曲线"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">–</b><span id="r1al">压成的数 \(z\)</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>还原出来的图</span></div>
+      <div class="ro warn"><b id="r1c">–</b><span>这张图的误差</span></div>
+      <div class="ro"><b id="r1d">–</b><span>四张训练图的平均误差</span></div>
+    </div>
+    <p class="note">默认就是正文第二步的手算：甲压成 0.997，误差 0.00405。换成「全亮」，\(z\) 是 0，还原出一片灰。把学习率拖到 1.05 或更大，再从 0° 开始走，会在谷底两边来回跳，停不下来。打开「只记编号」，甲和乙还原成同一张图，平均误差只从 0.0037 涨到 0.0050。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>窄腰留几个数</h2>
+  <p>换成 8 × 8 的小图：暗底上一个亮斑，左右位置、上下位置、大小三样各不相同。编码器是 64 → 32 → \(k\)，解码器是 \(k\) → 32 → 64，\(k\) 是窄腰里留几个数。点一档，页面就用 256 张图从头训练 1200 步，然后拿没见过的图来还原。</p>
+  <p>上面一排是原图，下面一排是只凭 \(k\) 个数还原出来的图。曲线是 100 张新图上每个像素的平均平方误差：灰线是只用两个矩阵、不夹激活函数能做到的最好结果，蓝点是这里训练出来的网络。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>窄腰留几个数</label><div class="seg" id="k2"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="true">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="8" aria-pressed="false">8</button><button data-v="16" aria-pressed="false">16</button></div></div>
+      <div class="btns"><button class="btn" id="all2">六档都训一遍</button></div>
+    </div>
+    <svg id="fig2" viewBox="0 0 800 270" role="img" aria-label="原图与还原图，以及误差随窄腰宽度的变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>训练到第几步</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>网络的误差</span></div>
+      <div class="ro"><b id="r2c">–</b><span>只用两个矩阵的误差</span></div>
+      <div class="ro acc"><b id="r2d">–</b><span>64 个数压小了几倍</span></div>
+    </div>
+    <p class="note">从 1 点到 3，图从一团糊变得清楚；3 以后误差降得很慢，因为这批图一共只有三样东西在变。灰线要留到 8 个数才赶上网络的 3 个数。留 16 个数时灰线反而更低：数够多了，两个矩阵也能还原得很好，这个小网络只训了 1200 步，还没训到底。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>那一项的力度</h2>
+  <p>这次亮斑大小固定，只有位置在变，窄腰留两个数，正好画在平面上。每个蓝点是一张训练图压出来的位置，虚线圆的半径是 2，标准正态里抽出来的点大多落在圆里。损失是</p>
+  <div class="eq">\[ \text{还原误差} + \beta\cdot\tfrac12\left(\mu^2+\sigma^2-1-\ln\sigma^2\right) \]</div>
+  <p>先选一档 \(\beta\)，页面会从头训练 1500 步。再在平面上按住拖动，看那个位置解码出什么图。最后点「再抽 12 个」：不给它任何图，直接从标准正态里抽 12 个点来解码，平面上的小圆环就是它们的位置。绿色表示解出来像一个亮斑（和最像的标准亮斑比，每个像素的平均平方误差小于 0.03），橙色表示不像。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>力度 \(\beta\)</label><div class="seg" id="b3"><button data-v="0" aria-pressed="false">0</button><button data-v="0.05" aria-pressed="false">0.05</button><button data-v="0.3" aria-pressed="false">0.3</button><button data-v="1" aria-pressed="true">1</button><button data-v="3" aria-pressed="false">3</button></div></div>
+      <div class="btns"><button class="btn" id="re3">再抽 12 个</button></div>
+    </div>
+    <svg id="fig3" class="drag" viewBox="0 0 800 330" role="img" aria-label="潜空间里的 200 个点、当前位置解码出的图，以及 12 个随机抽点的解码结果"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r3a">–</b><span>还原误差（每个像素）</span></div>
+      <div class="ro"><b id="r3b">–</b><span>蓝点的中心</span></div>
+      <div class="ro"><b id="r3c">–</b><span>蓝点的标准差</span></div>
+      <div class="ro ok"><b id="r3d">–</b><span>抽 300 个点，像亮斑的</span></div>
+    </div>
+    <p class="note">\(\beta=0\)：蓝点想待在哪就待在哪，圆里有大片空地，橙色的圆环大多落在空地上，把十字拖过去，解出来的也是乱斑。\(\beta=1\)：蓝点铺满圆圈，圆里几乎处处有图。\(\beta=3\)：绳子拉得太紧，蓝点挤得分不清，还原误差变大。不管哪一档，十字离蓝点越远，图散得越厉害：解码器只在练过的地方靠得住。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>码本</h2>
+  <p>一张 16 × 16 的图，按左右两个像素一块，切成 128 块。每块是两个数，又是平面上的一个点（灰点）。码本里有 \(K\) 个码字（蓝色方块，里面是编号），每块换成离它最近的码字。</p>
+  <p>码字一开始是随便撒的。点「走一步」：每个码字往挑中自己的那些灰点的平均位置（橙色小圆环）挪一半，和正文第十二步的手算一样。为了看清楚，这里省掉了编码器和解码器，直接对像素块做；真实模型是对编码器给出的向量做。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>码字个数 \(K\)</label><div class="seg" id="k4"><button data-v="2" aria-pressed="false">2</button><button data-v="4" aria-pressed="false">4</button><button data-v="8" aria-pressed="true">8</button><button data-v="16" aria-pressed="false">16</button><button data-v="32" aria-pressed="false">32</button></div></div>
+      <div class="btns"><button class="btn pri" id="step4">走一步</button><button class="btn" id="run4">走到底</button><button class="btn" id="re4">重新撒码字</button></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 330" role="img" aria-label="像素块与码字所在的平面、原图、换成码字后的图和编号表"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>走了几步</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span>每块的平均误差</span></div>
+      <div class="ro acc"><b id="r4c">–</b><span>用上的码字</span></div>
+      <div class="ro"><b id="r4d">–</b><span>编号一共多少 bit（原图 2048 bit）</span></div>
+    </div>
+    <p class="note">空心的蓝框是死码字：没有一块挑中它，这一步它就不挪。别的码字挪开以后，偶尔有灰点改挑它，它就活了（默认这一组的 4 号就是）；多数会一直空着。\(K\) 越大，随便撒出来的死码字越多。多点几次「重新撒码字」再走到底，终点会不一样，误差也不一样：码字最后停在哪里，和起点有关。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>一个编号一个编号地写图</h2>
+  <p>训练图是 100 张 8 × 8 的图，每张是一个实心长方形，宽和高都不少于 3 个像素。按左右两个像素一块切，一行 4 块，一张图就是 32 个编号，只有四种：0 左亮右暗，1 左暗右亮，2 全亮，3 全暗。</p>
+  <p>「模型」是一张表：在训练图里数一数，看到前面这 \(n\) 个编号、并且写到这一列时，下一个编号各出现过几次。写图时按这个比例抽一个，接上去，再往下写；碰到训练里没见过的前文，就少看一个。先把 \(n\) 放在 1，点「写完这张」，再一格一格往右拖。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n5">看前面几个编号 \(n\)</label><input id="n5" type="range" min="0" max="8" step="1" value="1"><b id="n5v"></b></div>
+      <div class="btns"><button class="btn pri" id="one5">写一个</button><button class="btn" id="fin5">写完这张</button><button class="btn" id="new5">擦掉重写</button></div>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 330" role="img" aria-label="正在写的图、下一个编号的概率，以及 12 张写好的图"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r5a">–</b><span>写 2000 张，是完整长方形的</span></div>
+      <div class="ro acc"><b id="r5b">–</b><span>完整的里面，训练里没见过的</span></div>
+      <div class="ro warn"><b id="r5c">–</b><span>每个编号的平均损失 \(-\ln p\)</span></div>
+      <div class="ro"><b id="r5d">–</b><span>表里记了多少种前文</span></div>
+    </div>
+    <p class="note">从 3 拖到 4，完整的长方形突然多起来：往前数第 4 个，正好是正上方那一块，看得到它才知道竖边该不该接着往下画。再往后每多看一个，进步越来越小，表却越来越大，因为前文的组合成倍增加。大模型不用这样的表，用注意力看全部前文。12 张小图是当前这一档写的，绿框是完整的长方形（只有一个，宽和高都不少于 3 个像素），橙框不是。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>真实尺寸计算器</h2>
+  <p>两条路都先把长宽缩小。设缩小 \(f\) 倍，一张 \(H\times W\) 的图就变成 \(\frac{H}{f}\times\frac{W}{f}\) 格。连续的小图每格放 \(c\) 个小数，每个按 16 bit 算；离散的编号每格放 1 个，码本有 \(K\) 个码字时是 \(\log_2 K\) bit。原图每个像素 3 个颜色，每个颜色 8 bit。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>照着真实模型填</label><div class="btns" id="pre6"><button class="btn" data-v="256,16,4,16384">VQGAN</button><button class="btn" data-v="512,8,4,16384">Stable Diffusion v1</button><button class="btn" data-v="1024,8,16,16384">Stable Diffusion 3</button><button class="btn" data-v="512,16,4,8192">Chameleon</button><button class="btn" data-v="384,16,4,16384">Janus</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>图的边长</label><div class="seg" id="s6s"><button data-v="256" aria-pressed="true">256</button><button data-v="384" aria-pressed="false">384</button><button data-v="512" aria-pressed="false">512</button><button data-v="1024" aria-pressed="false">1024</button></div></div>
+      <div class="ctrl"><label>缩小 \(f\)</label><div class="seg" id="f6"><button data-v="8" aria-pressed="false">8</button><button data-v="16" aria-pressed="true">16</button><button data-v="32" aria-pressed="false">32</button></div></div>
+      <div class="ctrl"><label>每格小数 \(c\)</label><div class="seg" id="c6"><button data-v="4" aria-pressed="true">4</button><button data-v="16" aria-pressed="false">16</button><button data-v="32" aria-pressed="false">32</button></div></div>
+      <div class="ctrl"><label>码字 \(K\)</label><div class="seg" id="k6"><button data-v="1024" aria-pressed="false">1024</button><button data-v="8192" aria-pressed="false">8192</button><button data-v="16384" aria-pressed="true">16,384</button><button data-v="262144" aria-pressed="false">262,144</button></div></div>
+    </div>
+    <div class="eq" id="eq6"></div>
+    <svg id="fig6" viewBox="0 0 800 190" role="img" aria-label="原图、连续小图、离散编号各占多少 bit"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>一共多少格</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>连续的小图：多少个小数</span></div>
+      <div class="ro acc"><b id="r6c">–</b><span>离散：大模型要写多少个编号</span></div>
+      <div class="ro"><b id="r6d">–</b><span>整张图的 bit，连续是离散的几倍</span></div>
+    </div>
+    <p class="note">条的长度按对数画，横轴每多一格是 10 倍（单位 bit）。只有 Stable Diffusion 两款走连续这条路，另外三款走离散，填进来的另一条路是同样格数下的对照。把缩小倍数从 16 改成 8，格数变成 4 倍，大模型要写的编号也变成 4 倍；把码本从 16,384 加到 262,144，每个编号只多 4 bit，要写的个数一个也不多，可是每次要挑的候选变成了 16 倍。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/*CORE*/
+/* 自编码器一讲的计算核心：实验页（由 toy.py 内联进 index.html）与 node 脚本 train.mjs 共用同一份代码。
+   所有结果都是当场算出来的；随机数用固定种子，所以同一档设置每次训练的结果相同。 */
+const AE = (() => {
+  /* ———— 随机数：mulberry32 + Box–Muller ———— */
+  function rng(seed) {
+    let a = seed >>> 0, spare = null;
+    const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const n = () => { if (spare !== null) { const s = spare; spare = null; return s; } let x = 0; while (x === 0) x = u(); const y = u(), r = Math.sqrt(-2 * Math.log(x)); spare = r * Math.sin(2 * Math.PI * y); return r * Math.cos(2 * Math.PI * y); };
+    return { u, n };
+  }
+
+  /* ———— 8 × 8 的小图：暗底上一个亮斑。像素从 −1（黑）到 1（白），(cx, cy) 是亮斑中心，s 是大小 ———— */
+  const SIDE = 8, D = 64;
+  function blob(cx, cy, s) {
+    const o = new Float64Array(D);
+    for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++) o[r * SIDE + c] = -1 + 2 * Math.exp(-((c - cx) ** 2 + (r - cy) ** 2) / (2 * s * s));
+    return o;
+  }
+  /* 数据 A：左右位置、上下位置、大小三样都在变（实验 02）；数据 B：大小固定，只有位置在变（实验 03） */
+  function dataA(n, seed) { const R = rng(seed); return Array.from({ length: n }, () => { const f = [1 + 5 * R.u(), 1 + 5 * R.u(), 0.9 + 1.1 * R.u()]; const x = blob(...f); x.f = f; return x; }); }
+  const S_B = 1.2;
+  function dataB(n, seed) { const R = rng(seed); return Array.from({ length: n }, () => { const f = [1 + 5 * R.u(), 1 + 5 * R.u()]; const x = blob(f[0], f[1], S_B); x.f = f; return x; }); }
+
+  /* ———— 自编码器：64 → 32（tanh）→ k → 32（tanh）→ 64。beta > 0 时是 VAE：编码器给每个数输出中心 μ 和 ln σ²，
+     损失 = 每张图的平方误差之和 + beta × KL。手写反向传播，Adam。 ———— */
+  const H = 32;
+  function lin(ni, no, R) { const W = new Float64Array(ni * no), s = 1 / Math.sqrt(ni); for (let i = 0; i < W.length; i++) W[i] = R.n() * s; const z = () => new Float64Array(ni * no), v = () => new Float64Array(no); return { ni, no, W, b: v(), gW: z(), gb: v(), mW: z(), vW: z(), mb: v(), vb: v() }; }
+  function fwd(L, x, y) { const { ni, no, W, b } = L; for (let j = 0, o = 0; j < no; j++, o += ni) { let s = b[j]; for (let i = 0; i < ni; i++) s += W[o + i] * x[i]; y[j] = s; } return y; }
+  function bwd(L, x, gy, gx) { const { ni, no, W, gW, gb } = L; if (gx) gx.fill(0); for (let j = 0, o = 0; j < no; j++, o += ni) { const g = gy[j]; gb[j] += g; for (let i = 0; i < ni; i++) { gW[o + i] += g * x[i]; if (gx) gx[i] += g * W[o + i]; } } return gx; }
+  function make(k, beta, seed) {
+    const R = rng(seed), q = beta > 0 ? 2 * k : k, v = (n) => new Float64Array(n);
+    return { k, beta, R, t: 0, L: [lin(D, H, R), lin(H, q, R), lin(k, H, R), lin(H, D, R)], h1: v(H), q: v(q), z: v(k), e: v(k), s: v(k), h2: v(H), y: v(D), gy: v(D), gh2: v(H), gz: v(k), gq: v(q), gh1: v(H) };
+  }
+  const tanh = (h) => { for (let i = 0; i < h.length; i++) h[i] = Math.tanh(h[i]); return h; };
+  function encode(m, x) { return Float64Array.from(fwd(m.L[1], tanh(fwd(m.L[0], x, new Float64Array(H))), new Float64Array(m.q.length))); }   // 前 k 个是中心 μ
+  function decode(m, z) { return fwd(m.L[3], tanh(fwd(m.L[2], z, new Float64Array(H))), new Float64Array(D)); }
+  function step(m, batch, lr) {
+    const { L, k, beta, h1, q, z, e, s, h2, y, gy, gh2, gz, gq, gh1 } = m, B = batch.length; let rec = 0, kl = 0;
+    for (const l of L) { l.gW.fill(0); l.gb.fill(0); }
+    for (const x of batch) {
+      tanh(fwd(L[0], x, h1)); fwd(L[1], h1, q);
+      for (let i = 0; i < k; i++) { if (beta > 0) { s[i] = Math.exp(0.5 * q[k + i]); e[i] = m.R.n(); z[i] = q[i] + s[i] * e[i]; kl += 0.5 * (q[i] * q[i] + s[i] * s[i] - 1 - q[k + i]); } else z[i] = q[i]; }
+      tanh(fwd(L[2], z, h2)); fwd(L[3], h2, y);
+      for (let i = 0; i < D; i++) { const d = y[i] - x[i]; rec += d * d; gy[i] = 2 * d / B; }
+      bwd(L[3], h2, gy, gh2); for (let i = 0; i < H; i++) gh2[i] *= 1 - h2[i] * h2[i];
+      bwd(L[2], z, gh2, gz);
+      for (let i = 0; i < k; i++) { gq[i] = gz[i]; if (beta > 0) { gq[i] += beta * q[i] / B; gq[k + i] = 0.5 * gz[i] * e[i] * s[i] + 0.5 * beta * (s[i] * s[i] - 1) / B; } }
+      bwd(L[1], h1, gq, gh1); for (let i = 0; i < H; i++) gh1[i] *= 1 - h1[i] * h1[i];
+      bwd(L[0], x, gh1, null);
+    }
+    m.t++; const c1 = 1 - Math.pow(0.9, m.t), c2 = 1 - Math.pow(0.999, m.t);
+    for (const l of L) for (const [P, G, M, V] of [[l.W, l.gW, l.mW, l.vW], [l.b, l.gb, l.mb, l.vb]]) for (let i = 0; i < P.length; i++) { M[i] = 0.9 * M[i] + 0.1 * G[i]; V[i] = 0.999 * V[i] + 0.001 * G[i] * G[i]; P[i] -= lr * (M[i] / c1) / (Math.sqrt(V[i] / c2) + 1e-8); }
+    return { rec: rec / B, kl: kl / B };
+  }
+  /* 一次训练：每步随机取 32 张，学习率分三段。run(n) 往前走 n 步 */
+  function trainer(X, k, beta, T, seed) {
+    const m = make(k, beta, seed), R = rng(seed + 100), batch = new Array(32); let i = 0;
+    return { m, T, get i() { return i; }, get done() { return i >= T; }, run(n) { for (; n > 0 && i < T; n--, i++) { for (let j = 0; j < 32; j++) batch[j] = X[Math.floor(R.u() * X.length)]; step(m, batch, 0.004 * (i < T * 0.6 ? 1 : i < T * 0.85 ? 0.4 : 0.1)); } return m; } };
+  }
+  const mse = (a, b) => { let s = 0; for (let i = 0; i < D; i++) s += (a[i] - b[i]) ** 2; return s / D; };       // 平均每个像素的平方误差
+  const recErr = (m, X) => X.reduce((s, x) => s + mse(decode(m, encode(m, x)), x), 0) / X.length;
+
+  /* ———— 只用一次矩阵乘法（没有 tanh）的最好结果：逐个找「剩下的误差里最主要的方向」 ———— */
+  function linearBest(X, V, kmax) {
+    const mean = new Float64Array(D); for (const x of X) for (let i = 0; i < D; i++) mean[i] += x[i] / X.length;
+    const sub = (S) => S.map((x) => Float64Array.from(x, (v, i) => v - mean[i])), E = sub(X), F = sub(V), R = rng(1), out = [];
+    const err = () => F.reduce((s, y) => s + y.reduce((a, v) => a + v * v, 0), 0) / F.length / D; out.push(err());
+    for (let k = 1; k <= kmax; k++) {
+      let u = Float64Array.from({ length: D }, () => R.n());
+      for (let it = 0; it < 200; it++) { const w = new Float64Array(D); for (const y of E) { let p = 0; for (let i = 0; i < D; i++) p += y[i] * u[i]; for (let i = 0; i < D; i++) w[i] += p * y[i]; } const n = Math.hypot(...w); u = w.map((v) => v / n); }
+      for (const S of [E, F]) for (const y of S) { let p = 0; for (let i = 0; i < D; i++) p += y[i] * u[i]; for (let i = 0; i < D; i++) y[i] -= p * u[i]; }
+      out.push(err());
+    }
+    return out;
+  }
+
+  /* ———— 解出来的图像不像「一个亮斑」：和所有位置的标准亮斑比，取最小的平均平方误差 ———— */
+  let G = null;
+  function likeness(y) { if (!G) { G = []; for (let a = 0; a <= 28; a++) for (let b = 0; b <= 28; b++) G.push(blob(a / 4, b / 4, S_B)); } let best = 1e9; for (const g of G) { const d = mse(y, g); if (d < best) best = d; } return best; }
+  const OK_B = 0.03;                                         // 小于它就算「像训练图」
+
+  /* ———— 码本：点和码字都是两个数 ———— */
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  const nearest = (p, C) => { let k = 0; for (let i = 1; i < C.length; i++) if (d2(p, C[i]) < d2(p, C[k])) k = i; return k; };
+  const scatter = (K, seed) => { const R = rng(seed); return Array.from({ length: K }, () => [2 * R.u() - 1, 2 * R.u() - 1]); };
+  function cbStep(P, C, frac) {                              // 每个码字往挑中它的点的平均位置挪 frac；没人挑的不动
+    const S = C.map(() => [0, 0, 0]); for (const p of P) { const s = S[nearest(p, C)]; s[0] += p[0]; s[1] += p[1]; s[2]++; }
+    return C.map((c, k) => S[k][2] ? [c[0] + frac * (S[k][0] / S[k][2] - c[0]), c[1] + frac * (S[k][1] / S[k][2] - c[1])] : c.slice());
+  }
+  const cbErr = (P, C) => P.reduce((s, p) => s + d2(p, C[nearest(p, C)]), 0) / P.length;
+  const cbUsed = (P, C) => new Set(P.map((p) => nearest(p, C))).size;
+  /* 实验 04 的图：16 × 16，一个打着光的球放在桌面上 */
+  function picture() {
+    const o = [];
+    for (let r = 0; r < 16; r++) { const row = []; for (let c = 0; c < 16; c++) {
+      let v = r < 11 ? -0.05 - 0.035 * r : 0.25 - 0.03 * (r - 11);                          // 墙和桌面
+      const sx = (c - 9.6) / 5.2, sy = (r - 12.6) / 1.3; if (sx * sx + sy * sy < 1) v = -0.75;  // 影子
+      const x = (c - 7.2) / 4.9, y = (r - 7.6) / 4.9, q = x * x + y * y;
+      if (q < 1) { const z = Math.sqrt(1 - q); v = -0.8 + 1.75 * Math.max(0, (-0.5 * x - 0.6 * y + 0.62 * z) / Math.hypot(0.5, 0.6, 0.62)); }
+      row.push(Math.max(-1, Math.min(1, v))); } o.push(row); }
+    return o;
+  }
+  const blocks = (img) => { const P = []; for (const row of img) for (let c = 0; c < row.length; c += 2) P.push([row[c], row[c + 1]]); return P; };
+
+  /* ———— 一个编号接一个编号地写：8 × 8 的图切成 1 × 2 的块，32 个编号；0 左亮 1 右亮 2 全亮 3 全暗 ———— */
+  const code = (a, b) => (a ? (b ? 2 : 0) : (b ? 1 : 3));
+  function rects() {                                          // 全部「一个实心长方形」：宽和高都不小于 3
+    const all = [];
+    for (let x0 = 0; x0 < 8; x0++) for (let x1 = x0 + 2; x1 < 8; x1++) for (let y0 = 0; y0 < 8; y0++) for (let y1 = y0 + 2; y1 < 8; y1++) {
+      const s = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c += 2) { const on = (q) => r >= y0 && r <= y1 && q >= x0 && q <= x1; s.push(code(on(c), on(c + 1))); } all.push(s);
+    }
+    return all;
+  }
+  function lmData(n, seed) { const all = rects(), R = rng(seed), idx = all.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(R.u() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } return { all, train: idx.slice(0, n).map((i) => all[i]) }; }
+  const ctx = (s, i, n) => { let k = (i & 3) + ':'; for (let j = 1; j <= n; j++) k += i - j >= 0 ? s[i - j] : 'E'; return k; };
+  function lmFit(train, nmax) { const T = []; for (let n = 0; n <= nmax; n++) { const t = {}; for (const s of train) for (let i = 0; i < 32; i++) { const k = ctx(s, i, n); (t[k] = t[k] || [0, 0, 0, 0])[s[i]]++; } T.push(t); } return T; }
+  function lmNext(T, s, i, n) { for (let m = n; m >= 0; m--) { const c = T[m][ctx(s, i, m)]; if (c) { const S = c[0] + c[1] + c[2] + c[3]; return { p: c.map((v) => v / S), n: m, c }; } } return null; }   // 没见过的前文就少看一个
+  function draw(p, R) { let u = R.u(), k = 0; while (k < 3 && u >= p[k]) { u -= p[k]; k++; } while (p[k] === 0 && k > 0) k--; return k; }
+  function lmWrite(T, n, R) { const s = []; for (let i = 0; i < 32; i++) s.push(draw(lmNext(T, s, i, n).p, R)); return s; }
+  function lmLoss(T, train, n) { let L = 0; for (const s of train) for (let i = 0; i < 32; i++) L -= Math.log(lmNext(T, s, i, n).p[s[i]]); return L / train.length / 32; }
+
+  return { rng, SIDE, D, H, blob, dataA, dataB, S_B, OK_B, make, encode, decode, step, trainer, mse, recErr, linearBest, likeness, nearest, d2, scatter, cbStep, cbErr, cbUsed, picture, blocks, code, rects, lmData, lmFit, lmNext, draw, lmWrite, lmLoss };
+})();
+/*ENDCORE*/
+</script>
+<script>
+/* 与正文同一组数，由 labs-src/image-autoencoder/toy.py 写入 */
+const TOY = /*TOY*/{"names": ["甲", "乙", "丙", "丁"], "im": [[0.75, -0.66], [0.65, -0.72], [-0.62, 0.7], [-0.78, 0.68]], "codes2": [0.982878, -0.982878], "cb0": [0.4, -0.2], "eta": 0.5, "linear": [0.2208, 0.15827, 0.08836, 0.06158, 0.04107, 0.03209, 0.01876, 0.01525, 0.01059, 0.00803, 0.00594, 0.00477, 0.00378, 0.00318, 0.00245, 0.00202, 0.0016], "net": {"1": 0.10762, "2": 0.04211, "3": 0.01181, "4": 0.00893, "8": 0.00589, "16": 0.00354}, "codes": [[0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [-0.7, -0.7]], "cname": ["左亮右暗", "左暗右亮", "全亮", "全暗"], "z": [0.9970205614730319, 0.9687362902255701, -0.9333809511662425, -1.0323759005323594], "th": [0.0, -0.48185, -0.7494080516901163, -0.7751598907811321, -0.7761026956330112, -0.7761367642068124, -0.776137995264606], "er": [0.004049999999999997, 0.0024499999999999965, 0.003199999999999997, 0.0049999999999999975]}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s);
+const mi = (s) => String(s).replace(/-/g, '−');
+const fx = (v, d = 3) => mi((Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d));
+const cm = (n) => n < 9999.5 ? String(Math.round(n)) : Math.round(n).toLocaleString('en-US');
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setSeg(id, b.dataset.v); cb && cb(b.dataset.v); }); }
+const setSeg = (id, v) => $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === String(v)));
+const val = (id) => $(id).querySelector('[aria-pressed=true]').dataset.v;
+/* 窄屏换一套竖排的画布 */
+function box(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth < 640, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [n, W, H]; }
+/* ———— SVG 小工具：和正文的图同一套画法 ———— */
+const st = (c, w = 2, d) => `style="stroke:var(--${c});stroke-width:${w};fill:none${d ? ';stroke-dasharray:' + d : ''}"`;
+const ring = (x, y, r, c, w = 2.2) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--paper);stroke:var(--${c});stroke-width:${w}"/>`;
+const line = (x1, y1, x2, y2, c = 'line', w = 1.5, d) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ${st(c, w, d)}/>`;
+const text = (x, y, s, c = 'fg', z = 15, a = 'start', b) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="600"' : ''} style="fill:var(--${c})">${s}</text>`;
+const I = (s) => `<tspan font-style="italic">${s}</tspan>`;
+const rect = (x, y, w, h, c, r = 3, s, sw = 1.5) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" style="fill:${c ? `var(--${c})` : 'none'}${s ? `;stroke:var(--${s});stroke-width:${sw}` : ''}"/>`;
+const dot = (x, y, r, c, o = 1) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${c});fill-opacity:${o}"/>`;
+const arrow = (x1, y1, x2, y2, c, w = 2.5) => { const a = Math.atan2(y2 - y1, x2 - x1), L = 10, k = .42, p = (q) => `${(x2 - L * Math.cos(a + q)).toFixed(1)} ${(y2 - L * Math.sin(a + q)).toFixed(1)}`; return Math.hypot(x2 - x1, y2 - y1) < 6 ? '' : line(x1, y1, x2 - 8 * Math.cos(a), y2 - 8 * Math.sin(a), c, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${p(k)} L${p(-k)} z" style="fill:var(--${c})"/>`; };
+/* 像素图：rows 是一行行的亮度，−1 黑，1 白 */
+function pix(x, y, rows, s, bc = 'muted', bw = 1, grid) {
+  let o = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">`;
+  rows.forEach((r, i) => r.forEach((v, j) => { const g = Math.round(255 * (Math.max(-1, Math.min(1, v)) + 1) / 2); const w = j < r.length - 1 ? 1.05 : 1, h = i < rows.length - 1 ? 1.05 : 1; o += `<path d="M${j} ${i}h${w}v${h}h-${w}z" fill="rgb(${g},${g},${g})"/>`; }));
+  o += '</g>'; const W = s * rows[0].length, H = s * rows.length;
+  if (grid) for (let j = grid; j < rows[0].length; j += grid) o += line(x + j * s, y, x + j * s, y + H, 'muted', .6);
+  return o + rect(x, y, W, H, null, 0, bc, bw);
+}
+const sq8 = (v) => Array.from({ length: 8 }, (_, r) => Array.from(v.slice(r * 8, r * 8 + 8)));
+function plane(ox, oy, u, lim, labels) { const W = lim * u; return rect(ox - W, oy - W, 2 * W, 2 * W, null, 4, 'line', 1) + line(ox - W, oy, ox + W, oy, 'line', 1) + line(ox, oy - W, ox, oy + W, 'line', 1) + (labels ? text(ox - W + 5, oy + 17, '左像素', 'muted', 14) + text(ox + 6, oy + W - 7, '右像素', 'muted', 14) : ''); }
+/* 指针在 SVG 里的坐标 */
+function drag(id, fn) { const el = $(id); let on = false; const go = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(el.getScreenCTM().inverse()); return fn(p.x, p.y, e.type === 'pointerdown'); };
+  el.addEventListener('pointerdown', (e) => { on = go(e) !== false; if (on) { try { el.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); } }); el.addEventListener('pointermove', (e) => { if (on) go(e); }); ['pointerup', 'pointercancel'].forEach((k) => el.addEventListener(k, () => { on = false; })); }
+/* 分小段训练，不卡页面 */
+function train(t, onTick, onDone) { let stop = false; const go = () => { if (stop) return; const t0 = performance.now(); while (!t.done && performance.now() - t0 < 24) t.run(5); onTick(t); if (t.done) onDone(t); else setTimeout(go, 6); }; setTimeout(go, 0); return () => { stop = true; }; }
+
+/* ———— 01 转动压缩方向 ———— */
+const IM = TOY.im, S1 = { th: -45, x: IM[0].slice(), trail: [], G: null };
+const uOf = (d) => [Math.cos(d * Math.PI / 180), Math.sin(d * Math.PI / 180)];
+const dt = (a, b) => a[0] * b[0] + a[1] * b[1];
+function press(x, d) {                                       // 压缩再还原；打开「只记编号」时换成两个码字里近的那个
+  const u = uOf(d), z = dt(x, u); let k = null, y = z;
+  if ($('#vq1').checked) { const c = [(dt(IM[0], u) + dt(IM[1], u)) / 2, (dt(IM[2], u) + dt(IM[3], u)) / 2]; k = Math.abs(z - c[0]) <= Math.abs(z - c[1]) ? 0 : 1; y = c[k]; }
+  const h = [y * u[0], y * u[1]]; return { z, k, h, e: (x[0] - h[0]) ** 2 + (x[1] - h[1]) ** 2 };
+}
+const avg1 = (d) => IM.reduce((s, x) => s + press(x, d).e, 0) / 4;
+const slope1 = (d) => { const u = uOf(d), p = [-u[1], u[0]]; return -2 * IM.reduce((s, x) => s + dt(x, u) * dt(x, p), 0) / 4; };
+function draw1() {
+  const [nr] = box('#fig1', 800, 330, 380, 560); S1.th = Math.max(-90, Math.min(90, S1.th)); $('#th1').value = S1.th; $('#th1v').textContent = mi((+S1.th).toFixed(1)) + '°'; $('#eta1v').textContent = (+$('#eta1').value).toFixed(2);
+  const ox = nr ? 190 : 165, oy = nr ? 150 : 165, u = nr ? 112 : 120, lim = 1.25, P = (v) => [ox + v[0] * u, oy - v[1] * u]; S1.map = { ox, oy, u, lim };
+  let s = plane(ox, oy, u, lim, true); const d = uOf(S1.th), K = lim / Math.max(Math.abs(d[0]), Math.abs(d[1])); s += line(...P([-K * d[0], -K * d[1]]), ...P([K * d[0], K * d[1]]), 'accent', 2.5);
+  if ($('#vq1').checked) for (const i of [0, 2]) { const h = P(press(IM[i], S1.th).h); s += rect(h[0] - 8, h[1] - 8, 16, 16, null, 3, 'accent', 2); }
+  IM.forEach((x, i) => { const r = press(x, S1.th); s += line(...P(x), ...P(r.h), 'warn', 1.8) + dot(...P(r.h), 3.5, 'ok') + dot(...P(x), 4, 'fg', .75); });
+  const c = press(S1.x, S1.th); s += line(...P(S1.x), ...P(c.h), 'warn', 3) + dot(...P(c.h), 6, 'ok') + `<circle cx="${P(S1.x)[0].toFixed(1)}" cy="${P(S1.x)[1].toFixed(1)}" r="7" style="fill:var(--fg);stroke:var(--accent);stroke-width:2.5"/>`;
+  const rx = nr ? 14 : 350, ry = nr ? 318 : 24;                 // 原图 → 数 → 还原
+  s += text(rx, ry + 12, '原图', 'muted', 14) + pix(rx, ry + 20, [S1.x], 34, 'muted', 1, 1) + arrow(rx + 78, ry + 37, rx + 106, ry + 37, 'muted', 2);
+  s += rect(rx + 112, ry + 18, 88, 38, 'accent', 5) + `<text x="${rx + 156}" y="${ry + 43}" font-size="17" text-anchor="middle" fill="#fff">${c.k === null ? fx(c.z) : c.k + ' 号'}</text>` + arrow(rx + 206, ry + 37, rx + 234, ry + 37, 'muted', 2);
+  s += text(rx + 242, ry + 12, '还原', 'muted', 14) + pix(rx + 242, ry + 20, [c.h], 34, 'muted', 1, 1);
+  const x0 = nr ? 44 : 392, x1 = nr ? 366 : 780, y0 = nr ? 520 : 290, y1 = nr ? 408 : 124, X = (a) => x0 + (a + 90) / 180 * (x1 - x0), Y = (v) => y0 - v / 1.05 * (y0 - y1);
+  s += line(x0, y0, x1, y0) + line(x0, y0, x0, y1 - 6) + text(x0 + 6, y1 + 2, '四张图的平均误差', 'muted', 14); for (const a of [-90, -45, 0, 45, 90]) s += text(X(a), y0 + 20, mi(a) + '°', 'muted', 14, a === 90 ? 'end' : 'middle'); for (const v of [.5, 1]) s += text(x0 - 6, Y(v) + 5, v.toFixed(1), 'muted', 14, 'end');
+  let pl = ''; for (let a = -90; a <= 90; a += 2) pl += `${X(a).toFixed(1)},${Y(avg1(a)).toFixed(1)} `; s += `<polyline points="${pl}" ${st('fg', 2.2)}/>`;
+  S1.trail.forEach((a, i) => { const b = i + 1 < S1.trail.length ? S1.trail[i + 1] : null; if (b !== null) s += line(X(a), Y(avg1(a)), X(b), Y(avg1(b)), 'warn', 2); s += dot(X(a), Y(avg1(a)), 3.5, 'warn'); });
+  s += dot(X(S1.th), Y(avg1(S1.th)), 6.5, 'accent'); $('#fig1').innerHTML = s;
+  $('#r1a').textContent = c.k === null ? fx(c.z) : c.k + ' 号'; $('#r1al').innerHTML = c.k === null ? '压成的数 ' + katex.renderToString('z') : '挑中的编号'; $('#r1b').textContent = `(${fx(c.h[0])}, ${fx(c.h[1])})`; $('#r1c').textContent = c.e.toFixed(5); $('#r1d').textContent = avg1(S1.th).toFixed(4);
+}
+$('#th1').addEventListener('input', () => { S1.th = +$('#th1').value; S1.trail = []; draw1(); });
+$('#eta1').addEventListener('input', draw1); $('#vq1').addEventListener('change', draw1);
+seg('#im1', (v) => { if (v !== 'own') S1.x = v === 'full' ? [0.7, 0.7] : IM[+v].slice(); draw1(); });
+$('#zero1').addEventListener('click', () => { S1.th = 0; S1.trail = [0]; draw1(); });
+function gd1() { if (!S1.trail.length) S1.trail = [S1.th]; let a = S1.th - +$('#eta1').value * slope1(S1.th) * 180 / Math.PI; while (a > 90) a -= 180; while (a < -90) a += 180; S1.th = a; S1.trail.push(a); if (S1.trail.length > 14) S1.trail.shift(); draw1(); }   // 转过 90° 是同一条线，折回来
+$('#step1').addEventListener('click', gd1); $('#run1').addEventListener('click', () => { let k = 0; const go = () => { gd1(); if (++k < 6) setTimeout(go, 260); }; go(); });
+drag('#fig1', (x, y) => { const m = S1.map, a = (x - m.ox) / m.u, b = (m.oy - y) / m.u; if (Math.max(Math.abs(a), Math.abs(b)) > m.lim + .1) return false; const c = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100; S1.x = [c(a), c(b)]; setSeg('#im1', 'own'); draw1(); });
+
+/* ———— 02 窄腰留几个数 ———— */
+const S2 = { X: AE.dataA(256, 7), V: AE.dataA(100, 8), done: {}, cur: null, stop: null, queue: [] }, KS = [1, 2, 3, 4, 8, 16];
+function draw2() {
+  const [nr] = box('#fig2', 800, 270, 380, 460), k = +val('#k2'), t = S2.done[k] || S2.cur, m = t && t.m.k === k ? t.m : null, cs = nr ? 8.2 : 9.6, gap = nr ? 72 : 84, n = 5; let s = '';
+  s += text(nr ? 8 : 10, 20, '没见过的原图', 'muted', 14) + text(nr ? 8 : 10, nr ? 120 : 138, `只凭 ${k} 个数还原`, 'accent', 14);
+  for (let i = 0; i < n; i++) { s += pix((nr ? 8 : 10) + i * gap, 30, sq8(S2.V[i]), cs); if (m) s += pix((nr ? 8 : 10) + i * gap, nr ? 130 : 148, sq8(AE.decode(m, AE.encode(m, S2.V[i]))), cs, 'accent', 1.5); }
+  const x0 = nr ? 50 : 510, x1 = nr ? 366 : 785, y0 = nr ? 420 : 232, y1 = nr ? 236 : 30, X = (q) => x0 + 10 + (q - 1) / 15 * (x1 - x0 - 24), Y = (v) => y0 - v / .17 * (y0 - y1);
+  s += line(x0, y0, x1, y0) + line(x0, y0, x0, y1 - 8); for (const v of [.05, .1, .15]) s += line(x0 - 4, Y(v), x0, Y(v)) + text(x0 - 8, Y(v) + 5, v.toFixed(2), 'muted', 14, 'end'); for (const q of KS) s += text(X(q), y0 + 20, q, q === k ? 'accent' : 'muted', 14, 'middle');
+  s += text(x1, y0 + 36, '窄腰里留几个数', 'muted', 14, 'end') + text(x1, y1 + 4, '每个像素的平均平方误差', 'muted', 14, 'end');
+  s += `<polyline points="${TOY.linear.slice(1).map((v, i) => X(i + 1).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" ${st('muted', 2)}/>` + text(X(5) + 6, Y(TOY.linear[4]) - 6, '只用两个矩阵', 'muted', 14);
+  let pr = null; for (const q of KS) if (S2.done[q]) { const p = [X(q), Y(S2.done[q].err)]; if (pr) s += line(...pr, ...p, 'accent', 2); pr = p; } for (const q of KS) if (S2.done[q]) s += dot(X(q), Y(S2.done[q].err), q === k ? 6.5 : 4.5, 'accent');
+  $('#fig2').innerHTML = s; const d = S2.done[k];
+  $('#r2a').textContent = d ? '1200 / 1200' : m ? `${t.i} / 1200` : '排队中'; $('#r2b').textContent = d ? d.err.toFixed(4) : '训练中'; $('#r2c').textContent = TOY.linear[k].toFixed(4); $('#r2d').textContent = (64 / k).toFixed(64 % k ? 1 : 0) + ' 倍';
+}
+function go2(k) { if (S2.done[k]) { draw2(); return next2(); } if (S2.stop) S2.stop(); const t = S2.cur = AE.trainer(S2.X, k, 0, 1200, 3); let f = 0; draw2(); S2.stop = train(t, () => { if (f++ % 4 === 0) draw2(); }, () => { S2.done[k] = { m: t.m, i: t.i, err: AE.recErr(t.m, S2.V) }; S2.stop = null; draw2(); next2(); }); }
+function next2() { const k = S2.queue.shift(); if (k === undefined) { $('#all2').disabled = KS.every((q) => S2.done[q]); return; } setSeg('#k2', k); go2(k); }
+seg('#k2', (v) => { S2.queue = []; $('#all2').disabled = false; go2(+v); });
+$('#all2').addEventListener('click', () => { $('#all2').disabled = true; S2.queue = KS.filter((q) => !S2.done[q]); if (S2.stop) { S2.stop(); S2.stop = null; } next2(); });
+
+/* ———— 03 那一项的力度 ———— */
+const S3 = { X: AE.dataB(200, 7), done: {}, cur: null, stop: null, z: [0.6, -0.5], R: AE.rng(99), pts: [] };
+const pts3 = () => { S3.pts = Array.from({ length: 12 }, () => [S3.R.n(), S3.R.n()]); }; pts3();
+function draw3() {
+  const [nr] = box('#fig3', 800, 330, 380, 480), b = +val('#b3'), d = S3.done[b], m = d ? d.m : S3.cur && S3.cur.m.beta === b ? S3.cur.m : null, lim = 6, W = nr ? 140 : 150, ox = nr ? 150 : 165, oy = nr ? 152 : 165, u = W / lim; S3.map = { ox, oy, u, lim }; let s = plane(ox, oy, u, lim);
+  if (m) { for (const x of S3.X) { const q = AE.encode(m, x); if (Math.max(Math.abs(q[0]), Math.abs(q[1])) < lim) s += dot(ox + q[0] * u, oy - q[1] * u, 2.6, 'accent', .6); } }
+  s += `<circle cx="${ox}" cy="${oy}" r="${2 * u}" ${st('fg', 1.8, '5 4')}/>`; if (m) for (const z of S3.pts) s += ring(ox + z[0] * u, oy - z[1] * u, 4, AE.likeness(AE.decode(m, z)) < AE.OK_B ? 'ok' : 'warn'); const zx = ox + S3.z[0] * u, zy = oy - S3.z[1] * u;
+  s += line(zx - 9, zy, zx + 9, zy, 'warn', 3) + line(zx, zy - 9, zx, zy + 9, 'warn', 3);
+  const bx = nr ? 302 : 350, by = nr ? 40 : 46; s += text(bx, by - 12, nr ? '解码' : '十字处解码出来', 'warn', 14); if (m) { const y = AE.decode(m, S3.z); s += pix(bx, by, sq8(y), nr ? 9 : 13, AE.likeness(y) < AE.OK_B ? 'ok' : 'warn', 3); } s += nr ? text(302, 134, fx(S3.z[0], 2), 'muted', 14) + text(302, 152, fx(S3.z[1], 2), 'muted', 14) : text(bx, by + 128, `(${fx(S3.z[0], 2)}, ${fx(S3.z[1], 2)})`, 'muted', 14);
+  const gx = nr ? 14 : 500, gy = nr ? 336 : 46, gs = nr ? 60 : 72, cs = nr ? 6.6 : 8; s += text(gx, gy - 12, '从标准正态里随便抽 12 个点，解码出来', 'fg', 14); if (m) S3.pts.forEach((z, i) => { const y = AE.decode(m, z), c = nr ? 6 : 4; s += pix(gx + (i % c) * gs, gy + Math.floor(i / c) * (gs + 8), sq8(y), cs, AE.likeness(y) < AE.OK_B ? 'ok' : 'warn', 3); });
+  $('#fig3').innerHTML = s;
+  if (d) { $('#r3a').textContent = d.rec.toFixed(4); $('#r3b').textContent = `(${fx(d.mean[0], 2)}, ${fx(d.mean[1], 2)})`; $('#r3c').textContent = `(${fx(d.sd[0], 2)}, ${fx(d.sd[1], 2)})`; $('#r3d').textContent = pct(d.ok, 0); } else { ['#r3b', '#r3c', '#r3d'].forEach((q) => { $(q).textContent = '–'; }); $('#r3a').textContent = S3.cur ? `训练中 ${S3.cur.i} / 1500` : '排队中'; }
+}
+function go3() { const b = +val('#b3'); if (S3.stop) { S3.stop(); S3.stop = null; } if (S3.done[b]) return draw3(); const t = S3.cur = AE.trainer(S3.X, 2, b, 1500, 3); let f = 0; draw3(); S3.stop = train(t, () => { if (f++ % 5 === 0) draw3(); }, () => {
+  const m = t.m, Q = S3.X.map((x) => AE.encode(m, x)), n = Q.length, mean = [0, 1].map((j) => Q.reduce((s, q) => s + q[j], 0) / n), sd = [0, 1].map((j) => Math.sqrt(Q.reduce((s, q) => s + (q[j] - mean[j]) ** 2, 0) / n)); const R = AE.rng(99); let ok = 0; for (let i = 0; i < 300; i++) if (AE.likeness(AE.decode(m, [R.n(), R.n()])) < AE.OK_B) ok++;
+  S3.done[b] = { m, mean, sd, rec: AE.recErr(m, S3.X), ok: ok / 300 }; S3.stop = null; draw3(); }); }
+seg('#b3', go3); $('#re3').addEventListener('click', () => { pts3(); draw3(); });
+drag('#fig3', (x, y) => { const m = S3.map, a = (x - m.ox) / m.u, b = (m.oy - y) / m.u; if (Math.max(Math.abs(a), Math.abs(b)) > m.lim + .3) return false; const c = (v) => Math.max(-m.lim, Math.min(m.lim, v)); S3.z = [c(a), c(b)]; draw3(); });
+
+/* ———— 04 码本 ———— */
+const PIC = AE.picture(), BLK = AE.blocks(PIC), S4 = { seed: 2, C: AE.scatter(8, 2), n: 0 };
+function draw4() {
+  const [nr] = box('#fig4', 800, 330, 380, 590), C = S4.C, K = C.length, id = BLK.map((p) => AE.nearest(p, C)), used = new Set(id), ox = nr ? 190 : 165, oy = nr ? 150 : 165, u = nr ? 122 : 128, lim = 1.12, P = (v) => [ox + v[0] * u, oy - v[1] * u]; let s = plane(ox, oy, u, lim, true);
+  const nx = AE.cbStep(BLK, C, 1); BLK.forEach((p) => { s += dot(...P(p), 3, 'muted', .55); }); C.forEach((c, k) => { if (used.has(k)) s += line(...P(c), ...P(nx[k]), 'warn', 2.2) + ring(...P(nx[k]), 4, 'warn'); });
+  const h = K > 16 ? 13 : 17; C.forEach((c, k) => { const [x, y] = P(c), on = used.has(k); s += rect(x - h / 2, y - h / 2, h, h, on ? 'accent' : 'paper', 3, 'accent', 1.5) + (K <= 16 ? `<text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" font-size="13" text-anchor="middle" style="fill:${on ? '#fff' : 'var(--accent)'}">${k}</text>` : ''); });
+  const cs = nr ? 10.5 : 11.5, W = cs * 16, a = nr ? [14, 330] : [350, 40], b = nr ? [200, 330] : [590, 40], rec = Array.from({ length: 16 }, (_, r) => id.slice(r * 8, r * 8 + 8).flatMap((k) => C[k]));
+  s += text(a[0], a[1] - 10, '原图', 'muted', 14) + pix(...a, PIC, cs) + text(b[0], b[1] - 10, '换成码字以后', 'accent', 14) + pix(...b, rec, cs, 'accent', 1.5);
+  const ty = nr ? 540 : 262; s += text(a[0], ty, '第 5、6 行的 16 块写成编号：', 'muted', 14); [4, 5].forEach((r, q) => { const y = ty + 24 + q * 22, w = nr ? 44 : 50; for (let c = 0; c < 8; c++) s += text(a[0] + 10 + c * w, y, id[r * 8 + c], 'accent', 15, 'middle'); });
+  $('#fig4').innerHTML = s; const bits = Math.log2(K); $('#r4a').textContent = S4.n; $('#r4b').textContent = AE.cbErr(BLK, C).toFixed(4); $('#r4c').textContent = `${used.size} / ${K}`; $('#r4d').textContent = `128 × ${bits} = ${128 * bits}`;
+}
+const moved = (A, B) => Math.max(...A.map((a, i) => Math.hypot(a[0] - B[i][0], a[1] - B[i][1])));
+$('#step4').addEventListener('click', () => { S4.C = AE.cbStep(BLK, S4.C, .5); S4.n++; draw4(); });
+$('#run4').addEventListener('click', () => { for (let i = 0; i < 80; i++) { const n = AE.cbStep(BLK, S4.C, .5), d = moved(n, S4.C); if (d < 1e-4) break; S4.C = n; S4.n++; } draw4(); });
+$('#re4').addEventListener('click', () => { S4.seed++; S4.C = AE.scatter(+val('#k4'), S4.seed); S4.n = 0; draw4(); });
+seg('#k4', (v) => { S4.C = AE.scatter(+v, S4.seed); S4.n = 0; draw4(); });
+
+/* ———— 05 一个编号一个编号地写 ———— */
+const LM = AE.lmData(100, 5), TB = AE.lmFit(LM.train, 8), okSet = new Set(LM.all.map((s) => s.join(''))), trSet = new Set(LM.train.map((s) => s.join(''))), S5 = { s: [], R: AE.rng(4), G: [], stat: {} };
+const CD = [[1, -1], [-1, 1], [1, 1], [-1, -1]], CN = ['左亮', '右亮', '全亮', '全暗'], toPix = (s) => Array.from({ length: 8 }, (_, r) => s.slice(r * 4, r * 4 + 4).flatMap((k) => CD[k]));
+function stat5(n) { if (!S5.stat[n]) { const R = AE.rng(21); let ok = 0, nw = 0; for (let i = 0; i < 2000; i++) { const k = AE.lmWrite(TB, n, R).join(''); if (okSet.has(k)) { ok++; if (!trSet.has(k)) nw++; } } S5.stat[n] = { ok: ok / 2000, nw: ok ? nw / ok : null, loss: AE.lmLoss(TB, LM.train, n), size: Object.keys(TB[n]).length }; } return S5.stat[n]; }
+const gal5 = () => { const n = +$('#n5').value; S5.G = Array.from({ length: 12 }, () => AE.lmWrite(TB, n, S5.R)); };
+function draw5() {
+  const [nr] = box('#fig5', 800, 306, 380, 604), n = +$('#n5').value, i = S5.s.length, cs = nr ? 21 : 24, x0 = 14, y0 = 34; $('#n5v').textContent = n; let s = text(x0, 22, i < 32 ? `正在写第 ${i + 1} 个编号` : okSet.has(S5.s.join('')) ? '写完了：是完整的长方形' : '写完了：不是完整的长方形', i < 32 ? 'fg' : okSet.has(S5.s.join('')) ? 'ok' : 'warn', 15);
+  s += rect(x0, y0, 8 * cs, 8 * cs, null, 0, 'muted', 1); S5.s.forEach((k, j) => { s += pix(x0 + (j & 3) * 2 * cs, y0 + (j >> 2) * cs, [CD[k]], cs, 'muted', .6); }); for (let j = i; j < 32; j++) s += rect(x0 + (j & 3) * 2 * cs, y0 + (j >> 2) * cs, 2 * cs, cs, null, 0, 'line', 1);
+  for (let j = Math.max(0, i - n); j < i; j++) s += rect(x0 + (j & 3) * 2 * cs + 1.5, y0 + (j >> 2) * cs + 1.5, 2 * cs - 3, cs - 3, null, 2, 'accent', 2.5); if (i < 32) s += rect(x0 + (i & 3) * 2 * cs + 1.5, y0 + (i >> 2) * cs + 1.5, 2 * cs - 3, cs - 3, null, 2, 'warn', 3);
+  s += text(x0, y0 + 8 * cs + 26, n ? (nr ? '蓝框：表看得到的编号' : '蓝框：这张表看得到的编号') : '前面的一个都不看', n ? 'accent' : 'muted', 14) + text(x0, y0 + 8 * cs + 48, i < 32 ? '橙框：要写的这一格' : '', 'warn', 14);
+  const nx = i < 32 ? AE.lmNext(TB, S5.s, i, n) : null, bx = nr ? 206 : 232; s += text(bx, 22, '下一个编号的概率', 'muted', 14); for (let k = 0; k < 4; k++) { const y = 44 + k * 44, p = nx ? nx.p[k] : 0, w = nr ? 62 : 78; s += pix(bx, y, [CD[k]], 13, 'muted', 1) + text(bx, y + 28, `${k} ${CN[k]}`, 'muted', 13) + rect(bx + 62, y, Math.max(w * p, 1), 14, p ? 'accent' : 'line', 2) + (nx ? text(bx + 62 + w * p + 5, y + 12, p ? pct(p, 0) : '0', p ? 'accent' : 'muted', 14) : ''); }
+  if (nx) s += text(bx, 236, nx.n < n ? `没见过这段前文，只看 ${nx.n} 个` : `训练里见过 ${nx.c.reduce((a, b) => a + b, 0)} 次`, 'muted', 14);
+  const gx = nr ? 14 : 452, gy = nr ? 316 : 34, gs = nr ? 90 : 84, gc = nr ? 9.6 : 9; s += text(gx, gy - 12, `${I('n')} = ${n} 时写的 12 张`, 'fg', 14); S5.G.forEach((g, j) => { s += pix(gx + (j % 4) * gs, gy + Math.floor(j / 4) * (gs + 6), toPix(g), gc, okSet.has(g.join('')) ? 'ok' : 'warn', 2.5); });
+  $('#fig5').innerHTML = s; const t = stat5(n); $('#r5a').textContent = pct(t.ok); $('#r5b').textContent = t.nw === null ? '–' : pct(t.nw, 0); $('#r5c').textContent = t.loss.toFixed(3); $('#r5d').textContent = cm(t.size);
+}
+const one5 = () => { const i = S5.s.length; if (i < 32) S5.s.push(AE.draw(AE.lmNext(TB, S5.s, i, +$('#n5').value).p, S5.R)); };
+$('#one5').addEventListener('click', () => { if (S5.s.length >= 32) S5.s = []; one5(); draw5(); }); $('#fin5').addEventListener('click', () => { if (S5.s.length >= 32) S5.s = []; while (S5.s.length < 32) one5(); draw5(); }); $('#new5').addEventListener('click', () => { S5.s = []; draw5(); });
+$('#n5').addEventListener('input', () => { S5.s = []; gal5(); draw5(); });
+
+/* ———— 06 真实尺寸计算器 ———— */
+function draw6() {
+  const [nr] = box('#fig6', 800, 200, 380, 256), S = +val('#s6s'), f = +val('#f6'), c = +val('#c6'), K = +val('#k6'), g = S / f, n = g * g, raw = S * S * 24, bc = n * c * 16, bd = n * Math.log2(K); const L = (v) => cm(v).replace(/,/g, '{,}');
+  katex.render(`\\begin{aligned}\\text{格数}&=\\left(\\tfrac{${S}}{${f}}\\right)^2=${L(n)}\\\\ \\text{连续}&=${L(n)}\\times ${c}\\times 16=${L(bc)}\\ \\text{bit}\\\\ \\text{离散}&=${L(n)}\\times ${Math.log2(K)}=${L(bd)}\\ \\text{bit}\\end{aligned}`, $('#eq6'), { displayMode: true, throwOnError: false });
+  const x0 = nr ? 12 : 110, x1 = nr ? 368 : 620, X = (v) => (x1 - x0) * (Math.log10(v) - 2) / 6; let s = ''; const yb = nr ? 226 : 168; s += line(x0, yb, x1, yb); for (let e = 2; e <= 8; e++) s += line(x0 + X(10 ** e), yb, x0 + X(10 ** e), yb + 6) + text(x0 + X(10 ** e), yb + 22, `10<tspan font-size="10" dy="-6">${e}</tspan>`, 'muted', 14, e === 8 && nr ? 'end' : e === 2 && nr ? 'start' : 'middle');
+  [['原图', raw, 'muted'], ['连续的小图', bc, 'accent'], ['离散的编号', bd, 'accent']].forEach(([t, v, col], i) => { const y = nr ? 42 + i * 72 : 20 + i * 52, lab = `${cm(v)} bit` + (i ? `，小了 ${(raw / v).toFixed(raw / v < 100 ? 1 : 0)} 倍` : ''); s += rect(x0, y, X(v), 26, col, 3); s += nr ? text(x0, y - 7, `${t}　${lab}`, col === 'muted' ? 'fg' : col, 14) : text(x0 - 10, y + 18, t, 'fg', 15, 'end') + text(x0 + X(v) + 8, y + 18, lab, col === 'muted' ? 'fg' : col, 15); });
+  $('#fig6').innerHTML = s; $('#r6a').textContent = `${g} × ${g} = ${cm(n)}`; $('#r6b').textContent = cm(n * c); $('#r6c').textContent = cm(n); $('#r6d').textContent = (bc / bd).toFixed(1) + ' 倍';
+  $('#pre6').querySelectorAll('button').forEach((b) => b.classList.toggle('pri', b.dataset.v === [S, f, c, K].join(',')));
+}
+['#s6s', '#f6', '#c6', '#k6'].forEach((q) => seg(q, draw6)); $('#pre6').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.dataset.v.split(',').forEach((v, i) => setSeg(['#s6s', '#f6', '#c6', '#k6'][i], v)); draw6(); });
+
+gal5(); while (S5.s.length < 9) one5();
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+all(); setTimeout(() => { if (!S2.cur) go2(+val('#k2')); if (!S3.cur) go3(); }, 300);
+let W0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== W0) { W0 = innerWidth; all(); } });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
