@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>流式输出实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -29,7 +30,7 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code,td code{font-family:var(--mono);font-size:.84em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -84,160 +85,233 @@ td.m{font-family:var(--mono);font-size:12px;word-break:break-all}
 td.bad{color:var(--warn)} td.good{color:var(--ok)}
 tr.now td{background:var(--accent-soft)}
 .tw{overflow-x:auto}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}.toggle input{accent-color:var(--accent)}
+pre .fed{background:var(--accent-soft)}
+pre .split.fed{background:var(--warn-soft)}
+.hex{display:flex;gap:6px;min-height:28px;align-items:center;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.hex i{font-style:normal;border:1.5px solid var(--warn);color:var(--warn);border-radius:4px;padding:1px 7px}
+#b6{min-height:3.2em}#raw6{max-height:180px}
+input[type=range]:disabled{opacity:.4}
+.seg button:disabled{opacity:.45;cursor:default}
+@media (max-width:420px){#l5{width:96px}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <div class="wrap">
 <header class="lab-intro">
-  <div class="eyebrow">流式输出 · TTFT · token/s · SSE · 分片解析</div>
+  <div class="eyebrow">流式输出 · TTFT · SSE · 半个字 · 取消</div>
   <h1>流式输出实验室</h1>
-  <p class="lede">回答为什么一个字一个字蹦出来，以及前端要怎么接住它。下面的流都在页面里用定时器真实推送、真实解析，切 token 用的是真实分词器。</p>
+  <p class="lede">一句「上海现在多云，气温 24 ℃，相对湿度 71%。」怎么从服务器走到屏幕上。下面的流都在页面里真实推送、真实解析，切 token 用的是真实分词器。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>流式与非流式：什么时候看到第一个字</h2>
-  <p>同一个请求，服务器端做的事完全一样：排队、把整段 prompt 读一遍（prefill）、然后一个 token 一个 token 地生成（decode）。区别只在于<b>什么时候把结果交给你</b>：非流式等最后一个 token 生成完才一次性返回，流式每生成一点就推一点。</p>
-  <p class="formula">TTFT ≈ 排队 + prompt token 数 ÷ prefill 速度　　总时长 ≈ TTFT + (输出 token 数 − 1) ÷ decode 速度</p>
+  <p>服务器处理一次请求要过三关：排队；把输入的 \(P\) 个 token 读完，每个 \(t_{\text{读}}\)；再一个一个写出 \(n\) 个 token，两个之间隔 TPOT。读完的同时写出第 1 个 token，这个时刻叫 TTFT：</p>
+  <div class="eq">\[ \begin{aligned}\text{TTFT} &= \text{排队} + P \times t_{\text{读}}\\ \text{写完} &= \text{TTFT} + (n-1)\times\text{TPOT}\end{aligned} \]</div>
+  <p>开流式，第一个字在 TTFT 就到；不开流式，要等到写完。默认值是正文的例子，读入 254 个，写出 19 个。先按「答得长」，看橙色三角跑多远；再按「问得长」，看两个三角为什么又挨到了一起。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="q0">排队</label><input id="q0" type="range" min="0" max="3000" step="50" value="200"><b id="q0v"></b></div>
-      <div class="ctrl"><label for="p0">prompt 长度</label><input id="p0" type="range" min="0" max="10" step="1" value="3"><b id="p0v"></b></div>
-      <div class="ctrl"><label for="f0">prefill 速度</label><input id="f0" type="range" min="500" max="20000" step="100" value="5000"><b id="f0v"></b></div>
+      <div class="btns" id="pre0"><button class="btn pri" data-v="ex">正文的例子</button><button class="btn" data-v="long">答得长</button><button class="btn" data-v="big">问得长</button><button class="btn" data-v="gpu">RTX 4090 跑 Llama-3-8B</button></div>
     </div>
     <div class="ctrls">
-      <div class="ctrl"><label for="o0">输出长度</label><input id="o0" type="range" min="20" max="4000" step="20" value="500"><b id="o0v"></b></div>
-      <div class="ctrl"><label for="d0">decode 速度</label><input id="d0" type="range" min="5" max="300" step="1" value="60"><b id="d0v"></b></div>
-      <div class="btns"><button class="btn" id="pre0">按 RTX 4090 跑 Llama-3-8B 估算</button></div>
+      <div class="ctrl"><label for="q0">排队</label><input id="q0" type="range" min="0" max="3000" step="2" value="246"><b id="q0v"></b></div>
+      <div class="ctrl"><label for="p0">输入长度</label><input id="p0" type="range" min="0" max="11" step="1" value="1"><b id="p0v"></b></div>
+      <div class="ctrl"><label for="f0">读的速度</label><input id="f0" type="range" min="500" max="20000" step="100" value="1000"><b id="f0v"></b></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="o0">输出长度</label><input id="o0" type="range" min="1" max="4000" step="1" value="19"><b id="o0v"></b></div>
+      <div class="ctrl"><label for="d0">写的速度</label><input id="d0" type="range" min="5" max="300" step="1" value="20"><b id="d0v"></b></div>
     </div>
     <svg id="fig0" viewBox="0 0 800 250" role="img" aria-label="非流式与流式两条时间线"></svg>
     <div class="readout">
       <div class="ro acc"><b id="r0a">–</b><span>流式：看到第一个字（TTFT）</span></div>
       <div class="ro warn"><b id="r0b">–</b><span>非流式：看到第一个字</span></div>
-      <div class="ro"><b id="r0c">–</b><span>两者看到完整回答</span></div>
+      <div class="ro"><b id="r0c">–</b><span>两者写完的时刻</span></div>
       <div class="ro ok"><b id="r0d">–</b><span>流式让第一个字提前了</span></div>
     </div>
-    <p class="note">两条线的终点永远对齐：流式不让模型算得更快，只是把等待从「整段时间」压缩成「TTFT」。拉长输出长度，非流式的空白跟着变长，流式的首字纹丝不动；拉长 prompt，两者的首字一起往后推。</p>
+    <p class="note">两条线的终点永远对齐：流式没让模型写得更快，只是不再攒着。拉长输出，非流式的空白跟着变长，流式的第一个字不动；拉长输入，两边的第一个字一起往后推。</p>
   </div>
   <p class="cap" id="cap0"></p>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>SSE 报文：一个不关闭的 HTTP 响应</h2>
-  <p>流式响应用的是 SSE（Server-Sent Events）：服务器回一个 <code>Content-Type: text/event-stream</code> 的响应，但不马上结束，而是一段一段往里写文本。每个事件是几行 <code>字段: 值</code>，最常见的是一行 <code>event:</code> 和一行 <code>data:</code>，事件之间用<b>一个空行</b>分开。</p>
-  <p>点「开始」，左边是服务器写出的原始文本，右边是解析器从里面切出来的事件，以及把文字增量拼起来的结果。可以切换 Anthropic 和 OpenAI 两种格式。</p>
+  <h2><span class="n">01</span>SSE 报文：一个迟迟不结束的 HTTP 响应</h2>
+  <p>开了流式，服务器回一个 <code>Content-Type: text/event-stream</code> 的响应，然后一段一段往里写文本。读法只有三条：<code>event:</code> 一行是事件的名字，<code>data:</code> 一行是内容，<b>空行</b>表示这个事件说完了。</p>
+  <p>点「开始」，盯着三个框：「原始文本流」是服务器写出的文本，刚到的一段有底色；「切出的事件」是按空行切出来的；「拼出的回答」是把事件里的文字接起来的结果。看完一遍，换成 OpenAI 的格式再看：外壳变了，拼出来的话一样。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>格式</label><div class="seg" id="w1"><button data-v="anthropic" aria-pressed="true">Anthropic</button><button data-v="openai" aria-pressed="false">OpenAI</button></div></div>
+      <div class="ctrl"><label>内容</label><div class="seg" id="x1"><button data-v="ex" aria-pressed="true">正文那句</button><button data-v="long" aria-pressed="false">长一点的</button></div></div>
       <div class="ctrl"><label for="s1i">事件间隔</label><input id="s1i" type="range" min="20" max="600" step="10" value="160"><b id="s1v"></b></div>
       <div class="btns"><button class="btn pri" id="go1">开始</button><button class="btn" id="rs1">重来</button></div>
     </div>
     <div class="two">
       <div><div class="lbl">原始文本流</div><pre class="tall" id="raw1"></pre></div>
-      <div><div class="lbl">解析出的事件</div><div class="evs" id="ev1"></div><div class="lbl">拼出的回答</div><p class="out" id="txt1"></p></div>
+      <div><div class="lbl">切出的事件</div><div class="evs" id="ev1"></div><div class="lbl">拼出的回答</div><p class="out" id="txt1"></p></div>
     </div>
     <div class="readout">
       <div class="ro"><b id="r1a">0</b><span>已收到字节</span></div>
-      <div class="ro acc"><b id="r1b">0</b><span>已解析事件</span></div>
-      <div class="ro"><b id="r1c">0</b><span>其中文字增量</span></div>
+      <div class="ro acc"><b id="r1b">0</b><span>已切出事件</span></div>
+      <div class="ro"><b id="r1c">0</b><span>其中带文字的</span></div>
       <div class="ro ok"><b id="r1d">0</b><span>拼出的字数</span></div>
     </div>
-    <p class="note">真正承载文字的只有中间那一串增量事件（Anthropic 的 <code>text_delta</code>、OpenAI 的 <code>delta.content</code>），前后的事件交代「开始了」「用了多少 token」「为什么停」。注意「蹦」字：o200k_base 把「空格 + 蹦」切成了三个 token，每个只含这个字的一部分字节，服务器等三个都生成完、凑成完整的字，才放进同一个增量里发出。</p>
+    <p class="note">带文字的只有中间那一串（Anthropic 的 <code>text_delta</code>、OpenAI 的 <code>delta.content</code>），前后几个交代「开始了」「为什么停」「写了多少」。换成「长一点的」，找到「蹦」字：分词器把「空格 + 蹦」切成了三个 token，每个只有这个字的一部分字节，服务器等三个都写完、凑成完整的字，才放进同一个事件发出。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>网络不按事件切块</h2>
-  <p>服务器一次写一个完整事件，但你从网络上读到的是任意长度的字节块：一块里可能有好几个事件，也可能只有半行，甚至半个汉字（UTF-8 里一个汉字占 3 个字节）。下面把 01 的 Anthropic 流按随机字节边界切开，交给三种解析器，都在页面里真实执行。</p>
+  <p>服务器一次写一个完整的事件，但你读到的是任意长度的字节块：一块里可能有好几个事件，也可能只有半行，甚至半个汉字（一个汉字占 3 个字节）。下面把同一段流切开，交给三种写法，都在页面里真实执行。</p>
+  <p>先看默认的「正文的三块」：第一刀切在「海」的中间，第二刀切在 <code>text_delta</code> 的中间。A 什么都没拼出来，B 把「海」变成了乱码，C 正确。再换成「整段随机切」，拖动块的大小。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="c2">平均块大小</label><input id="c2" type="range" min="4" max="160" step="2" value="24"><b id="c2v"></b></div>
+      <div class="ctrl"><label>切法</label><div class="seg" id="m2"><button data-v="ex" aria-pressed="true">正文的三块</button><button data-v="rand" aria-pressed="false">整段随机切</button></div></div>
+      <div class="ctrl"><label>内容</label><div class="seg" id="x2"><button data-v="ex" aria-pressed="true">正文那句</button><button data-v="long" aria-pressed="false">长一点的</button></div></div>
+      <div class="ctrl"><label for="c2">平均块大小</label><input id="c2" type="range" min="4" max="800" step="2" value="24"><b id="c2v"></b></div>
       <div class="btns"><button class="btn" id="re2">重新随机切</button></div>
     </div>
-    <div class="lbl">字节流与块边界（<span style="color:var(--warn)">│</span> 是块边界，<span class="split" style="background:var(--warn-soft);color:var(--warn)">底色</span>是被切在中间的汉字）</div>
+    <div class="lbl">字节流与块边界（<span style="color:var(--warn)">│</span> 是块边界，<span class="split" style="background:var(--warn-soft);color:var(--warn)">底色</span>是被切在中间的字）</div>
     <pre class="tall" id="raw2" style="height:220px"></pre>
     <div class="three">
-      <div><div class="lbl"><b>A</b> 每块直接按行解析</div><p class="out" id="o2a"></p></div>
-      <div><div class="lbl"><b>B</b> 按空行缓冲，但每块单独解码</div><p class="out" id="o2b"></p></div>
-      <div><div class="lbl"><b>C</b> 流式解码 + 按空行缓冲</div><p class="out" id="o2c"></p></div>
+      <div><div class="lbl"><b>A</b> 来一块，解析一块</div><p class="out" id="o2a"></p></div>
+      <div><div class="lbl"><b>B</b> 按空行攒，但每块各自解码</div><p class="out" id="o2b"></p></div>
+      <div><div class="lbl"><b>C</b> 一个解码器用到底 + 按空行攒</div><p class="out" id="o2c"></p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r2a">–</b><span>块数 / 切在汉字中间的边界</span></div>
+      <div class="ro"><b id="r2a">–</b><span>块数 / 被切开的字</span></div>
       <div class="ro warn"><b id="r2b">–</b><span>A：JSON.parse 失败</span></div>
       <div class="ro warn"><b id="r2c">–</b><span>B：乱码字符 �</span></div>
       <div class="ro ok"><b id="r2d">–</b><span>C：与原文一致</span></div>
     </div>
-    <p class="note">A 把半行 <code>data:</code> 当成完整 JSON 去解析，失败的那些增量整个丢掉；B 修好了半行，但每块用新的解码器解码，切在中间的汉字两半各变成乱码；C 用 <code>TextDecoder</code> 的 <code>{stream: true}</code> 把不完整的字节留到下一块，再按空行切事件，任何切法下都和原文一字不差。把块调到 4 字节看 A 和 B 有多惨，调大到 160 看它们「大部分时候没事」，这正是这类 bug 难发现的原因。</p>
+    <p class="note">A 把半行 <code>data:</code> 当成完整的 JSON 去解析，失败的那些文字整个丢掉；B 修好了半行，但切在中间的字，两半各变成乱码；C 用 <code>TextDecoder</code> 的 <code>{stream: true}</code> 把不完整的字节留到下一块，怎么切都一字不差。随机切时把块调到 4 字节，看 A 和 B 有多惨；调到 800，再多点几次「重新随机切」，B 大部分时候都没事，这正是这类错误难发现的原因。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>流里的工具调用：参数是一截一截到的</h2>
-  <p>模型决定调工具时，流里会出现一个 <code>tool_use</code> 内容块。它的参数不是一次给全，而是用一串 <code>input_json_delta</code> 事件分片送来，每片是一截 JSON 字符串（<code>partial_json</code>）。拼到一半的 JSON 是不合法的，要等这个块的 <code>content_block_stop</code> 到了再解析。</p>
+  <p>模型决定调工具时，流里会出现一个 <code>tool_use</code> 内容块。开头先给工具名，参数是空的；接着用一串 <code>input_json_delta</code> 送参数，每段带一截 JSON 字符串。拼到一半的 JSON 不合法，要等 <code>content_block_stop</code> 到了再解析，再等 <code>stop_reason</code> 是 <code>tool_use</code> 才执行。</p>
+  <p>点「下一个事件」一步步走，看最后一列什么时候从「不行」变成「可以」。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>切分方式</label><div class="seg" id="m3"><button data-v="any" aria-pressed="true">任意位置（文档示例那样）</button><button data-v="key" aria-pressed="false">一次一个完整键值</button></div></div>
+      <div class="ctrl"><label>参数</label><div class="seg" id="a3"><button data-v="one" aria-pressed="true">只有城市（正文的例子）</button><button data-v="three" aria-pressed="false">三个参数</button></div></div>
+      <div class="ctrl"><label>切分方式</label><div class="seg" id="m3"><button data-v="any" aria-pressed="true">一小截一小截</button><button data-v="key" aria-pressed="false">一次一个完整键值</button></div></div>
       <div class="btns"><button class="btn pri" id="nx3">下一个事件</button><button class="btn" id="au3">自动播放</button><button class="btn" id="rs3">重来</button></div>
     </div>
-    <div class="tw"><table><thead><tr><th>#</th><th>这一片 partial_json</th><th>拼到现在</th><th>JSON.parse</th></tr></thead><tbody id="tb3"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>这一截</th><th>拼到现在</th><th>JSON.parse</th></tr></thead><tbody id="tb3"></tbody></table></div>
     <div class="lbl">这一步收到的原始事件</div>
     <pre id="raw3"></pre>
     <div class="readout">
-      <div class="ro"><b id="r3a">–</b><span>已到达片段</span></div>
+      <div class="ro"><b id="r3a">–</b><span>已到达的截数</span></div>
       <div class="ro warn"><b id="r3b">–</b><span>现在能不能解析</span></div>
-      <div class="ro ok"><b id="r3c">–</b><span>解析出的 input</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>解析出的参数</span></div>
     </div>
-    <p class="note">「一次一个完整键值」更接近 Anthropic 文档对当前模型的描述，但中间状态同样不是合法 JSON（缺右括号）。所以做法不变：按 <code>index</code> 把同一个块的片段拼成字符串，<code>content_block_stop</code> 时解析一次；想边到边显示，用专门的「部分 JSON」解析器或 SDK 的辅助函数。</p>
+    <p class="note">换成「三个参数」和「一次一个完整键值」：每一截看着都很完整，拼起来仍然缺右括号。所以做法不变：按 <code>index</code> 把同一块的各截拼成字符串，<code>content_block_stop</code> 时解析一次。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>体感：多快才算「够快」</h2>
-  <p>调 TTFT 和生成速度，点「播放」，下面这段话会真的按这个速度出现（每次加一个 o200k_base 的 token）。浅蓝底色是一个读者按设定的阅读速度读到的位置：只要生成比阅读快，读者就从来不用等。</p>
+  <p>调 TTFT 和写的速度，点「播放」，下面这段话会真的按这个速度出现（每次加一个 token）。浅蓝底色是一个读者按设定的阅读速度读到的位置。</p>
+  <p>默认每秒 20 个 token，读者完全追不上。把写的速度拖到 3 token/s 左右，两条线会合到一起，读者开始一次次停下来等。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="t4">TTFT</label><input id="t4" type="range" min="0" max="5000" step="50" value="600"><b id="t4v"></b></div>
-      <div class="ctrl"><label for="v4">生成速度</label><input id="v4" type="range" min="2" max="200" step="1" value="30"><b id="v4v"></b></div>
-      <div class="ctrl"><label for="r4">阅读速度</label><input id="r4" type="range" min="150" max="800" step="10" value="400"><b id="r4v"></b></div>
+      <div class="ctrl"><label for="t4">TTFT</label><input id="t4" type="range" min="0" max="5000" step="50" value="500"><b id="t4v"></b></div>
+      <div class="ctrl"><label for="v4">写的速度</label><input id="v4" type="range" min="2" max="200" step="1" value="20"><b id="v4v"></b></div>
+      <div class="ctrl"><label for="r4">阅读速度</label><input id="r4" type="range" min="150" max="800" step="5" value="295"><b id="r4v"></b></div>
       <div class="btns"><button class="btn pri" id="go4">播放</button></div>
     </div>
-    <svg id="fig4" viewBox="0 0 800 240" role="img" aria-label="已生成字数与已读字数随时间变化"></svg>
+    <svg id="fig4" viewBox="0 0 800 240" role="img" aria-label="已写出的字数与已读字数随时间变化"></svg>
     <p class="out long" id="txt4"></p>
     <div class="readout">
-      <div class="ro acc"><b id="r4a">–</b><span>生成速度折合</span></div>
+      <div class="ro acc"><b id="r4a">–</b><span>写的速度折合</span></div>
       <div class="ro"><b id="r4b">–</b><span>阅读速度</span></div>
-      <div class="ro"><b id="r4c">–</b><span>生成完 / 读完</span></div>
-      <div class="ro warn"><b id="r4d">–</b><span>读者等待（首字之后）</span></div>
+      <div class="ro"><b id="r4c">–</b><span>写完 / 读完</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>读者等待（第一个字之后）</span></div>
     </div>
     <p class="note" id="n4"></p>
   </div>
-  <p class="cap">阅读速度默认 400 字/min，取中文成人默读速度的常见估计（约 300–500 字/min）；token 与字的换算按这段文字在 o200k_base 下的实际 token 数计算。</p>
+  <p class="cap">阅读速度默认 295 字/min，取自一项 103 名中国青年朗读短文的测试（Wang 等，2018），默读通常更快；token 与字的换算按这段文字实际切出的 token 数计算。</p>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>中途取消：停下的是什么</h2>
-  <p>用户点「停止」时，前端用 <code>AbortController</code> 掐断读取，连接随之关闭。但服务器要过一会儿才发现客户端走了，这期间它还在生成。下面的流是页面里一个真实的 <code>ReadableStream</code>，读取端真的被取消；服务器那一侧是按设定的延迟模拟的。</p>
+  <p>点「停止」时，前端用 <code>AbortController</code> 掐断读取，连接随之关闭。但服务器要过一会儿才发现，这期间它还在写。下面的流是页面里一个真实的 <code>ReadableStream</code>，读取端真的被取消；服务器那一侧按设定的延迟模拟。</p>
+  <p>先点「照正文：920 ms 停」，结果应该是显示 9 个、白写 4 个、省下 6 个。再把「服务器发现断开」拖长，重来一次，看橙色变多。最后换成长一点的文字，自己动手点停止。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="v5">生成速度</label><input id="v5" type="range" min="5" max="120" step="1" value="40"><b id="v5v"></b></div>
-      <div class="ctrl"><label for="l5">服务器发现断开</label><input id="l5" type="range" min="0" max="2000" step="50" value="500"><b id="l5v"></b></div>
-      <div class="btns"><button class="btn pri" id="go5">开始生成</button><button class="btn stop" id="st5" disabled>停止</button></div>
+      <div class="ctrl"><label>内容</label><div class="seg" id="x5"><button data-v="ex" aria-pressed="true">正文那句</button><button data-v="long" aria-pressed="false">长一点的</button></div></div>
+      <div class="ctrl"><label for="v5">写的速度</label><input id="v5" type="range" min="5" max="120" step="1" value="20"><b id="v5v"></b></div>
+      <div class="ctrl"><label for="l5">服务器发现断开</label><input id="l5" type="range" min="0" max="2000" step="50" value="200"><b id="l5v"></b></div>
+      <div class="btns"><button class="btn pri" id="ex5">照正文：920 ms 停</button><button class="btn" id="go5">开始</button><button class="btn stop" id="st5" disabled>停止</button></div>
     </div>
-    <svg id="fig5" viewBox="0 0 800 110" role="img" aria-label="计划输出、已显示、已生成未送达、未生成的 token"></svg>
+    <svg id="fig5" viewBox="0 0 800 110" role="img" aria-label="已显示、白写和没写的 token"></svg>
     <p class="out" id="txt5"></p>
     <div class="readout">
-      <div class="ro acc"><b id="r5a">–</b><span>屏幕上已显示 token</span></div>
-      <div class="ro warn"><b id="r5b">–</b><span>服务器实际生成（示意计费）</span></div>
-      <div class="ro"><b id="r5c">–</b><span>生成了但没送到</span></div>
-      <div class="ro ok"><b id="r5d">–</b><span>没生成（省下）</span></div>
+      <div class="ro acc"><b id="r5a">–</b><span>屏幕上已显示</span></div>
+      <div class="ro"><b id="r5b">–</b><span>服务器实际写了</span></div>
+      <div class="ro warn"><b id="r5c">–</b><span>白写（写了没送到）</span></div>
+      <div class="ro ok"><b id="r5d">–</b><span>没写（省下）</span></div>
     </div>
-    <p class="note">取消省下的是「还没生成」的那部分；已经生成的 token，不管送没送到，服务器那边都算过了。这里假设按服务器实际生成的输出 token 计费，各家的具体计费规则以官方文档为准。prompt 的输入 token 在 prefill 时就已经全部算完，取消不影响它。</p>
+    <p class="note">只要后面还有得写，白写几个就只看「多晚发现」，和什么时候停无关；停得早，省下的才多。输入的 token 在写第一个字之前就读完了，取消省不回来。白写的部分要不要付钱，各家规则不同，以官方说明为准。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>慢动作：三块字节怎么拼回一句话</h2>
+  <p>这是正文图 7 到图 10 的交互版。两个事件一共 242 字节，被两刀切成三块。点「喂下一块」，每次看三个地方：解码器里留着的字节、缓冲区里的文字、屏幕。</p>
+  <p>走完一遍，再拖动两刀的位置。试着把第一刀移到「上」的中间（第 111 字节后）、空行的中间（第 120 字节后），或者正好落在两个事件之间（第 121 字节后），猜一猜每一步会剩下什么，再喂。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="k6a">第一刀</label><input id="k6a" type="range" min="1" max="241" step="1" value="115"><b id="k6av"></b></div>
+      <div class="ctrl"><label for="k6b">第二刀</label><input id="k6b" type="range" min="1" max="241" step="1" value="219"><b id="k6bv"></b></div>
+      <div class="btns"><button class="btn pri" id="nx6">喂下一块</button><button class="btn" id="rs6">重来</button><button class="btn" id="df6">正文的切法</button></div>
+    </div>
+    <div class="lbl">两个事件的全部字节（<span style="color:var(--warn)">│</span> 是下刀的地方，<span style="background:var(--accent-soft)">蓝底</span>是已经喂进去的）</div>
+    <pre id="raw6"></pre>
+    <div class="st6">
+      <div class="lbl">解码器里留着的字节</div><div class="hex" id="d6"></div>
+      <div class="lbl">缓冲区（↵ 是换行）</div><pre id="b6"></pre>
+      <div class="lbl">屏幕</div><p class="out" id="t6"></p>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>已喂进去</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>这一步切走的事件</span></div>
+      <div class="ro ok"><b id="r6c">–</b><span>屏幕上的字</span></div>
+    </div>
+    <p class="note" id="n6"></p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">07</span>Agent 的第一个字，为什么来得更晚</h2>
+  <p>这是正文图 5 的交互版。Agent 在回答之前要先写便条、等工具。每一轮：等 TTFT，写一张 21 个 token 的便条，工具跑一会儿；结果接在后面，输入变长 65 个 token，再来一轮。最后一轮才写回答。</p>
+  <p>先把工具耗时拖到 3,000 ms，看回答的第一个字被推到哪里；再把调用次数加到 3。最后关掉「先说一声」，看屏幕上那一行空白有多长。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n7">调几次工具</label><input id="n7" type="range" min="0" max="5" step="1" value="1"><b id="n7v"></b></div>
+      <div class="ctrl"><label for="t7">每次工具耗时</label><input id="t7" type="range" min="0" max="5000" step="20" value="320"><b id="t7v"></b></div>
+      <div class="ctrl"><label for="p7">每个 token 间隔</label><input id="p7" type="range" min="5" max="100" step="5" value="50"><b id="p7v"></b></div>
+      <label class="toggle"><input type="checkbox" id="h7" checked>知道工具名就先说一声「正在查天气…」</label>
+    </div>
+    <svg id="fig7" viewBox="0 0 800 250" role="img" aria-label="模型、工具和屏幕三行时间线"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r7a">–</b><span>屏幕上第一次有动静</span></div>
+      <div class="ro warn"><b id="r7b">–</b><span>回答的第一个字</span></div>
+      <div class="ro"><b id="r7c">–</b><span>回答写完</span></div>
+      <div class="ro"><b id="r7d">–</b><span>不开流式：第一次有动静</span></div>
+    </div>
+    <p class="note">工具耗时怎么拖，「第一次有动静」都不变，因为工具名在工具开始跑之前就到了；回答的第一个字却跟着往后走。调用次数拖到 0，就回到实验 00 的情形：没有工具，第一次有动静就是 TTFT。这时输入只有 189 个 token，所以是 435 ms，比实验 00 的 500 ms 短。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
+/* 公式：行内与独立公式都由 KaTeX 渲染 */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 正文的贯穿算例，由 labs-src/streaming/toy.py 写入，不要手改 */
+const TOY = /*TOY*/{"ans": "上海现在多云，气温 24 ℃，相对湿度 71%。", "pieces": ["上海", "现在", "多", "云", "，", "气", "温", " ", "24", " ℃", "，", "相", "对", "湿", "度", " ", "71", "%。"], "pIn": 254, "nOut": 19, "queue": 246, "readMs": 1, "tpot": 50, "callPieces": ["{\"", "city", "\":", " \"", "上海", "\"}"], "cut1": 115, "cut2": 219, "req1": 189, "nCall": 21, "nameK": 8, "reqStep": 65, "toolMs": 320, "stop": 920, "lag": 200}/*END*/;
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -249,6 +323,7 @@ function seg(id, cb) {
 }
 function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 620, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
 const fmtT = (ms) => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)} s`;
+const fmtR = (ms) => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 100000 ? 2 : 1)} s`;   // 读数用，多留一位
 const fmtN = (n) => n.toLocaleString('en-US');
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -269,14 +344,17 @@ function textPieces(text) {
   return out;
 }
 
-const ANS = '流式输出不会让模型算得更快，只是让你更早看到第一个字。模型本来就是一个 token 一个 token 蹦出来的，开了流式，服务器每生成一小段就立刻推给你。';
+const ANS = TOY.ans;
+const ANS_LONG = '流式输出不会让模型算得更快，只是让你更早看到第一个字。模型本来就是一个 token 一个 token 蹦出来的，开了流式，服务器每生成一小段就立刻推给你。';
 
-/* ---------- SSE 报文生成（字段与官方文档一致，2026-10-19 核实） ---------- */
-function anthropicEvents(pieces, inTok = 25) {
+const pick = (v) => v === 'long' ? ANS_LONG : ANS;
+
+/* ---------- SSE 报文生成（字段与官方文档一致，2026-12-28 核实） ---------- */
+function anthropicEvents(pieces, inTok = TOY.pIn) {
   const ev = (name, obj) => `event: ${name}\ndata: ${JSON.stringify(obj)}\n\n`;
-  const outTok = pieces.reduce((a, p) => a + p.n, 0);
+  const outTok = pieces.reduce((a, p) => a + p.n, 0) + 1;      // 加上结尾的 <|im_end|>
   const list = [
-    ev('message_start', { type: 'message_start', message: { id: 'msg_01XFDUDYJgAACzvnptvVoYEL', type: 'message', role: 'assistant', content: [], model: 'claude-opus-5-5', stop_reason: null, stop_sequence: null, usage: { input_tokens: inTok, output_tokens: 1 } } }),
+    ev('message_start', { type: 'message_start', message: { id: 'msg_01', type: 'message', role: 'assistant', content: [], model: 'claude-sonnet-5-5', stop_reason: null, stop_sequence: null, usage: { input_tokens: inTok, output_tokens: 1 } } }),
     ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }),
     ev('ping', { type: 'ping' }),
   ];
@@ -287,7 +365,7 @@ function anthropicEvents(pieces, inTok = 25) {
   return list;
 }
 function openaiEvents(pieces) {
-  const base = { id: 'chatcmpl-B9MHDbslfkBeAs8l4bebGdFOJ6PeG', object: 'chat.completion.chunk', created: 1760850000, model: 'gpt-4o' };
+  const base = { id: 'chatcmpl-123', object: 'chat.completion.chunk', created: 1798423200, model: 'gpt-6.2-sol' };
   const ch = (delta, fin = null) => `data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta, logprobs: null, finish_reason: fin }] })}\n\n`;
   const list = [ch({ role: 'assistant', content: '' })];
   pieces.forEach((p) => list.push(ch({ content: p.s })));
@@ -324,11 +402,11 @@ function textOf(fmt, ev) {
 }
 
 /* ---------- 00 时间线 ---------- */
-const P0 = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 150000, 200000];
-// 预设：Llama-3-8B（8.03B 参数，bf16 权重 16.06 GB）在 RTX 4090 上
-const PRE0 = { params: 8.03e9, bytes: 2, bw: 1008e9, flops: 165.2e12, util: 0.5 };
-PRE0.decode = PRE0.bw / (PRE0.params * PRE0.bytes);            // 每生成一个 token 要把全部权重读一遍：带宽 ÷ 权重字节
-PRE0.prefill = PRE0.flops * PRE0.util / (2 * PRE0.params);     // 每个 token 约 2 × 参数量次浮点运算
+const P0 = [100, 254, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 150000, 200000];
+// 预设：硬件一讲用过的数。Llama-3-8B 约 8 × 10⁹ 个参数、权重 16 GB；RTX 4090 显存带宽 1008 GB/s、82.6 TFLOPS（NVIDIA Ada 白皮书）
+const PRE0 = { params: 8e9, bytes: 2, bw: 1008e9, flops: 82.6e12 };
+PRE0.decode = PRE0.bw / (PRE0.params * PRE0.bytes);     // 每写一个 token 要把全部权重读一遍：带宽 ÷ 权重字节
+PRE0.prefill = PRE0.flops / (2 * PRE0.params);          // 每个参数一次乘法、一次加法
 function calc0(q, p, f, o, d) { const ttft = q + p / f * 1000; const total = ttft + (o - 1) / d * 1000; return { ttft, total }; }
 function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))); for (const m of [1, 2, 5, 10]) if (m * e >= x) return m * e; return 10 * e; }
 function draw0() {
@@ -336,8 +414,8 @@ function draw0() {
   $('#q0v').textContent = fmtT(q); $('#p0v').textContent = `${fmtN(p)} token`; $('#f0v').textContent = `${fmtN(f)} token/s`;
   $('#o0v').textContent = `${fmtN(o)} token`; $('#d0v').textContent = `${d} token/s`;
   const { ttft, total } = calc0(q, p, f, o, d);
-  $('#r0a').textContent = fmtT(ttft); $('#r0b').textContent = fmtT(total); $('#r0c').textContent = fmtT(total);
-  $('#r0d').textContent = `${fmtT(total - ttft)}（${(total / ttft).toFixed(total / ttft < 10 ? 1 : 0)} 倍）`;
+  $('#r0a').textContent = fmtR(ttft); $('#r0b').textContent = fmtR(total); $('#r0c').textContent = fmtR(total);
+  $('#r0d').textContent = `${fmtR(total - ttft)}（${(total / ttft).toFixed(total / ttft < 10 ? 1 : 0)} 倍）`;
   const [W, H, n] = vb('#fig0', 800, 250, 400, 290);
   const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fg = css('--fg'), as = css('--accent-soft'), ws = css('--warn-soft');
   const L = n ? 14 : 90, R = W - 16, X = (t) => L + (R - L) * t / (total * 1.04), fs = n ? 12 : 13;
@@ -348,10 +426,10 @@ function draw0() {
     const y = r.y;
     s += n ? `<text x="${L}" y="${y - 24}" font-size="${fs + 1}" fill="${r.c}" font-weight="600">${r.lab}</text>` : `<text x="${L - 12}" y="${y + 5}" font-size="${fs + 1}" fill="${r.c}" text-anchor="end" font-weight="600">${r.lab}</text>`;
     s += `<rect x="${X(0)}" y="${y - bh / 2}" width="${Math.max(0, X(q) - X(0))}" height="${bh}" fill="${li}"/>`;
-    s += `<rect x="${X(q)}" y="${y - bh / 2}" width="${Math.max(1, X(ttft) - X(q))}" height="${bh}" fill="${ws}"/>`;
+    s += `<rect x="${X(q)}" y="${y - bh / 2}" width="${Math.max(1, X(ttft) - X(q))}" height="${bh}" fill="${mu}"/>`;
     if (k === 0) {
       s += `<rect x="${X(ttft)}" y="${y - bh / 2}" width="${Math.max(0, X(total) - X(ttft))}" height="${bh}" fill="none" stroke="${li}" stroke-dasharray="4 4"/>`;
-      if (X(total) - X(ttft) > 15 * fs) s += `<text x="${(X(ttft) + X(total)) / 2}" y="${y + 5}" font-size="${fs}" fill="${mu}" text-anchor="middle">服务器在生成，你什么也看不到</text>`;
+      if (X(total) - X(ttft) > 15 * fs) s += `<text x="${(X(ttft) + X(total)) / 2}" y="${y + 5}" font-size="${fs}" fill="${mu}" text-anchor="middle">服务器在写，你什么也看不到</text>`;
       s += `<rect x="${X(total) - 5}" y="${y - bh / 2 - 4}" width="7" height="${bh + 8}" rx="2" fill="${wa}"/>`;
     } else {
       const m = Math.min(o, 160), step = (total - ttft) / Math.max(1, m - 1);
@@ -359,7 +437,7 @@ function draw0() {
     }
     const tf = k === 0 ? total : ttft, xf = X(tf);
     s += `<path d="M${xf},${y + bh / 2 + 3} l-6,10 h12 z" fill="${r.c}"/>`;
-    const lbl = `首字 ${fmtT(tf)}`, anc = xf > R - 70 ? 'end' : (xf < L + 60 ? 'start' : 'middle');
+    const lbl = `第一个字 ${fmtR(tf)}`, anc = xf > R - 70 ? 'end' : (xf < L + 60 ? 'start' : 'middle');
     s += `<text x="${xf}" y="${y + bh / 2 + 28}" font-size="${fs}" fill="${r.c}" text-anchor="${anc}">${lbl}</text>`;
   });
   // 时间轴
@@ -368,18 +446,20 @@ function draw0() {
   for (let t = 0; t <= total * 1.04; t += st) s += `<line x1="${X(t)}" y1="${ay}" x2="${X(t)}" y2="${ay + 5}" stroke="${mu}"/><text x="${X(t)}" y="${ay + 19}" font-size="${fs - 1}" fill="${mu}" text-anchor="middle">${fmtT(t)}</text>`;
   // 图例
   const ly = n ? 14 : 16;
-  const key = [[li, '排队'], [ws, 'prefill'], [ac, '每到一批 token']];
+  const key = [[li, '排队'], [mu, '读入'], [ac, '写完一个 token']];
   let lx = n ? L : L;
   key.forEach(([c, t]) => { s += `<rect x="${lx}" y="${ly - 9}" width="12" height="10" fill="${c}"/><text x="${lx + 17}" y="${ly}" font-size="${fs - 1}" fill="${mu}">${t}</text>`; lx += 17 + t.length * (fs - 1) * (/[a-z]/.test(t) ? 0.55 : 1) + 18; });
-  if (o > 160) s += `<text x="${R}" y="${ly}" font-size="${fs - 1}" fill="${mu}" text-anchor="end">每条竖线 ≈ ${(o / 160).toFixed(1)} token</text>`;
+  if (o > 160 && !n) s += `<text x="${R}" y="${ly}" font-size="${fs - 1}" fill="${mu}" text-anchor="end">每条竖线 ≈ ${(o / 160).toFixed(1)} token</text>`;
   $('#fig0').innerHTML = s;
-  $('#cap0').textContent = `预设按公开规格估算：Llama-3-8B 约 ${(PRE0.params / 1e9).toFixed(2)}B 参数，bf16 权重 ${(PRE0.params * PRE0.bytes / 1e9).toFixed(2)} GB；RTX 4090 显存带宽 1008 GB/s，FP16 Tensor Core 稠密峰值 165.2 TFLOPS（NVIDIA Ada 白皮书）。decode 每个 token 要把全部权重读一遍，上限 ≈ 1008 ÷ ${(PRE0.params * PRE0.bytes / 1e9).toFixed(2)} ≈ ${PRE0.decode.toFixed(0)} token/s；prefill 每个 token 约 2 × 参数量次运算，按 50% 利用率 ≈ ${fmtN(Math.round(PRE0.prefill / 100) * 100)} token/s。其余默认值是示例。公式忽略了网络往返和长 prompt 下注意力的额外开销。`;
+  $('#cap0').innerHTML = `RTX 4090 那一档用的是硬件一讲的数：Llama-3-8B 的 16 GB 权重，按 1008 GB/s 每秒最多读 ${PRE0.decode.toFixed(0)} 遍，写的速度上限就是 ${PRE0.decode.toFixed(0)} token/s；读入时每个 token 做 ${katex.renderToString('2 \\times 8 \\times 10^{9}', { throwOnError: false })} 次运算，按 82.6 TFLOPS 约 ${fmtN(Math.round(PRE0.prefill / 100) * 100)} token/s。两个都是理想上限，排队按 0 算。其余默认值是示意。`;
 }
-['#q0', '#p0', '#f0', '#o0', '#d0'].forEach((id) => $(id).addEventListener('input', draw0));
-$('#pre0').addEventListener('click', () => { $('#q0').value = 0; $('#f0').value = Math.round(PRE0.prefill / 100) * 100; $('#d0').value = Math.round(PRE0.decode); draw0(); });
+const SET0 = { ex: [TOY.queue, 1, 1000, TOY.nOut, 20], long: [TOY.queue, 1, 1000, 500, 20], big: [TOY.queue, 7, 1000, TOY.nOut, 20], gpu: [0, 4, Math.round(PRE0.prefill / 100) * 100, 500, Math.round(PRE0.decode)] };
+function mark0(v) { document.querySelectorAll('#pre0 button').forEach((b) => b.classList.toggle('pri', b.dataset.v === v)); }
+['#q0', '#p0', '#f0', '#o0', '#d0'].forEach((id) => $(id).addEventListener('input', () => { mark0(); draw0(); }));
+$('#pre0').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; ['#q0', '#p0', '#f0', '#o0', '#d0'].forEach((id, i) => { $(id).value = SET0[b.dataset.v][i]; }); mark0(b.dataset.v); draw0(); });
 
 /* ---------- 01 SSE 逐事件推送 ---------- */
-const fmt1 = seg('#w1', () => reset1());
+const fmt1 = seg('#w1', () => reset1()), txt1 = seg('#x1', () => reset1());
 let st1 = null;
 function reset1() {
   if (st1) clearTimeout(st1.timer); st1 = null;
@@ -406,7 +486,7 @@ function summary(fmt, ev) {
   }
 }
 function start1() {
-  const fmt = fmt1(), pieces = textPieces(ANS), events = fmt === 'openai' ? openaiEvents(pieces) : anthropicEvents(pieces);
+  const fmt = fmt1(), pieces = textPieces(pick(txt1())), events = fmt === 'openai' ? openaiEvents(pieces) : anthropicEvents(pieces);
   let bytes = 0, nev = 0, ntx = 0, text = '';
   const raw = $('#raw1'), evs = $('#ev1');
   const parser = new SSEParser((ev) => {
@@ -435,12 +515,15 @@ $('#s1i').addEventListener('input', () => $('#s1v').textContent = `${$('#s1i').v
 
 /* ---------- 02 分片 ---------- */
 let seed2 = 7;
+const mode2 = seg('#m2', () => draw2()), txt2 = seg('#x2', () => draw2());
 function splitBytes(B, avg, seed) {
   const r = rng(seed), cuts = []; let p = 0;
   while (true) { p += 1 + Math.floor(-Math.log(1 - r()) * avg); if (p >= B.length) break; cuts.push(p); }
   const chunks = []; let a = 0; for (const c of [...cuts, B.length]) { chunks.push(B.subarray(a, c)); a = c; }
   return { cuts, chunks };
 }
+const twoEvents = () => anthropicEvents(TOY.pieces.slice(0, 2).map((s) => ({ s, n: 1 }))).slice(3, 5).join('');
+function cutAt(B, cuts) { const cs = [...new Set(cuts)].filter((c) => c > 0 && c < B.length).sort((a, b) => a - b); return { cuts: cs, chunks: [0, ...cs].map((a, i) => B.subarray(a, i < cs.length ? cs[i] : B.length)) }; }
 // A：每块直接按行解析（不缓冲）
 function parseA(chunks) {
   let out = '', fail = 0;
@@ -469,9 +552,12 @@ function parseB(chunks) {
 // C：正确
 function parseC(chunks) { let out = ''; const p = new SSEParser((ev) => { const t = textOf('anthropic', ev); if (t) out += t; }); chunks.forEach((c) => p.push(c)); return { out }; }
 function draw2() {
-  const avg = +$('#c2').value; $('#c2v').textContent = `${avg} bytes`;
-  const full = anthropicEvents(textPieces(ANS)).join(''), B = enc.encode(full);
-  const { cuts, chunks } = splitBytes(B, avg, seed2);
+  const avg = +$('#c2').value, ex = mode2() === 'ex'; $('#c2v').textContent = `${avg} B`;
+  $('#c2').disabled = ex; $('#re2').disabled = ex; document.querySelectorAll('#x2 button').forEach((b) => { b.disabled = ex; });
+  // 正文的三块：头两个带文字的事件，切口在正文图 7 的位置；否则整段随机切
+  const want = ex ? TOY.pieces.slice(0, 2).join('') : pick(txt2());
+  const full = ex ? twoEvents() : anthropicEvents(textPieces(want)).join(''), B = enc.encode(full);
+  const { cuts, chunks } = ex ? cutAt(B, [TOY.cut1, TOY.cut2]) : splitBytes(B, avg, seed2);
   // 字节流显示：逐字符走，记录每个字符的字节区间
   const cutSet = new Set(cuts); let off = 0, html = '', splitN = 0;
   for (const ch of full) {
@@ -489,21 +575,24 @@ function draw2() {
   $('#o2c').innerHTML = esc(C.out);
   const fff = (Bp.out.match(/�/g) || []).length;
   $('#r2a').textContent = `${chunks.length} / ${splitN}`;
-  $('#r2b').textContent = `${A.fail} 次，丢 ${[...ANS].length - [...A.out].length} 字`;
+  $('#r2b').textContent = `${A.fail} 次，丢 ${[...want].length - [...A.out].length} 字`;
   $('#r2c').textContent = `${fff} 个`;
-  $('#r2d').textContent = C.out === ANS ? '一致 ✓' : '不一致';
+  $('#r2d').textContent = C.out === want ? '一致 ✓' : '不一致';
 }
 $('#c2').addEventListener('input', draw2);
 $('#re2').addEventListener('click', () => { seed2++; draw2(); });
 
 /* ---------- 03 input_json_delta ---------- */
-const INPUT3 = { city: '上海', date: '2026-10-20', unit: 'celsius' };
+const ONE3 = { city: '上海' }, THREE3 = { city: '上海', date: '2026-12-28', unit: 'celsius' };
+const arg3 = seg('#a3', () => reset3());
 function pieces3(mode) {
+  const IN = arg3() === 'one' ? ONE3 : THREE3;
   if (mode === 'key') {
-    const ks = Object.keys(INPUT3);
-    return ks.map((k, i) => (i ? ', ' : '{') + `${JSON.stringify(k)}: ${JSON.stringify(INPUT3[k])}` + (i === ks.length - 1 ? '}' : ''));
+    const ks = Object.keys(IN);
+    return ks.map((k, i) => (i ? ', ' : '{') + `${JSON.stringify(k)}: ${JSON.stringify(IN[k])}` + (i === ks.length - 1 ? '}' : ''));
   }
-  const s = JSON.stringify(INPUT3).replace(/":/g, '": ').replace(/,"/g, ', "'), r = rng(11), out = [''];
+  if (IN === ONE3) return TOY.callPieces;                                      // 正文图 11 的六截
+  const s = JSON.stringify(IN).replace(/":/g, '": ').replace(/,"/g, ', "'), r = rng(11), out = [];
   let i = 0; while (i < s.length) { const n = 2 + Math.floor(r() * 6); out.push(s.slice(i, i + n)); i += n; }
   return out;
 }
@@ -513,9 +602,10 @@ function tryParse(s) { try { return { ok: true, v: JSON.parse(s) }; } catch (e) 
 function events3() {
   const ps = pieces3(mode3());
   const ev = (name, obj) => `event: ${name}\ndata: ${JSON.stringify(obj)}`;
-  const list = [{ raw: ev('content_block_start', { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'toolu_01T1x1fJ34qAmk2tNTrN7Up6', name: 'get_weather', input: {} } }) }];
-  ps.forEach((p) => list.push({ piece: p, raw: ev('content_block_delta', { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: p } }) }));
-  list.push({ stop: true, raw: ev('content_block_stop', { type: 'content_block_stop', index: 1 }) });
+  const list = [{ raw: ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_01', name: 'get_weather', input: {} } }) }];
+  ps.forEach((p) => list.push({ piece: p, raw: ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: p } }) }));
+  list.push({ stop: true, raw: ev('content_block_stop', { type: 'content_block_stop', index: 0 }) });
+  list.push({ run: true, raw: ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: arg3() === 'one' ? TOY.nCall : TOY.nCall + 18 } }) });
   return list;
 }
 function draw3() {
@@ -529,16 +619,16 @@ function draw3() {
     } else if (e.stop) {
       const r = tryParse(acc || '{}'); last = r;
       rows += `<tr class="${i === k - 1 ? 'now' : ''}"><td></td><td class="m" style="color:var(--muted)">content_block_stop</td><td class="m">${esc(acc)}</td><td class="${r.ok ? 'good' : 'bad'}">${r.ok ? '✓ 现在解析' : '✗ ' + esc(r.err)}</td></tr>`;
-    }
+    } else if (e.run) rows += `<tr class="${i === k - 1 ? 'now' : ''}"><td></td><td class="m" style="color:var(--muted)">message_delta</td><td>stop_reason 是 tool_use，便条写完整了</td><td class="good">✓ 可以执行</td></tr>`;
   }
   if (!rows) rows = `<tr><td colspan="4" style="color:var(--muted)">点「下一个事件」</td></tr>`;
   $('#tb3').innerHTML = rows;
   $('#raw3').textContent = k ? list[k - 1].raw : '（还没有事件）';
   const total = list.filter((e) => e.piece !== undefined).length;
   $('#r3a').textContent = `${nPieces} / ${total}`;
-  const done = k >= list.length;
-  $('#r3b').textContent = !k ? '–' : done ? '可以 ✓' : (last && last.ok ? '语法上可以' : '不行');
-  $('#r3c').textContent = done && last && last.ok ? JSON.stringify(last.v).replace(/,/g, ', ') : '等 stop';
+  const done = k >= list.length, parsed = k >= list.length - 1;
+  $('#r3b').textContent = !k ? '–' : parsed ? '可以 ✓' : (last && last.ok ? '语法上可以' : '不行');
+  $('#r3c').textContent = parsed && last && last.ok ? JSON.stringify(last.v).replace(/,"/g, ', "') : '等 stop';
   $('#nx3').disabled = done;
 }
 function reset3() { clearInterval(st3.timer); st3 = { k: 0, timer: null }; $('#au3').textContent = '自动播放'; draw3(); }
@@ -573,8 +663,8 @@ function draw4(now) {
   $('#r4c').textContent = `${fmtT(m.genEnd)} / ${fmtT(m.readEnd)}`;
   $('#r4d').textContent = m.wait < 1 ? '0（从不用等）' : fmtT(m.wait);
   $('#n4').textContent = m.gcs >= m.rcs
-    ? `这段文字 ${tok4.C} 字、${tok4.T} 个 token（o200k_base），平均 ${(tok4.T / tok4.C).toFixed(2)} token/字。现在生成比阅读快 ${(m.gcs / m.rcs).toFixed(1)} 倍，读者从第一个字开始一路读下去不会被卡住，体感延迟就是 TTFT。`
-    : `这段文字 ${tok4.C} 字、${tok4.T} 个 token（o200k_base），平均 ${(tok4.T / tok4.C).toFixed(2)} token/字。现在生成比阅读慢，读者会追上光标、一次次停下来等，生成速度开始影响体感。`;
+    ? `这段文字 ${tok4.C} 字、${tok4.T} 个 token，平均每个 token ${(tok4.C / tok4.T).toFixed(2)} 个字。现在写比读快 ${(m.gcs / m.rcs).toFixed(1)} 倍，读者从第一个字开始一路读下去不会被卡住，能感觉到的慢只有 TTFT。`
+    : `这段文字 ${tok4.C} 字、${tok4.T} 个 token，平均每个 token ${(tok4.C / tok4.T).toFixed(2)} 个字。现在写比读慢，读者会追上光标，一次次停下来等，写的速度开始影响体感。`;
   const [W, H, n] = vb('#fig4', 800, 240, 400, 260);
   const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), fs = n ? 11 : 12;
   const L = n ? 34 : 46, R = W - 14, T0 = 14, B = H - 30, tmax = Math.max(m.genEnd, m.readEnd) * 1.05;
@@ -588,7 +678,7 @@ function draw4(now) {
   s += `<path d="${pts(m.read)}" fill="none" stroke="${ok}" stroke-width="2" stroke-dasharray="6 4"/>`;
   s += `<line x1="${X(m.ttft)}" y1="${T0}" x2="${X(m.ttft)}" y2="${B}" stroke="${mu}" stroke-dasharray="2 3"/><text x="${X(m.ttft) + 4}" y="${T0 + 10}" font-size="${fs}" fill="${mu}">TTFT</text>`;
   const kx = R - (n ? 125 : 220), ky = B - (n ? 40 : 44);
-  s += `<line x1="${kx}" y1="${ky}" x2="${kx + 22}" y2="${ky}" stroke="${ac}" stroke-width="2.5"/><text x="${kx + 28}" y="${ky + 4}" font-size="${fs}" fill="${ac}">已生成的字数</text>`;
+  s += `<line x1="${kx}" y1="${ky}" x2="${kx + 22}" y2="${ky}" stroke="${ac}" stroke-width="2.5"/><text x="${kx + 28}" y="${ky + 4}" font-size="${fs}" fill="${ac}">已写出的字数</text>`;
   s += `<line x1="${kx}" y1="${ky + 18}" x2="${kx + 22}" y2="${ky + 18}" stroke="${ok}" stroke-width="2" stroke-dasharray="6 4"/><text x="${kx + 28}" y="${ky + 22}" font-size="${fs}" fill="${ok}">读者读到的字数</text>`;
   if (now != null) s += `<line x1="${X(now)}" y1="${T0}" x2="${X(now)}" y2="${B}" stroke="${css('--warn')}" stroke-width="1.5"/>`;
   $('#fig4').innerHTML = s;
@@ -617,71 +707,156 @@ function play4() {
 $('#go4').addEventListener('click', play4);
 
 /* ---------- 05 取消 ---------- */
-const ANS5 = LONG;
+const txt5 = seg('#x5', () => reset5());
 let st5 = null;
+const toks5 = () => tokenBytes(txt5() === 'long' ? LONG : ANS);
+const total5 = () => toks5().length + 1;                                   // 加上结尾的 <|im_end|>
 function draw5(state) {
-  const total = state ? state.total : tokenBytes(ANS5).length;
-  const shown = state ? state.shown : 0, gen = state ? state.gen : 0;
+  const total = state ? state.total : total5(), shown = state ? state.shown : 0, gen = state ? state.gen : 0;
   $('#v5v').textContent = `${$('#v5').value} token/s`; $('#l5v').textContent = fmtT(+$('#l5').value);
-  const [W, H, n] = vb('#fig5', 800, 110, 400, 130);
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), ok = css('--ok'), fs = n ? 11 : 12;
-  const L = 6, R = W - 6, X = (k) => L + (R - L) * k / total, y = 30, h = 30;
-  let s = `<rect x="${L}" y="${y}" width="${R - L}" height="${h}" rx="4" fill="${li}" fill-opacity=".5"/>`;
-  s += `<rect x="${L}" y="${y}" width="${X(shown) - L}" height="${h}" fill="${ac}"/>`;
-  s += `<rect x="${X(shown)}" y="${y}" width="${X(gen) - X(shown)}" height="${h}" fill="${wa}"/>`;
-  s += `<text x="${L}" y="${y - 10}" font-size="${fs}" fill="${mu}">计划输出 ${total} token</text>`;
-  const ky = y + h + 26, key = [[ac, '已显示'], [wa, '已生成未送达'], [li, '未生成']];
-  let kx = L; key.forEach(([c, t]) => { s += `<rect x="${kx}" y="${ky - 10}" width="12" height="11" fill="${c}"/><text x="${kx + 17}" y="${ky}" font-size="${fs}" fill="${mu}">${t}</text>`; kx += 17 + t.length * fs + 20; });
+  const [W, H, n] = vb('#fig5', 800, 124, 400, 124);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fg = css('--fg'), pa = css('--paper'), fs = n ? 12 : 13;
+  const L = 6, R = W - 6, cw = (R - L) / total, y = 34, h = 32, gap = total > 60 ? 0 : 3; let s = '';
+  s += `<text x="${L}" y="${y - 12}" font-size="${fs}" fill="${mu}">全部 ${total} 个 token（最后一个是结束标记）</text>`;
+  for (let k = 1; k <= total; k++) {
+    const x = L + (k - 1) * cw, c = k <= shown ? ac : k <= gen ? wa : null;
+    s += `<rect x="${x.toFixed(2)}" y="${y}" width="${(cw - gap).toFixed(2)}" height="${h}" rx="${gap ? 3 : 0}" fill="${c || li}" fill-opacity="${c ? 1 : .45}"/>`;
+    if (gap) s += `<text x="${(x + (cw - gap) / 2).toFixed(1)}" y="${y + 21}" font-size="${n ? 11 : 13}" fill="${c ? pa : mu}" text-anchor="middle">${k}</text>`;
+  }
+  const ky = y + h + 34, key = [[ac, '已显示'], [wa, '白写'], [li, '没写']]; let kx = L;
+  key.forEach(([c, t]) => { s += `<rect x="${kx}" y="${ky - 10}" width="12" height="11" fill="${c}"/><text x="${kx + 17}" y="${ky}" font-size="${fs}" fill="${mu}">${t}</text>`; kx += 17 + t.length * fs + 20; });
   $('#fig5').innerHTML = s;
-  $('#r5a').textContent = state ? shown : '–'; $('#r5b').textContent = state ? gen : '–';
-  $('#r5c').textContent = state ? gen - shown : '–'; $('#r5d').textContent = state ? total - gen : '–';
+  $('#r5a').textContent = state ? `${shown} 个` : '–'; $('#r5b').textContent = state ? `${gen} 个` : '–';
+  $('#r5c').textContent = state ? `${gen - shown} 个` : '–'; $('#r5d').textContent = state ? `${total - gen} 个` : '–';
 }
-function start5() {
-  if (st5 && st5.running) return;
-  const toks = tokenBytes(ANS5), v = +$('#v5').value, lag = +$('#l5').value;
-  const state = { total: toks.length, shown: 0, gen: 0, running: true, text: '' };
-  // 一个真实的 ReadableStream：服务器每生成一个 token 就 enqueue 一段 SSE 字节
-  let timer = null, cancelledAt = null;
+// stopAt：到这个时刻自动停（ms）；不给就等用户点「停止」。每个 token 有自己该写完的时刻，定时器晚到也按时刻处理。
+function start5(stopAt) {
+  if (st5 && st5.state.running) return;
+  const toks = toks5(), gapMs = 1000 / +$('#v5').value, lag = +$('#l5').value, ttft = TOY.queue + TOY.pIn * TOY.readMs;
+  const state = { total: toks.length + 1, shown: 0, gen: 0, running: true, text: '' };
+  const ac = new AbortController(), t0 = performance.now(); let timer = null, stoppedAt = null;
+  const due = (k) => ttft + (k - 1) * gapMs;
+  const finish = () => { clearTimeout(timer); state.running = false; draw5(state); $('#go5').disabled = false; $('#ex5').disabled = false; $('#st5').disabled = true; };
+  // 一个真实的 ReadableStream：服务器每写完一个 token 就放进去一段字节
   const stream = new ReadableStream({
     start(ctrl) {
       const step = () => {
-        if (state.gen >= state.total) { if (cancelledAt == null) ctrl.close(); state.running = false; finish5(state); return; }
-        state.gen++;
-        if (cancelledAt == null) ctrl.enqueue(toks[state.gen - 1]);
-        else if (performance.now() - cancelledAt >= lag) { state.gen--; state.running = false; finish5(state); return; }   // 服务器发现断开，停止生成
-        draw5(state);
-        timer = setTimeout(step, 1000 / v);
+        const now = performance.now() - t0;
+        while (state.running) {
+          const k = state.gen + 1, t = due(k);
+          if (stopAt != null && stoppedAt == null && Math.min(t, now) >= stopAt) { stoppedAt = stopAt; ac.abort(); }
+          if (stoppedAt != null && (t > stoppedAt + lag || k > state.total)) { if (now >= Math.min(t, stoppedAt + lag)) { finish(); return; } break; }
+          if (k > state.total) { ctrl.close(); finish(); return; }
+          if (t > now) break;
+          state.gen = k;                                                   // 写完第 k 个
+          if (stoppedAt == null) { state.shown = k; ctrl.enqueue(k <= toks.length ? toks[k - 1] : new Uint8Array(0)); }
+          draw5(state);
+        }
+        if (state.running) timer = setTimeout(step, 8);
       };
-      timer = setTimeout(step, 1000 / v);
+      timer = setTimeout(step, 8);
     },
-    cancel() { cancelledAt = performance.now(); if (lag === 0) { clearTimeout(timer); state.running = false; finish5(state); } },
   });
-  const ac = new AbortController(), reader = stream.getReader(), dec = new TextDecoder('utf-8');
-  ac.signal.addEventListener('abort', () => reader.cancel('用户停止'));
-  st5 = { state, ac };
-  $('#go5').disabled = true; $('#st5').disabled = false; $('#txt5').innerHTML = '<span class="caret"></span>';
+  const reader = stream.getReader(), dec = new TextDecoder('utf-8');
+  ac.signal.addEventListener('abort', () => { if (stoppedAt == null) stoppedAt = performance.now() - t0; reader.cancel('用户停止').catch(() => {}); });
+  st5 = { state, ac, kill: () => { clearTimeout(timer); state.running = false; } };
+  $('#go5').disabled = true; $('#ex5').disabled = true; $('#st5').disabled = false; $('#txt5').innerHTML = '<span class="caret"></span>'; draw5(state);
   (async () => {
     try {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        state.shown++; state.text += dec.decode(value, { stream: true });
-        $('#txt5').innerHTML = esc(state.text) + '<span class="caret"></span>';
-        draw5(state);
+        state.text += dec.decode(value, { stream: true });
+        if (st5 && st5.state === state) $('#txt5').innerHTML = esc(state.text) + '<span class="caret"></span>';
       }
     } catch (e) { /* 取消 */ }
-    if (ac.signal.aborted) $('#txt5').innerHTML = esc(state.text) + '<span style="color:var(--warn)">　［已停止］</span>';
-    else $('#txt5').innerHTML = esc(state.text + dec.decode());
+    if (st5 && st5.state === state) $('#txt5').innerHTML = esc(state.text) + (ac.signal.aborted ? '<span style="color:var(--warn)">　［已停止］</span>' : '');
   })();
 }
-function finish5(state) { draw5(state); $('#go5').disabled = false; $('#st5').disabled = true; }
-$('#go5').addEventListener('click', start5);
+function reset5() { if (st5) st5.kill(); st5 = null; $('#go5').disabled = false; $('#ex5').disabled = false; $('#st5').disabled = true; $('#txt5').innerHTML = '<span style="color:var(--muted)">（还没开始）</span>'; draw5(null); }
+$('#go5').addEventListener('click', () => start5());
+$('#ex5').addEventListener('click', () => {
+  const b = $('#x5 [data-v=ex]'); if (b.getAttribute('aria-pressed') !== 'true') b.click();
+  $('#v5').value = 1000 / TOY.tpot; draw5(null); start5(TOY.stop);
+});
 $('#st5').addEventListener('click', () => { if (st5) { st5.ac.abort(); $('#st5').disabled = true; } });
 ['#v5', '#l5'].forEach((id) => $(id).addEventListener('input', () => { if (!st5 || !st5.state.running) draw5(st5 && st5.state); }));
 
+/* ---------- 06 慢动作 ---------- */
+let st6 = 0;
+const nl = (s) => s.replace(/\n/g, '↵');
+function draw6() {
+  const full = twoEvents(), B = enc.encode(full), { cuts, chunks } = cutAt(B, [+$('#k6a').value, +$('#k6b').value]);
+  $('#k6av').textContent = `第 ${$('#k6a').value} 字节后`; $('#k6bv').textContent = `第 ${$('#k6b').value} 字节后`;
+  st6 = Math.min(st6, chunks.length);
+  const fed = chunks.slice(0, st6).reduce((a, c) => a + c.length, 0), cutSet = new Set(cuts);
+  let off = 0, html = '';
+  for (const ch of full) {
+    const len = enc.encode(ch).length; let inside = false;
+    if (cutSet.has(off)) html += '<span class="cut">│</span>';
+    for (let k = 1; k < len; k++) if (cutSet.has(off + k)) inside = true;
+    const cls = [off < fed ? 'fed' : '', inside ? 'split' : ''].filter(Boolean).join(' '), t = esc(ch === '\n' ? '↵\n' : ch);
+    html += cls ? `<span class="${cls}">${t}</span>` : t; off += len;
+  }
+  $('#raw6').innerHTML = html;
+  // 真的喂给解码器和缓冲区
+  const dec = new TextDecoder(); let buf = '', screen = '', evs = [], pend = [], decoded = 0;
+  for (let i = 0; i < st6; i++) {
+    const got = dec.decode(chunks[i], { stream: true }); buf += got; decoded += enc.encode(got).length; evs = [];
+    let e; while ((e = buf.indexOf('\n\n')) >= 0) { const d = JSON.parse(buf.slice(0, e).split('\n').find((l) => l.startsWith('data:')).slice(5)); buf = buf.slice(e + 2); evs.push(d.delta.text); screen += d.delta.text; }
+  }
+  pend = [...B.subarray(decoded, fed)].map((x) => x.toString(16).toUpperCase().padStart(2, '0'));
+  $('#d6').innerHTML = pend.length ? pend.map((h) => `<i>${h}</i>`).join('') + '<span>还凑不成一个字，先不交出来</span>' : '（空）';
+  $('#b6').textContent = buf ? nl(buf) : '（空）'; $('#t6').innerHTML = screen ? esc(screen) : '<span style="color:var(--muted)">（什么都没有）</span>';
+  $('#r6a').textContent = `${st6} / ${chunks.length} 块，${fed} B`; $('#r6b').textContent = !st6 ? '–' : evs.length ? `${evs.length} 个：${evs.join('、')}` : '0 个'; $('#r6c').textContent = screen || '–';
+  $('#nx6').disabled = st6 >= chunks.length;
+  $('#n6').textContent = !st6 ? '还没有喂。先猜一猜：第 1 块喂进去之后，屏幕上会不会有字？'
+    : `第 ${st6} 块喂完：` + (pend.length ? '末尾是半个字，留在解码器里；' : '没有留下半个字；') + (evs.length ? `缓冲区里出现了空行，切走 ${evs.length} 个事件；` : '缓冲区里还没有空行，一个事件都切不出来；') + (buf ? '剩下的半截等下一块。' : pend.length ? '等下一块。' : '缓冲区空了。');
+}
+function reset6() { st6 = 0; draw6(); }
+$('#nx6').addEventListener('click', () => { st6++; draw6(); });
+$('#rs6').addEventListener('click', reset6);
+$('#df6').addEventListener('click', () => { $('#k6a').value = TOY.cut1; $('#k6b').value = TOY.cut2; reset6(); });
+['#k6a', '#k6b'].forEach((id) => $(id).addEventListener('input', reset6));
+
+/* ---------- 07 Agent 的第一个字 ---------- */
+function model7(n, tool, gap) {
+  const segs = []; let t = 0, first = null;
+  for (let i = 0; i <= n; i++) {
+    const a = t + TOY.queue + (TOY.req1 + i * TOY.reqStep) * TOY.readMs, last = i === n, cnt = last ? TOY.nOut : TOY.nCall, e = a + (cnt - 1) * gap;
+    const s = { wait: t, a, e, cnt, last, name: a + (TOY.nameK - 1) * gap }; segs.push(s);
+    if (last) { first = a; t = e; } else { s.toolEnd = e + tool; t = s.toolEnd; }
+  }
+  return { segs, first, end: t };
+}
+function draw7() {
+  const n = +$('#n7').value, tool = +$('#t7').value, gap = +$('#p7').value, tell = $('#h7').checked, m = model7(n, tool, gap);
+  $('#n7v').textContent = `${n} 次`; $('#t7v').textContent = `${fmtN(tool)} ms`; $('#p7v').textContent = `${gap} ms`;
+  const [W, H, nr] = vb('#fig7', 800, 250, 400, 270);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), fg = css('--fg'), fs = nr ? 12 : 14;
+  const L = nr ? 40 : 60, R = W - 14, X = (t) => L + (R - L) * t / (m.end * 1.02), y1 = 40, y2 = 92, y3 = 144, h = 28; let s = '';
+  [['模型', ac, y1], ['工具', ok, y2], ['屏幕', fg, y3]].forEach(([t, c, y]) => { s += `<text x="${L - 8}" y="${y + 19}" font-size="${fs}" fill="${c}" text-anchor="end" font-weight="600">${t}</text>`; });
+  const sayFrom = tell && n ? m.segs[0].name : m.first;
+  m.segs.forEach((g) => {
+    s += `<rect x="${X(g.wait)}" y="${y1}" width="${X(g.a) - X(g.wait)}" height="${h}" fill="${mu}"/><rect x="${X(g.a)}" y="${y1}" width="${Math.max(1.5, X(g.e) - X(g.a))}" height="${h}" fill="${ac}"/>`;
+    if (!g.last) s += `<rect x="${X(g.e)}" y="${y2}" width="${Math.max(1.5, X(g.toolEnd) - X(g.e))}" height="${h}" fill="${ok}"/>`;
+  });
+  const lab = (x0, x1, y, t, c) => { const w = t.length * fs; if (x1 - x0 > w + 6) s += `<text x="${(x0 + x1) / 2}" y="${y}" font-size="${fs}" fill="${c}" text-anchor="middle">${t}</text>`; };
+  s += `<rect x="${X(0)}" y="${y3}" width="${Math.max(0, X(sayFrom) - X(0) - 2)}" height="${h}" rx="4" fill="none" stroke="${li}" stroke-width="1.5" stroke-dasharray="4 4"/>`; lab(X(0), X(sayFrom), y3 + 19, '空白', mu);
+  if (sayFrom < m.first) { s += `<rect x="${X(sayFrom)}" y="${y3}" width="${X(m.first) - X(sayFrom) - 2}" height="${h}" rx="4" fill="none" stroke="${mu}" stroke-width="1.6"/>`; lab(X(sayFrom), X(m.first), y3 + 19, '正在查天气…', fg); }
+  s += `<rect x="${X(m.first)}" y="${y3}" width="${X(m.end) - X(m.first)}" height="${h}" rx="4" fill="none" stroke="${ac}" stroke-width="2"/>`; lab(X(m.first), X(m.end), y3 + 19, '回答', ac);
+  s += `<path d="M${X(sayFrom)},${y3 + h + 3} l-6,10 h12 z" fill="${ac}"/>`;
+  const ay = H - 34, st = niceStep(m.end / (nr ? 4 : 7)); s += `<line x1="${L}" y1="${ay}" x2="${R}" y2="${ay}" stroke="${li}"/>`;
+  for (let t = 0; t <= m.end * 1.02; t += st) s += `<line x1="${X(t)}" y1="${ay}" x2="${X(t)}" y2="${ay + 5}" stroke="${mu}"/><text x="${X(t)}" y="${ay + 20}" font-size="${fs - 1}" fill="${mu}" text-anchor="middle">${fmtT(t)}</text>`;
+  let kx = L; [[mu, '排队和读入'], [ac, '模型在写'], [ok, '工具在跑']].forEach(([c, t]) => { s += `<rect x="${kx}" y="12" width="12" height="11" fill="${c}"/><text x="${kx + 17}" y="22" font-size="${fs - 1}" fill="${mu}">${t}</text>`; kx += 17 + t.length * (fs - 1) + 16; });
+  $('#fig7').innerHTML = s;
+  $('#r7a').textContent = `${fmtN(Math.round(sayFrom))} ms`; $('#r7b').textContent = `${fmtN(Math.round(m.first))} ms`; $('#r7c').textContent = `${fmtN(Math.round(m.end))} ms`; $('#r7d').textContent = `${fmtN(Math.round(tell && n ? m.segs[0].e : m.end))} ms`;   // 不开流式时，便条整张写完才拿得到工具名
+}
+['#n7', '#t7', '#p7', '#h7'].forEach((id) => $(id).addEventListener('input', draw7));
+
 /* ---------- 全部 ---------- */
-const all = () => { draw0(); draw2(); draw3(); draw4(st4 ? performance.now() - st4.t0 : null); draw5(st5 && st5.state); };
-function onTK() { if (window.TK && window.TK.o200k && !TOK) { TOK = window.TK.o200k; tok4 = null; reset1(); all(); } }
+const all = () => { draw0(); draw2(); draw3(); draw4(st4 ? performance.now() - st4.t0 : null); draw5(st5 && st5.state); draw6(); draw7(); };
+function onTK() { if (window.TK && window.TK.o200k && !TOK) { TOK = window.TK.o200k; tok4 = null; reset1(); reset5(); all(); } }
 window.addEventListener('tk-ready', onTK);
 reset1(); all(); onTK();
 addEventListener('resize', all);
