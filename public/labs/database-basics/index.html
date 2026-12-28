@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>数据库实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace}
+code,pre,textarea{font-family:var(--mono)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+.btn.bad{border-color:var(--warn);color:var(--warn)}
+.ro.acc b{color:var(--accent)}
+.ro{border-top:0;padding-top:0}
+textarea,input[type=text]{box-sizing:border-box;width:100%;font-size:15px;line-height:1.6;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:block}
+input[type=text]{font-family:var(--sans);padding:7px 10px}
+textarea{resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:14px}
+.two>div{min-width:0}
+.cap{font-size:14px;font-weight:600;margin:0 0 4px}
+.cap .m{color:var(--muted);font-weight:400}
+.dt{margin-top:0;font-size:14px}
+.dt td,.dt th{padding:4px 8px}
+.dt td.i,.dt th.i{width:22px;padding:4px 0 4px 4px}
+.dt tr.see td.i{color:var(--muted)}
+.dt tr.hit td{background:var(--accent-soft);color:var(--accent)}
+.dt tr.hit td.i{color:var(--accent)}
+.dt tr.gone td{color:var(--warn);text-decoration:line-through}
+.dt svg{width:18px;display:block}
+.msg{font-size:15px;margin:0;line-height:1.8}
+.msg code{font-size:14px;overflow-wrap:anywhere}
+.er{color:var(--warn)}.gd{color:var(--ok)}.ac{color:var(--accent)}.mu{color:var(--muted)}
+.sql{font-family:var(--mono);font-size:14px;line-height:1.9;background:var(--bg);border-radius:6px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sql .c{color:var(--accent);background:var(--accent-soft);border-radius:3px}
+.sql .w{color:var(--warn);background:var(--warn-soft);border-radius:3px}
+.sql .r{color:var(--muted)}
+svg [data-k]{cursor:pointer}
+.fg{max-width:760px;margin-inline:auto}
+input[type=range]{accent-color:var(--accent);max-width:46vw}
+.ctrl b{font-variant-numeric:tabular-nums}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">表 · SQL · 索引 · B+ 树 · 事务 · 参数化查询</div>
+  <h1>数据库实验室</h1>
+  <p class="lede">一个留言网站的 8 条留言，放进页面里的一个小数据库。你写的 SQL 会真的执行，看过几行、丢没丢数据，都能数出来。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>自己写 SQL：交回几行，看了几行</h2>
+  <p>下面两张表就是数据库里的全部数据。先点「小陈的留言」，再点「运行」，看三样东西：交回来的小表，表里哪些行亮了，以及读数里「看了几行」。眼睛图标表示这一行被取出来看过，蓝色表示它符合条件。</p>
+  <p>再点「建索引」，建好后它会把同一句再运行一遍：交回来的一样，表里看过的行从 8 行变成 3 行。索引里翻了 5 条：对半查看过第 4、2、3 条，再从第 3 条顺着读到第 6 条，发现是老周，停。</p>
+  <p>句子可以随便改，写错了会看到和真的 SQLite 一样的报错。这个小数据库只会这一讲用到的写法，遇到没做的，它会直接说没做。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>留言表里存的是</label><span class="seg" id="v1"><button data-v="name" aria-pressed="true">名字</button><button data-v="uid" aria-pressed="false">用户编号</button></span></div>
+      <div class="ctrl"><span class="seg" id="p1"></span></div>
+    </div>
+    <textarea id="q1" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="要执行的 SQL"></textarea>
+    <div class="ctrls" style="margin:12px 0 0">
+      <button class="btn pri" id="run1">运行</button><button class="btn" id="ix1">建索引</button><button class="btn" id="rs1">恢复原来的数据</button>
+    </div>
+    <div class="two">
+      <div><p class="cap">交回来的</p><div id="o1" class="tw"></div><p class="msg mu" id="pl1"></p></div>
+      <div class="readout" style="margin:0;align-content:start">
+        <div class="ro acc"><b id="r1a">–</b><span>交回几行</span></div>
+        <div class="ro"><b id="r1b">–</b><span>表里看了几行</span></div>
+        <div class="ro ok"><b id="r1c">–</b><span>索引里翻了几条</span></div>
+        <div class="ro"><b id="r1d">–</b><span>写了几处</span></div>
+      </div>
+    </div>
+    <div class="two">
+      <div><p class="cap">messages</p><div class="tw" id="t1m"></div></div>
+      <div><p class="cap">users</p><div class="tw" id="t1u"></div><div id="t1i"></div></div>
+    </div>
+    <p class="note">「最新的两条」只看 2 行，「赞最多的两条」要看 8 行：表按编号排好了，没有按赞排好。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>从 8 行到 100 万行：从头看到尾，还是对半查</h2>
+  <p>同样是「小陈的留言」。没有索引，要把整张表从头看到尾；有索引，先在排好序的目录里对半查，找到头一条小陈，再往下顺着读。</p>
+  <p>图里一条横杠是一次「看」：横杠的长短是<b>看之前还剩多大一段</b>，蓝点是正中间那一条。先停在 8 行，对照文章的图 7 数三次；再点「100 万行」，看横杠多快就缩没了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="seg" id="z2"><button data-n="8" data-h="3" data-f="30">8 行</button><button data-n="1000" data-h="20" data-f="30">1,000 行</button><button data-n="1000000" data-h="20" data-f="30">100 万行</button></span></div>
+      <div class="ctrl"><label for="n2">行数</label><input id="n2" type="range" min="0" max="100" step="0.5" value="0"><b id="n2v"></b></div>
+      <div class="ctrl"><label for="f2">小陈排在目录的</label><input id="f2" type="range" min="0" max="100" step="1" value="30"><b id="f2v"></b></div>
+      <div class="ctrl"><label for="h2">小陈写了</label><input id="h2" type="range" min="1" max="200" step="1" value="3"><b id="h2v"></b></div>
+    </div>
+    <div class="fg"><svg id="fig2" viewBox="0 0 480 320" role="img" aria-label="对半查每一次之前还剩多少条"></svg></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>没有索引：表里看几行</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span>有索引：对半查几次</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>有索引：D1 记几行</span></div>
+    </div>
+    <div class="readout">
+      <div class="ro warn"><b id="r2d">–</b><span>没有索引：D1 免费版一天能查几次</span></div>
+      <div class="ro acc"><b id="r2e">–</b><span>有索引：D1 免费版一天能查几次</span></div>
+    </div>
+    <p class="note">D1 免费版每天能读 5,000,000 行。它数的是顺着读过的条数，也就是小陈的条数再加 1（多看一条才知道读完了）；对半查跳过的那几次不计。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>B+ 树：一页放几条，树就有几层</h2>
+  <p>硬盘一次至少读一页，所以把目录做成一页一页的树：最底下一层装全部条目，上面每一层记着「下一层的每一页到哪里为止」。查找从最上面那一页开始，每层只读一页。</p>
+  <p>先看默认的 8 条、每页 3 条，和文章的图 8 是同一棵树。点任意一页，查找的目标就换到那一页里。再换成更多的条数，拖动每页的容量，看层数什么时候才变。图下面的公式在说为什么是这么多层：少一层装不下，这么多层才装得下。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>条数</label><span class="seg" id="z3"><button data-n="8">8</button><button data-n="100">100</button><button data-n="10000">1 万</button><button data-n="1000000">100 万</button><button data-n="100000000">1 亿</button></span></div>
+      <div class="ctrl"><label for="m3">每页放</label><input id="m3" type="range" min="2" max="200" step="1" value="3"><b id="m3v"></b></div>
+      <div class="ctrl"><label for="k3">找第</label><input id="k3" type="range" min="0" max="1000" step="1" value="700"><b id="k3v"></b></div>
+    </div>
+    <div class="fg"><svg id="fig3" viewBox="0 0 480 250" role="img" aria-label="B+ 树的每一层，蓝色是查找经过的页"></svg></div>
+    <div class="eq" id="e3"></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>层数，也就是读几页</span></div>
+      <div class="ro"><b id="r3b">–</b><span>一共有几页</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>对半查最多看几次</span></div>
+    </div>
+    <p class="note">每页放 100 条时，从 100 万到 1 亿，条数多了 100 倍，只多读 1 页。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>抢着点赞：你来安排先后</h2>
+  <p>2 号留言有 10 个赞，阿敏和老周各点一次。每个按钮都是一句真的 SQL。先用「先读，再写」：读，是把赞数取回自己的程序里；写，是把算好的 11 交给数据库。按不同的先后点完四个按钮，找出会丢一个赞的顺序。</p>
+  <p>一共 6 种先后，下面的格子会记下你试过的，也可以直接点格子重放。然后换成「一句 UPDATE」，看还能不能弄丢。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="seg" id="m4"><button data-m="rmw" aria-pressed="true">先读，再写</button><button data-m="one" aria-pressed="false">一句 UPDATE</button></span></div>
+      <div class="ctrl" id="b4"></div>
+      <button class="btn" id="rs4">重来</button>
+    </div>
+    <div class="fg"><svg id="fig4" viewBox="0 0 480 300" role="img" aria-label="两个人和数据库之间的时间线"></svg></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>现在的赞</span></div>
+      <div class="ro"><b id="r4b">–</b><span>应该是</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>丢了几个</span></div>
+    </div>
+    <div id="w4"><div class="fg"><svg id="grid4" viewBox="0 0 480 230" role="img" aria-label="六种先后，点一行就重放"></svg></div></div>
+    <div class="ctrls" style="margin:14px 0 0"><button class="btn pri" id="sim4">两边各点 1,000 次，先后随机</button><span class="msg" id="sim4v"></span></div>
+    <p class="note">丢赞的 4 种有一个共同点：两次读都排在两次写前面。各点 1,000 次时，这里每一步都随机挑一个人走，平均丢 740 个左右；文章里真的让两个进程跑，丢了将近 1,000 个，两边差不多是你一步我一步，几乎次次撞上。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>断电：停在哪一刻，钱都要对得上</h2>
+  <p>小陈有 30 分，小林有 5 分，小陈打赏小林。数据文件里要改两行，不可能在同一瞬间改完，中间就可能断电。</p>
+  <p>点表里的一行，就是在做完那一步之后断电，再重新打开。先看「没有事务」，找出两人加起来对不上的那一步；再换成「有事务」，把每一步都断一遍。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="seg" id="m5"><button data-m="no" aria-pressed="true">没有事务</button><button data-m="tx" aria-pressed="false">有事务</button></span></div>
+      <div class="ctrl"><label for="a5">打赏</label><input id="a5" type="range" min="1" max="30" step="1" value="10"><b id="a5v"></b></div>
+    </div>
+    <div class="fg"><svg id="fig5" viewBox="0 0 480 290" role="img" aria-label="每一步之后的日志、数据文件和断电重开的结果"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>重开后，小陈</span></div>
+      <div class="ro"><b id="r5b">–</b><span>重开后，小林</span></div>
+      <div class="ro" id="r5w"><b id="r5c">–</b><span>两人一共（原来是 35）</span></div>
+    </div>
+    <p class="msg" id="m5v" style="margin-top:12px"></p>
+    <p class="note">数字依次是小陈、小林。有事务时只有两种结果，分界就是「删掉日志」那一下。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>留言里的引号：命令还是内容</h2>
+  <p>把一句留言写进数据库，有两种送法。左边把它拼进 SQL 里，右边让它单独走，SQL 里只留问号。两边都真的执行。</p>
+  <p>看颜色：蓝色是数据库当成<b>内容</b>的字，橙色是你写在留言里、却被当成<b>命令</b>的字。先试三个例子，再自己改。这个小数据库收得很宽，一次送来用分号隔开的好几句，它会挨个执行。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><span class="seg" id="p6"><button data-k="0">普通的话</button><button data-k="1">带一个引号</button><button data-k="2">混进一句命令</button></span></div></div>
+    <input type="text" id="i6" aria-label="留言内容" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <div class="two">
+      <div><p class="cap">拼在一起送</p><p class="sql" id="s6a"></p><p class="msg" id="o6a"></p></div>
+      <div><p class="cap">分开送</p><p class="sql" id="s6b"></p><p class="msg" id="o6b"></p></div>
+    </div>
+    <div class="readout">
+      <div class="ro" id="r6aw"><b id="r6a">–</b><span>拼接之后，messages 有几行</span></div>
+      <div class="ro ok"><b id="r6b">–</b><span>分开送之后，messages 有几行</span></div>
+    </div>
+    <p class="note">右边不管写什么，都只是多一行，存下来的字和你写的一个不差。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="/labs/database-basics/sql.js"></script>
+<script>
+/* 8 条留言、4 个用户与文章同一份，由 labs-src/database-basics/toy.py 写入 */
+const TOY=/*TOY*/{"msgs": [[1, "小陈", "求拍摄地点", 3], [2, "小林", "照片拍得真好！", 10], [3, "阿敏", "是用手机拍的吗？", 1], [4, "小陈", "天空的颜色真好看", 6], [5, "老周", "路过，点个赞", 0], [6, "小林", "下次一起去拍", 2], [7, "小陈", "周末去过了，很值", 5], [8, "阿敏", "等更新", 4]], "users": [[1, "小陈", 30], [2, "小林", 5], [3, "阿敏", 12], [4, "老周", 8]], "idx": [["小林", 2], ["小林", 6], ["小陈", 1], ["小陈", 4], ["小陈", 7], ["老周", 5], ["阿敏", 3], ["阿敏", 8]], "hits": 20, "big": 1000000, "tip": 10, "moments": [["开始", null, 30, 5], ["抄旧值", [30, 5], 30, 5], ["改小陈", [30, 5], 20, 5], ["改小林", [30, 5], 20, 15], ["删日志", null, 20, 15]], "body": "It's 好看"}/*END*/;
+const $=(s)=>document.querySelector(s), $$=(s)=>[...document.querySelectorAll(s)], fmt=(n)=>Number(n).toLocaleString('en-US');
+const esc=(s)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const {DB,tokens,SqlError}=MiniSQL;
+const press=(box,b)=>$$(box+' button').forEach((x)=>x.setAttribute('aria-pressed',x===b));
+/* —— 画图小工具：和文章里的图同一套画法，颜色都是 CSS 变量，切换深浅色不用重画 —— */
+const F=(v,o)=>`style="fill:var(--${v})${o?';fill-opacity:'+o:''}"`, K=(v,w=2,d)=>`style="stroke:var(--${v});stroke-width:${w}${d?';stroke-dasharray:'+d:''};fill:none"`;
+const tx=(x,y,s,c='fg',z=15,a='start',o={})=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}"${o.b?' font-weight="600"':''}${o.o?` opacity="${o.o}"`:''} ${F(c)}>${esc(s)}</text>`;
+const rc=(x,y,w,h,c,o,r=4)=>`<rect x="${x}" y="${y}" width="${Math.max(w,1)}" height="${h}" rx="${r}" ${F(c,o)}/>`;
+const bx=(x,y,w,h,c,sw=1.6,r=6,d)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${K(c,sw,d)}/>`;
+const ln=(x1,y1,x2,y2,c,w=1.5,d)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${K(c,w,d)}/>`;
+const ar=(x1,y1,x2,y2,c,w=2)=>{const t=Math.atan2(y2-y1,x2-x1),L=10,a=.42,p=(s)=>`${(x2-L*Math.cos(t+s)).toFixed(1)} ${(y2-L*Math.sin(t+s)).toFixed(1)}`;return ln(x1,y1,(x2-8*Math.cos(t)).toFixed(1),(y2-8*Math.sin(t)).toFixed(1),c,w)+`<path d="M${x2} ${y2} L${p(-a)} L${p(a)} z" ${F(c)}/>`;};
+const EYE='<svg viewBox="0 0 20 12" aria-label="看过"><path d="M1 6 Q10 -4 19 6 Q10 16 1 6 z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6" r="2.8" fill="currentColor"/></svg>';
+
+/* —— 01 自己写 SQL —— */
+const UID=Object.fromEntries(TOY.users.map((u)=>[u[1],u[0]]));
+const COL=(n,t,pk)=>({n,t,pk});
+const USERS={cols:[COL('id','INTEGER',1),COL('name','TEXT'),COL('points','INTEGER')],rows:TOY.users};
+const SPEC={name:{messages:{cols:[COL('id','INTEGER',1),COL('name','TEXT'),COL('body','TEXT'),COL('likes','INTEGER')],rows:TOY.msgs},users:USERS},
+  uid:{messages:{cols:[COL('id','INTEGER',1),COL('user_id','INTEGER'),COL('body','TEXT'),COL('likes','INTEGER')],rows:TOY.msgs.map((m)=>[m[0],UID[m[1]],m[2],m[3]])},users:USERS}};
+const PRE={name:[['小陈的留言',"SELECT id, body FROM messages\nWHERE name = '小陈';"],['编号是 5 的','SELECT * FROM messages WHERE id = 5;'],['最新的两条','SELECT name, body FROM messages\nORDER BY id DESC LIMIT 2;'],['赞最多的两条','SELECT name, body, likes FROM messages\nORDER BY likes DESC LIMIT 2;'],['加一条',"INSERT INTO messages (name, body, likes)\nVALUES ('小林', '再来看看', 0);"],['点一个赞','UPDATE messages SET likes = likes + 1\nWHERE id = 2;'],['删一条','DELETE FROM messages WHERE id = 5;']],
+  uid:[['把名字接上','SELECT users.name, messages.body\nFROM messages\nJOIN users ON users.id = messages.user_id\nORDER BY messages.id DESC LIMIT 3;'],['小陈改名',"UPDATE users SET name = '陈一' WHERE id = 1;"],['1 号用户的留言','SELECT id, body FROM messages\nWHERE user_id = 1;'],['谁的积分超过 10','SELECT name, points FROM users\nWHERE points > 10;']]};
+let v1='name', d1, before1, last1=null;
+const htab=(t,o={})=>`<table class="dt"><tr>${o.see?'<th class="i"></th>':''}${t.cols.map((c)=>`<th>${esc(c)}</th>`).join('')}</tr>${t.rows.map((r,i)=>{const s=o.see?o.see(r):{};return `<tr class="${s.cls||''}">${o.see?`<td class="i">${s.eye?EYE:''}</td>`:''}${r.map((x)=>`<td>${x===null?'<span class="mu">NULL</span>':esc(x)}</td>`).join('')}</tr>`;}).join('')}</table>`;
+function tables1(){
+  const R=last1||{looked:[],out:[]}, seen=new Set(R.looked.map((x)=>x.join())), hit=new Set((R.out||[]).flat().concat(R.touched||[]).map((x)=>x.join())), gone=new Set((R.gone||[]).map((x)=>x.join()));
+  for(const [n,box] of [['messages','#t1m'],['users','#t1u']]){
+    const t=d1.tables[n]; if(!t){$(box).innerHTML='<p class="msg er">这张表已经没有了</p>';continue;}
+    const rows=[...t.rows,...(before1&&before1.tables[n]?before1.tables[n].rows.filter((r)=>gone.has(n+','+r[0])):[])].sort((a,b)=>a[0]-b[0]);
+    $(box).innerHTML=htab({cols:t.cols.map((c)=>c.n),rows},{see:(r)=>{const k=n+','+r[0];return {eye:seen.has(k),cls:gone.has(k)?'gone':hit.has(k)?'hit':seen.has(k)?'see':''};}});
+  }
+  const names=Object.keys(d1.indexes); let h='';
+  for(const n of names){const x=d1.indexes[n],t=d1.tables[x.t],j=t.cols.findIndex((c)=>c.n===x.c),E=d1.entries(x.t,j),u=new Map((R.idx||[]).filter((e)=>e.n===n).map((e)=>[e.k,1]));const got=new Set((R.out||[]).flat().filter((k)=>k[0]===x.t).map((k)=>k[1]));
+    h+=`<p class="cap gd" style="margin-top:14px">索引 ${esc(n)}</p><div class="tw">`+htab({cols:[x.c,'id'],rows:E},{see:(r)=>{const k=E.indexOf(r);return {eye:u.has(k),cls:u.has(k)&&got.has(r[1])?'hit':''};}})+'</div>';}
+  $('#t1i').innerHTML=h; $('#ix1').textContent=names.length?'删掉索引':'建索引';
+}
+function run1(){
+  before1=d1.clone(); last1=null; let R;
+  try{R=d1.exec($('#q1').value);}catch(e){
+    if(!(e instanceof SqlError))throw e;
+    $('#o1').innerHTML=`<p class="msg er"><code>${esc(e.message)}</code></p>`; $('#pl1').textContent=e.hint||''; ['a','b','c','d'].forEach((k)=>$('#r1'+k).textContent='–'); tables1(); return;}
+  last1=R;
+  $('#o1').innerHTML=R.op==='select'?(R.rows.length?htab({cols:R.cols,rows:R.rows}):'<p class="msg mu">一行都没有</p>'):`<p class="msg">${({insert:`加了 ${R.changes} 行`,update:`改了 ${R.changes} 行`,delete:`删了 ${R.changes} 行`,mkidx:'索引建好了，把每一行都抄了一遍',rmidx:'索引删掉了，表里的数据没有变',rmtab:'整张表删掉了'})[R.op]}</p>`;
+  $('#pl1').textContent=R.plan.join('；');
+  $('#r1a').textContent=R.op==='select'?R.rows.length:'–'; $('#r1b').textContent=R.looked.length; $('#r1c').textContent=new Set(R.idx.map((e)=>e.n+e.k)).size; $('#r1d').textContent=R.written; tables1();
+}
+function presets1(){ $('#p1').innerHTML=PRE[v1].map((p,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${p[0]}</button>`).join(''); $('#q1').value=PRE[v1][0][1]; }
+function reset1(run){ d1=new DB(SPEC[v1]); before1=null; last1=null; if(run)run1(); }
+$('#p1').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;press('#p1',b);$('#q1').value=PRE[v1][+b.dataset.i][1];});
+$('#v1').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;press('#v1',b);v1=b.dataset.v;presets1();reset1(true);});
+$('#run1').onclick=run1;
+$('#rs1').onclick=()=>{reset1(false);tables1();$('#o1').innerHTML='<p class="msg mu">两张表都恢复成原来的样子，索引也没有了</p>';$('#pl1').textContent='';['a','b','c','d'].forEach((k)=>$('#r1'+k).textContent='–');};
+$('#q1').addEventListener('keydown',(e)=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();run1();}});
+$('#ix1').onclick=()=>{const c=v1==='name'?'name':'user_id',n='idx_'+c;try{const names=Object.keys(d1.indexes);if(names.length)names.forEach((x)=>d1.exec('DROP INDEX '+x));else d1.exec(`CREATE INDEX ${n} ON messages(${c})`);}catch(e){if(!(e instanceof SqlError))throw e;}
+  if(/^\s*select\b/i.test($('#q1').value))run1();else{last1=null;tables1();}};   // 只重跑查询；加、改、删不能因为点了这个按钮又做一遍
+presets1(); reset1(true);
+
+/* —— 02 从 8 行到 100 万行 —— */
+const N2=()=>{const p=+$('#n2').value;return p>=100?1e6:Math.round(8*Math.pow(125000,p/100));};
+let n2=8;
+function draw2(){
+  const n=n2, f=+$('#f2').value/100, h=Math.min(+$('#h2').value,n), at=Math.round(f*(n-h));     // at：头一条小陈前面有几条
+  let lo=0,hi=n-1,tr=[],top=0; {let k=n;while(k){k=k>>1;top++;}}
+  while(lo<=hi){const m=(lo+hi)>>1;tr.push([lo,hi,m]);if(m>=at)hi=m-1;else lo=m+1;}
+  $('#n2v').textContent=fmt(n)+' 行'; $('#f2v').textContent=`第 ${fmt(at+1)} 条起`; $('#h2v').textContent=h+' 条';
+  const X=52,W=330,H=Math.max(tr.length*19+30,120); let s=tx(X,14,'第 1 条','muted',13)+tx(X+W,14,`第 ${fmt(n)} 条`,'muted',13,'end')+tx(474,14,'还剩','muted',13,'end');
+  tr.forEach(([a,b,m],i)=>{const y=22+i*19,x0=X+W*a/n,w=W*(b-a+1)/n;s+=tx(X-8,y+13,i+1,'muted',13,'end')+rc(X,y+3,W,11,'line',.35,3)+rc(x0.toFixed(2),y+3,Math.max(w,2).toFixed(2),11,'ok',.55,3)+`<circle cx="${(X+W*(m+.5)/n).toFixed(2)}" cy="${y+8.5}" r="4.5" ${F('accent')}/>`+tx(474,y+13,fmt(b-a+1),i===tr.length-1?'accent':'fg',13,'end');});
+  const g=$('#fig2'); g.setAttribute('viewBox',`0 0 480 ${H}`); g.innerHTML=s;
+  $('#r2a').textContent=fmt(n); $('#r2b').textContent=`${tr.length}（最多 ${top}）`;
+  const idx=h+(at+h<n?1:0); $('#r2c').textContent=fmt(idx); $('#r2d').textContent=fmt(Math.floor(5e6/n)); $('#r2e').textContent=fmt(Math.floor(5e6/idx));
+  $$('#z2 button').forEach((b)=>b.setAttribute('aria-pressed',+b.dataset.n===n&&+b.dataset.h===h)); dispatchEvent(new Event('resize'));
+}
+$('#n2').addEventListener('input',()=>{n2=N2();draw2();}); ['f2','h2'].forEach((i)=>$('#'+i).addEventListener('input',draw2));
+$('#z2').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;n2=+b.dataset.n;$('#n2').value=100*Math.log(n2/8)/Math.log(125000);$('#h2').value=b.dataset.h;$('#f2').value=b.dataset.f;draw2();});
+
+/* —— 03 B+ 树 —— */
+let n3=8, k3=6;
+const layers3=(n,m)=>{const L=[Math.ceil(n/m)];while(L[0]>1)L.unshift(Math.ceil(L[0]/m));return L;};
+function draw3(fromSlider){
+  const m=+$('#m3').value, L=layers3(n3,m), D=L.length;
+  if(fromSlider)k3=1+Math.round((n3-1)*$('#k3').value/1000);
+  $('#m3v').textContent=m+' 条'; $('#k3v').textContent=fmt(k3)+' 条'+(n3===8?`（${TOY.idx[k3-1].join(' ')}）`:'');
+  const span=(d)=>Math.pow(m,D-d);                               // 第 d 层（从 0 数）的一页，底下一共管几条
+  const path=L.map((_,d)=>Math.floor((k3-1)/span(d)));
+  let s='', pos=[], HT=0;
+  if(n3===8){                                                    // 8 条时把每一页里的字都写出来，就是文章的图 8
+    const name=(i)=>TOY.idx[i].join(' '); let y=8;
+    L.forEach((cnt,d)=>{
+      const p=path[d], leaf=d===D-1, w=Math.min(118,(372-8*(cnt-1))/cnt), tot=cnt*w+8*(cnt-1), here={}; let x=8+(372-tot)/2, hmax=0;
+      for(let q=0;q<cnt;q++){const a=q*span(d), b=Math.min(a+span(d),8), sub=leaf?1:span(d+1), it=[]; for(let i=a;i<b;i+=sub)it.push([i,Math.min(i+sub,b)-1]);
+        const on=q===p, h=22*it.length+10; hmax=Math.max(hmax,h); here[q]=x+w/2; s+=`<g data-k="${a+1}" data-b="${b}">`+rc(x,y,w,h,'paper',.01)+bx(x,y,w,h,on?'accent':'ok',on?2.2:1.3);
+        it.forEach(([i,e],r)=>{const hit=on&&k3-1>=i&&k3-1<=e;s+=(hit?rc(x+4,y+6+22*r,w-8,20,'accent',.16):'')+tx(x+w/2,y+21+22*r,(leaf?'':'到 ')+name(e),hit?'accent':'fg',14,'middle',{b:hit});}); s+='</g>'; x+=w+8;}
+      if(d)s=ar(pos[d-1].x[path[d-1]],pos[d-1].b+3,here[p],y-2,'accent',2.2)+s;
+      pos.push({x:here,b:y+(d||cnt>1?22*Math.ceil((Math.min((p+1)*span(d),8)-p*span(d))/(leaf?1:span(d+1)))+10:hmax)}); s+=tx(388,y+17,`第 ${d+1} 层`,'fg',14)+tx(388,y+34,`${cnt} 页`,'muted',13); y+=Math.max(hmax,40)+38;});
+    HT=y-30;
+  } else if(D>8) {                                               // 层数太多，方块画不下：一层一行，绿条是这一层的全部页，蓝点是读到的那一页
+    const X=62,W=200; HT=26+D*18; s=tx(382,14,'读第几页','accent',13,'end')+tx(474,14,'共几页','muted',13,'end');
+    L.forEach((cnt,d)=>{const y=20+d*18,p=path[d]; s+=tx(8,y+13,`第 ${d+1} 层`,'fg',13)+rc(X,y+3,W,11,'ok',.45,3)+`<circle cx="${(X+W*(p+.5)/cnt).toFixed(2)}" cy="${y+8.5}" r="4.5" ${F('accent')}/>`+tx(382,y+13,fmt(p+1),'accent',13,'end')+tx(474,y+13,fmt(cnt),'muted',13,'end');});
+  } else {
+  const rowH=Math.min(74,Math.floor(500/D)); HT=8+(D-1)*rowH+50;
+  L.forEach((cnt,d)=>{
+    let show; const p=path[d]; if(cnt<=5)show=[...Array(cnt).keys()]; else show=[...new Set([0,Math.max(p-1,0),p,Math.min(p+1,cnt-1),cnt-1])].sort((a,b)=>a-b);
+    const gaps=[]; show.forEach((q,i)=>{gaps.push(['p',q]);if(i<show.length-1&&show[i+1]!==q+1)gaps.push(['…']);});
+    const dots=gaps.filter((x)=>x[0]==='…').length, wP=Math.min(118,(372-dots*16)/show.length-8), tot=gaps.reduce((a,x)=>a+(x[0]==='…'?16:wP+8),0); let x=8+(372-tot)/2; const y=8+d*rowH, here={};
+    gaps.forEach((it)=>{ if(it[0]==='…'){s+=tx(x+4,y+24,'…','muted',14,'middle');x+=16;return;}
+      const q=it[1], on=q===p, a=q*span(d)+1, b=Math.min((q+1)*span(d),n3), r=n3<=1e4?`${fmt(a)}–${fmt(b)}`:null; here[q]=x+wP/2;
+      s+=`<g data-k="${a}" data-b="${b}">`+rc(x,y,wP,40,on?'accent':'paper',on?.16:.01)+bx(x,y,wP,40,on?'accent':'ok',on?2.2:1.3)
+        +(r&&wP>=r.length*6.6+6?tx(x+wP/2,y+17,`第 ${fmt(q+1)} 页`,on?'accent':'fg',13,'middle',{b:on})+tx(x+wP/2,y+33,r,'muted',12,'middle'):tx(x+wP/2,y+25,fmt(q+1),on?'accent':'fg',13,'middle',{b:on}))+'</g>'; x+=wP+8;});
+    if(d)s=ar(pos[d-1][path[d-1]],8+(d-1)*rowH+42,here[p],y-2,'accent',2.2)+s;
+    pos.push(here); s+=tx(388,y+17,`第 ${d+1} 层`,'fg',14)+tx(388,y+34,`${fmt(cnt)} 页`,'muted',13);
+  });
+  }
+  const g=$('#fig3'); g.setAttribute('viewBox',`0 0 480 ${HT}`); g.innerHTML=s;
+  const cap=(e)=>fmt(Math.pow(m,e)).replace(/,/g,'{,}'); const N=fmt(n3).replace(/,/g,'{,}');
+  $('#e3').innerHTML=katex.renderToString(D===1?`${m}^{1}=${m}\\ge ${N}`:`\\begin{aligned}${m}^{${D-1}}=${cap(D-1)}&< ${N}\\\\ ${m}^{${D}}=${cap(D)}&\\ge ${N}\\end{aligned}`,{displayMode:true,throwOnError:false});
+  $('#r3a').textContent=D; $('#r3b').textContent=fmt(L.reduce((a,b)=>a+b,0)); let h=0,k=n3;while(k>=1){k=Math.floor(k/2);h++;} $('#r3c').textContent=h;
+  $$('#z3 button').forEach((b)=>b.setAttribute('aria-pressed',+b.dataset.n===n3)); dispatchEvent(new Event('resize'));
+}
+$('#m3').addEventListener('input',()=>draw3()); $('#k3').addEventListener('input',()=>draw3(true));
+$('#z3').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;n3=+b.dataset.n;if(n3===8)$('#m3').value=3;else if(+$('#m3').value<20)$('#m3').value=100;draw3(true);});
+$('#fig3').addEventListener('click',(e)=>{const g=e.target.closest('[data-k]');if(!g)return;const a=+g.dataset.k,b=+g.dataset.b;k3=Math.floor((a+b)/2);$('#k3').value=n3>1?1000*(k3-1)/(n3-1):0;draw3();});
+
+/* —— 04 抢着点赞 —— */
+const LIKE0=TOY.msgs[1][3], WHO=['阿敏','老周'];
+let m4='rmw', d4, ev4, hand4, done4={};
+const SEQ4=(()=>{const o=[];const go=(s,a,b)=>{if(a===2&&b===2){o.push(s);return;}if(a<2)go([...s,'0'+a],a+1,b);if(b<2)go([...s,'1'+b],a,b+1);};go([],0,0);return o;})();   // '00' = 阿敏读，'01' = 阿敏写
+const likes4=()=>d4.exec('SELECT likes FROM messages WHERE id = 2').rows[0][0];
+const next4=(w)=>ev4.filter((e)=>e.w===w).length;
+function step4(w){
+  const k=next4(w);
+  if(m4==='one'){if(k)return;d4.exec('UPDATE messages SET likes = likes + 1 WHERE id = 2');ev4.push({w,op:'one',v:likes4()});}
+  else if(k===0){hand4[w]=likes4()+1;ev4.push({w,op:'r',v:likes4()});}
+  else if(k===1){const old=likes4();d4.exec('UPDATE messages SET likes = ? WHERE id = 2',[hand4[w]]);ev4.push({w,op:'w',v:hand4[w],over:ev4.some((e)=>e.w!==w&&e.op==='w')&&old===hand4[w]});}
+  if(m4==='rmw'&&ev4.length===4)done4[ev4.map((e)=>e.w+(e.op==='w'?'1':'0')).join()]=likes4();
+  draw4();
+}
+function reset4(){d4=new DB(SPEC.name);ev4=[];hand4=[0,0];draw4();}
+function draw4(){
+  const LX=66,MX=240,RX=414,X=[LX,RX],n=m4==='one'?2:4; let H=66+n*60+(m4==='rmw'?16:0), s='';
+  [[LX,'阿敏','fg'],[MX,'数据库','accent'],[RX,'老周','fg']].forEach(([x,t,c])=>s+=bx(x-42,8,84,30,c,1.8)+tx(x,29,t,c,16,'middle',{b:1})+ln(x,38,x,H-6,'line',1.5,'4 4'));
+  const val=(y,v,c)=>`<rect x="${MX-22}" y="${y-14}" width="44" height="28" rx="5" style="fill:var(--paper);stroke:var(--${c});stroke-width:1.8"/>`+tx(MX,y+5.5,v,c,16,'middle',{b:1});
+  s+=val(62,LIKE0,'fg');
+  ev4.forEach((e,i)=>{const y=112+i*60,x=X[e.w],inn=e.w?-1:1,lost=e.op==='w'&&ev4.slice(i+1).some((z)=>z.op==='w'&&z.over),c=e.op==='r'?'fg':lost?'warn':'accent';
+    if(e.op==='r')s+=ar(MX-inn*26,y,x+inn*6,y,c)+tx((MX+x)/2,y-8,`读到 ${e.v}`,c,15,'middle')+tx(x+inn*8,y+22,`${e.v} + 1 = ${e.v+1}`,'muted',14,e.w?'end':'start');
+    else s+=ar(x+inn*6,y,MX-inn*26,y,c)+tx((MX+x)/2,y-8,e.op==='one'?'likes + 1':`改成 ${e.v}`,c,15,'middle');
+    s+=val(y,e.v,c); if(lost)s+=tx(MX-inn*32,y+24,'会被盖住','warn',14,inn>0?'end':'start');});
+  const g=$('#fig4'); g.setAttribute('viewBox',`0 0 480 ${H}`); g.innerHTML=s;
+  $('#b4').innerHTML=[0,1].map((w)=>`<span style="display:inline-flex;gap:8px">${m4==='one'?`<button class="btn pri" data-w="${w}"${next4(w)?' disabled':''}>${WHO[w]}：加一</button>`:['读','写'].map((o,k)=>`<button class="btn pri" data-w="${w}"${next4(w)===k?'':' disabled'}>${WHO[w]}：${o}</button>`).join('')}</span>`).join('');
+  const now=likes4(), want=LIKE0+ev4.filter((e)=>e.op!=='r').length; $('#r4a').textContent=now; $('#r4b').textContent=want; $('#r4c').textContent=want-now;
+  $('#w4').hidden=m4==='one';
+  s=tx(94,16,'先 → 后','muted',14)+tx(400,16,`试过 ${Object.keys(done4).length} / 6`,'muted',14,'middle');
+  SEQ4.forEach((q,i)=>{const y=26+i*34,key=q.join(),r=done4[key],cur=ev4.length===4&&key===ev4.map((e)=>e.w+(e.op==='w'?'1':'0')).join();s+=`<g data-k="${i}"><rect x="0" y="${y-3}" width="480" height="34" style="fill:var(--accent);fill-opacity:${cur&&m4==='rmw'?.1:0}"/>`+tx(16,y+19,i+1,'muted',14);
+    q.forEach((o,k)=>{const x=40+k*78,b=o[0]==='1';s+=(b?rc(x,y,70,27,'line',.5):'')+bx(x,y,70,27,b?'line':'fg',1.4)+tx(x+35,y+19,WHO[+o[0]]+(o[1]==='0'?'读':'写'),'fg',14,'middle');});
+    s+=(r===undefined?tx(400,y+19,'?','muted',15,'middle'):tx(400,y+19,r,r===LIKE0+2?'accent':'warn',16,'middle',{b:1})+tx(424,y+19,r===LIKE0+2?'对':'丢了',r===LIKE0+2?'accent':'warn',14))+'</g>';});
+  $('#grid4').innerHTML=s; dispatchEvent(new Event('resize'));
+}
+$('#b4').addEventListener('click',(e)=>{const b=e.target.closest('button');if(b&&!b.disabled)step4(+b.dataset.w);});
+$('#rs4').onclick=()=>{reset4();$('#sim4v').textContent='';};
+$('#m4').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;press('#m4',b);m4=b.dataset.m;$('#sim4v').textContent='';reset4();});
+$('#grid4').addEventListener('click',(e)=>{const g=e.target.closest('[data-k]');if(!g)return;reset4();SEQ4[+g.dataset.k].forEach((o)=>step4(+o[0]));});
+$('#sim4').onclick=()=>{                                         // 每一拍随机挑一个人，走他的下一步
+  let v=LIKE0;const left=[1000,1000],got=[null,null];
+  while(left[0]||left[1]){let w=Math.random()<.5?0:1;if(!left[w])w=1-w;if(m4==='one'){v+=1;left[w]--;}else if(got[w]===null)got[w]=v;else{v=got[w]+1;got[w]=null;left[w]--;}}
+  const want=LIKE0+2000;$('#sim4v').innerHTML=`应该是 ${fmt(want)}，得到 <b class="${v===want?'ac':'er'}">${fmt(v)}</b>${v===want?'':`，丢了 ${fmt(want-v)} 个`}`;
+};
+
+/* —— 05 断电 —— */
+let m5='no', p5=1;
+const A5=TOY.users[0][2], B5=TOY.users[1][2];
+function moments5(t){                                            // 一步一步真的改「硬盘」，每步拍一张照
+  const disk={j:null,d:[A5,B5]}, out=[], snap=(n)=>out.push({n,s:JSON.parse(JSON.stringify(disk))});
+  snap('开始');
+  if(m5==='no'){disk.d[0]-=t;snap('改小陈');disk.d[1]+=t;snap('改小林');return out;}
+  disk.j={n:0,old:[A5]};snap('抄了一半');disk.j={n:2,old:[A5,B5]};snap('抄完旧值');
+  disk.d[0]-=t;snap('改小陈');disk.d[1]+=t;snap('改小林');disk.j=null;snap('删日志');return out;
+}
+function reopen5(s){s=JSON.parse(JSON.stringify(s));if(s.j&&s.j.n>0)s.d=s.j.old.slice(0,s.j.n);s.j=null;return s.d;}   // 重开：日志完整就照它写回去，再删掉
+function draw5(){
+  const t=+$('#a5').value,M=moments5(t);$('#a5v').textContent=t+' 分';p5=Math.min(p5,M.length-1);
+  const X=[8,116,214,332];let s=['做完这一步，断电','','',''].map(()=>'').join('');['做完这一步','日志','数据文件','断电，重开后'].forEach((h,i)=>s+=tx(X[i],20,h,'muted',14));
+  M.forEach((m,i)=>{const y=34+i*42,r=reopen5(m.s),[a,b]=m.s.d,j=m.s.j,bad=a+b!==A5+B5,rb=r[0]+r[1]!==A5+B5,on=i===p5;
+    s+=`<g data-k="${i}"><rect x="0" y="${y-5}" width="480" height="42" rx="6" style="fill:var(--accent);fill-opacity:${on?.12:0}"/>`+tx(X[0],y+21,`${i+1} ${m.n}`,'fg',15,'start',{b:on});
+    s+=j?rc(X[1],y,80,32,'ok',.14)+bx(X[1],y,80,32,'ok',1.8)+tx(X[1]+40,y+21,j.n?j.old.join('、'):j.old[0]+'、…',j.n?'ok':'muted',15,'middle',{b:j.n>0}):bx(X[1],y,80,32,'line',1.3,6,'4 4')+tx(X[1]+40,y+21,'没有','muted',14,'middle');
+    s+=bx(X[2],y,100,32,bad?'warn':'line',1.6)+tx(X[2]+28,y+21,a,bad?'warn':'fg',15,'middle')+tx(X[2]+72,y+21,b,bad?'warn':'fg',15,'middle');
+    s+=tx(X[3],y+21,`${r[0]} 和 ${r[1]}`,rb?'warn':'accent',15,'start',{b:1})+(rb?tx(X[3]+66,y+21,`少了 ${A5+B5-r[0]-r[1]}`,'warn',14):j?tx(X[3]+66,y+21,j.n?'照日志退回':'日志没写完','ok',14):'')+'</g>';});
+  const g=$('#fig5');g.setAttribute('viewBox',`0 0 480 ${34+M.length*42}`);g.innerHTML=s;
+  const m=M[p5],r=reopen5(m.s),sum=r[0]+r[1];$('#r5a').textContent=r[0];$('#r5b').textContent=r[1];$('#r5c').textContent=sum;$('#r5w').className='ro '+(sum===A5+B5?'acc':'warn');
+  $('#m5v').textContent=m5==='no'?(sum!==A5+B5?`小陈那句已经写进硬盘，小林那句还没轮到。${A5+B5-sum} 分扣了却没加上。`:p5===0?'什么都没改，当然对得上。':'两句都做完了，对得上。')
+    :m.s.j?(m.s.j.n?`重开时看到日志是完整的，说明上次没做完：照它把 ${A5} 和 ${B5} 写回去，再删掉日志。`:'日志开头记的页数还是 0，说明日志自己没写完。这时数据一个字都没动，不理它就对了。'):p5===0?'没有日志，说明没有做到一半的事，数据就是对的。':'日志已经删掉，这次打赏算数了。';
+  dispatchEvent(new Event('resize'));
+}
+$('#m5').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;press('#m5',b);m5=b.dataset.m;p5=m5==='no'?1:3;draw5();});
+$('#a5').addEventListener('input',draw5);
+$('#fig5').addEventListener('click',(e)=>{const g=e.target.closest('[data-k]');if(!g)return;p5=+g.dataset.k;draw5();});
+
+/* —— 06 命令还是内容 —— */
+const EX6=['照片拍得真好！',TOY.body,"'); DROP TABLE messages; --"], HEAD6="INSERT INTO messages (name, body) VALUES ('小林', '", TAIL6="')";
+function draw6(){
+  const u=$('#i6').value, sql=HEAD6+u+TAIL6, a=HEAD6.length, b=a+u.length;
+  const isStr=new Array(sql.length).fill(false);                 // 真的按 SQL 的规矩切一遍，看每个字落在引号里还是引号外
+  for(const t of tokens(sql))if(t.t==='str'){for(let i=t.s+1;i<t.e-1;i++)isStr[i]=true;}
+  let bad=0,html=esc(sql.slice(0,a)),i=a;
+  while(i<b){let j=i;while(j<b&&isStr[j]===isStr[i])j++;const seg=sql.slice(i,j);if(!isStr[i])bad+=seg.replace(/\s/g,'').length;html+=`<span class="${isStr[i]?'c':'w'}">${esc(seg)}</span>`;i=j;}
+  $('#s6a').innerHTML=html+esc(sql.slice(b));
+  const cnt=(d)=>d.tables.messages?d.tables.messages.rows.length:null;
+  let d=new DB(SPEC.name),m,n0=cnt(d);
+  try{const R=d.script(sql);const c=cnt(d);m=c===null?`执行了 ${R.length} 句，第 ${R.findIndex((x)=>x.r.op==='rmtab')+1} 句把整张表删掉了。`:`执行了 ${R.length} 句，messages 从 ${n0} 行变成 ${c} 行。`;if(c!==null&&!bad){const q=d.tables.messages.rows[c-1][2];m+=`存下来的是「${q}」。`;}$('#o6a').innerHTML=`<span class="${c===n0+1&&!bad?'ac':'er'}">${esc(m)}</span>`;}
+  catch(e){if(!(e instanceof SqlError))throw e;$('#o6a').innerHTML=`<span class="er">报错：<code>${esc(e.message)}</code></span>`;}
+  const ca=cnt(d);$('#r6a').textContent=ca===null?'表没了':ca;$('#r6aw').className='ro '+(ca===n0+1&&!bad?'ok':'warn');
+  $('#s6b').innerHTML=`INSERT INTO messages (name, body) VALUES (?, ?)<br><span class="r">1：</span><span class="c">小林</span>　<span class="r">2：</span><span class="c">${esc(u)||' '}</span>`;
+  d=new DB(SPEC.name);d.exec('INSERT INTO messages (name, body) VALUES (?, ?)',['小林',u]);const s=d.exec('SELECT body FROM messages ORDER BY id DESC LIMIT 1').rows[0][0];
+  $('#o6b').innerHTML=`<span class="ac">${esc(`执行了 1 句，messages 从 ${n0} 行变成 ${cnt(d)} 行。存下来的是「${s}」。`)}</span>`;$('#r6b').textContent=cnt(d);
+  $$('#p6 button').forEach((x)=>x.setAttribute('aria-pressed',EX6[+x.dataset.k]===u));
+}
+$('#p6').addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;$('#i6').value=EX6[+b.dataset.k];draw6();});
+$('#i6').addEventListener('input',draw6);
+
+$('#i6').value=EX6[1]; draw2(); draw3(true); reset4(); draw5(); draw6();
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
