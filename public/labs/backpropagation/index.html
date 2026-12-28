@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>反向传播实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -29,7 +30,11 @@ h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code,pre{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
 pre{padding:12px 14px;overflow-x:auto;line-height:1.6;margin:12px 0}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+ul{padding-left:1.2em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -48,30 +53,31 @@ input[type=number]{font:inherit;font-size:14px;width:5.2em;padding:3px 6px;borde
 svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--sans)}
 .node{cursor:pointer}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:640px){.two{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media (max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
 .cap{font-size:12px;color:var(--muted);margin:4px 0 0;text-align:center}
 .key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
 .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
-.ro span{font-size:12px;color:var(--muted)}
+.ro>span{font-size:12px;color:var(--muted)}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
-.detail{font-size:14.5px;margin:10px 0 0;min-height:1.8em;font-variant-numeric:tabular-nums}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin:10px 0 14px;font-size:14px}
+.detail{font-size:15.5px;line-height:2;margin:12px 0 0;min-height:1.8em;font-variant-numeric:tabular-nums}
+tr.cur td{background:var(--accent-soft)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px 14px;margin:10px 0 14px;font-size:14px}
 .pgrid label{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted)}
-.pgrid label i{font-style:italic;color:var(--fg)}
+.pgrid label .katex{color:var(--fg)}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--muted);font-size:12px}
 td.num,th.num{text-align:right}
 .tw{overflow-x:auto}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+td.num,th.num{white-space:nowrap}
+@media (max-width:560px){.pgrid{grid-template-columns:1fr 1fr;gap:8px 18px}.pgrid input{width:4em}table{font-size:13px}th,td{padding:6px 4px}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -79,117 +85,170 @@ td.num,th.num{text-align:right}
 <header class="lab-intro">
   <div class="eyebrow">反向传播 · 链式法则 · 计算图 · autograd</div>
   <h1>反向传播实验室</h1>
-  <p class="lede">梯度不是猜出来的，是沿着计算图从后往前，一个节点一个节点乘出来的。下面所有梯度都由页内几十行的自动微分器真实算出，并与数值微分对照。</p>
+  <p class="lede">梯度不是猜出来的，是从损失出发，沿着计算图一站一站往回乘出来的。下面六个实验里的梯度，都由页内一个几十行的自动微分器（按链式法则自动求导的小程序）真算，再和数值微分（把数挪一点点，看结果变多少）核对。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>一个表达式的计算图</h2>
-  <p>把 <i>y</i> = (<i>a</i>·<i>b</i> + <i>c</i>)² 拆成三步：<i>u</i> = <i>a</i>·<i>b</i>，<i>v</i> = <i>u</i> + <i>c</i>，<i>y</i> = <i>v</i>²。每一步是图上一个节点。前向从左到右算出每个节点的值；反向从 <i>y</i> 出发往回走，经过一个节点就乘上它的局部导数，走到哪，哪的梯度就算出来了。点「下一步」看梯度怎么流，点任一节点看它的来龙去脉。</p>
+  <p>先看一个只有三个数的算式 \(y = (ab + c)^2\)。把它拆成三小步，每步只做一种运算：\(u = ab\)，\(v = u + c\)，\(y = v^2\)。图上每个方框是一个数，箭头表示谁参与算出谁。</p>
+  <p>点「下一步」，一共 9 步。前 6 步是<b>前向</b>：从左到右把每个数的值填上，写在方框上方（蓝色）。后 3 步是<b>反向</b>：从 \(y\) 出发往回退，手里先拿着 1，每退过一条线，就乘上这条线的<b>局部导数</b>（绿色，意思是「输入动一点点，输出动它的几倍」），得到的梯度写在方框下方（橙色）。</p>
+  <p>走完以后，点任意一个方框，看它的梯度是怎么来的；再拖 \(a\)、\(b\)、\(c\)，看哪些绿色数字会跟着变。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="a0">a</label><input id="a0" type="range" min="-3" max="3" step="0.5" value="2"><b id="a0v"></b></div>
-      <div class="ctrl"><label for="b0">b</label><input id="b0" type="range" min="-3" max="3" step="0.5" value="3"><b id="b0v"></b></div>
-      <div class="ctrl"><label for="c0">c</label><input id="c0" type="range" min="-3" max="3" step="0.5" value="1"><b id="c0v"></b></div>
+      <div class="ctrl"><label for="a0">\(a\)</label><input id="a0" type="range" min="-3" max="3" step="0.5" value="2"><b id="a0v"></b></div>
+      <div class="ctrl"><label for="b0">\(b\)</label><input id="b0" type="range" min="-3" max="3" step="0.5" value="3"><b id="b0v"></b></div>
+      <div class="ctrl"><label for="c0">\(c\)</label><input id="c0" type="range" min="-6" max="6" step="0.5" value="1"><b id="c0v"></b></div>
       <div class="btns"><button class="btn" id="prev0">上一步</button><button class="btn pri" id="next0">下一步</button><button class="btn" id="all0">一步到底</button><button class="btn" id="reset0">重来</button></div>
     </div>
-    <div class="key"><span><i style="background:var(--accent)"></i>前向：节点的值</span><span><i style="background:var(--warn)"></i>反向：∂y/∂节点</span></div>
-    <svg id="fig0" viewBox="0 0 800 350" role="img" aria-label="y=(ab+c)^2 的计算图"></svg>
+    <div class="key"><span><i style="background:var(--accent)"></i>前向的值</span><span><i style="background:var(--ok)"></i>局部导数</span><span><i style="background:var(--warn)"></i>反向的梯度</span></div>
+    <svg id="fig0" viewBox="0 0 800 350" role="img" aria-label="y 等于 ab 加 c 的平方，它的计算图"></svg>
     <p class="detail" id="det0"></p>
     <div class="readout">
-      <div class="ro acc"><b id="r0y">–</b><span>y</span></div>
-      <div class="ro warn"><b id="r0a">–</b><span>∂y/∂a</span></div>
-      <div class="ro warn"><b id="r0b">–</b><span>∂y/∂b</span></div>
-      <div class="ro warn"><b id="r0c">–</b><span>∂y/∂c</span></div>
+      <div class="ro acc"><b id="r0y">–</b><span>\(y\)</span></div>
+      <div class="ro warn"><b id="r0a">–</b><span>\(\partial y/\partial a\)</span></div>
+      <div class="ro warn"><b id="r0b">–</b><span>\(\partial y/\partial b\)</span></div>
+      <div class="ro warn"><b id="r0c">–</b><span>\(\partial y/\partial c\)</span></div>
     </div>
-    <p class="note">反向走到一个节点时，它需要的只有两样东西：从后面传来的梯度，和自己在前向时记下的局部导数（比如 <i>u</i> = <i>a</i>·<i>b</i> 对 <i>a</i> 的局部导数就是 <i>b</i> 的值）。乘一下，交给前面的节点，自己的事就完了。</p>
+    <p class="note">\(a\) 那条线上的局部导数总是等于 \(b\) 的值，\(b\) 那条线上的总是等于 \(a\) 的值；加法的两条线永远是 1。把 \(a\)、\(b\) 放回 2 和 3，再把 \(c\) 拖到 −6：\(v = 0\)，最后一条线的局部导数 \(2v\) 变成 0，三个梯度一起变成 0。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>一条链：梯度就是局部导数的乘积</h2>
-  <p>最简单的计算图是一条链：<i>u</i> = 2<i>x</i> + 1，<i>v</i> = tanh <i>u</i>，<i>y</i> = <i>v</i>²。链式法则说 d<i>y</i>/d<i>x</i> 等于沿途每一段局部导数的乘积。拖 <i>x</i>，看三个局部导数怎么变，它们的乘积和右图切线的斜率是否一致。</p>
+  <p>再看一张没有岔路的图，只有一条链：\(x\) 算出 \(u\)，\(u\) 算出 \(v\)，\(v\) 算出 \(y\)。</p>
+  <div class="eq">\[ u = 2x + 1 \qquad v = \tanh u \qquad y = v^2 \]</div>
+  <p>\(\tanh\) 是一种激活函数，把任何数压到 −1 和 1 之间：中间一段很陡，两头几乎是平的。三段的局部导数是：</p>
+  <ul>
+    <li>\(x\) 到 \(u\)：\(x\) 前面乘着 2，所以是 2。</li>
+    <li>\(u\) 到 \(v\)：\(\tanh\) 的导数公式是 \(1 - v^2\)（先拿来用，下面的数值微分读数会核对它）。\(v\) 越靠近 1 或 −1，它越接近 0，也就是那两段平的地方。</li>
+    <li>\(v\) 到 \(y\)：平方的局部导数，\(2v\)。</li>
+  </ul>
+  <p>链式法则说，\(y\) 对 \(x\) 的梯度就是三段相乘。拖 \(x\)，看左图三个绿色数字怎么变，再看它们的乘积是不是正好等于右图那条切线的斜率。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="x1">x</label><input id="x1" type="range" min="-2" max="2" step="0.01" value="0.3"><b id="x1v"></b></div>
+      <div class="ctrl"><label for="x1">\(x\)</label><input id="x1" type="range" min="-2" max="2" step="0.01" value="0.3"><b id="x1v"></b></div>
     </div>
     <div class="two">
-      <div><svg id="fig1a" viewBox="0 0 400 230" role="img" aria-label="链 x→u→v→y 及各段局部导数"></svg><p class="cap">三段各自的局部导数，相乘就是 dy/dx</p></div>
-      <div><svg id="fig1b" viewBox="0 0 400 230" role="img" aria-label="y(x) 曲线与 x 处的切线"></svg><p class="cap">y(x) 与 x 处的切线，斜率 = 三个局部导数的乘积</p></div>
+      <div><svg id="fig1a" viewBox="0 0 400 124" role="img" aria-label="链 x→u→v→y，每段的局部导数和每个节点的梯度"></svg><p class="cap">方框上方是值，下方是 \(y\) 对它的梯度</p><div class="detail" id="eq1" style="text-align:center"></div></div>
+      <div><svg id="fig1b" viewBox="0 0 400 230" role="img" aria-label="y 随 x 变化的曲线，以及 x 处的切线"></svg><p class="cap">蓝线是 \(y\)，橙线是 \(x\) 处的切线</p></div>
     </div>
     <div class="readout">
-      <div class="ro warn"><b id="r1p">–</b><span>du/dx × dv/du × dy/dv</span></div>
-      <div class="ro acc"><b id="r1g">–</b><span>自动微分算出的 dy/dx</span></div>
-      <div class="ro"><b id="r1n">–</b><span>数值微分 [y(x+h) − y(x−h)] / 2h</span></div>
+      <div class="ro warn"><b id="r1p">–</b><span>三段局部导数相乘</span></div>
+      <div class="ro warn"><b id="r1g">–</b><span>自动微分器算出的 \(\mathrm dy/\mathrm dx\)</span></div>
+      <div class="ro acc"><b id="r1n">–</b><span>数值微分：\(x\) 往两边各挪 0.00001</span></div>
     </div>
-    <p class="note">把 <i>x</i> 拖到 ±2 附近：tanh 进入平坦区，中间那段局部导数 1 − <i>v</i>² 接近 0，整条链的梯度跟着接近 0。一条链上任何一段「饱和」，前面的东西就都学不动了，这是上一讲梯度消失的最小版本。</p>
+    <p class="note">把 \(x\) 拖到 1.5 以上：\(\tanh\) 走进平的那一段，中间的局部导数接近 0，不管另外两段多大，乘出来都接近 0。一条链上只要有一段「走平」，它前面的东西就几乎收不到梯度。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>两层小网络：一次反向，所有参数的梯度</h2>
-  <p>一个 2 → 3 → 1 的网络在单个样本上：<i>z</i> = <i>W</i><sub>1</sub><i>x</i> + <i>b</i><sub>1</sub>，<i>h</i> = 激活(<i>z</i>)，<i>ŷ</i> = <i>W</i><sub>2</sub><i>h</i> + <i>b</i><sub>2</sub>，损失 <i>L</i> = ½(<i>ŷ</i> − <i>y</i>)²。共 13 个参数。图上每个节点上方是前向值，下方是反向算出的 ∂<i>L</i>/∂节点。右边的表把自动微分算出的 13 个梯度逐个和数值微分（有限差分）对照。默认数字就是文章里手算的那组，可以随意改。</p>
+  <p>换成真正的网络：2 个输入，中间一层 3 个神经元，1 个输出，只有一个样本。右上角的 \((1)\)、\((2)\) 是第几层。</p>
+  <div class="eq">\[ \begin{aligned} z &= W^{(1)}x + b^{(1)} \\ h &= \text{激活}(z) \\ \hat y &= W^{(2)}h + b^{(2)} \\ L &= \tfrac12(\hat y - y)^2 \end{aligned} \]</div>
+  <p>参数一共 \(6 + 3 + 3 + 1 = 13\) 个，默认值就是文章里手算的那一组。图的读法和实验 00 一样：方框上方蓝色是前向的值，下方橙色是 \(L\) 对它的梯度。</p>
+  <p>先点「从头走」，再一下一下点「下一站」，看梯度怎么从 \(L\) 一站站退到 \(x\)。走完以后随便改参数、换激活函数，下面的表会把 13 个梯度逐个和数值微分（每个参数往两边各挪一点，重算损失）对照。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>激活函数</label><div class="seg" id="act2"><button data-v="relu" aria-pressed="true">ReLU</button><button data-v="tanh" aria-pressed="false">tanh</button></div></div>
       <div class="btns"><button class="btn" id="rand2">随机一组</button><button class="btn" id="def2">恢复默认</button></div>
     </div>
     <div class="pgrid" id="pg2"></div>
-    <div class="key"><span><i style="background:var(--accent)"></i>前向值</span><span><i style="background:var(--warn)"></i>∂L/∂节点</span></div>
-    <svg id="fig2" viewBox="0 0 800 320" role="img" aria-label="2→3→1 网络的计算图，含前向值与反向梯度"></svg>
+    <div class="ctrls">
+      <div class="btns"><button class="btn" id="first2">从头走</button><button class="btn" id="prev2">上一站</button><button class="btn pri" id="next2">下一站</button></div>
+      <div class="ctrl"><b id="st2"></b></div>
+    </div>
+    <div class="key"><span><i style="background:var(--accent)"></i>前向的值</span><span><i style="background:var(--ok)"></i>局部导数</span><span><i style="background:var(--warn)"></i>反向的梯度</span></div>
+    <svg id="fig2" viewBox="0 0 800 340" role="img" aria-label="2→3→1 网络的计算图，含前向的值与反向的梯度"></svg>
+    <div class="detail" id="det2"></div>
     <div class="readout">
-      <div class="ro acc"><b id="r2L">–</b><span>损失 L</span></div>
-      <div class="ro warn"><b id="r2d">–</b><span>∂L/∂ŷ = ŷ − y</span></div>
-      <div class="ro ok"><b id="r2e">–</b><span>13 个梯度与数值微分的最大差</span></div>
-      <div class="ro"><b id="r2n">–</b><span>数值微分用的前向次数</span></div>
+      <div class="ro acc"><b id="r2L">–</b><span>损失 \(L\)</span></div>
+      <div class="ro warn"><b id="r2d">–</b><span>\(\partial L/\partial \hat y = \hat y - y\)</span></div>
+      <div class="ro"><b id="r2e">–</b><span>13 个梯度和数值微分最多差多少</span></div>
+      <div class="ro"><b id="r2n">–</b><span>数值微分用了几次前向</span></div>
     </div>
     <div class="tw"><table id="tb2"></table></div>
-    <p class="note">用 ReLU 时注意第三个隐藏单元：它的 <i>z</i> 是负数，ReLU 的局部导数是 0，于是传到它的梯度在这里被截断，连着它的 <i>w</i> 和 <i>b</i> 梯度全是 0，这一步什么都学不到。换成 tanh 就没有这个硬截断。两种算法得到的梯度差在 10⁻⁹ 以下：反向传播算的是精确导数，差的只是数值微分自己的舍入误差。</p>
+    <p class="note">默认这组数里，第三个神经元的 \(z_3\) 是负数，ReLU 的局部导数是 0，梯度在这里断掉，连着它的两个权重和一个偏置梯度全是 0。把 \(b^{(1)}_3\) 从 −0.5 改成 0，它就又能学了；换成 tanh 也不会断。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>为什么反向只需要一次</h2>
-  <p>实验 02 里，数值微分要给 13 个参数各做两次前向。参数一多这就没法用了：数值微分和前向模式自动微分的代价都正比于参数个数，而反向传播不管多少参数，都是一次前向加一次反向（反向的计算量约等于两次前向）。拖参数个数，或者直接点几个真实模型的规模。</p>
+  <p>实验 02 的表里，数值微分为 13 个参数各做了两次前向，一共 26 次。参数一多，这笔账就付不起了。这里比三种算法各要多少次「相当于一次前向」的计算：</p>
+  <ul>
+    <li><b>数值微分</b>：每个参数单独挪、单独重算。只往一边挪是「参数个数 + 1」次，往两边各挪一次是「参数个数 × 2」次。</li>
+    <li><b>前向模式自动微分</b>：结果是精确的，但一趟只能得到一个参数的梯度，所以也要「参数个数」趟，每趟至少顶一次前向。</li>
+    <li><b>反向传播</b>：不管多少参数，都是一次前向加一次反向。反向约等于两次前向，合起来是 3 次。</li>
+  </ul>
+  <p>拖参数个数，或者直接点几个真实模型。横轴是对数坐标，每一格都是好多倍。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="n3">参数个数 10^</label><input id="n3" type="range" min="1" max="12" step="0.1" value="8"><b id="n3v"></b></div>
-      <div class="ctrl"><label>规模</label><div class="seg" id="pre3"><button data-v="13">本页小网络 13</button><button data-v="124000000">GPT-2 small 124M</button><button data-v="8030000000">Llama-3-8B</button><button data-v="70600000000">Llama-3-70B</button></div></div>
+      <div class="ctrl"><label for="n3">参数个数</label><input id="n3" type="range" min="1" max="12" step="0.1" value="8"><b id="n3v"></b></div>
+      <div class="ctrl"><label>规模</label><div class="seg" id="pre3"><button data-v="13">本页小网络 13</button><button data-v="gpt2">GPT-2 small</button><button data-v="l8">Llama-3-8B</button><button data-v="l70">Llama-3-70B</button></div></div>
     </div>
-    <svg id="fig3" viewBox="0 0 800 230" role="img" aria-label="四种求梯度方法需要的前向次数（对数坐标）"></svg>
-    <p class="cap">横轴：需要多少次「相当于一次前向」的计算（对数坐标）</p>
+    <svg id="fig3" viewBox="0 0 800 230" role="img" aria-label="几种求梯度的办法各需要多少次前向（对数坐标）"></svg>
+    <p class="cap">横轴：相当于多少次前向（对数坐标）</p>
     <div class="readout">
-      <div class="ro warn"><b id="r3n">–</b><span>数值微分（中心差分）：前向次数</span></div>
-      <div class="ro acc"><b id="r3b">–</b><span>反向传播：相当于几次前向</span></div>
+      <div class="ro acc"><b id="r3n">–</b><span>数值微分（两边各挪）：前向次数</span></div>
+      <div class="ro warn"><b id="r3b">–</b><span>反向传播：相当于几次前向</span></div>
       <div class="ro"><b id="r3r">–</b><span>两者之比</span></div>
-      <div class="ro"><b id="r3t">–</b><span>若一次前向 1 ms，数值微分要</span></div>
+      <div class="ro"><b id="r3t">–</b><span>假设一次前向 1 ms，数值微分要</span></div>
     </div>
-    <p class="note">关键在于损失是一个数。反向模式每次从一个<b>输出</b>出发，一趟就把它对所有输入的导数算完；前向模式和数值微分每次只能从一个<b>输入</b>出发。训练时输出只有一个（损失），输入有几十亿个（参数），所以选反向。反向约等于两次前向，这就是「训练每个 token 约 6<i>N</i> 次浮点运算、推理约 2<i>N</i> 次」的来历。</p>
+    <p class="note">橙色那条怎么拖都不动。原因是损失只有<b>一个</b>数：反向每一趟从一个输出出发，把它对所有参数的梯度一起算完；另外几种办法每一趟只能从一个参数出发。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>深链里的连乘</h2>
-  <p>把实验 01 的链拉长到 <i>L</i> 层，每层的局部导数是 +<i>g</i> 或 −<i>g</i>（正负号随机）。普通层 <i>h</i> ← <i>g<sub>i</sub></i>·<i>h</i>，梯度每过一层乘一次 <i>g<sub>i</sub></i>；残差层 <i>h</i> ← <i>h</i> + <i>g<sub>i</sub></i>·<i>h</i>，每过一层乘的是 1 + <i>g<sub>i</sub></i>。两条链都交给同一个自动微分器，看梯度传回第 1 层还剩多少。</p>
+  <p>把实验 01 的链拉长到很多层，每层就是乘一个数 \(g_i\)，大小都是 \(g\)，正负号随机。比较两种层：</p>
+  <div class="eq">\[ \begin{aligned} \text{普通层：}\; & h \leftarrow g_i\,h \\ \text{残差层：}\; & h \leftarrow h + g_i\,h \end{aligned} \]</div>
+  <p>往回退时，普通层每层乘一次 \(g_i\)。残差层里 \(h\) 分头走了两条路，一条直达，局部导数是 1，一条经过 \(g_i\)，两条路相加，所以每层乘的是 \(1 + g_i\)。</p>
+  <p>先把层数拖到 1，两条线只差一次乘法；再慢慢往右拖，看梯度传回第 1 层时各剩多少。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="L4">层数 L</label><input id="L4" type="range" min="1" max="100" value="60"><b id="L4v"></b></div>
-      <div class="ctrl"><label for="g4">局部导数幅度 g</label><input id="g4" type="range" min="0.05" max="1.5" step="0.05" value="0.3"><b id="g4v"></b></div>
-      <div class="btns"><button class="btn" id="seed4">换一组随机数</button></div>
+      <div class="ctrl"><label for="L4">层数</label><input id="L4" type="range" min="1" max="100" value="60"><b id="L4v"></b></div>
+      <div class="ctrl"><label for="g4">局部导数的大小 \(g\)</label><input id="g4" type="range" min="0.05" max="1.5" step="0.05" value="0.3"><b id="g4v"></b></div>
+      <div class="btns"><button class="btn" id="seed4">换一组正负号</button></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>普通链：× g<sub>i</sub></span><span><i style="background:var(--accent)"></i>残差链：× (1 + g<sub>i</sub>)</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>普通链：每层 \(\times\, g_i\)</span><span><i style="background:var(--accent)"></i>残差链：每层 \(\times\,(1 + g_i)\)</span></div>
     <svg id="fig4" viewBox="0 0 800 280" role="img" aria-label="梯度传到每一层时的大小（对数坐标）"></svg>
-    <p class="cap">横轴：第几层（左边是输入端）；纵轴：∂y/∂h<sub>i</sub> 的大小（对数坐标）</p>
+    <p class="cap">横轴：第几层，左边是输入端；纵轴：梯度的大小（对数坐标）</p>
     <div class="readout">
-      <div class="ro warn"><b id="r4a">–</b><span>普通链：传到第 1 层的梯度</span></div>
-      <div class="ro acc"><b id="r4b">–</b><span>残差链：传到第 1 层的梯度</span></div>
-      <div class="ro"><b id="r4n">–</b><span>计算图里的节点数</span></div>
+      <div class="ro warn"><b id="r4a">–</b><span>普通链：传回最前面还剩</span></div>
+      <div class="ro acc"><b id="r4b">–</b><span>残差链：传回最前面还剩</span></div>
+      <div class="ro"><b id="r4n">–</b><span>两张计算图一共多少个节点</span></div>
     </div>
-    <p class="note">普通链每过一层乘一次 <i>g</i>：<i>g</i> = 0.3 时 60 层只剩 10⁻³²，<i>g</i> 拖到 1 以上又会爆炸。残差链每层乘的是 1 ± <i>g</i>，在 1 附近摆动，正负大致抵消，传回去的梯度还有千分之几到百分之几，比普通链大了近 30 个数量级。上一讲说「残差连接让梯度有一条不打折的通路」，在链式法则里就是这个 1。</p>
+    <p class="note">\(g = 0.3\) 时，普通链退 60 层是 \(0.3^{60}\)，只剩 \(10^{-32}\) 的量级；\(g\) 拖到 1 以上，又会反过来爆炸。残差链每层乘 1.3 或 0.7，一正一负两层合起来是 \(1.3 \times 0.7 = 0.91\)，大半抵消。要是正负各 30 层，还剩 \(0.91^{30} \approx 0.06\)；打开时的这一组有 26 层正、34 层负，负的多一些，所以剩 0.005。点「换一组正负号」多试几次，九成落在 0.001 到 5 之间。上一讲说残差连接给梯度留了一条直达的路，就是这里的 1。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>分叉处，梯度要相加</h2>
+  <p>还是实验 02 默认的那个网络。\(x_1\) 分头进了三个 \(z\)，它的梯度是三条路各带回一份、加起来的。这里直接验证「为什么是相加」。</p>
+  <p>做法是把 \(x_1\) 挪一点点，但先只让<b>一条路</b>看到这次挪动，另外两条路仍然用原来的 \(x_1\)，看损失变多少；三条路各试一次，再让三条路都看到。读数里的「实测」用损失的变化除以挪动的多少，不用导数；旁边那个用局部导数和梯度乘出来。</p>
+  <p>依次点「只有 \(z_1\)」「只有 \(z_2\)」「只有 \(z_3\)」，记下第一个读数，再点「三条都看到」，看它是不是差不多等于前三个加起来。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>挪谁</label><div class="seg" id="who5"><button data-v="0" aria-pressed="true">\(x_1\)</button><button data-v="1" aria-pressed="false">\(x_2\)</button></div></div>
+      <div class="ctrl"><label>谁看到</label><div class="seg" id="path5"><button data-v="0" aria-pressed="false">只有 \(z_1\)</button><button data-v="1" aria-pressed="false">只有 \(z_2\)</button><button data-v="2" aria-pressed="false">只有 \(z_3\)</button><button data-v="all" aria-pressed="true">三条都看到</button></div></div>
+      <div class="ctrl"><label for="d5">挪多少</label><input id="d5" type="range" min="0.01" max="0.2" step="0.01" value="0.01"><b id="d5v"></b></div>
+    </div>
+    <div class="key"><span><i style="background:var(--accent)"></i>挪动经过的路</span><span><i style="background:var(--ok)"></i>局部导数</span><span><i style="background:var(--warn)"></i>反向的梯度</span></div>
+    <svg id="fig5" viewBox="0 0 800 320" role="img" aria-label="一个输入分头进入三个 z，再汇合到损失"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r5m">–</b><span>实测：损失变了多少 ÷ 挪了多少</span></div>
+      <div class="ro warn"><b id="r5p">–</b><span>按局部导数算：看到的路相加</span></div>
+      <div class="ro"><b id="r5L">–</b><span>损失从多少变到多少</span></div>
+    </div>
+    <div class="tw"><table id="tb5"></table></div>
+    <p class="note">挪得越小，实测和算出来的越接近；挪得大了会差一点，因为导数说的是「挪一点点」时的倍数。\(z_3\) 是负数，挪动走到这里就被 ReLU 截住，所以它后面那条线不亮，损失也不动。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
+const TOY = /*TOY*/{"expr": {"a": 2.0, "b": 3.0, "c": 1.0}, "net": {"w11": 0.5, "w12": -0.3, "w21": -0.2, "w22": 0.4, "w31": 0.1, "w32": 0.1, "b1": 0.2, "b2": 0.0, "b3": -0.5, "v1": 0.8, "v2": -0.5, "v3": 0.3, "c": 0.1, "x1": 1.0, "x2": 2.0, "y": 1.0}, "models": {"gpt2": 124439808, "l8": 8030261248, "l70": 70553706496}}/*END*/;   // 默认数字来自 labs-src/backpropagation/toy.py，和文章里手算的是同一组
 /* ===== 最小自动微分器（标量版）：前向建图并记下局部导数，反向按拓扑逆序乘加。浏览器与 node 共用 ===== */
 class V {
   constructor(data, parents = [], op = '', local = []) { this.data = data; this.grad = 0; this.parents = parents; this.op = op; this.local = local; this.label = ''; }
@@ -210,9 +269,9 @@ function backward(root, onStep) {
 }
 /* ===== 两层网络 2→3→1（13 个参数），单样本 ===== */
 const PN = ['w11', 'w12', 'w21', 'w22', 'w31', 'w32', 'b1', 'b2', 'b3', 'v1', 'v2', 'v3', 'c'];
-const PL = { w11: 'w¹₁₁', w12: 'w¹₁₂', w21: 'w¹₂₁', w22: 'w¹₂₂', w31: 'w¹₃₁', w32: 'w¹₃₂', b1: 'b¹₁', b2: 'b¹₂', b3: 'b¹₃', v1: 'w²₁', v2: 'w²₂', v3: 'w²₃', c: 'b²' };
-const DEF2 = { w11: 0.5, w12: -0.3, w21: -0.2, w22: 0.4, w31: 0.1, w32: 0.1, b1: 0.2, b2: 0, b3: -0.5, v1: 0.8, v2: -0.5, v3: 0.3, c: 0.1, x1: 1, x2: 2, y: 1 };
-// 返回 {L, nodes}：nodes 里是图上要展示的中间节点
+const PT = { w11: 'w^{(1)}_{11}', w12: 'w^{(1)}_{12}', w21: 'w^{(1)}_{21}', w22: 'w^{(1)}_{22}', w31: 'w^{(1)}_{31}', w32: 'w^{(1)}_{32}', b1: 'b^{(1)}_1', b2: 'b^{(1)}_2', b3: 'b^{(1)}_3', v1: 'w^{(2)}_1', v2: 'w^{(2)}_2', v3: 'w^{(2)}_3', c: 'b^{(2)}' };
+const DEF2 = TOY.net;
+// 返回 {L, P, x, z, h, yh}：图上要展示的中间节点
 function net2(p, act) {
   const P = {}; PN.forEach((k) => { P[k] = new V(p[k]); P[k].label = k; });
   const x = [new V(p.x1), new V(p.x2)]; x[0].label = 'x1'; x[1].label = 'x2';
@@ -223,44 +282,70 @@ function net2(p, act) {
   return { L, P, x, z, h, yh };
 }
 function numGrad2(p, act, k, eps = 1e-5) { const a = { ...p, [k]: p[k] + eps }, b = { ...p, [k]: p[k] - eps }; return (net2(a, act).L.data - net2(b, act).L.data) / (2 * eps); }
+// 实验 05：第 j 个输入挪 d，只有 on[i] 为真的那条路看到
+function lossVia(p, j, on, d) {
+  const h = [0, 1, 2].map((i) => { const x = [p.x1, p.x2]; if (on[i]) x[j] += d; return Math.max(0, p['w' + (i + 1) + '1'] * x[0] + p['w' + (i + 1) + '2'] * x[1] + p['b' + (i + 1)]); });
+  const yh = p.v1 * h[0] + p.v2 * h[1] + p.v3 * h[2] + p.c; return 0.5 * (yh - p.y) ** 2;
+}
+/* ===== 实验 04：普通链与残差链 ===== */
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function chains4(L, g, seed) {
+  const r = rng(seed), gs = Array.from({ length: L }, () => (r() < 0.5 ? -g : g));
+  const build = (res) => { const x = new V(1); const hs = [x]; let h = x; for (let i = 0; i < L; i++) { const d = h.mul(gs[i]); h = res ? h.add(d) : d; hs.push(h); } return { hs, out: h }; };
+  const A = build(false), B = build(true);
+  const nA = backward(A.out).length, nB = backward(B.out).length;
+  return { gs, plain: A.hs.map((n) => Math.abs(n.grad)), res: B.hs.map((n) => Math.abs(n.grad)), nodes: nA + nB };
+}
+function chain1(xv) { const x = new V(xv); const u = x.mul(2).add(1), v = u.tanh(), y = v.pow(2); return { x, u, v, y }; }
 
 if (typeof document !== 'undefined') {
+/* 公式：行内 \( … \)，独立 \[ … \]；JS 里拼的公式用 K() */
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+const K = (s) => katex.renderToString(s, { throwOnError: false });
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const SUB = ['₀', '₁', '₂', '₃'];
-const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
-const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 0.01 && a < 1000) return a < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return `${m}×10${sup(+e)}`; };
-const f4 = (v) => (Math.abs(v) < 5e-5 ? '0' : (+v.toFixed(4)).toString());
-const big = (n) => n >= 1e9 ? (n / 1e9).toPrecision(3).replace(/\.?0+$/, '') + ' B' : n >= 1e6 ? (n / 1e6).toPrecision(3).replace(/\.?0+$/, '') + ' M' : n >= 1e3 ? (n / 1e3).toPrecision(3).replace(/\.?0+$/, '') + ' K' : String(n);
+const f4 = (v) => (Math.abs(v) < 5e-5 ? '0' : (+v.toFixed(4)).toString());        // 放进公式
+const m4 = (v) => f4(v).replace('-', '−');                                        // 放进图和表
+const p4 = (v) => (v < -5e-5 ? `(${f4(v)})` : f4(v));                             // 乘号后面的负数加括号
+const mul = (v) => (v < -5e-5 ? `×(${m4(v)})` : `×${m4(v)}`);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const sciHTML = (v, d = 1) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 0.001 && a < 1e4) return a >= 1000 ? String(Math.round(v)) : String(+v.toPrecision(3)).replace('-', '−'); const [q, e] = v.toExponential(d).split('e'); return K(`${q}\\times10^{${+e}}`); };
+const big = (n) => { const r = (v) => String(+v.toPrecision(3)); return n >= 1e12 ? r(n / 1e12) + ' T' : n >= 1e9 ? r(n / 1e9) + ' B' : n >= 1e6 ? r(n / 1e6) + ' M' : n >= 1e3 ? r(n / 1e3) + ' K' : String(n); };
 function seg(id, cb) {
   const el = $(id);
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
   return () => { const b = el.querySelector('[aria-pressed=true]'); return b ? b.dataset.v : null; };
 }
 function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+/* ---------- 画图小工具：和文章里的分镜图同一套画法 ---------- */
+// 文字：s 是字符串，或 [[文字, 样式]]：i 斜体变量、s 下标、p 上标、'' 正体；halo 用底色描边，压在线上也看得清
+function T(x, y, s, col, fs, o = {}) {
+  let inner = '';
+  if (typeof s === 'string') inner = esc(s);
+  else { let off = 0; s.forEach(([t, k]) => { const want = k === 's' ? fs * 0.25 : k === 'p' ? -fs * 0.38 : 0; inner += `<tspan${want !== off ? ` dy="${(want - off).toFixed(1)}"` : ''}${k === 'i' ? ' font-style="italic"' : k === 's' || k === 'p' ? ` font-size="${(fs * 0.72).toFixed(1)}"` : ''}>${esc(t)}</tspan>`; off = want; }); }
+  let plate = '';
+  if (o.plate) { const w = fs * [...(typeof s === 'string' ? s : s.map((t) => t[0]).join(''))].reduce((a, c) => a + ('. '.includes(c) ? 0.25 : '()'.includes(c) ? 0.33 : 0.55), 0) + 6, a = o.a || 'middle', x0 = a === 'start' ? x - 3 : a === 'end' ? x - w + 3 : x - w / 2; plate = `<rect x="${x0.toFixed(1)}" y="${(y - fs * 0.78).toFixed(1)}" width="${w.toFixed(1)}" height="${(fs * 0.95).toFixed(1)}" fill="${css('--paper')}"/>`; }
+  return plate + `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" text-anchor="${o.a || 'middle'}"${o.w ? ` font-weight="${o.w}"` : ''} fill="${col}"${o.halo ? ` stroke="${css('--paper')}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : ''}>${inner}</text>`;
+}
+const pow10 = (e) => [['10', ''], [String(e).replace('-', '−'), 'p']];
+function sciParts(v) { const [q, e] = v.toExponential(1).split('e'); return [[`${q.replace('-', '−')} × 10`, ''], [String(+e).replace('-', '−'), 'p']]; }
 function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
 function logAxis(lo, hi, X0, X1, Y, mu, li, fs = 12) {
   let s = ''; const step = Math.max(1, Math.ceil((hi - lo) / 8));
-  for (let e = Math.ceil(lo); e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/><text x="${X0 - 6}" y="${Y(e) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">10${sup(e)}</text>`;
+  for (let e = Math.ceil(lo); e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/>` + T(X0 - 6, Y(e) + 5, pow10(e), mu, fs, { a: 'end' });
   return s;
 }
-// 画一个计算图节点：框 + 名字 + 上方值（accent）+ 下方梯度（warn）
+function arrow(x1, y1, x2, y2, col, w = 1.6) {
+  const ang = Math.atan2(y2 - y1, x2 - x1), L = w >= 2 ? 11 : 9, a = 0.42, bx = x2 - L * 0.8 * Math.cos(ang), by = y2 - L * 0.8 * Math.sin(ang);
+  return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="${w}"/><path d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(x2 - L * Math.cos(ang - a)).toFixed(1)} ${(y2 - L * Math.sin(ang - a)).toFixed(1)}L${(x2 - L * Math.cos(ang + a)).toFixed(1)} ${(y2 - L * Math.sin(ang + a)).toFixed(1)}z" fill="${col}"/>`;
+}
+// 计算图节点：框 + 名字 + 上方的值（蓝）+ 下方的梯度（橙）；hl 是高亮边框的颜色
 function nodeBox(x, y, w, h, name, val, grad, fs, hl, id) {
-  const ac = css('--accent'), wa = css('--warn'), li = css('--line'), fg = css('--fg'), pa = css('--paper');
-  let s = `<g class="node" data-id="${id}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="6" fill="${pa}" stroke="${hl ? ac : li}" stroke-width="${hl ? 2.5 : 1.2}"/>`;
-  s += `<text x="${x}" y="${y + fs * 0.36}" font-size="${fs}" fill="${fg}" text-anchor="middle" font-style="italic">${name}</text>`;
-  if (val != null) s += `<text x="${x}" y="${y - h / 2 - fs * 0.35}" font-size="${fs}" fill="${ac}" text-anchor="middle">${val}</text>`;
-  if (grad != null) s += `<text x="${x}" y="${y + h / 2 + fs * 1.05}" font-size="${fs}" fill="${wa}" text-anchor="middle">${grad}</text>`;
+  let s = `<g${id ? ` class="node" data-id="${id}"` : ''}><rect x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w}" height="${h}" rx="6" fill="${css('--paper')}" stroke="${hl || css('--line')}" stroke-width="${hl ? 2.6 : 1.5}"/>`;
+  s += T(x, y + fs * 0.34, name, css('--fg'), fs);
+  if (val != null) s += T(x, y - h / 2 - fs * 0.42, val, css('--accent'), fs, { halo: 1 });
+  if (grad != null) s += T(x, y + h / 2 + fs * 1.15, grad, css('--warn'), fs, { halo: 1 });
   return s + '</g>';
-}
-function arrow(x1, y1, x2, y2, col, w = 1.6, label = '', fs = 12, labCol = '') {
-  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-  const ex = x2 - ux * 7, ey = y2 - uy * 7;
-  let s = `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${w}"/>`;
-  s += `<polygon points="${x2},${y2} ${ex - uy * 4},${ey + ux * 4} ${ex + uy * 4},${ey - ux * 4}" fill="${col}"/>`;
-  if (label) { const mx = (x1 + x2) / 2 - uy * fs * 0.9, my = (y1 + y2) / 2 + ux * fs * 0.9; s += `<text x="${mx}" y="${my + fs * 0.35}" font-size="${fs}" fill="${labCol || col}" text-anchor="middle">${label}</text>`; }
-  return s;
 }
 
 /* ---------- 00 表达式的计算图 ---------- */
@@ -274,202 +359,231 @@ function build0() {
   return { nodes: { a, b, c, u, v, y }, order, done };
 }
 const FWD0 = 6, BWD0 = 3;
+const NAME0 = { a: [['a', 'i']], b: [['b', 'i']], c: [['c', 'i']], u: [['u', 'i'], [' = ', ''], ['ab', 'i']], v: [['v', 'i'], [' = ', ''], ['u', 'i'], [' + ', ''], ['c', 'i']], y: [['y', 'i'], [' = ', ''], ['v', 'i'], ['2', 'p']] };
 function draw0() {
-  ['a', 'b', 'c'].forEach((k) => { $('#' + k + '0v').textContent = $('#' + k + '0').value; });
+  ['a', 'b', 'c'].forEach((k) => { $('#' + k + '0v').textContent = m4(+$('#' + k + '0').value); });
   const g = build0(), N = g.nodes, step = s0.step;
-  const [W, H, narrow] = vb('#fig0', 800, 350, 420, 600);
+  const [, , narrow] = vb('#fig0', 800, 350, 420, 600);
   const pos = narrow
     ? { a: [90, 60], b: [330, 60], u: [90, 215], c: [330, 215], v: [210, 370], y: [210, 525] }
-    : { a: [90, 95], b: [90, 235], u: [310, 160], c: [310, 285], v: [530, 222], y: [720, 222] };
-  const bw = narrow ? 116 : 120, bh = 50, fs = narrow ? 17 : 15;
-  const mu = css('--muted'), wa = css('--warn'), li = css('--line');
+    : { a: [100, 90], b: [100, 240], u: [310, 165], c: [310, 285], v: [530, 225], y: [710, 225] };
+  const bw = narrow ? 116 : 112, bh = 46, fs = narrow ? 19 : 18, wa = css('--warn'), ok = css('--ok'), ac = css('--accent'), li = css('--line');
   // 前向已揭示的节点：拓扑序前 step 个；反向已处理的节点：done 的前 step-FWD0 个
   const shown = new Set(g.order.slice(0, Math.min(step, FWD0)));
   const nb = Math.max(0, step - FWD0), processed = g.done.slice(0, nb), cur = nb > 0 ? g.done[nb - 1] : null;
   const hasGrad = new Set(); processed.forEach((n) => { hasGrad.add(n); n.parents.forEach((p) => hasGrad.add(p)); });
-  if (nb > 0) hasGrad.add(N.y);
   const edges = [['a', 'u'], ['b', 'u'], ['u', 'v'], ['c', 'v'], ['v', 'y']];
-  const opOf = { u: '×', v: '+', y: '²' };
-  let s = '';
+  let s = '', labs = '';
   edges.forEach(([p, q]) => {
-    const [x1, y1] = pos[p], [x2, y2] = pos[q];
-    let sx, sy, ex, ey;
-    if (narrow) { sx = x1; sy = y1 + bh / 2 + fs * 1.5; ex = x2; ey = y2 - bh / 2 - fs * 1.3; }
-    else { const dx = x2 - x1, dy = y2 - y1, ax = Math.abs(dx) > Math.abs(dy) * (bw / bh) ? bw / 2 / Math.abs(dx) : bh / 2 / Math.abs(dy); sx = x1 + dx * ax; sy = y1 + dy * ax; ex = x2 - dx * ax; ey = y2 - dy * ax; }
-    const child = N[q], k = child.parents.indexOf(N[p]);
-    const active = cur === child, had = processed.includes(child);
-    const lab = (active || had) ? `× ${f4(child.local[k])}` : '';
-    s += arrow(sx, sy, ex, ey, active ? wa : li, active ? 2.4 : 1.6, lab, fs - 1, active ? wa : mu);
+    const [x1, y1] = pos[p], [x2, y2] = pos[q], child = N[q], k = child.parents.indexOf(N[p]);
+    let A, B;
+    if (narrow) { A = [x1, y1 + bh / 2 + fs * 1.5]; B = [x2, y2 - bh / 2 - fs * 1.4]; }
+    else { A = [x1 + bw / 2 + 2, y1]; B = [x2 - bw / 2 - 2, y2]; }
+    const back = processed.includes(child), now = cur === child;
+    s += back ? arrow(...B, ...A, wa, now ? 3 : 2) : arrow(...A, ...B, shown.has(child) && g.order[step - 1] === child ? ac : li, 1.8);
+    if (shown.has(child)) { const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; labs += narrow ? T(mx + { a: 12, b: 0, u: -14, c: 14, v: 12 }[p], my + 6, mul(child.local[k]), ok, fs, { a: { a: 'start', b: 'middle', u: 'end', c: 'start', v: 'start' }[p], w: 600, halo: p !== 'b', plate: p === 'b' }) : T(mx, (y1 > y2 ? my + fs * 1.45 : my - fs * 0.55), mul(child.local[k]), ok, fs, { w: 600, a: p === 'v' ? 'middle' : 'start', halo: 1 }); }
   });
+  s += labs;
   Object.keys(pos).forEach((k) => {
-    const n = N[k], [x, y] = pos[k];
-    const nm = k + (opOf[k] ? ` <tspan fill="${mu}" font-style="normal" font-size="${fs - 2}">${k === 'y' ? 'v²' : k === 'u' ? 'a×b' : 'u+c'}</tspan>` : '');
-    s += nodeBox(x, y, bw, bh, nm, shown.has(n) ? f4(n.data) : null, hasGrad.has(n) ? (k === 'y' ? '∂y/∂y = 1' : `∂y/∂${k} = ${f4(n.grad)}`) : null, fs, cur === n || s0.sel === k, k);
+    const n = N[k], [x, y] = pos[k], isNew = cur ? cur.parents.includes(n) : g.order[step - 1] === n;
+    const gr = hasGrad.has(n) ? [['∂', ''], ['y', 'i'], ['/∂', ''], [k, 'i'], [` = ${m4(n.grad)}`, '']] : null;
+    s += nodeBox(x, y, bw, bh, NAME0[k], shown.has(n) ? m4(n.data) : null, gr, fs, s0.sel === k ? css('--fg') : isNew && step ? (cur ? wa : ac) : null, k);
   });
   $('#fig0').innerHTML = s;
-  $('#fig0').querySelectorAll('.node').forEach((el) => el.addEventListener('click', () => { s0.sel = el.dataset.id; draw0(); }));
+  $('#fig0').querySelectorAll('.node').forEach((el) => el.addEventListener('click', () => { s0.sel = s0.sel === el.dataset.id ? null : el.dataset.id; draw0(); }));
   // 文字说明
-  const d = (k) => f4(N[k].data), gr = (k) => f4(N[k].grad);
+  const d = (k) => f4(N[k].data), D = (k) => p4(N[k].data), gr = (k) => f4(N[k].grad), Gp = (k) => p4(N[k].grad), dv = (k) => `\\frac{\\partial y}{\\partial ${k}}`;
   const desc = {
-    a: `a = ${d('a')}，是叶子节点（没有输入）。它只接收梯度：∂y/∂a = ∂y/∂u × ∂u/∂a = ${gr('u')} × b = ${gr('u')} × ${d('b')} = ${gr('a')}。`,
-    b: `b = ${d('b')}，叶子节点。∂y/∂b = ∂y/∂u × ∂u/∂b = ${gr('u')} × a = ${gr('u')} × ${d('a')} = ${gr('b')}。`,
-    c: `c = ${d('c')}，叶子节点。∂y/∂c = ∂y/∂v × ∂v/∂c = ${gr('v')} × 1 = ${gr('c')}。`,
-    u: `u = a × b = ${d('a')} × ${d('b')} = ${d('u')}。前向时记下局部导数：∂u/∂a = b = ${d('b')}，∂u/∂b = a = ${d('a')}。反向收到 ∂y/∂u = ${gr('u')}，分别乘上局部导数交给 a 和 b。`,
-    v: `v = u + c = ${d('u')} + ${d('c')} = ${d('v')}。加法的局部导数都是 1，所以收到的 ∂y/∂v = ${gr('v')} 原样交给 u 和 c。`,
-    y: `y = v² = ${d('y')}。出发点 ∂y/∂y = 1；局部导数 ∂y/∂v = 2v = ${f4(2 * N.v.data)}，交给 v。`,
+    a: () => `点中 ${K('a')}：它从 ${K('u')} 那里收到 ${K(gr('u'))}，乘上这条线的局部导数 ${K('b=' + d('b'))}：${K(`${dv('a')} = ${gr('u')} \\times ${D('b')} = ${gr('a')}`)}`,
+    b: () => `点中 ${K('b')}：它从 ${K('u')} 那里收到 ${K(gr('u'))}，乘上这条线的局部导数 ${K('a=' + d('a'))}：${K(`${dv('b')} = ${gr('u')} \\times ${D('a')} = ${gr('b')}`)}`,
+    c: () => `点中 ${K('c')}：它从 ${K('v')} 那里收到 ${K(gr('v'))}，加法的局部导数是 1：${K(`${dv('c')} = ${gr('v')} \\times 1 = ${gr('c')}`)}`,
+    u: () => `点中 ${K('u')}：值是 ${K(`${d('a')} \\times ${D('b')} = ${d('u')}`)}。反向时从 ${K('v')} 收到 ${K(gr('v'))}，乘 1，还是 ${K(gr('u'))}；再乘上 ${K('b')} 交给 ${K('a')}，乘上 ${K('a')} 交给 ${K('b')}。`,
+    v: () => `点中 ${K('v')}：值是 ${K(`${d('u')} + ${D('c')} = ${d('v')}`)}。反向时从 ${K('y')} 收到 1，乘上局部导数 ${K(`2v = ${f4(2 * N.v.data)}`)}，再原样交给 ${K('u')} 和 ${K('c')}。`,
+    y: () => `点中 ${K('y')}：值是 ${K(`${D('v')}^2 = ${d('y')}`)}。它是出发点，${K('y')} 对自己的梯度是 1。`,
   };
   let txt;
-  if (s0.sel) txt = desc[s0.sel];
-  else if (step === 0) txt = '还没开始。前向会从左到右算出每个节点的值。';
-  else if (step <= FWD0) { const n = g.order[step - 1]; txt = `前向第 ${step} 步：算出 ${n.label} = ${f4(n.data)}${n.parents.length ? `，并记下它对输入的局部导数 [${n.local.map(f4).join(', ')}]` : ''}。`; }
-  else { const n = cur; txt = `反向第 ${nb} 步：处理 ${n.label}。它的梯度 ${n.label === 'y' ? '1' : f4(n.grad)} 乘上局部导数，加到输入上：` + n.parents.map((p, k) => `∂y/∂${p.label} += ${f4(n.local[k])} × ${f4(n.grad)}`).join('；') + '。'; }
-  if (step === FWD0 + BWD0 && !s0.sel) txt += ' 反向走完，三个叶子的梯度都有了。';
-  $('#det0').textContent = txt;
-  $('#r0y').textContent = step >= FWD0 ? f4(N.y.data) : '–';
-  $('#r0a').textContent = hasGrad.has(N.a) ? f4(N.a.grad) : '–';
-  $('#r0b').textContent = hasGrad.has(N.b) ? f4(N.b.grad) : '–';
-  $('#r0c').textContent = hasGrad.has(N.c) ? f4(N.c.grad) : '–';
+  if (s0.sel) txt = desc[s0.sel]();
+  else if (step === 0) txt = '还没开始。点「下一步」，先从左到右填上每个数的值。';
+  else if (step <= FWD0) { const n = g.order[step - 1], k = n.label; txt = `前向第 ${step} 步：${{ a: K('a = ' + d('a')), b: K('b = ' + d('b')), c: K('c = ' + d('c')), u: K(`u = ${d('a')} \\times ${D('b')} = ${d('u')}`) + `，同时记下两条线的局部导数 ${K(D('b'))} 和 ${K(D('a'))}`, v: K(`v = ${d('u')} + ${D('c')} = ${d('v')}`) + '，两条线的局部导数都是 1', y: K(`y = ${D('v')}^2 = ${d('y')}`) + `，这条线的局部导数是 ${K(`2v = ${f4(2 * N.v.data)}`)}` }[k]}。`; }
+  else { const n = cur; txt = `反向第 ${nb} 站，从 ${K(n.label)} 往回退：` + n.parents.map((p, k) => K(`${dv(p.label)} = ${f4(n.grad)} \\times ${p4(n.local[k])} = ${f4(p.grad)}`)).join('，') + '。'; }
+  if (step === FWD0 + BWD0 && !s0.sel) txt += '走完了，三个数的梯度都有了。';
+  $('#det0').innerHTML = txt;
+  $('#r0y').textContent = step >= FWD0 ? m4(N.y.data) : '–';
+  ['a', 'b', 'c'].forEach((k) => { $('#r0' + k).textContent = hasGrad.has(N[k]) ? m4(N[k].grad) : '–'; });
   $('#prev0').disabled = step === 0; $('#next0').disabled = step >= FWD0 + BWD0;
 }
-['a', 'b', 'c'].forEach((k) => $('#' + k + '0').addEventListener('input', () => { s0.sel = null; draw0(); }));
+['a', 'b', 'c'].forEach((k) => { $('#' + k + '0').value = TOY.expr[k]; $('#' + k + '0').addEventListener('input', () => { s0.sel = null; draw0(); }); });
 $('#next0').addEventListener('click', () => { s0.step = Math.min(FWD0 + BWD0, s0.step + 1); s0.sel = null; draw0(); });
 $('#prev0').addEventListener('click', () => { s0.step = Math.max(0, s0.step - 1); s0.sel = null; draw0(); });
 $('#all0').addEventListener('click', () => { s0.step = FWD0 + BWD0; s0.sel = null; draw0(); });
 $('#reset0').addEventListener('click', () => { s0.step = 0; s0.sel = null; draw0(); });
 
 /* ---------- 01 一条链 ---------- */
-function chain1(xv) { const x = new V(xv); const u = x.mul(2).add(1), v = u.tanh(), y = v.pow(2); return { x, u, v, y }; }
 function draw1() {
-  const xv = +$('#x1').value; $('#x1v').textContent = xv.toFixed(2);
+  const xv = +$('#x1').value; $('#x1v').textContent = xv.toFixed(2).replace('-', '−');
   const g = chain1(xv); backward(g.y);
   const dudx = 2, dvdu = 1 - g.v.data ** 2, dydv = 2 * g.v.data, prod = dudx * dvdu * dydv;
   const h = 1e-5, num = (chain1(xv + h).y.data - chain1(xv - h).y.data) / (2 * h);
-  const mu = css('--muted'), wa = css('--warn'), ac = css('--accent'), li = css('--line'), fg = css('--fg');
-  // 左：链
-  const W = 400, H = 230, fs = 14, xs = [50, 150, 250, 350], yc = 70, bw = 68, bh = 42;
-  const names = ['x', 'u', 'v', 'y'], vals = [g.x, g.u, g.v, g.y], labs = ['du/dx = 2', `dv/du = 1 − v² = ${f4(dvdu)}`, `dy/dv = 2v = ${f4(dydv)}`];
+  const mu = css('--muted'), wa = css('--warn'), ac = css('--accent'), li = css('--line'), ok = css('--ok');
+  // 左：链。上方是值，线下是局部导数，方框下是梯度
+  const W = 400, H = 230, fs = 16, xs = [42, 147, 253, 358], yc = 50, bw = 44, bh = 34;
   let s = '';
-  for (let i = 0; i < 3; i++) { s += arrow(xs[i] + bw / 2, yc, xs[i + 1] - bw / 2, yc, wa, 1.6); }
-  names.forEach((n, i) => { s += nodeBox(xs[i], yc, bw, bh, n, f4(vals[i].data), null, fs, false, n); });
-  labs.forEach((t, i) => { s += `<text x="${W / 2}" y="${140 + i * 20}" font-size="${fs - 1}" fill="${wa}" text-anchor="middle">${t}</text>`; });
-  s += `<text x="${W / 2}" y="${212}" font-size="${fs + 1}" fill="${fg}" text-anchor="middle">dy/dx = 2 × ${f4(dvdu)} × ${f4(dydv)} = <tspan fill="${wa}">${f4(prod)}</tspan></text>`;
+  for (let i = 0; i < 3; i++) s += arrow(xs[i + 1] - bw / 2 - 2, yc, xs[i] + bw / 2 + 2, yc, wa, 2);
+  [2, dvdu, dydv].forEach((v, i) => { s += T((xs[i] + xs[i + 1]) / 2, yc + 58, mul(v), ok, fs, { w: 600 }) + `<line x1="${(xs[i] + xs[i + 1]) / 2}" y1="${yc + 8}" x2="${(xs[i] + xs[i + 1]) / 2}" y2="${yc + 42}" stroke="${ok}" stroke-width="1.2" stroke-dasharray="3 3"/>`; });
+  [['x', g.x], ['u', g.u], ['v', g.v], ['y', g.y]].forEach(([n, o], i) => { s += nodeBox(xs[i], yc, bw, bh, [[n, 'i']], m4(o.data), m4(o.grad), fs, null); });
   $('#fig1a').innerHTML = s;
+  $('#eq1').innerHTML = K(`\\begin{aligned}\\frac{\\mathrm dy}{\\mathrm dx} &= 2 \\times ${p4(dvdu)} \\times ${p4(dydv)} \\\\ &= ${f4(prod)}\\end{aligned}`);
   // 右：曲线 + 切线
-  const pl = 34, pr = 10, pt = 10, pb = 26, X = (x) => pl + (x + 2) / 4 * (W - pl - pr), Y = (y) => pt + (1 - y) * (H - pt - pb);
+  const pl = 34, pr = 10, pt = 14, pb = 26, X = (x) => pl + (x + 2) / 4 * (W - pl - pr), Y = (y) => pt + (1.05 - y) / 1.05 * (H - pt - pb);
   s = '';
-  [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text>`);
-  [-2, -1, 0, 1, 2].forEach((v) => s += `<text x="${X(v)}" y="${H - 8}" font-size="12" fill="${mu}" text-anchor="middle">${v}</text>`);
+  [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + T(pl - 6, Y(v) + 5, String(v), mu, 14, { a: 'end' }));
+  [-2, -1, 0, 1, 2].forEach((v) => s += T(X(v), H - 8, m4(v), mu, 14));
   const pts = []; for (let i = 0; i <= 160; i++) { const x = -2 + i / 40; pts.push([X(x), Y(chain1(x).y.data)]); }
-  s += polyline(pts, ac, 2);
-  const y0 = g.y.data, t = []; [-0.6, 0.6].forEach((d) => t.push([X(xv + d), Y(y0 + prod * d)]));
-  s += polyline(t, wa, 2);
-  s += `<circle cx="${X(xv)}" cy="${Y(y0)}" r="4" fill="${wa}"/>`;
+  s += polyline(pts, ac, 2.5);
+  const y0 = g.y.data; // 切线：长度固定，裁在画布里
+  const cl = (d) => { let k = d; const yy = y0 + prod * d; if (yy > 1.05) k = (1.05 - y0) / prod; if (yy < 0) k = -y0 / prod; const xx = xv + k; if (xx > 2) k = 2 - xv; if (xx < -2) k = -2 - xv; return k; };
+  s += polyline([-0.6, 0.6].map(cl).map((d) => [X(xv + d), Y(y0 + prod * d)]), wa, 2.5);
+  s += `<circle cx="${X(xv)}" cy="${Y(y0)}" r="5" fill="${wa}"/>`;
   $('#fig1b').innerHTML = s;
-  $('#r1p').textContent = f4(prod); $('#r1g').textContent = f4(g.x.grad); $('#r1n').textContent = f4(num);
+  $('#r1p').textContent = m4(prod); $('#r1g').textContent = m4(g.x.grad); $('#r1n').textContent = m4(num);
 }
 $('#x1').addEventListener('input', draw1);
 
 /* ---------- 02 两层小网络 ---------- */
-const p2 = { ...DEF2 };
+const p2 = { ...DEF2 }; let st2 = 6;
 const get2 = seg('#act2', () => draw2());
+const ST2 = ['前向：只有值，还没有梯度', `第 1 站：退到 ${K('\\hat y')}`, '第 2 站：输出层的 4 个参数', `第 3 站：退到 ${K('h')}`, `第 4 站：退过激活函数，到 ${K('z')}`, '第 5 站：第一层的 9 个参数', `第 6 站：退到 ${K('x')}，走完了`];
 (function initGrid() {
-  const keys = ['x1', 'x2', 'y', ...PN], lab = { x1: 'x₁', x2: 'x₂', y: 'y（目标）', ...PL };
-  $('#pg2').innerHTML = keys.map((k) => `<label><i>${lab[k]}</i><input type="number" step="0.1" data-k="${k}" value="${DEF2[k]}"></label>`).join('');
+  const keys = ['x1', 'x2', 'y', ...PN], lab = { x1: 'x_1', x2: 'x_2', y: 'y', ...PT };
+  $('#pg2').innerHTML = keys.map((k) => `<label><span>${K(lab[k])}${k === 'y' ? '（答案）' : ''}</span><input type="number" step="0.1" data-k="${k}" aria-label="${k}" value="${DEF2[k]}"></label>`).join('');
   $('#pg2').addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); if (isFinite(v)) { p2[k] = v; draw2(); } });
 })();
 function setGrid2() { $('#pg2').querySelectorAll('input').forEach((el) => { el.value = +p2[el.dataset.k].toFixed(2); }); }
+const NM = (k) => (k === 'yh' ? [['ŷ', 'i']] : k === 'L' ? [['L', 'i']] : [[k[0], 'i'], [k[1], 's']]);
 function draw2() {
   const act = get2(), g = net2(p2, act); backward(g.L);
-  const mu = css('--muted'), wa = css('--warn'), ac = css('--accent'), li = css('--line'), fg = css('--fg');
-  const [W, H, narrow] = vb('#fig2', 800, 320, 420, 450);
-  const fs = narrow ? 15 : 14, bw = narrow ? 96 : 100, bh = 40;
-  const px = narrow ? [[150, 50], [270, 50]] : [[110, 110], [110, 210]];
-  const ph = narrow ? [[70, 215], [210, 215], [350, 215]] : [[400, 55], [400, 160], [400, 265]];
-  const py = narrow ? [210, 380] : [660, 160];
-  let s = '';
-  // 边：x→h 带权重标签（宽屏），h→ŷ
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-    const [x1, y1] = px[j], [x2, y2] = ph[i];
-    const w = p2['w' + (i + 1) + (j + 1)];
-    if (narrow) s += arrow(x1, y1 + bh / 2 + 2, x2, y2 - bh / 2 - 16, li, 1.2);
-    else { const lab = `${PL['w' + (i + 1) + (j + 1)]}=${f4(w)}`; const t = 0.62, mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t; s += arrow(x1 + bw / 2, y1, x2 - bw / 2, y2, li, 1.2); s += `<text x="${mx}" y="${my - 4}" font-size="11" fill="${mu}" text-anchor="middle">${lab}</text>`; }
-  }
-  for (let i = 0; i < 3; i++) {
-    const [x1, y1] = ph[i];
-    if (narrow) s += arrow(x1, y1 + bh / 2 + 18, py[0], py[1] - bh / 2 - 16, li, 1.2);
-    else { const t = 0.55, mx = x1 + (py[0] - x1) * t, my = y1 + (py[1] - y1) * t; s += arrow(x1 + bw / 2, y1, py[0] - bw / 2, py[1], li, 1.2); s += `<text x="${mx}" y="${my - 4}" font-size="11" fill="${mu}" text-anchor="middle">${PL['v' + (i + 1)]}=${f4(p2['v' + (i + 1)])}</text>`; }
-  }
-  // 节点
-  [0, 1].forEach((j) => { s += nodeBox(px[j][0], px[j][1], bw, bh, `x${SUB[j + 1]}`, f4(g.x[j].data), `${f4(g.x[j].grad)}`, fs, false, 'x' + j); });
-  [0, 1, 2].forEach((i) => {
-    const zi = g.z[i], hi = g.h[i], dead = act === 'relu' && zi.data <= 0;
-    s += nodeBox(ph[i][0], ph[i][1], bw, bh, `z${SUB[i + 1]} = ${f4(zi.data)} <tspan fill="${mu}" font-style="normal" font-size="${fs - 3}">→</tspan> h${SUB[i + 1]}`, f4(hi.data), `${f4(hi.grad)} → ${f4(zi.grad)}${dead ? (narrow ? ' 截断' : ' (ReLU 截断)') : ''}`, fs, dead, 'h' + i);
-  });
-  s += nodeBox(py[0], py[1], bw, bh, 'ŷ', f4(g.yh.data), `${f4(g.yh.grad)}`, fs, false, 'yh');
-  s += `<text x="${py[0]}" y="${py[1] + bh / 2 + fs * 2.4}" font-size="${fs}" fill="${fg}" text-anchor="middle">L = ½(ŷ − ${f4(p2.y)})² = <tspan fill="${ac}">${f4(g.L.data)}</tspan></text>`;
+  const mu = css('--muted'), wa = css('--warn'), li = css('--line'), ok = css('--ok');
+  const [, , nr] = vb('#fig2', 800, 340, 420, 330);
+  const fs = nr ? 15 : 17, bw = nr ? 38 : 54, bh = nr ? 30 : 36, CX = nr ? [25, 142, 214, 312, 392] : [60, 280, 410, 590, 735], RY = nr ? [66, 160, 254] : [66, 168, 270], XY = nr ? [113, 207] : [117, 219];
+  const pos = { x1: [CX[0], XY[0]], x2: [CX[0], XY[1]], yh: [CX[3], RY[1]], L: [CX[4], RY[1]] }, o = { x1: g.x[0], x2: g.x[1], yh: g.yh, L: g.L };
+  [0, 1, 2].forEach((i) => { pos['z' + (i + 1)] = [CX[1], RY[i]]; pos['h' + (i + 1)] = [CX[2], RY[i]]; o['z' + (i + 1)] = g.z[i]; o['h' + (i + 1)] = g.h[i]; });
+  const lvl = { L: 0, yh: 1, h: 3, z: 4, x: 6 }, L_ = (k) => lvl[k] ?? lvl[k[0]];       // 第几站亮起
+  const has = (k) => (k === 'L' ? st2 >= 1 : st2 >= L_(k));
+  let s = '', labs = '';
+  const edge = (p, q, show, txt, col, t = 0.5, dy = -7) => {
+    const A = [pos[p][0] + bw / 2 + 2, pos[p][1]], B = [pos[q][0] - bw / 2 - 2, pos[q][1]], back = has(p), now = st2 === L_(p);
+    s += back ? arrow(...B, ...A, wa, now ? 2.6 : 1.7) : arrow(...A, ...B, li, 1.5);
+    if (show) { const flat = Math.abs(A[1] - B[1]) < 2; labs += T(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t + (flat ? dy : fs * 0.33), txt, col, fs - 1, { w: 600, plate: !flat }); }
+  };
+  for (let i = 1; i <= 3; i++) for (let j = 1; j <= 2; j++) { const k = 'w' + i + j; edge('x' + j, 'z' + i, st2 === 0 || st2 >= 5, st2 === 5 ? m4(g.P[k].grad) : st2 === 6 ? mul(p2[k]) : m4(p2[k]), st2 === 5 ? wa : st2 === 6 ? ok : mu, 0.68); }
+  for (let i = 1; i <= 3; i++) edge('z' + i, 'h' + i, st2 >= 4 && st2 !== 5 && !(nr && act === 'tanh'), mul(g.h[i - 1].local[0]), ok);
+  for (let i = 1; i <= 3; i++) { const k = 'v' + i; edge('h' + i, 'yh', st2 === 0 || st2 === 2 || st2 === 3 || st2 === 6, st2 === 2 ? m4(g.P[k].grad) : st2 === 0 ? m4(p2[k]) : mul(p2[k]), st2 === 2 ? wa : st2 === 0 ? mu : ok, nr ? 0.45 : 0.42); }
+  edge('yh', 'L', !nr && st2 >= 1, mul(g.yh.data - p2.y), ok);
+  s += labs;
+  Object.keys(pos).forEach((k) => { s += nodeBox(...pos[k], bw, bh, NM(k), m4(o[k].data), has(k) ? m4(o[k].grad) : null, fs, st2 >= 1 && st2 < 6 && st2 === L_(k) ? wa : null); });
   $('#fig2').innerHTML = s;
+  $('#st2').innerHTML = ST2[st2]; $('#prev2').disabled = st2 === 0; $('#next2').disabled = st2 === 6;
+  // 这一站在算什么
+  const d = f4(g.yh.grad), pd = (a, b) => `\\frac{\\partial ${a}}{\\partial ${b}}`, line = (i, up, loc, res) => `${up} \\times ${p4(loc)} &= ${f4(res)}`;
+  const al = (rows) => K(`\\begin{aligned}${rows.join(' \\\\[3pt] ')}\\end{aligned}`), I3 = [0, 1, 2];
+  const det = [
+    () => `线上灰色的数字是权重（偏置在上面的格子里）。${K(`\\hat y = ${f4(g.yh.data)}`)}，答案是 ${K(f4(p2.y))}，损失 ${K(`L = ${f4(g.L.data)}`)}。`,
+    () => al([`${pd('L', '\\hat y')} &= \\hat y - y`, `&= ${f4(g.yh.data)} - ${p4(p2.y)} = ${d}`]),
+    () => `线上换成了权重的梯度 = 左端的 ${K('h')} × 右端的 ${K(d)}；偏置 ${K('b^{(2)}')} 的梯度就是 ${K(d)}。<br>` + al(I3.map((i) => line(i, p4(g.h[i].data), g.yh.grad, g.P['v' + (i + 1)].grad))),
+    () => `每个 ${K('h')} 收到右边的 ${K(d)}，乘上那条线的权重。<br>` + al(I3.map((i) => line(i, d, p2['v' + (i + 1)], g.h[i].grad))),
+    () => (act === 'relu' ? 'ReLU 的局部导数：正数是 1，负数是 0。' : `${K('\\tanh')} 的局部导数是 ${K('1 - h^2')}。`) + '<br>' + al(I3.map((i) => line(i, f4(g.h[i].grad), g.h[i].local[0], g.z[i].grad))),
+    () => `线上换成了权重的梯度 = 左端的 ${K('x')} × 右端 ${K('z')} 的梯度；三个偏置的梯度就等于 ${K('z')} 的梯度。<br>` + al(I3.map((i) => `${p4(p2.x1)} \\times ${p4(g.z[i].grad)} &= ${f4(g.P['w' + (i + 1) + '1'].grad)}`)) + '　' + al(I3.map((i) => `${p4(p2.x2)} \\times ${p4(g.z[i].grad)} &= ${f4(g.P['w' + (i + 1) + '2'].grad)}`)),
+    () => `${K('x_1')} 分头进了三个 ${K('z')}，三条路带回的梯度相加，${K('x_2')} 也一样。<br>` + al([0, 1].map((j) => `${pd('L', 'x_' + (j + 1))} &= ${I3.map((i) => { const v = g.z[i].grad * p2['w' + (i + 1) + (j + 1)]; return (i && v > -5e-5 ? '+ ' : v < -5e-5 ? '- ' : '') + f4(Math.abs(v)); }).join(' ')} = ${f4(g.x[j].grad)}`)),
+  ];
+  $('#det2').innerHTML = det[st2]();
   // 表：13 个参数
-  let maxE = 0; const rows = PN.map((k) => { const n = numGrad2(p2, act, k); const e = Math.abs(g.P[k].grad - n); maxE = Math.max(maxE, e); return `<tr><td><i>${PL[k]}</i></td><td class="num">${f4(p2[k])}</td><td class="num" style="color:${wa}">${g.P[k].grad.toFixed(6)}</td><td class="num">${n.toFixed(6)}</td><td class="num">${sci(e)}</td></tr>`; });
-  $('#tb2').innerHTML = `<tr><th>参数</th><th class="num">当前值</th><th class="num">反向传播算出的梯度</th><th class="num">数值微分（h = 10⁻⁵）</th><th class="num">差</th></tr>` + rows.join('');
-  $('#r2L').textContent = f4(g.L.data); $('#r2d').textContent = f4(g.yh.grad); $('#r2e').textContent = sci(maxE); $('#r2n').textContent = `${2 * PN.length} 次（13 × 2）`;
+  let maxE = 0; const rows = PN.map((k) => { const n = numGrad2(p2, act, k), e = Math.abs(g.P[k].grad - n); maxE = Math.max(maxE, e); return `<tr><td>${K(PT[k])}</td><td class="num">${m4(p2[k])}</td><td class="num" style="color:var(--warn)">${g.P[k].grad.toFixed(6).replace('-', '−')}</td><td class="num">${n.toFixed(6).replace('-', '−')}</td><td class="num">${sciHTML(e)}</td></tr>`; });
+  $('#tb2').innerHTML = `<tr><th>参数</th><th class="num">当前值</th><th class="num">反向传播</th><th class="num">数值微分</th><th class="num">差</th></tr>` + rows.join('');
+  $('#r2L').textContent = m4(g.L.data); $('#r2d').textContent = m4(g.yh.grad); $('#r2e').innerHTML = sciHTML(maxE); $('#r2n').textContent = `${2 * PN.length} 次（13 × 2）`;
 }
 $('#rand2').addEventListener('click', () => { PN.forEach((k) => { p2[k] = Math.round((Math.random() * 2 - 1) * 10) / 10; }); p2.x1 = Math.round((Math.random() * 4 - 2) * 10) / 10; p2.x2 = Math.round((Math.random() * 4 - 2) * 10) / 10; setGrid2(); draw2(); });
 $('#def2').addEventListener('click', () => { Object.assign(p2, DEF2); setGrid2(); draw2(); });
+$('#first2').addEventListener('click', () => { st2 = 0; draw2(); });
+$('#prev2').addEventListener('click', () => { st2 = Math.max(0, st2 - 1); draw2(); });
+$('#next2').addEventListener('click', () => { st2 = Math.min(6, st2 + 1); draw2(); });
 
 /* ---------- 03 代价对比 ---------- */
 const BWD_COST = 3; // 一次前向 + 一次反向（约两次前向）
-function fmtT(ms) { const s = ms / 1000; if (s < 60) return `${+s.toPrecision(3)} s`; if (s < 3600) return `${+(s / 60).toPrecision(3)} min`; if (s < 86400) return `${+(s / 3600).toPrecision(3)} h`; if (s < 86400 * 365.25) return `${+(s / 86400).toPrecision(3)} d`; const y = s / (86400 * 365.25); return y < 1e4 ? `${+y.toPrecision(3)} yr` : `${sci(y)} yr`; }
-const pre3 = seg('#pre3', (v) => { $('#n3').value = Math.log10(+v).toFixed(1); draw3(+v); });
-function draw3(nExact) {
-  const n = nExact ?? Math.round(10 ** +$('#n3').value); $('#n3v').textContent = (+$('#n3').value).toFixed(1) + ` ≈ ${big(n)}`;
-  if (nExact == null) $('#pre3').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+function fmtT(ms) { const s = ms / 1000, r = (v) => +v.toPrecision(3); if (s < 60) return `${r(s)} s`; if (s < 3600) return `${r(s / 60)} min`; if (s < 86400) return `${r(s / 3600)} h`; if (s < 86400 * 365.25) return `${r(s / 86400)} 天`; const y = s / (86400 * 365.25); return y < 1e4 ? `${r(y)} 年` : `${sciHTML(y)} 年`; }
+const MODEL3 = { 13: 13, gpt2: TOY.models.gpt2, l8: TOY.models.l8, l70: TOY.models.l70 }; let exact3 = null;
+seg('#pre3', (v) => { exact3 = MODEL3[v]; $('#n3').value = Math.log10(exact3).toFixed(1); draw3(); });
+function draw3() {
+  const n = exact3 ?? Math.round(10 ** +$('#n3').value); $('#n3v').innerHTML = exact3 ? exact3.toLocaleString('en-US') : K(`10^{${(+$('#n3').value).toFixed(1)}}`) + ` ≈ ${big(n)}`;
+  if (exact3 == null) $('#pre3').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   const mu = css('--muted'), wa = css('--warn'), ac = css('--accent'), li = css('--line'), fg = css('--fg');
-  const [W, H, narrow] = vb('#fig3', 800, 230, 420, 260), fs = narrow ? 14 : 13;
-  const pl = narrow ? 80 : 190, pr = narrow ? 64 : 20, pt = 10, pb = 28, lo = 0, hi = 12;
+  const [W, H, narrow] = vb('#fig3', 800, 230, 420, 260), fs = narrow ? 15 : 15;
+  const pl = narrow ? 78 : 200, pr = narrow ? 84 : 90, pt = 10, pb = 30, lo = 0, hi = 12;
   const X = (v) => pl + (Math.min(hi, Math.max(lo, Math.log10(v))) - lo) / (hi - lo) * (W - pl - pr);
-  const rows = narrow ? [['前向差分', n + 1, wa], ['中心差分', 2 * n, wa], ['前向模式', n, mu], ['反向传播', BWD_COST, ac]] : [['数值微分（前向差分）', n + 1, wa], ['数值微分（中心差分）', 2 * n, wa], ['前向模式自动微分', n, mu], ['反向传播', BWD_COST, ac]];
+  const rows = [[narrow ? '挪一边' : '数值微分（只挪一边）', n + 1, ac, 0.55], [narrow ? '挪两边' : '数值微分（两边各挪）', 2 * n, ac, 1], [narrow ? '前向模式' : '前向模式自动微分', n, mu, 1], ['反向传播', BWD_COST, wa, 1]];
   const rh = (H - pt - pb) / rows.length;
   let s = '';
-  for (let e = lo; e <= hi; e += narrow ? 4 : 2) s += `<line x1="${X(10 ** e)}" y1="${pt}" x2="${X(10 ** e)}" y2="${H - pb}" stroke="${li}"/><text x="${X(10 ** e)}" y="${H - 8}" font-size="${fs - 1}" fill="${mu}" text-anchor="middle">10${sup(e)}</text>`;
-  rows.forEach(([name, v, col], i) => {
+  for (let e = lo; e <= hi; e += narrow ? 4 : 2) s += `<line x1="${X(10 ** e)}" y1="${pt}" x2="${X(10 ** e)}" y2="${H - pb}" stroke="${li}"/>` + T(X(10 ** e), H - 9, pow10(e), mu, fs);
+  rows.forEach(([name, v, col, op], i) => {
     const y = pt + i * rh + rh * 0.2, h = rh * 0.6;
-    s += `<text x="${pl - 8}" y="${y + h / 2 + fs * 0.35}" font-size="${fs}" fill="${fg}" text-anchor="end">${name}</text>`;
-    s += `<rect x="${pl}" y="${y}" width="${Math.max(2, X(v) - pl)}" height="${h}" fill="${col}" rx="2"/>`;
-    s += `<text x="${X(v) + 6}" y="${y + h / 2 + fs * 0.35}" font-size="${fs}" fill="${col}">${v < 1e4 ? v : sci(v)}</text>`;
+    s += T(pl - 8, y + h / 2 + fs * 0.35, name, fg, fs, { a: 'end' });
+    s += `<rect x="${pl}" y="${y}" width="${Math.max(2, X(v) - pl)}" height="${h}" fill="${col}" opacity="${op}" rx="2"/>`;
+    s += T(X(v) + 6, y + h / 2 + fs * 0.35, v < 1e4 ? String(v) : sciParts(v), col, fs, { a: 'start', w: 600 });
   });
   $('#fig3').innerHTML = s;
-  $('#r3n').textContent = sci(2 * n); $('#r3b').textContent = BWD_COST; $('#r3r').textContent = sci(2 * n / BWD_COST) + ' 倍'; $('#r3t').textContent = fmtT(2 * n);
+  $('#r3n').innerHTML = sciHTML(2 * n, 2); $('#r3b').textContent = BWD_COST; $('#r3r').innerHTML = sciHTML(2 * n / BWD_COST, 2) + ' 倍'; $('#r3t').innerHTML = fmtT(2 * n);
 }
-$('#n3').addEventListener('input', () => draw3());
+$('#n3').addEventListener('input', () => { exact3 = null; draw3(); });
 
 /* ---------- 04 深链连乘 ---------- */
-function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let seed4 = 7;
-function chains4(L, g, seed) {
-  const r = rng(seed), gs = Array.from({ length: L }, () => (r() < 0.5 ? -g : g));
-  const build = (res) => { const x = new V(1); const hs = [x]; let h = x; for (let i = 0; i < L; i++) { const d = h.mul(gs[i]); h = res ? h.add(d) : d; hs.push(h); } return { hs, out: h }; };
-  const A = build(false), B = build(true);
-  const nA = backward(A.out).length, nB = backward(B.out).length;
-  return { gs, plain: A.hs.map((n) => Math.abs(n.grad)), res: B.hs.map((n) => Math.abs(n.grad)), nodes: nA + nB };
-}
 function draw4() {
   const L = +$('#L4').value, g = +$('#g4').value; $('#L4v').textContent = L; $('#g4v').textContent = g.toFixed(2);
   const c = chains4(L, g, seed4);
   const mu = css('--muted'), li = css('--line'), cols = [css('--warn'), css('--accent')];
-  const [W, H, narrow] = vb('#fig4', 800, 280, 420, 300), pl = 60, pr = 14, pt = 12, pb = 30, fs = narrow ? 15 : 13;
-  const all = [...c.plain, ...c.res].map((v) => Math.log10(Math.max(v, 1e-80)));
+  const [W, H, narrow] = vb('#fig4', 800, 280, 420, 300), pl = 60, pr = 14, pt = 12, pb = 30, fs = 15;
+  const all = [...c.plain, ...c.res].filter((v) => v > 0).map((v) => Math.log10(v));   // 正好乘到 0 的点画在最底下
   const lo = Math.min(-1, Math.floor(Math.min(...all))), hi = Math.max(1, Math.ceil(Math.max(...all)));
   const X = (l) => pl + l / L * (W - pl - pr), Y = (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb);
   let s = logAxis(lo, hi, pl, W - pr, Y, mu, li, fs);
-  [0, Math.round(L / 2), L].forEach((l) => s += `<text x="${X(l)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
-  [c.plain, c.res].forEach((arr, i) => { s += polyline(arr.map((v, l) => [X(l), Y(Math.log10(Math.max(v, 1e-80)))]), cols[i], 2.5); if (L <= 30) arr.forEach((v, l) => s += `<circle cx="${X(l)}" cy="${Y(Math.log10(Math.max(v, 1e-80)))}" r="2.5" fill="${cols[i]}"/>`); });
+  [...new Set([0, Math.round(L / 2), L])].forEach((l) => s += T(X(l), H - 8, String(l), mu, fs, { a: l === L ? 'end' : 'middle' }));
+  [c.plain, c.res].forEach((arr, i) => { const Yv = (v) => Y(v > 0 ? Math.log10(v) : lo); s += polyline(arr.map((v, l) => [X(l), Yv(v)]), cols[i], 2.5); if (L <= 30) arr.forEach((v, l) => s += `<circle cx="${X(l)}" cy="${Yv(v)}" r="3" fill="${cols[i]}"/>`); });
   $('#fig4').innerHTML = s;
-  $('#r4a').textContent = sci(c.plain[0]); $('#r4b').textContent = sci(c.res[0]); $('#r4n').textContent = c.nodes;
+  $('#r4a').innerHTML = sciHTML(c.plain[0]); $('#r4b').innerHTML = sciHTML(c.res[0]); $('#r4n').textContent = c.nodes;
 }
 $('#L4').addEventListener('input', draw4); $('#g4').addEventListener('input', draw4); $('#seed4').addEventListener('click', () => { seed4++; draw4(); });
 
+/* ---------- 05 分叉处相加 ---------- */
+const who5 = seg('#who5', () => draw5()), path5 = seg('#path5', () => draw5());
+function draw5() {
+  const p = DEF2, j = +who5(), sel = path5(), d = +$('#d5').value, on = [0, 1, 2].map((i) => sel === 'all' || +sel === i);
+  $('#d5v').textContent = d.toFixed(2);
+  const g = net2(p, 'relu'); backward(g.L);
+  const L0 = g.L.data, w = (i) => p['w' + (i + 1) + (j + 1)], prod = [0, 1, 2].map((i) => g.z[i].grad * w(i));
+  const meas = (o) => (lossVia(p, j, o, d) - L0) / d, L1 = lossVia(p, j, on, d), only = (i) => [0, 1, 2].map((k) => k === i);
+  const ac = css('--accent'), wa = css('--warn'), ok = css('--ok'), li = css('--line'), xn = [['x', 'i'], [String(j + 1), 's']];
+  const [, , nr] = vb('#fig5', 800, 320, 420, 330), fs = nr ? 15 : 17, bw = nr ? 42 : 56, bh = nr ? 32 : 38;
+  const Px = nr ? [36, 165] : [80, 160], Pz = nr ? [[214, 62], [214, 165], [214, 268]] : [[400, 58], [400, 160], [400, 262]], PL = nr ? [384, 165] : [700, 160];
+  let s = '', labs = '';
+  [0, 1, 2].forEach((i) => {
+    const c = on[i] ? ac : li, lw = on[i] ? 3 : 1.5, A = [Px[0] + bw / 2 + 2, Px[1]], B = [Pz[i][0] - bw / 2 - 2, Pz[i][1]], C = [Pz[i][0] + bw / 2 + 2, Pz[i][1]], E = [PL[0] - bw / 2 - 2, PL[1]];
+    const go = on[i] && g.h[i].local[0] > 0;   // ReLU 截断的那条路，挪动传不到 L
+    s += arrow(...A, ...B, c, lw) + arrow(...C, ...E, go ? ac : li, go ? 3 : 1.5);
+    labs += T(A[0] + (B[0] - A[0]) * 0.6, A[1] + (B[1] - A[1]) * 0.6 + fs * 0.33 - (i === 1 ? fs * 0.9 : 0), mul(w(i)), ok, fs, { w: 600, plate: i !== 1 });
+    const zi = g.z[i].data, z1 = zi + (on[i] ? w(i) * d : 0);
+    s += nodeBox(...Pz[i], bw, bh, NM('z' + (i + 1)), on[i] ? `${m4(zi)} → ${m4(z1)}` : m4(zi), m4(g.z[i].grad), fs, on[i] ? ac : null);
+  });
+  const x0 = [p.x1, p.x2][j];
+  s += labs + nodeBox(...Px, bw, bh, xn, nr ? m4(x0 + d) : `${m4(x0)} → ${m4(x0 + d)}`, m4(g.x[j].grad), fs, ac) + nodeBox(...PL, bw, bh, [['L', 'i']], nr ? m4(L1) : `${m4(L0)} → ${m4(L1)}`, null, fs, null);
+  $('#fig5').innerHTML = s;
+  $('#r5m').textContent = m4(meas(on)); $('#r5p').textContent = m4(prod.reduce((a, v, i) => a + (on[i] ? v : 0), 0)); $('#r5L').textContent = `${m4(L0)} → ${m4(L1)}`;
+  $('#tb5').innerHTML = `<tr><th>路</th><th class="num">${K('z')} 的梯度</th><th class="num">局部导数</th><th class="num">乘积</th><th class="num">实测</th></tr>` +
+    [0, 1, 2].map((i) => `<tr${on[i] && sel !== 'all' ? ' class="cur"' : ''}><td>经过 ${K('z_' + (i + 1))}</td><td class="num">${m4(g.z[i].grad)}</td><td class="num">${m4(w(i))}</td><td class="num" style="color:var(--warn)">${m4(prod[i])}</td><td class="num">${m4(meas(only(i)))}</td></tr>`).join('') +
+    `<tr${sel === 'all' ? ' class="cur"' : ''}><td>三条合起来</td><td></td><td></td><td class="num" style="color:var(--warn)">${m4(g.x[j].grad)}</td><td class="num">${m4(meas([true, true, true]))}</td></tr>`;
+}
+$('#d5').addEventListener('input', draw5);
+
 /* ---------- 启动与重绘 ---------- */
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); };
+const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
