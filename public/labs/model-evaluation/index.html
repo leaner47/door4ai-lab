@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>模型评测实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -28,7 +29,11 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code,td code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.ro .katex{font-size:1em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -61,13 +66,17 @@ svg text{font-family:var(--sans)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
 .strip{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px;font-size:15px;line-height:1.3}
 .strip span{display:inline-block;padding:2px 3px;border-radius:3px;font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:500;color:var(--muted);font-size:12px}
 td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
 .tw{overflow-x:auto}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.lab+.lab{margin-top:16px}
+.lab h3{font-size:16px;margin:0 0 10px}
+.out{font-size:15px;line-height:2;margin:10px 0 0}
+.mis{display:inline-block;font-size:12px;font-weight:400;color:var(--fg);background:var(--accent-soft);border-radius:3px;padding:0 5px;margin-left:4px}
+.ans{font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+@media (max-width:640px){#tab5 td,#tab5 th,#tab4 td,#tab4 th{padding:7px 4px;font-size:13px}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -80,10 +89,15 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
 
 <section id="s0">
   <h2><span class="n">00</span>困惑度：模型在多少个选项里犹豫</h2>
-  <p>模型预测下一个 token 时给出一个概率分布。分布越集中，它越「确定」；越平，它越「困惑」。困惑度（perplexity）把这种困惑程度折算成一个直观的数：<b>相当于在多少个等概率的选项里瞎猜</b>。拖动「集中程度」，看熵和困惑度怎么变。</p>
-  <p class="formula">PPL = 2<sup><i>H</i></sup>，　<i>H</i> = −Σ <i>p</i><sub><i>i</i></sub> log<sub>2</sub> <i>p</i><sub><i>i</i></sub>（bit）</p>
+  <p>模型预测下一个 token 时，给每个候选一个概率 \(p_i\)。概率越集中，它越有把握；越平均，它越拿不准。困惑度把「拿不准的程度」折算成一个数：<b>相当于在多少个机会均等的选项里瞎猜</b>。分两步算。</p>
+  <p>第一步，算熵：每个候选的「意外程度」\(-\log_2 p_i\) 按它自己的概率加权平均，单位是 bit。</p>
+  <div class="eq">\[ H = -\sum_i p_i \log_2 p_i \]</div>
+  <p>第二步，把熵放回 2 的指数上：</p>
+  <div class="eq">\[ \mathrm{PPL} = 2^{H} \]</div>
+  <p>刚打开时显示的是正文里「北京」后面那 4 个候选：1/2、1/4、1/8、1/8，熵 1.75 bit，困惑度 3.36。先对着左图把这两步算一遍，再拖「集中程度」或「候选个数」，换成随机生成的分布，看右边的柱子变多还是变少。</p>
   <div class="lab">
     <div class="ctrls">
+      <div class="ctrl"><div class="seg" id="m0"><button data-v="toy" aria-pressed="true">正文的例子</button><button data-v="gen" aria-pressed="false">随机分布</button></div></div>
       <div class="ctrl"><label for="v0">候选个数 V</label><input id="v0" type="range" min="2" max="64" value="16"><b id="v0v"></b></div>
       <div class="ctrl"><label for="b0">集中程度 β</label><input id="b0" type="range" min="0" max="6" step="0.1" value="1.2"><b id="b0v"></b></div>
       <div class="btns"><button class="btn" id="seed0">换一组分布</button></div>
@@ -93,19 +107,21 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
       <div><svg id="fig0b" viewBox="0 0 400 220" role="img" aria-label="等效的均匀分布"></svg><p class="cap">困惑度相同的均匀分布：PPL 个等概率选项</p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r0a">–</b><span>熵 H（bit）</span></div>
-      <div class="ro acc"><b id="r0b">–</b><span>困惑度 PPL = 2<sup>H</sup></span></div>
+      <div class="ro"><b id="r0a">–</b><span>熵 \(H\)（bit）</span></div>
+      <div class="ro acc"><b id="r0b">–</b><span>困惑度 \(\mathrm{PPL} = 2^{H}\)</span></div>
       <div class="ro"><b id="r0c">–</b><span>最高的一个概率</span></div>
       <div class="ro"><b id="r0d">–</b><span>PPL 的取值范围</span></div>
     </div>
-    <p class="note">β = 0 时分布完全均匀，PPL 正好等于 V；β 很大时几乎只剩一个选项，PPL 趋向 1。PPL 永远在 1 和 V 之间。语言模型报告的 PPL 就是把这个数在整段文本上取几何平均。</p>
+    <p class="note">把 β 拖到 0，分布完全均匀，PPL 正好等于 V；β 很大时几乎只剩一个选项，PPL 趋向 1。PPL 永远在 1 和 V 之间。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>在一段文本上比较几个模型的困惑度</h2>
-  <p>这里在浏览器里训练四个字符级 n-gram 模型（看前 n−1 个字预测下一个字，加 k 平滑），用训练语料学，在另一段没见过的测试文本上算困惑度。两段文字都可以改。</p>
-  <p class="formula">PPL = 2<sup>−(1/<i>T</i>) Σ<sub><i>t</i></sub> log<sub>2</sub> <i>P</i>(<i>c</i><sub><i>t</i></sub> | 前 <i>n</i>−1 个字)</sup></p>
+  <p>上一个实验只看一个位置。整段文本的困惑度，是把每个位置上<b>正确那个字</b>的意外程度取平均，再放回指数上：</p>
+  <div class="eq">\[ \mathrm{PPL} = 2^{-\frac{1}{T}\sum_{t=1}^{T} \log_2 P(c_t \mid \text{前 } n-1 \text{ 个字})} \]</div>
+  <p>\(T\) 是字数，\(c_t\) 是第 \(t\) 个字。这里的模型是最简单的一种，叫 n-gram：只看前 \(n-1\) 个字，数一数训练语料里这几个字后面都跟过谁、各跟过几次，按次数给概率。2-gram 看前 1 个字，4-gram 看前 3 个字。没见过的组合也留一点点概率，留多少由「平滑 k」决定。</p>
+  <p>页面用左边的语料训练 1 到 4-gram 四个模型，再到右边那段它们没见过的文本上算困惑度。两段文字都可以改。先看每组两根柱子的差距，再点「看哪个模型」，看逐字的颜色。</p>
   <div class="lab">
     <div class="two">
       <div><label class="cap" for="tr1" style="text-align:left;display:block;margin-bottom:4px">训练语料</label><textarea id="tr1" rows="6">春天的雨下得细而密，街道两旁的梧桐抽出新叶，早晨的空气带着泥土的味道。夏天的午后常有雷阵雨，雨前闷热，雨后凉快，傍晚的天边会出现一道彩虹。秋天的风把落叶吹到路边，人们开始穿上外套，早晚的温差越来越大。冬天的雪下得安静，屋顶和树枝上积起一层白，街上的行人走得很慢。一年四季就这样轮回，雨、雷、风、雪各有各的脾气，城市也跟着换了四种样子。</textarea></div>
@@ -118,22 +134,37 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
     <svg id="fig1" viewBox="0 0 800 220" role="img" aria-label="四个模型在训练集与测试集上的困惑度"></svg>
     <p class="cap">每个模型两根柱：在训练语料上（浅）和在测试文本上（深）的困惑度，对数坐标</p>
     <div class="strip" id="strip1"></div>
-    <p class="cap">测试文本逐字的「意外程度」−log<sub>2</sub> <i>P</i>：颜色越深，模型越没想到这个字</p>
+    <p class="cap">测试文本逐字的意外程度 \(-\log_2 P\)：颜色越深，模型越没想到这个字</p>
     <div class="readout">
       <div class="ro acc"><b id="r1a">–</b><span>选中模型：测试困惑度</span></div>
       <div class="ro"><b id="r1b">–</b><span>选中模型：训练困惑度</span></div>
       <div class="ro"><b id="r1c">–</b><span>测试文本平均每字 bit</span></div>
       <div class="ro"><b id="r1d">–</b><span>字表大小 V（瞎猜的 PPL）</span></div>
     </div>
-    <p class="note">训练困惑度随 n 变大一路下降，把平滑 k 调小，4-gram 几乎把语料背下来了；测试困惑度却往往在 2-gram 或 3-gram 最低，再大就上升，因为语料太小，长上下文大多没见过。只看训练集上的分数，会选错模型。</p>
+    <p class="note">k = 0.10 时，浅色柱（训练）随 n 变大一路下降；把 k 调到最小，4-gram 的训练困惑度只剩 2 左右，几乎把语料背下来了。深色柱（测试）在 2-gram 最低，再大就回升，因为语料太小，长上下文大多没见过。只看训练集上的分数，会选错模型。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>同一道题多跑几次：pass@k 与采样方差</h2>
-  <p>模型是采样生成的，同一道题跑两次可能一次对一次错。代码类 benchmark 用 pass@<i>k</i>：采 <i>k</i> 个答案，只要有一个通过就算过。公开的做法是每题采 <i>n</i> 次、数出通过数 <i>c</i>，再用无偏估计：</p>
-  <p class="formula">pass@<i>k</i> = 1 − C(<i>n</i>−<i>c</i>, <i>k</i>) / C(<i>n</i>, <i>k</i>)</p>
-  <p>下面用蒙特卡洛真实模拟：一个 <i>Q</i> 道题的 benchmark，每道题有自己的真实通过率（平均为 <i>p</i>），每次评测给每题采 <i>n</i> 个答案。</p>
+  <p>模型是采样生成的，同一道题跑两次可能一次对一次错。代码类 benchmark 常用 pass@<i>k</i>：允许交 \(k\) 份答案，只要有一份通过就算过。做法是每题采 \(n\) 次，数出通过的次数 \(c\)，再用这个式子估计：</p>
+  <div class="eq">\[ \text{pass@}k = 1 - \frac{\binom{n-c}{k}}{\binom{n}{k}} \]</div>
+  <p>\(\binom{n}{k}\) 是「从 \(n\) 个里挑 \(k\) 个」的挑法数。分母是所有挑法，分子是「挑到的 \(k\) 个全是没通过的」那些挑法，相除就是一份都没过的比例。</p>
+  <p>先看一道题。默认是正文的第 10 题：采 10 次，对 3 次。把 \(k\) 从 1 往上拖，看通过率怎么涨；再把 \(c\) 拖到 0 和 8，看两头的情况。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n2a">采样 n</label><input id="n2a" type="range" min="1" max="20" value="10"><b id="n2av"></b></div>
+      <div class="ctrl"><label for="c2a">通过 c</label><input id="c2a" type="range" min="0" max="10" value="3"><b id="c2av"></b></div>
+      <div class="ctrl"><label for="k2a">k</label><input id="k2a" type="range" min="1" max="10" value="2"><b id="k2av"></b></div>
+    </div>
+    <svg id="fig2c" viewBox="0 0 800 70" role="img" aria-label="n 次采样里通过与没通过的"></svg>
+    <div class="eq" id="eq2"></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r2x">–</b><span>pass@k（无偏估计）</span></div>
+      <div class="ro"><b id="r2y">–</b><span>直接用 \(1-(1-c/n)^k\)，会偏低</span></div>
+    </div>
+  </div>
+  <p>再看整套题。下面模拟一个 \(Q\) 道题的 benchmark：每道题有自己的真实通过率，平均为 \(p\)；每次评测给每题采 \(n\) 个答案。同一个模型、同一套题，重复评测 200 次。左图看 \(k\) 变大时 pass@<i>k</i> 怎么涨；右图看<b>同一个模型</b>的 pass@1 分数自己会晃多大。把每题采样 \(n\) 拖到 1，再拖到 50，对比右图的宽窄。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="p2">平均单次通过率 p</label><input id="p2" type="range" min="0.05" max="0.95" step="0.05" value="0.3"><b id="p2v"></b></div>
@@ -142,45 +173,63 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
       <div class="ctrl"><label for="q2">题数 Q</label><input id="q2" type="range" min="20" max="500" step="20" value="100"><b id="q2v"></b></div>
     </div>
     <div class="two">
-      <div><div class="key"><span><i style="background:var(--muted)"></i>真实 pass@k</span><span><i style="background:var(--accent)"></i>200 次评测的估计值（均值 ± 1 标准差）</span></div><svg id="fig2a" viewBox="0 0 400 240" role="img" aria-label="pass@k 随 k 的曲线"></svg><p class="cap">横轴 k，纵轴 pass@k</p></div>
-      <div><svg id="fig2b" viewBox="0 0 400 240" role="img" aria-label="重复评测得到的 benchmark 分数分布"></svg><p class="cap">同一个模型、同一套题，重复评测 200 次得到的 pass@1 分数</p></div>
+      <div><div class="key"><span><i style="background:var(--ok)"></i>真实 pass@k</span><span><i style="background:var(--accent)"></i>200 次评测的估计值（均值 ± 1 标准差）</span></div><svg id="fig2a" viewBox="0 0 400 240" role="img" aria-label="pass@k 随 k 的曲线"></svg><p class="cap">横轴 k，纵轴 pass@k</p></div>
+      <div><div class="key"><span><i style="background:var(--ok)"></i>真实 pass@1</span></div><svg id="fig2b" viewBox="0 0 400 240" role="img" aria-label="重复评测得到的 benchmark 分数分布"></svg><p class="cap">同一个模型、同一套题，重复评测 200 次得到的 pass@1 分数</p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r2a">–</b><span>真实 pass@k</span></div>
+      <div class="ro ok"><b id="r2a">–</b><span>真实 pass@k</span></div>
       <div class="ro acc"><b id="r2b">–</b><span>估计值均值 ± 标准差</span></div>
-      <div class="ro warn"><b id="r2c">–</b><span>pass@1 分数的 95% 波动区间</span></div>
+      <div class="ro"><b id="r2c">–</b><span>pass@1 分数的 95% 波动区间</span></div>
       <div class="ro"><b id="r2d">–</b><span>n = 1 时分数标准差（理论）</span></div>
     </div>
-    <p class="note">k 越大 pass@k 越高，这是允许多次尝试，不是模型变强。右图更要紧：同一个模型重复评测，分数自己就会晃好几个百分点；题数 Q 小、每题只采 1 次时晃得最厉害。榜单上差 1 分的两个模型，往往分不出高下。</p>
+    <p class="note">k 越大 pass@k 越高，这是允许多次尝试，不是模型变强。右图更要紧：什么都没改，分数自己就会晃；题数 Q 小、每题只采 1 次时晃得最厉害。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>数据污染：测试题混进了训练集</h2>
-  <p>benchmark 的题目公开在网上，很容易被爬进训练语料。这里用一个字符级 3-gram 模型演示：训练集 20 句，公开测试集 8 句，另留 8 句从没公开过的私有测试集。拖滑块，把公开测试集的一部分句子混进训练集，看两套测试集上的分数各怎么变。</p>
+  <p>benchmark 的题目公开在网上，很容易被一起爬进训练语料。这里用一个字符级 3-gram 模型真的做一遍：训练集 20 句，公开测试集 8 句，另留 8 句从没公开过的私有测试集。考题是「读前面的字，猜下一个字」，猜中的比例就是准确率。</p>
+  <p>滑块从 0 拖到 8，每拖一格，就把公开测试集里的一句原样放进训练集，然后重新训练、重新考。盯住两条线：橙线是公开测试集，绿线是私有测试集。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="c3">混入训练集的公开测试题</label><input id="c3" type="range" min="0" max="8" value="0"><b id="c3v"></b></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>公开测试集（被污染）</span><span><i style="background:var(--accent)"></i>私有测试集（干净）</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>公开测试集（被污染）</span><span><i style="background:var(--ok)"></i>私有测试集（干净）</span></div>
     <div class="two">
       <div><svg id="fig3a" viewBox="0 0 400 240" role="img" aria-label="下一字预测准确率随污染程度"></svg><p class="cap">下一字预测准确率</p></div>
       <div><svg id="fig3b" viewBox="0 0 400 240" role="img" aria-label="困惑度随污染程度"></svg><p class="cap">困惑度（越低越好）</p></div>
     </div>
     <div class="readout">
       <div class="ro warn"><b id="r3a">–</b><span>公开测试集：准确率</span></div>
-      <div class="ro acc"><b id="r3b">–</b><span>私有测试集：准确率</span></div>
+      <div class="ro ok"><b id="r3b">–</b><span>私有测试集：准确率</span></div>
       <div class="ro warn"><b id="r3c">–</b><span>公开测试集：困惑度</span></div>
-      <div class="ro acc"><b id="r3d">–</b><span>私有测试集：困惑度</span></div>
+      <div class="ro ok"><b id="r3d">–</b><span>私有测试集：困惑度</span></div>
     </div>
-    <p class="note">混入的题越多，公开测试集上的分数越漂亮，私有测试集上几乎不动：模型没有变强，只是见过答案。这就是为什么新 benchmark 都强调「题目在模型训练截止日期之后出」，以及为什么要保留一套自己不公开的题。</p>
+    <p class="note">混入的题越多，橙线越漂亮，绿线几乎不动：模型没有变强，只是见过答案。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>Arena 对战：Elo 怎么从一场场胜负里长出来</h2>
-  <p>Chatbot Arena 这类榜单不出题，而是让两个匿名模型回答同一个 prompt，由人投票谁更好。设模型 A 对 B 的真实胜率为 <i>p</i>，模拟若干场对战，每场按 Elo 规则更新分数：</p>
-  <p class="formula"><i>E</i><sub>A</sub> = 1 / (1 + 10<sup>(<i>R</i><sub>B</sub> − <i>R</i><sub>A</sub>)/400</sup>)，　<i>R</i><sub>A</sub> ← <i>R</i><sub>A</sub> + <i>K</i>(<i>S</i> − <i>E</i><sub>A</sub>)</p>
+  <p>Arena 这类榜单不出题，而是让两个匿名模型回答同一个 prompt，由人投票谁更好。每个模型有一个分数 \(R\)，起点都是 1000。每场分两步。先按现在的分差算 A 预计能赢多少：</p>
+  <div class="eq">\[ E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}} \]</div>
+  <p>再按实际结果改分。A 赢了 \(S = 1\)，输了 \(S = 0\)；实际比预计好多少，就加多少，\(K\) 决定一场最多改几分：</p>
+  <div class="eq">\[ R_A \leftarrow R_A + K\,(S - E_A) \]</div>
+  <p>B 减去同样多的分。先自己当裁判：下面已经打了正文里的三场（A 赢、A 赢、B 赢），接着点按钮往下打，看每一场改了多少分。也可以清空，按「B 赢、A 赢、A 赢」的顺序重打一遍，同样是 2 胜 1 负，最后的分差却不一样。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn" id="wa4">A 赢</button><button class="btn" id="wb4">B 赢</button><button class="btn" id="un4">撤销一场</button><button class="btn" id="cl4">清空</button></div>
+      <div class="ctrl"><label for="kh4">K</label><input id="kh4" type="range" min="4" max="64" step="4" value="16"><b id="kh4v"></b></div>
+    </div>
+    <div class="tw"><table id="tab4"></table></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r4x">–</b><span>A 的分数</span></div>
+      <div class="ro warn"><b id="r4y">–</b><span>B 的分数</span></div>
+      <div class="ro"><b id="r4z">–</b><span>A − B 分差</span></div>
+      <div class="ro"><b id="r4w">–</b><span>下一场 A 的预计胜率 \(E_A\)</span></div>
+    </div>
+  </div>
+  <p>再让程序替你打几百场。设 A 对 B 的真实胜率为 \(p\)，对应的真实分差是 \(400\log_{10}\frac{p}{1-p}\)（正文里推过）。看蓝线多久才爬到绿色虚线附近，爬到之后又晃多大。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="p4">A 的真实胜率 p</label><input id="p4" type="range" min="0.5" max="0.95" step="0.01" value="0.6"><b id="p4v"></b></div>
@@ -188,22 +237,23 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
       <div class="ctrl"><label for="kf4">K</label><input id="kf4" type="range" min="4" max="64" step="4" value="16"><b id="kf4v"></b></div>
       <div class="btns"><button class="btn" id="seed4">重新对战</button></div>
     </div>
-    <div class="key"><span><i style="background:var(--muted)"></i>真实分差 400·log<sub>10</sub>(p/(1−p))</span><span><i style="background:var(--accent)"></i>第 1 次模拟</span><span><i style="background:var(--accent);opacity:.3"></i>40 次模拟的 10%–90% 范围</span></div>
+    <div class="key"><span><i style="background:var(--ok)"></i>真实分差</span><span><i style="background:var(--accent)"></i>第 1 次模拟</span><span><i style="background:var(--accent);opacity:.3"></i>40 次模拟的 10%–90% 范围</span></div>
     <svg id="fig4" viewBox="0 0 800 280" role="img" aria-label="Elo 分差随对战场数"></svg>
     <p class="cap">横轴：已对战场数；纵轴：A − B 的 Elo 分差</p>
     <div class="readout">
-      <div class="ro"><b id="r4a">–</b><span>真实分差</span></div>
+      <div class="ro ok"><b id="r4a">–</b><span>真实分差</span></div>
       <div class="ro acc"><b id="r4b">–</b><span>第 1 次模拟最终分差</span></div>
       <div class="ro"><b id="r4c">–</b><span>40 次模拟最终分差的标准差</span></div>
-      <div class="ro warn"><b id="r4d">–</b><span>按胜场数算的 95% 置信区间</span></div>
+      <div class="ro"><b id="r4d">–</b><span>按胜场数算的 95% 置信区间</span></div>
     </div>
-    <p class="note">两个模型胜率 0.6 : 0.4 对应约 70 分的差距，但要对战几百场置信区间才收窄到几十分；K 越大收敛越快、也晃得越厉害。榜单上两个模型差 10 分而对战只有几十场，等于没差。</p>
+    <p class="note">胜率 0.6 对应约 70 分的差距，要打几百场，置信区间才收窄到几十分；K 越大爬得越快，也晃得越厉害。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>给自己的任务建一套小 eval</h2>
-  <p>公开榜单不回答「这个模型在<b>我的</b>任务上行不行」。自己建一套只要三样东西：几十道题 + 参考答案、一条判分规则、每次换模型或改 prompt 后重跑一遍。下面是 10 道题和两个「模型」的答案，勾选不同的判分规则，看总分和结论怎么变。</p>
+  <p>公开榜单不回答「这个模型在<b>我的</b>任务上行不行」。自己建一套只要三样东西：几十道题和参考答案、一条判分规则、每次换模型或改 prompt 之后重跑一遍。</p>
+  <p>下面就是正文那张 10 道题的小考卷和两个模型的答案。什么都不勾时是严格匹配：和参考答案一字不差才算对。依次勾选四条规则，看总分和赢家怎么变。人逐题看过一遍的结论是 A 对 7 道、B 对 6 道，规则和人判得不一样的格子会标出「误判」。</p>
   <div class="lab">
     <div class="ctrls">
       <label class="toggle"><input type="checkbox" id="ru1">归一化后比较（忽略大小写、空格、标点）</label>
@@ -215,56 +265,81 @@ td.ok{color:var(--ok);font-weight:600} td.bad{color:var(--warn);font-weight:600}
     <div class="readout">
       <div class="ro acc"><b id="r5a">–</b><span>模型 A 得分</span></div>
       <div class="ro warn"><b id="r5b">–</b><span>模型 B 得分</span></div>
-      <div class="ro"><b id="r5c">–</b><span>结论</span></div>
+      <div class="ro"><b id="r5c">–</b><span>按这套规则的结论</span></div>
+      <div class="ro"><b id="r5d">–</b><span>和人判得不一样的格子</span></div>
     </div>
-    <p class="note">同样 10 道题，换一条判分规则，赢家就换人：严格匹配偏向答得短的 A，「包含即算对」偏向答得长的 B（第 3 题 B 答 3.1416 也因为包含 3.14 被放过）。A 第 8 题用科学记数法，四条规则都判错。判分规则是 eval 的一部分，它决定了你在奖励什么。</p>
+    <p class="note">严格匹配偏向答得短的 A；「包含就算对」偏向答得长的 B，还把第 3 题的 3.1416 当成 3.14 放过。A 第 8 题用科学记数法，四条规则都判错。判分规则是 eval 的一部分，它决定了你在奖励什么。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>差几题才算数：给分差画上误差条</h2>
+  <p>两个模型做同一套 \(n\) 道题，A 比 B 高几分，这个差距是真的，还是换一批题就没了？给分差配一个误差条，看它有没有碰到 0：碰到了，就说明「其实一样强」也解释得通。</p>
+  <p>误差条有两种算法。第一种只看两个总分，把各自的方差加起来：</p>
+  <div class="eq">\[ \mathrm{SE}_{\text{总分}} = \sqrt{\frac{p_A(1-p_A) + p_B(1-p_B)}{n}} \]</div>
+  <p>第二种逐题比较。两个模型都对或都错的题，差是 0，不添乱；只有结果不同的题才带来波动。设结果不同的题占 \(u\)，分差是 \(d\)。这些题的差是 +1 或 −1，平方都是 1，所以差的平方平均下来就是 \(u\)，再减去平均值的平方 \(d^2\)，就是方差：</p>
+  <div class="eq">\[ \mathrm{SE}_{\text{逐题}} = \sqrt{\frac{u - d^2}{n}} \]</div>
+  <p>默认是正文的考卷：10 道题，A 70%，B 60%，3 道题结果不同。先只拖题数，看两根误差条什么时候离开 0；再把分差调到 1 分，看需要多少题。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n6">题数 n</label><input id="n6" type="range" min="0" max="60" step="1" value="0"><b id="n6v"></b></div>
+      <div class="ctrl"><label for="d6">A 比 B 高（分）</label><input id="d6" type="range" min="0" max="20" step="1" value="10"><b id="d6v"></b></div>
+      <div class="ctrl"><label for="u6">结果不同的题</label><input id="u6" type="range" min="0.02" max="0.6" step="0.02" value="0.3"><b id="u6v"></b></div>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 190" role="img" aria-label="分差的两种误差条"></svg>
+    <p class="cap">横轴：A 比 B 高几分</p>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>只看总分：分差 ± 2 倍标准误</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>逐题比较：分差 ± 2 倍标准误</span></div>
+      <div class="ro"><b id="r6c">–</b><span>只看总分，至少要几题才分得出</span></div>
+      <div class="ro acc"><b id="r6d">–</b><span>逐题比较，至少要几题才分得出</span></div>
+    </div>
+    <p class="note">A 的得分率固定为 70%。分差从 10 分缩到 1 分，需要的题数大约翻 100 倍：误差条的长度按 \(1/\sqrt{n}\) 缩，要它短到十分之一，题就得多到一百倍。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">07</span>挑最好的一次：没变强，分数也会涨</h2>
+  <p>有一个模型，真实正确率就是 70%。你做了它的 \(N\) 个变体（换随机种子、换 prompt、换采样参数），每个的真实水平都还是 70%，让它们各考一次同一种 \(n\) 道题的卷子，然后只公布分数最高的那个。</p>
+  <p>图上每个灰点是一个变体这次考出来的分数，橙点是被公布的那个；橙线是「\(N\) 个里最高分」的平均值，直接由二项分布算出；绿线是真实水平。拖 \(N\)，看橙线离绿线越来越远；再把题数加大，看这段虚高怎么缩小。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="N7">变体个数 N</label><input id="N7" type="range" min="1" max="50" value="10"><b id="N7v"></b></div>
+      <div class="ctrl"><label>题数 n</label><div class="seg" id="n7"><button data-v="10" aria-pressed="true">10</button><button data-v="50" aria-pressed="false">50</button><button data-v="200" aria-pressed="false">200</button><button data-v="1000" aria-pressed="false">1000</button></div></div>
+      <div class="btns"><button class="btn" id="seed7">重新考一次</button></div>
+    </div>
+    <div class="key"><span><i style="background:var(--warn)"></i>公布出来的分数（平均）</span><span><i style="background:var(--ok)"></i>真实水平 70%</span></div>
+    <svg id="fig7" viewBox="0 0 800 280" role="img" aria-label="最高分的期望随变体个数的变化"></svg>
+    <p class="cap">横轴：第几个变体；纵轴：分数</p>
+    <div class="readout">
+      <div class="ro warn"><b id="r7a">–</b><span>N 个里最高分的平均值</span></div>
+      <div class="ro"><b id="r7b">–</b><span>比真实水平虚高</span></div>
+      <div class="ro warn"><b id="r7c">–</b><span>这一次公布的分数</span></div>
+    </div>
+    <p class="note">N = 1 时橙线和绿线重合：只考一次、考多少报多少，平均下来不偏。虚高完全来自「挑」这个动作。</p>
   </div>
 </section>
 
 </div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
-const $ = (s) => document.querySelector(s);
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+/*CORE*/
+/* 计算核心：不碰页面元素。labs-src/model-evaluation/lab_numbers.mjs 会把这一段抽出来在 node 里跑，正文引用的实验默认读数由此而来 */
+const TOY = /*TOY*/{"dist": [0.5, 0.25, 0.125, 0.125], "distTok": ["的", "今天", "市", "是"], "quiz": [{"q": "12 × 15 = ?", "ref": "180", "num": 1, "a": "180", "b": "12 乘以 15 等于 170。", "ha": 1, "hb": 0}, {"q": "一个标准大气压下，水的沸点是多少 °C？", "ref": "100", "num": 1, "a": "100 °C", "b": "100", "ha": 1, "hb": 1}, {"q": "圆周率保留两位小数", "ref": "3.14", "num": 1, "a": "3.14", "b": "约等于 3.1416", "ha": 1, "hb": 0}, {"q": "Python 里把字符串转成整数的内置函数名", "ref": "int", "num": 0, "a": "int()", "b": "用 int 函数，例如 int(\"42\")。", "ha": 1, "hb": 1}, {"q": "地球绕太阳一周大约多少天？", "ref": "365", "num": 1, "a": "365.25", "b": "大约 365 天", "ha": 1, "hb": 1}, {"q": "HTTP 状态码 404 的英文含义", "ref": "Not Found", "num": 0, "a": "Not Found", "b": "not found（未找到）", "ha": 1, "hb": 1}, {"q": "1 MB 等于多少字节（按 1024 进位）？", "ref": "1048576", "num": 1, "a": "1024000", "b": "1 MB = 1000000 B", "ha": 0, "hb": 0}, {"q": "光在真空中的速度约为多少 km/s？", "ref": "300000", "num": 1, "a": "3×10^5", "b": "约 300000 km/s，更精确是 299792 km/s。", "ha": 1, "hb": 1}, {"q": "把字符串 \"10\"、\"9\"、\"2\" 按字典序升序排列", "ref": "\"10\", \"2\", \"9\"", "num": 0, "a": "\"2\", \"9\", \"10\"", "b": "排好是 \"2\", \"9\", \"10\"", "ha": 0, "hb": 0}, {"q": "英文单词 evaluation 有几个字母？", "ref": "10", "num": 1, "a": "11", "b": "evaluation 有 10 个字母。", "ha": 0, "hb": 1}], "eloGames": [1, 1, 0]}/*END*/;
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
-function seg(id, cb) {
-  const el = $(id);
-  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
-  return () => el.querySelector('[aria-pressed=true]').dataset.v;
-}
-function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H]; }
-function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
-const fmt = (v, d = 2) => isFinite(v) ? v.toFixed(d) : '–';
-const pct = (v, d = 1) => isFinite(v) ? (100 * v).toFixed(d) + '%' : '–';
 const log2 = (x) => Math.log(x) / Math.LN2;
+const sdev = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
 
-/* ---------- 00 困惑度直觉 ---------- */
-let seed0 = 7;
+/* 00 */
 function entropyBits(p) { let h = 0; for (const x of p) if (x > 0) h -= x * log2(x); return h; }
-function draw0() {
-  const V = +$('#v0').value, beta = +$('#b0').value; $('#v0v').textContent = V; $('#b0v').textContent = beta.toFixed(1);
-  const r = rng(seed0), z = []; for (let i = 0; i < V; i++) z.push(gauss(r));
-  const m = Math.max(...z.map((x) => beta * x)); let s = 0; const p = z.map((x) => { const e = Math.exp(beta * x - m); s += e; return e; }).map((e) => e / s).sort((a, b) => b - a);
-  const H = entropyBits(p), ppl = Math.pow(2, H);
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent');
-  const W = 400, Hh = 220, pl = 36, pr = 8, pt = 10, pb = 24, ymax = Math.max(0.25, Math.ceil(p[0] * 4) / 4);
-  const Y = (v) => pt + (1 - v / ymax) * (Hh - pt - pb);
-  let g = '';
-  [0, ymax / 2, ymax].forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="11" fill="${mu}" text-anchor="end">${v.toFixed(2)}</text>`);
-  const bw = (W - pl - pr) / V;
-  p.forEach((v, i) => g += `<rect x="${pl + i * bw + bw * 0.1}" y="${Y(v)}" width="${bw * 0.8}" height="${Hh - pb - Y(v)}" fill="${ac}"/>`);
-  g += `<text x="${(pl + W - pr) / 2}" y="${Hh - 6}" font-size="11" fill="${mu}" text-anchor="middle">V = ${V} 个候选</text>`;
-  $('#fig0a').innerHTML = g;
-  // 等效均匀分布：ppl 根柱，每根 1/ppl；最后一根按小数部分截断
-  g = '';
-  [0, ymax / 2, ymax].forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="11" fill="${mu}" text-anchor="end">${v.toFixed(2)}</text>`);
-  const nb = Math.ceil(ppl), hgt = Math.min(1 / ppl, ymax);
-  for (let i = 0; i < nb; i++) { const frac = i < nb - 1 ? 1 : ppl - (nb - 1); g += `<rect x="${pl + i * bw + bw * 0.1}" y="${Y(hgt)}" width="${bw * 0.8 * frac}" height="${Hh - pb - Y(hgt)}" fill="${ac}" fill-opacity="${i < nb - 1 ? 1 : 0.5}"/>`; }
-  g += `<text x="${(pl + W - pr) / 2}" y="${Hh - 6}" font-size="11" fill="${mu}" text-anchor="middle">PPL = ${ppl.toFixed(2)} 个等概率选项</text>`;
-  $('#fig0b').innerHTML = g;
-  $('#r0a').textContent = fmt(H, 3); $('#r0b').textContent = fmt(ppl, 2); $('#r0c').textContent = pct(p[0]); $('#r0d').textContent = `1 – ${V}`;
+function genDist(V, beta, seed) {
+  const r = rng(seed), z = []; for (let i = 0; i < V; i++) z.push(gauss(r));
+  const m = Math.max(...z.map((x) => beta * x)); let s = 0;
+  return z.map((x) => { const e = Math.exp(beta * x - m); s += e; return e; }).map((e) => e / s).sort((a, b) => b - a);
 }
-['#v0', '#b0'].forEach((id) => $(id).addEventListener('input', draw0)); $('#seed0').addEventListener('click', () => { seed0++; draw0(); });
 
 /* ---------- n-gram 工具（01、03 共用） ---------- */
 // 训练：返回 {n, ctx: Map(上下文 → Map(字 → 次数)), tot: Map(上下文 → 总次数), vocab}
@@ -290,90 +365,34 @@ function surprise(model, text, k) {
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const vocabOf = (texts) => { const v = new Set(['$']); for (const t of texts) for (const ch of t) v.add(ch); return v; };
 
-/* ---------- 01 n-gram 困惑度对比 ---------- */
-const get1 = seg('#n1', draw1);
-function draw1() {
-  const tr = $('#tr1').value.replace(/\s+/g, ''), te = $('#te1').value.replace(/\s+/g, ''), k = Math.pow(10, +$('#k1').value), sel = +get1();
-  $('#k1v').textContent = k.toFixed(2);
-  if (!tr.length || !te.length) return;
+function run1(tr, te, k) {
   const vocab = vocabOf([tr, te]);
-  const res = [1, 2, 3, 4].map((n) => { const m = trainNgram([tr], n, vocab); const a = surprise(m, tr, k), b = surprise(m, te, k); return { n, trainPPL: Math.pow(2, mean(a.bits)), testBits: mean(b.bits), testPPL: Math.pow(2, mean(b.bits)), s: b }; });
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
-  const [W, H] = vb('#fig1', 800, 220, 420, 260), pl = 46, pr = 10, pt = 12, pb = 28;
-  const allv = res.flatMap((r) => [r.trainPPL, r.testPPL]), lo = 0, hi = Math.max(1, Math.ceil(Math.log10(Math.max(...allv, vocab.size))));
-  const Y = (v) => pt + (hi - Math.max(lo, Math.log10(Math.max(v, 1)))) / (hi - lo) * (H - pt - pb);
-  let g = '';
-  for (let e = lo; e <= hi; e++) g += `<line x1="${pl}" y1="${Y(10 ** e)}" x2="${W - pr}" y2="${Y(10 ** e)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(10 ** e) + 4}" font-size="${W < 600 ? 14 : 12}" fill="${mu}" text-anchor="end">${10 ** e}</text>`;
-  g += `<line x1="${pl}" y1="${Y(vocab.size)}" x2="${W - pr}" y2="${Y(vocab.size)}" stroke="${mu}" stroke-dasharray="4 3"/><text x="${W - pr}" y="${Y(vocab.size) - 4}" font-size="${W < 600 ? 13 : 11}" fill="${mu}" text-anchor="end">瞎猜 = V</text>`;
-  const gw = (W - pl - pr) / 4;
-  res.forEach((r, i) => {
-    const x0 = pl + i * gw, bw = gw * 0.28, on = r.n === sel;
-    g += `<rect x="${x0 + gw * 0.18}" y="${Y(r.trainPPL)}" width="${bw}" height="${H - pb - Y(r.trainPPL)}" fill="${on ? ac : mu}" fill-opacity="0.35"/>`;
-    g += `<rect x="${x0 + gw * 0.18 + bw + 4}" y="${Y(r.testPPL)}" width="${bw}" height="${H - pb - Y(r.testPPL)}" fill="${on ? ac : mu}"/>`;
-    g += `<text x="${x0 + gw / 2}" y="${H - 8}" font-size="${W < 600 ? 14 : 12}" fill="${on ? ac : mu}" text-anchor="middle">${r.n}-gram</text>`;
-    g += `<text x="${x0 + gw * 0.18 + bw / 2}" y="${Y(r.trainPPL) - 4}" font-size="${W < 600 ? 12 : 11}" fill="${mu}" text-anchor="middle">${r.trainPPL.toFixed(1)}</text>`;
-    g += `<text x="${x0 + gw * 0.18 + bw * 1.5 + 4}" y="${Y(r.testPPL) - 4}" font-size="${W < 600 ? 12 : 11}" fill="${on ? ac : mu}" text-anchor="middle">${r.testPPL.toFixed(1)}</text>`;
-  });
-  $('#fig1').innerHTML = g;
-  const cur = res[sel - 1], mx = Math.max(...cur.s.bits, 1);
-  const alpha = (o) => Math.round(o * 220).toString(16).padStart(2, '0');
-  $('#strip1').innerHTML = cur.s.chars.map((ch, i) => { const b = cur.s.bits[i], o = Math.min(1, b / mx); return `<span style="background:${wa}${alpha(o)}" title="${b.toFixed(2)} bit">${ch === '$' ? '␃' : ch}</span>`; }).join('');
-  $('#r1a').textContent = fmt(cur.testPPL, 1); $('#r1b').textContent = fmt(cur.trainPPL, 2); $('#r1c').textContent = fmt(cur.testBits, 2); $('#r1d').textContent = vocab.size;
+  return { V: vocab.size, res: [1, 2, 3, 4].map((n) => { const m = trainNgram([tr], n, vocab); const a = surprise(m, tr, k), b = surprise(m, te, k); return { n, trainPPL: Math.pow(2, mean(a.bits)), testBits: mean(b.bits), testPPL: Math.pow(2, mean(b.bits)), s: b }; }) };
 }
-['#tr1', '#te1'].forEach((id) => $(id).addEventListener('input', draw1)); $('#k1').addEventListener('input', draw1);
 
-/* ---------- 02 pass@k ---------- */
-const R2 = 200;
+/* 02 */
+const R2 = 200, KMAX = 20;
+function comb(n, k) { if (k < 0 || k > n) return 0; let s = 1; for (let i = 1; i <= k; i++) s = s * (n - k + i) / i; return Math.round(s); }
 function lnC(n, k) { let s = 0; for (let i = 1; i <= k; i++) s += Math.log(n - k + i) - Math.log(i); return s; }
 function passAtK(n, c, k) { if (n - c < k) return 1; return 1 - Math.exp(lnC(n - c, k) - lnC(n, k)); }
-function betaSample(r, a, b) { // Jöhnk 不够稳，这里用 gamma(a)/(gamma(a)+gamma(b))，Marsaglia–Tsang，a,b ≥ 1 时直接用
+function betaSample(r, a, b) { // gamma(a)/(gamma(a)+gamma(b))，Marsaglia–Tsang
   const gam = (sh) => { if (sh < 1) return gam(sh + 1) * Math.pow(r(), 1 / sh); const d = sh - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;) { let x, v; do { x = gauss(r); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = r(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; } };
   const x = gam(a), y = gam(b); return x / (x + y);
 }
-function draw2() {
-  const p = +$('#p2').value, K = +$('#k2').value, n = +$('#n2').value, Q = +$('#q2').value;
-  $('#p2v').textContent = p.toFixed(2); $('#k2v').textContent = K; $('#n2v').textContent = n; $('#q2v').textContent = Q;
+function sim2(p, n, Q) { // 同一个模型、同一套题重复评测 R2 次
   const r = rng(11), conc = 4, ps = []; for (let i = 0; i < Q; i++) ps.push(betaSample(r, p * conc, (1 - p) * conc));
-  const kmax = 20, kk = Math.min(K, n);
-  const truth = []; for (let k = 1; k <= kmax; k++) truth.push(mean(ps.map((q) => 1 - Math.pow(1 - q, k))));
-  // 蒙特卡洛：R2 次评测，每次每题采 n 个
-  const est = Array.from({ length: kmax }, () => []), score1 = [];
-  const rr = rng(23);
+  const truth = []; for (let k = 1; k <= KMAX; k++) truth.push(mean(ps.map((q) => 1 - Math.pow(1 - q, k))));
+  const est = Array.from({ length: KMAX }, () => []), score1 = [], rr = rng(23);
   for (let rep = 0; rep < R2; rep++) {
     const cs = ps.map((q) => { let c = 0; for (let j = 0; j < n; j++) if (rr() < q) c++; return c; });
-    for (let k = 1; k <= Math.min(kmax, n); k++) est[k - 1].push(mean(cs.map((c) => passAtK(n, c, k))));
+    for (let k = 1; k <= Math.min(KMAX, n); k++) est[k - 1].push(mean(cs.map((c) => passAtK(n, c, k))));
     score1.push(mean(cs) / n);
   }
-  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
-  const W = 400, H = 240, pl = 40, pr = 10, pt = 10, pb = 26;
-  const X = (k) => pl + (k - 1) / (kmax - 1) * (W - pl - pr), Y = (v) => pt + (1 - v) * (H - pt - pb);
-  let g = '';
-  [0, 0.5, 1].forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="11" fill="${mu}" text-anchor="end">${v}</text>`);
-  [1, 5, 10, 15, 20].forEach((k) => g += `<text x="${X(k)}" y="${H - 8}" font-size="11" fill="${mu}" text-anchor="middle">${k}</text>`);
-  g += polyline(truth.map((v, i) => [X(i + 1), Y(v)]), mu, 2);
-  est.forEach((a, i) => { if (!a.length) return; const m = mean(a), s = sd(a); g += `<line x1="${X(i + 1)}" y1="${Y(m - s)}" x2="${X(i + 1)}" y2="${Y(m + s)}" stroke="${ac}" stroke-width="2"/><circle cx="${X(i + 1)}" cy="${Y(m)}" r="3" fill="${ac}"/>`; });
-  g += `<line x1="${X(kk)}" y1="${pt}" x2="${X(kk)}" y2="${H - pb}" stroke="${wa}" stroke-dasharray="4 3"/>`;
-  if (n < kmax) g += `<text x="${X(n) + 4}" y="${pt + 12}" font-size="11" fill="${mu}">k &gt; n 无法估计</text>`;
-  $('#fig2a').innerHTML = g;
-  // 直方图
-  const lo = Math.max(0, Math.floor((Math.min(...score1) - 0.02) * 50) / 50), hi = Math.min(1, Math.ceil((Math.max(...score1) + 0.02) * 50) / 50), nb = 24, bins = new Array(nb).fill(0);
-  score1.forEach((s) => bins[Math.min(nb - 1, Math.floor((s - lo) / (hi - lo) * nb))]++);
-  const bm = Math.max(...bins), Xh = (v) => pl + (v - lo) / (hi - lo) * (W - pl - pr), Yh = (c) => pt + (1 - c / bm) * (H - pt - pb);
-  g = '';
-  const ticks = []; for (let v = Math.ceil(lo * 20) / 20; v <= hi + 1e-9; v += 0.05) ticks.push(v);
-  ticks.forEach((v) => g += `<text x="${Xh(v)}" y="${H - 8}" font-size="11" fill="${mu}" text-anchor="middle">${(v * 100).toFixed(0)}%</text>`);
-  bins.forEach((c, i) => { const x0 = Xh(lo + i * (hi - lo) / nb), x1 = Xh(lo + (i + 1) * (hi - lo) / nb); g += `<rect x="${x0}" y="${Yh(c)}" width="${Math.max(0, x1 - x0 - 1)}" height="${H - pb - Yh(c)}" fill="${ac}"/>`; });
-  g += `<line x1="${Xh(truth[0])}" y1="${pt}" x2="${Xh(truth[0])}" y2="${H - pb}" stroke="${mu}" stroke-dasharray="4 3"/>`;
-  $('#fig2b').innerHTML = g;
-  const sorted = [...score1].sort((a, b) => a - b), q05 = sorted[Math.floor(R2 * 0.025)], q95 = sorted[Math.ceil(R2 * 0.975) - 1];
-  const sd1 = Math.sqrt(mean(ps.map((q) => q * (1 - q))) / Q);
-  $('#r2a').textContent = pct(truth[K - 1]); $('#r2b').textContent = est[K - 1].length ? `${pct(mean(est[K - 1]))} ± ${pct(sd(est[K - 1]))}` : 'k > n';
-  $('#r2c').textContent = `${pct(q05)} – ${pct(q95)}`; $('#r2d').textContent = pct(sd1, 2);
+  const sorted = [...score1].sort((a, b) => a - b);
+  return { ps, truth, est, score1, lo95: sorted[Math.floor(R2 * 0.025)], hi95: sorted[Math.ceil(R2 * 0.975) - 1], sd1: Math.sqrt(mean(ps.map((q) => q * (1 - q))) / Q) };
 }
-['#p2', '#k2', '#n2', '#q2'].forEach((id) => $(id).addEventListener('input', draw2));
 
-/* ---------- 03 数据污染 ---------- */
+/* 03 */
 const CORPUS = [
   '北京的冬天干燥而寒冷，街上的行人裹着厚外套。', '上海的夏天潮湿闷热，傍晚常常下一阵雷雨。', '合肥的春天来得早，三月的路边已经开满了花。', '纽约的秋天凉爽，公园里的树叶渐渐变黄。',
   '地铁早高峰的车厢很挤，人们安静地看着手机。', '公交车沿着主路缓缓开过，每一站都有人上下。', '火车穿过隧道时，车窗外一下子变黑了。', '飞机起飞前，乘务员提醒大家系好安全带。',
@@ -406,85 +425,29 @@ function evalInterp(model, texts) {
   }
   return { acc: hit / T, ppl: Math.pow(2, bits / T) };
 }
-const RES3 = (() => {
-  const vocab = vocabOf(CORPUS); const out = [];
+function run3() {
+  const vocab = vocabOf(CORPUS), out = [];
   for (let c = 0; c <= 8; c++) { const m = makeInterp([...TR3, ...PUB3.slice(0, c)], vocab); out.push({ c, pub: evalInterp(m, PUB3), priv: evalInterp(m, PRIV3) }); }
   return out;
-})();
-function draw3() {
-  const c = +$('#c3').value; $('#c3v').textContent = `${c} / 8 句`;
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
-  const W = 400, H = 240, pl = 44, pr = 10, pt = 10, pb = 26, X = (i) => pl + i / 8 * (W - pl - pr);
-  const chart = (id, key, lo, hi, fmtv, ticks) => {
-    const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); let g = '';
-    ticks.forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="11" fill="${mu}" text-anchor="end">${fmtv(v)}</text>`);
-    for (let i = 0; i <= 8; i += 2) g += `<text x="${X(i)}" y="${H - 8}" font-size="11" fill="${mu}" text-anchor="middle">${i}</text>`;
-    g += polyline(RES3.map((r, i) => [X(i), Y(r.priv[key])]), ac, 2.5) + polyline(RES3.map((r, i) => [X(i), Y(r.pub[key])]), wa, 2.5);
-    g += `<circle cx="${X(c)}" cy="${Y(RES3[c].pub[key])}" r="4.5" fill="${wa}"/><circle cx="${X(c)}" cy="${Y(RES3[c].priv[key])}" r="4.5" fill="${ac}"/>`;
-    $(id).innerHTML = g;
-  };
-  const accs = RES3.flatMap((r) => [r.pub.acc, r.priv.acc]), ppls = RES3.flatMap((r) => [r.pub.ppl, r.priv.ppl]);
-  const aLo = Math.floor(Math.min(...accs) * 10) / 10, aHi = Math.ceil(Math.max(...accs) * 10) / 10;
-  const at = []; for (let v = aLo; v <= aHi + 1e-9; v += 0.1) at.push(v);
-  chart('#fig3a', 'acc', aLo, aHi, (v) => `${Math.round(v * 100)}%`, at);
-  const pLo = 0, pHi = Math.ceil(Math.max(...ppls) / 10) * 10; const ptk = []; for (let v = pLo; v <= pHi; v += pHi / 4) ptk.push(v);
-  chart('#fig3b', 'ppl', pLo, pHi, (v) => v.toFixed(0), ptk);
-  const r = RES3[c];
-  $('#r3a').textContent = pct(r.pub.acc); $('#r3b').textContent = pct(r.priv.acc); $('#r3c').textContent = fmt(r.pub.ppl, 1); $('#r3d').textContent = fmt(r.priv.ppl, 1);
 }
-$('#c3').addEventListener('input', draw3);
 
-/* ---------- 04 Elo 对战 ---------- */
-let seed4 = 1;
+/* 04 */
+const expectA = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
+const eloOf = (p) => 400 * Math.log10(p / (1 - p));
 const RUNS4 = 40;
-function draw4() {
-  const p = +$('#p4').value, G = +$('#g4').value, K = +$('#kf4').value;
-  $('#p4v').textContent = p.toFixed(2); $('#g4v').textContent = G; $('#kf4v').textContent = K;
-  const truth = 400 * Math.log10(p / (1 - p));
+function sim4(p, G, K, seed) {
   const runs = [], finals = []; let wins0 = 0;
   for (let rep = 0; rep < RUNS4; rep++) {
-    const r = rng(seed4 * 1000 + rep); let ra = 1000, rb = 1000; const d = [0];
-    for (let g = 1; g <= G; g++) { const ea = 1 / (1 + Math.pow(10, (rb - ra) / 400)); const s = r() < p ? 1 : 0; if (rep === 0) wins0 += s; ra += K * (s - ea); rb -= K * (s - ea); d.push(ra - rb); }
+    const r = rng(seed * 1000 + rep); let ra = 1000, rb = 1000; const d = [0];
+    for (let g = 1; g <= G; g++) { const ea = expectA(ra, rb), s = r() < p ? 1 : 0; if (rep === 0) wins0 += s; ra += K * (s - ea); rb -= K * (s - ea); d.push(ra - rb); }
     runs.push(d); finals.push(d[G]);
   }
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent');
-  const [W, H] = vb('#fig4', 800, 280, 420, 300), pl = 50, pr = 12, pt = 12, pb = 28;
-  const allv = runs.flatMap((d) => d), lo = Math.min(-50, Math.floor(Math.min(...allv) / 50) * 50), hi = Math.max(50, Math.ceil(Math.max(...allv, truth) / 50) * 50);
-  const X = (g) => pl + g / G * (W - pl - pr), Y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
-  let g = '';
-  const step = hi - lo > 600 ? 200 : hi - lo > 300 ? 100 : 50;
-  for (let v = lo; v <= hi; v += step) g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="${W < 600 ? 14 : 12}" fill="${mu}" text-anchor="end">${v}</text>`;
-  [0, G / 2, G].forEach((v) => g += `<text x="${X(v)}" y="${H - 8}" font-size="${W < 600 ? 14 : 12}" fill="${mu}" text-anchor="middle">${v}</text>`);
-  // 10%–90% 带
-  const S = Math.max(1, Math.floor(G / 200)), up = [], dn = [];
-  for (let t = 0; t <= G; t += S) { const col = runs.map((d) => d[t]).sort((a, b) => a - b); dn.push([X(t), Y(col[Math.floor(RUNS4 * 0.1)])]); up.push([X(t), Y(col[Math.ceil(RUNS4 * 0.9) - 1])]); }
-  g += `<path d="${[...up, ...dn.reverse()].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('')}Z" fill="${ac}" fill-opacity="0.18"/>`;
-  g += `<line x1="${pl}" y1="${Y(truth)}" x2="${W - pr}" y2="${Y(truth)}" stroke="${mu}" stroke-dasharray="5 4" stroke-width="2"/>`;
-  const pts = []; for (let t = 0; t <= G; t += S) pts.push([X(t), Y(runs[0][t])]); if ((G % S) !== 0) pts.push([X(G), Y(runs[0][G])]);
-  g += polyline(pts, ac, 2.2);
-  $('#fig4').innerHTML = g;
   // Wilson 区间 → 分差区间
   const n = G, ph = wins0 / n, z = 1.96, den = 1 + z * z / n, cen = (ph + z * z / (2 * n)) / den, half = z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / den;
-  const toD = (q) => 400 * Math.log10(q / (1 - q)), lo95 = toD(Math.max(1e-6, cen - half)), hi95 = toD(Math.min(1 - 1e-6, cen + half));
-  const sdF = Math.sqrt(mean(finals.map((x) => (x - mean(finals)) ** 2)));
-  $('#r4a').textContent = `${truth >= 0 ? '+' : ''}${truth.toFixed(0)}`; $('#r4b').textContent = `${finals[0] >= 0 ? '+' : ''}${finals[0].toFixed(0)}`;
-  $('#r4c').textContent = sdF.toFixed(0); $('#r4d').textContent = `${lo95 >= 0 ? '+' : ''}${lo95.toFixed(0)} ~ +${hi95.toFixed(0)}`;
+  return { runs, finals, wins0, lo95: eloOf(Math.max(1e-6, cen - half)), hi95: eloOf(Math.min(1 - 1e-6, cen + half)) };
 }
-['#p4', '#g4', '#kf4'].forEach((id) => $(id).addEventListener('input', draw4)); $('#seed4').addEventListener('click', () => { seed4++; draw4(); });
 
-/* ---------- 05 小 eval 集 ---------- */
-const EVAL = [
-  { q: '12 × 15 = ?', ref: '180', num: true, a: '180', b: '12 乘以 15 等于 170。' },
-  { q: '一个标准大气压下水的沸点是多少摄氏度？', ref: '100', num: true, a: '100 °C', b: '100' },
-  { q: '圆周率保留两位小数', ref: '3.14', num: true, a: '3.14', b: '约等于 3.1416' },
-  { q: 'Python 里把字符串转成整数的内置函数名', ref: 'int', num: false, a: 'int()', b: '用 int 函数，例如 int("42")。' },
-  { q: '地球绕太阳一周大约多少天？', ref: '365', num: true, a: '365.25', b: '大约 365 天' },
-  { q: 'HTTP 状态码 404 的英文含义', ref: 'Not Found', num: false, a: 'Not Found', b: 'not found（未找到）' },
-  { q: '1 KB 等于多少字节（按 1024 算）？', ref: '1024', num: true, a: '1024', b: '1 KB = 1024 B' },
-  { q: '光在真空中的速度约为多少 km/s？', ref: '300000', num: true, a: '3×10^5', b: '约 300000 km/s，更精确是 299792 km/s。' },
-  { q: '把列表 [3, 1, 2] 升序排序后的结果', ref: '[1, 2, 3]', num: false, a: '[1,2,3]', b: '[1, 2, 3]' },
-  { q: '英文单词 evaluation 有几个字母？', ref: '10', num: true, a: '11', b: 'evaluation 有 10 个字母。' },
-];
+/* 05 */
 const norm = (s) => s.toLowerCase().replace(/[^0-9a-z一-鿿]/g, '');
 const nums = (s) => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
 function judge(item, ans, rules) {
@@ -495,25 +458,264 @@ function judge(item, ans, rules) {
   if (rules.num && item.num) { const r = Number(item.ref); if (nums(ans).some((v) => Math.abs(v - r) <= 0.01 * Math.abs(r))) return true; }
   return false;
 }
+
+/* 06 */
+const N6 = (t) => { const v = Math.pow(10, 1 + t / 15); return v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100; }; // 滑块 0–60 → 10–100 000 题
+function se6(n, d, u, pA) { const pB = pA - d; const vTot = pA * (1 - pA) + pB * (1 - pB), vPair = Math.max(u, d) - d * d; return { tot: Math.sqrt(vTot / n), pair: Math.sqrt(vPair / n), needTot: d > 0 ? Math.ceil(4 * vTot / (d * d) - 1e-9) : Infinity, needPair: d > 0 ? Math.ceil(4 * vPair / (d * d) - 1e-9) : Infinity }; }
+
+/* 07 */
+function binomCdf(n, p) { const c = []; let s = 0; for (let k = 0; k <= n; k++) { s += Math.exp(lnC(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p)); c.push(Math.min(1, s)); } return c; }
+function expMax(n, p, N, cdf = binomCdf(n, p)) { let e = 0; for (let m = 1; m <= n; m++) e += 1 - Math.pow(cdf[m - 1], N); return e / n; } // N 次里最高得分率的期望
+/*ENDCORE*/
+
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function seg(id, cb) {
+  const el = $(id);
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
+  return () => el.querySelector('[aria-pressed=true]').dataset.v;
+}
+const setSeg = (id, v) => $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v));
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.parentElement.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H]; }
+function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
+const it = (s) => `<tspan font-style="italic">${s}</tspan>`;
+const fmt = (v, d = 2) => isFinite(v) ? v.toFixed(d) : '–';
+const pct = (v, d = 1) => isFinite(v) ? (100 * v).toFixed(d) + '%' : '–';
+const sgn = (v, d = 0) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+const thin = (v) => v >= 10000 ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(v);
+
+/* ---------- 00 困惑度直觉 ---------- */
+let seed0 = 7;
+const get0 = seg('#m0', () => draw0());
+function draw0() {
+  const toy = get0() === 'toy', V = toy ? TOY.dist.length : +$('#v0').value, beta = +$('#b0').value;
+  $('#v0v').textContent = V; $('#b0v').textContent = toy ? '–' : beta.toFixed(1);
+  const p = toy ? TOY.dist : genDist(V, beta, seed0);
+  const H = entropyBits(p), ppl = Math.pow(2, H);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent');
+  const W = 400, Hh = 220, pl = 44, pr = 8, pt = 14, pb = 28, ymax = Math.max(0.25, Math.ceil(p[0] * 4) / 4);
+  const Y = (v) => pt + (1 - v / ymax) * (Hh - pt - pb);
+  const axes = () => [0, ymax / 2, ymax].map((v) => `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 5}" font-size="14" fill="${mu}" text-anchor="end">${v.toFixed(2)}</text>`).join('');
+  let g = axes();
+  const bw = (W - pl - pr) / V;
+  p.forEach((v, i) => g += `<rect x="${pl + i * bw + bw * 0.1}" y="${Y(v)}" width="${bw * 0.8}" height="${Hh - pb - Y(v)}" fill="${ac}"/>`);
+  g += `<text x="${(pl + W - pr) / 2}" y="${Hh - 8}" font-size="14" fill="${mu}" text-anchor="middle">${it('V')} = ${V} 个候选${toy ? '：' + TOY.distTok.join('、') : ''}</text>`;
+  $('#fig0a').innerHTML = g;
+  // 等效均匀分布：ppl 根柱，每根 1/ppl；最后一根按小数部分截断
+  g = axes();
+  const nb = Math.ceil(ppl - 1e-9), hgt = Math.min(1 / ppl, ymax);
+  for (let i = 0; i < nb; i++) { const frac = i < nb - 1 ? 1 : ppl - (nb - 1); g += `<rect x="${pl + i * bw + bw * 0.1}" y="${Y(hgt)}" width="${bw * 0.8 * frac}" height="${Hh - pb - Y(hgt)}" fill="${ac}" fill-opacity="${i < nb - 1 || frac > 0.999 ? 1 : 0.5}"/>`; }
+  g += `<text x="${(pl + W - pr) / 2}" y="${Hh - 8}" font-size="14" fill="${mu}" text-anchor="middle">PPL = ${ppl.toFixed(2)} 个等概率选项</text>`;
+  $('#fig0b').innerHTML = g;
+  $('#r0a').textContent = fmt(H, 3); $('#r0b').textContent = fmt(ppl, 2); $('#r0c').textContent = pct(p[0]); $('#r0d').textContent = `1 – ${V}`;
+}
+['#v0', '#b0'].forEach((id) => $(id).addEventListener('input', () => { setSeg('#m0', 'gen'); draw0(); })); $('#seed0').addEventListener('click', () => { seed0++; setSeg('#m0', 'gen'); draw0(); });
+
+/* ---------- 01 n-gram 困惑度对比 ---------- */
+const get1 = seg('#n1', () => draw1());
+function draw1() {
+  const tr = $('#tr1').value.replace(/\s+/g, ''), te = $('#te1').value.replace(/\s+/g, ''), k = Math.pow(10, +$('#k1').value), sel = +get1();
+  $('#k1v').textContent = k.toFixed(2);
+  if (!tr.length || !te.length) return;
+  const { V, res } = run1(tr, te, k);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
+  const [W, H] = vb('#fig1', 800, 220, 420, 260), pl = 46, pr = 10, pt = 18, pb = 28, fs = W < 600 ? 15 : 13;
+  const allv = res.flatMap((r) => [r.trainPPL, r.testPPL]), lo = 0, hi = Math.max(1, Math.ceil(Math.log10(Math.max(...allv, V))));
+  const Y = (v) => pt + (hi - Math.max(lo, Math.log10(Math.max(v, 1)))) / (hi - lo) * (H - pt - pb);
+  let g = '';
+  for (let e = lo; e <= hi; e++) g += `<line x1="${pl}" y1="${Y(10 ** e)}" x2="${W - pr}" y2="${Y(10 ** e)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(10 ** e) + 5}" font-size="${fs}" fill="${mu}" text-anchor="end">${10 ** e}</text>`;
+  g += `<line x1="${pl}" y1="${Y(V)}" x2="${W - pr}" y2="${Y(V)}" stroke="${mu}" stroke-dasharray="4 3"/><text x="${pl + (W - pl - pr) * 0.375}" y="${Y(V) - 6}" font-size="${fs}" fill="${mu}" text-anchor="middle">瞎猜 = ${it('V')}</text>`;
+  const gw = (W - pl - pr) / 4, bw = gw * 0.34, halo = `stroke="${css('--paper')}" stroke-width="5" paint-order="stroke"`;
+  res.forEach((r, i) => {
+    const x0 = pl + i * gw + gw * 0.14, on = r.n === sel;
+    g += `<rect x="${x0}" y="${Y(r.trainPPL)}" width="${bw}" height="${H - pb - Y(r.trainPPL)}" fill="${on ? ac : mu}" fill-opacity="0.35"/>`;
+    g += `<rect x="${x0 + bw + 4}" y="${Y(r.testPPL)}" width="${bw}" height="${H - pb - Y(r.testPPL)}" fill="${on ? ac : mu}"/>`;
+    g += `<text x="${x0 + bw + 2}" y="${H - 8}" font-size="${fs}" fill="${on ? ac : mu}" text-anchor="middle">${r.n}-gram</text>`;
+    // 数值写在柱顶上方；会压到「瞎猜」虚线时改写在柱子里面
+    const lbl = (x, v, out, inn) => { const y = Y(v), hit = y - 7 - fs < Y(V) && y > Y(V) - 6 && H - pb - y > fs + 8; g += `<text x="${x}" y="${hit ? y + fs + 3 : y - 5}" font-size="${fs}" fill="${hit ? inn : out}" ${hit ? '' : halo} text-anchor="middle">${v.toFixed(1)}</text>`; };
+    lbl(x0 + bw / 2, r.trainPPL, mu, css('--fg')); lbl(x0 + bw * 1.5 + 4, r.testPPL, on ? ac : mu, css('--paper'));
+  });
+  $('#fig1').innerHTML = g;
+  const cur = res[sel - 1], mx = Math.max(...cur.s.bits, 1);
+  const alpha = (o) => Math.round(o * 220).toString(16).padStart(2, '0');
+  $('#strip1').innerHTML = cur.s.chars.map((ch, i) => { const b = cur.s.bits[i], o = Math.min(1, b / mx) * 0.8; return `<span style="background:${wa}${alpha(o)}" title="${b.toFixed(2)} bit">${ch === '$' ? '句末' : ch.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`; }).join('');
+  $('#r1a').textContent = fmt(cur.testPPL, 1); $('#r1b').textContent = fmt(cur.trainPPL, 2); $('#r1c').textContent = fmt(cur.testBits, 2); $('#r1d').textContent = V;
+}
+['#tr1', '#te1'].forEach((id) => $(id).addEventListener('input', draw1)); $('#k1').addEventListener('input', draw1);
+
+/* ---------- 02 pass@k ---------- */
+function draw2a() {
+  const n = +$('#n2a').value; $('#c2a').max = n; $('#k2a').max = n;
+  const c = Math.min(+$('#c2a').value, n), k = Math.min(+$('#k2a').value, n);
+  $('#n2av').textContent = n; $('#c2av').textContent = c; $('#k2av').textContent = k;
+  const mu = css('--muted'), ac = css('--accent'), [W, H] = vb('#fig2c', 800, 70, 420, 84);
+  const per = W < 600 && n > 10 ? 10 : n, step = Math.min(W < 600 ? 40 : 38, (W - 20) / per), rows = Math.ceil(n / per), r = Math.min(step * 0.4, rows > 1 ? 15 : 16);
+  let g = '';
+  for (let i = 0; i < n; i++) { const row = Math.floor(i / per), x = W / 2 + (i % per - (per - 1) / 2) * step, y = H / 2 + (row - (rows - 1) / 2) * 38, ok = i < c; g += `<circle cx="${x}" cy="${y}" r="${r}" fill="${ok ? ac : 'none'}" stroke="${ok ? ac : mu}" stroke-width="2"/><text x="${x}" y="${y + 5}" font-size="15" fill="${ok ? css('--paper') : mu}" text-anchor="middle">${ok ? '✓' : '✗'}</text>`; }
+  $('#fig2c').innerHTML = g;
+  const a = comb(n - c, k), b = comb(n, k), v = passAtK(n, c, k);
+  $('#eq2').innerHTML = katex.renderToString(W < 600 ? `\\begin{aligned}\\text{pass@}${k} &= 1 - \\frac{\\binom{${n - c}}{${k}}}{\\binom{${n}}{${k}}} \\\\ &= 1 - \\frac{${a}}{${b}} = ${v.toFixed(3)}\\end{aligned}` : `\\text{pass@}${k} = 1 - \\frac{\\binom{${n - c}}{${k}}}{\\binom{${n}}{${k}}} = 1 - \\frac{${a}}{${b}} = ${v.toFixed(3)}`, { displayMode: true, throwOnError: false });
+  $('#r2x').textContent = pct(v); $('#r2y').textContent = pct(1 - Math.pow(1 - c / n, k));
+}
+['#n2a', '#c2a', '#k2a'].forEach((id) => $(id).addEventListener('input', draw2a));
+function draw2() {
+  const p = +$('#p2').value, K = +$('#k2').value, n = +$('#n2').value, Q = +$('#q2').value;
+  $('#p2v').textContent = p.toFixed(2); $('#k2v').textContent = K; $('#n2v').textContent = n; $('#q2v').textContent = Q;
+  const { truth, est, score1, lo95, hi95, sd1 } = sim2(p, n, Q), kk = Math.min(K, n);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), okc = css('--ok');
+  const W = 400, H = 240, pl = 40, pr = 20, pt = 12, pb = 28;
+  const X = (k) => pl + (k - 1) / (KMAX - 1) * (W - pl - pr), Y = (v) => pt + (1 - v) * (H - pt - pb);
+  let g = '';
+  [0, 0.5, 1].forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="14" fill="${mu}" text-anchor="end">${v}</text>`);
+  [1, 5, 10, 15, 20].forEach((k) => g += `<text x="${X(k)}" y="${H - 8}" font-size="14" fill="${mu}" text-anchor="middle">${k}</text>`);
+  g += `<line x1="${X(kk)}" y1="${pt}" x2="${X(kk)}" y2="${H - pb}" stroke="${mu}" stroke-dasharray="4 3"/>`;
+  g += polyline(truth.map((v, i) => [X(i + 1), Y(v)]), okc, 2.5);
+  est.forEach((a, i) => { if (!a.length) return; const m = mean(a), s = sdev(a); g += `<line x1="${X(i + 1)}" y1="${Y(m - s)}" x2="${X(i + 1)}" y2="${Y(m + s)}" stroke="${ac}" stroke-width="2"/><circle cx="${X(i + 1)}" cy="${Y(m)}" r="3.5" fill="${ac}"/>`; });
+  if (n < 15) g += `<text x="${W - pr}" y="${H - pb - 10}" font-size="14" fill="${mu}" text-anchor="end">${it('k')} &gt; ${n} 无法估计</text>`;
+  $('#fig2a').innerHTML = g;
+  // 直方图
+  const lo = Math.max(0, Math.floor((Math.min(...score1) - 0.02) * 50) / 50), hi = Math.min(1, Math.ceil((Math.max(...score1) + 0.02) * 50) / 50), nb = 24, bins = new Array(nb).fill(0);
+  score1.forEach((s) => bins[Math.min(nb - 1, Math.floor((s - lo) / (hi - lo) * nb))]++);
+  const bm = Math.max(...bins), Xh = (v) => pl + (v - lo) / (hi - lo) * (W - pl - pr), Yh = (c) => pt + (1 - c / bm) * (H - pt - pb);
+  g = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="${li}"/>`;
+  const st = hi - lo > 0.32 ? 0.1 : hi - lo > 0.16 ? 0.05 : 0.02;
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) g += `<text x="${Xh(v)}" y="${H - 8}" font-size="14" fill="${mu}" text-anchor="middle">${(v * 100).toFixed(0)}%</text>`;
+  bins.forEach((c, i) => { const x0 = Xh(lo + i * (hi - lo) / nb), x1 = Xh(lo + (i + 1) * (hi - lo) / nb); g += `<rect x="${x0}" y="${Yh(c)}" width="${Math.max(0, x1 - x0 - 1)}" height="${H - pb - Yh(c)}" fill="${ac}"/>`; });
+  g += `<line x1="${Xh(truth[0])}" y1="${pt}" x2="${Xh(truth[0])}" y2="${H - pb}" stroke="${okc}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  $('#fig2b').innerHTML = g;
+  $('#r2a').textContent = pct(truth[K - 1]); $('#r2b').textContent = est[K - 1].length ? `${pct(mean(est[K - 1]))} ± ${pct(sdev(est[K - 1]))}` : 'k > n';
+  $('#r2c').textContent = `${pct(lo95)} – ${pct(hi95)}`; $('#r2d').textContent = pct(sd1, 2);
+}
+['#p2', '#k2', '#n2', '#q2'].forEach((id) => $(id).addEventListener('input', draw2));
+
+/* ---------- 03 数据污染 ---------- */
+const RES3 = run3();
+function draw3() {
+  const c = +$('#c3').value; $('#c3v').textContent = `${c} / 8 句`;
+  const mu = css('--muted'), li = css('--line'), okc = css('--ok'), wa = css('--warn');
+  const W = 400, H = 240, pl = 46, pr = 12, pt = 12, pb = 28, X = (i) => pl + i / 8 * (W - pl - pr);
+  const chart = (id, key, lo, hi, fmtv, ticks) => {
+    const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); let g = '';
+    ticks.forEach((v) => g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="14" fill="${mu}" text-anchor="end">${fmtv(v)}</text>`);
+    for (let i = 0; i <= 8; i += 2) g += `<text x="${X(i)}" y="${H - 8}" font-size="14" fill="${mu}" text-anchor="middle">${i}</text>`;
+    g += polyline(RES3.map((r, i) => [X(i), Y(r.priv[key])]), okc, 2.5) + polyline(RES3.map((r, i) => [X(i), Y(r.pub[key])]), wa, 2.5);
+    g += `<circle cx="${X(c)}" cy="${Y(RES3[c].pub[key])}" r="5" fill="${wa}"/><circle cx="${X(c)}" cy="${Y(RES3[c].priv[key])}" r="5" fill="${okc}"/>`;
+    $(id).innerHTML = g;
+  };
+  chart('#fig3a', 'acc', 0, 1, (v) => `${Math.round(v * 100)}%`, [0, 0.25, 0.5, 0.75, 1]);
+  const ppls = RES3.flatMap((r) => [r.pub.ppl, r.priv.ppl]), pHi = Math.ceil(Math.max(...ppls) / 20) * 20, ptk = []; for (let v = 0; v <= pHi; v += pHi / 4) ptk.push(v);
+  chart('#fig3b', 'ppl', 0, pHi, (v) => v.toFixed(0), ptk);
+  const r = RES3[c];
+  $('#r3a').textContent = pct(r.pub.acc); $('#r3b').textContent = pct(r.priv.acc); $('#r3c').textContent = fmt(r.pub.ppl, 1); $('#r3d').textContent = fmt(r.priv.ppl, 1);
+}
+$('#c3').addEventListener('input', draw3);
+
+/* ---------- 04 Elo 对战 ---------- */
+let hist4 = [...TOY.eloGames], seed4 = 1;
+function draw4h() {
+  const K = +$('#kh4').value; $('#kh4v').textContent = K;
+  let ra = 1000, rb = 1000, all = [];
+  hist4.forEach((s, i) => { const e = expectA(ra, rb), d = K * (s - e); ra += d; rb -= d; all.push([i + 1, s, e, d, ra, rb]); });
+  const E = katex.renderToString('E_A', { throwOnError: false });
+  $('#tab4').innerHTML = `<tr><th>场</th><th>谁赢</th><th>${E}</th><th>A 的改动</th><th>A</th><th>B</th></tr>` + (all.length ? all.slice(-8).map(([i, s, e, d, a, b]) => `<tr><td>${i}</td><td style="color:var(--${s ? 'accent' : 'warn'})">${s ? 'A' : 'B'}</td><td>${e.toFixed(3)}</td><td>${sgn(d, 2)}</td><td>${a.toFixed(2)}</td><td>${b.toFixed(2)}</td></tr>`).join('') : '<tr><td>–</td><td>–</td><td>–</td><td>–</td><td>1000</td><td>1000</td></tr>');
+  $('#r4x').textContent = ra.toFixed(1); $('#r4y').textContent = rb.toFixed(1); $('#r4z').textContent = sgn(ra - rb, 1); $('#r4w').textContent = expectA(ra, rb).toFixed(3);
+}
+$('#wa4').addEventListener('click', () => { hist4.push(1); draw4h(); }); $('#wb4').addEventListener('click', () => { hist4.push(0); draw4h(); });
+$('#un4').addEventListener('click', () => { hist4.pop(); draw4h(); }); $('#cl4').addEventListener('click', () => { hist4 = []; draw4h(); }); $('#kh4').addEventListener('input', draw4h);
+function draw4() {
+  const p = +$('#p4').value, G = +$('#g4').value, K = +$('#kf4').value;
+  $('#p4v').textContent = p.toFixed(2); $('#g4v').textContent = G; $('#kf4v').textContent = K;
+  const truth = eloOf(p), { runs, finals, lo95, hi95 } = sim4(p, G, K, seed4);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), okc = css('--ok');
+  const [W, H] = vb('#fig4', 800, 280, 420, 300), pl = 50, pr = 18, pt = 12, pb = 30, fs = W < 600 ? 15 : 13;
+  const allv = runs.flatMap((d) => d); let mn = 0, mxv = 0; for (const v of allv) { if (v < mn) mn = v; if (v > mxv) mxv = v; }
+  const lo = Math.min(-50, Math.floor(mn / 50) * 50), hi = Math.max(50, Math.ceil(Math.max(mxv, truth) / 50) * 50);
+  const X = (g) => pl + g / G * (W - pl - pr), Y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  let g = '';
+  const step = hi - lo > 600 ? 200 : hi - lo > 300 ? 100 : 50;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="${fs}" fill="${mu}" text-anchor="end">${String(v).replace('-', '−')}</text>`;
+  [0, G / 2, G].forEach((v) => g += `<text x="${X(v)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${v}</text>`);
+  const S = Math.max(1, Math.floor(G / 200)), up = [], dn = [];
+  for (let t = 0; t <= G; t += S) { const col = runs.map((d) => d[t]).sort((a, b) => a - b); dn.push([X(t), Y(col[Math.floor(RUNS4 * 0.1)])]); up.push([X(t), Y(col[Math.ceil(RUNS4 * 0.9) - 1])]); }
+  g += `<path d="${[...up, ...dn.reverse()].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('')}Z" fill="${ac}" fill-opacity="0.18"/>`;
+  g += `<line x1="${pl}" y1="${Y(truth)}" x2="${W - pr}" y2="${Y(truth)}" stroke="${okc}" stroke-dasharray="6 4" stroke-width="2.5"/>`;
+  const pts = []; for (let t = 0; t <= G; t += S) pts.push([X(t), Y(runs[0][t])]); if ((G % S) !== 0) pts.push([X(G), Y(runs[0][G])]);
+  g += polyline(pts, ac, 2.2);
+  $('#fig4').innerHTML = g;
+  $('#r4a').textContent = sgn(truth); $('#r4b').textContent = sgn(finals[0]);
+  $('#r4c').textContent = sdev(finals).toFixed(0); $('#r4d').textContent = `${sgn(lo95)} ~ ${sgn(hi95)}`;
+}
+['#p4', '#g4', '#kf4'].forEach((id) => $(id).addEventListener('input', draw4)); $('#seed4').addEventListener('click', () => { seed4++; draw4(); });
+
+/* ---------- 05 小 eval 集 ---------- */
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function draw5() {
   const rules = { norm: $('#ru1').checked, contain: $('#ru2').checked, num: $('#ru3').checked, len: $('#ru4').checked };
-  let sa = 0, sb = 0, rows = '<tr><th>#</th><th>题目</th><th>参考答案</th><th>模型 A</th><th>模型 B</th></tr>';
-  EVAL.forEach((it, i) => {
-    const ja = judge(it, it.a, rules), jb = judge(it, it.b, rules); sa += ja; sb += jb;
-    rows += `<tr><td>${i + 1}</td><td>${it.q}</td><td><code>${it.ref}</code></td><td class="${ja ? 'ok' : 'bad'}">${ja ? '✓' : '✗'} <span style="font-weight:400;color:var(--muted)">${it.a}</span></td><td class="${jb ? 'ok' : 'bad'}">${jb ? '✓' : '✗'} <span style="font-weight:400;color:var(--muted)">${it.b}</span></td></tr>`;
+  let sa = 0, sb = 0, mis = 0, rows = '<tr><th style="width:38%">题目与参考答案</th><th>模型 A</th><th>模型 B</th></tr>';
+  const cell = (ok, human, ans) => { const bad = ok !== !!human; mis += bad; return `<td class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}${bad ? '<span class="mis">误判</span>' : ''} <span class="ans">${esc(ans)}</span></td>`; };
+  TOY.quiz.forEach((it5, i) => {
+    const ja = judge(it5, it5.a, rules), jb = judge(it5, it5.b, rules); sa += ja; sb += jb;
+    rows += `<tr><td>${i + 1}. ${esc(it5.q)}<br><code>${esc(it5.ref)}</code></td>${cell(ja, it5.ha, it5.a)}${cell(jb, it5.hb, it5.b)}</tr>`;
   });
   $('#tab5').innerHTML = rows;
   $('#r5a').textContent = `${sa} / 10`; $('#r5b').textContent = `${sb} / 10`;
-  $('#r5c').textContent = sa > sb ? 'A 胜' : sb > sa ? 'B 胜' : '平手';
+  $('#r5c').textContent = sa > sb ? 'A 胜' : sb > sa ? 'B 胜' : '平手'; $('#r5d').textContent = `${mis} / 20`;
 }
 ['#ru1', '#ru2', '#ru3', '#ru4'].forEach((id) => $(id).addEventListener('change', draw5));
 
+/* ---------- 06 分差的误差条 ---------- */
+function draw6() {
+  const n = N6(+$('#n6').value), d = +$('#d6').value / 100; let u = +$('#u6').value; if (u < d) u = d;
+  $('#n6v').textContent = thin(n); $('#d6v').textContent = +$('#d6').value; $('#u6v').textContent = pct(u, 0);
+  const s = se6(n, d, u, 0.7), mu = css('--muted'), li = css('--line'), ac = css('--accent'), fg = css('--fg');
+  const [W, H] = vb('#fig6', 800, 190, 420, 230), nar = W < 600, fs = nar ? 15 : 14, pl = nar ? 14 : 110, pr = 14, pb = 34;
+  const ext = Math.max(0.02, d + 2.3 * Math.max(s.tot, s.pair), 2.3 * Math.max(s.tot, s.pair) - d), X = (v) => pl + (v + ext) / (2 * ext) * (W - pl - pr);
+  const step = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5].find((t) => ext / t <= (nar ? 2.6 : 4.5)) || 0.5;
+  let g = '';
+  for (let v = -Math.floor(ext / step) * step; v <= ext + 1e-9; v += step) { const z = Math.abs(v) < 1e-9; g += `<line x1="${X(v)}" y1="10" x2="${X(v)}" y2="${H - pb}" stroke="${z ? fg : li}" stroke-width="${z ? 2 : 1}"/><text x="${X(v)}" y="${H - 10}" font-size="${fs}" fill="${z ? fg : mu}" text-anchor="middle">${z ? '0' : (v < 0 ? '−' : '+') + (+(Math.abs(v) * 100).toFixed(1))}</text>`; }
+  [['只看总分', s.tot, mu], ['逐题比较', s.pair, ac]].forEach(([t, e, c], i) => {
+    const y = nar ? 58 + i * 74 : 48 + i * 66, a = X(d - 2 * e), b = X(d + 2 * e);
+    g += nar ? `<text x="${pl}" y="${y - 22}" font-size="${fs}" fill="${c}" stroke="${css('--paper')}" stroke-width="5" paint-order="stroke">${t}</text>` : `<text x="${pl - 14}" y="${y + 5}" font-size="${fs}" fill="${c}" text-anchor="end">${t}</text>`;
+    g += `<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${c}" stroke-width="4"/><line x1="${a}" y1="${y - 9}" x2="${a}" y2="${y + 9}" stroke="${c}" stroke-width="3"/><line x1="${b}" y1="${y - 9}" x2="${b}" y2="${y + 9}" stroke="${c}" stroke-width="3"/><circle cx="${X(d)}" cy="${y}" r="7" fill="${c}"/>`;
+  });
+  $('#fig6').innerHTML = g;
+  const lab = (e) => `${(d * 100).toFixed(0)} ± ${(200 * e).toFixed(200 * e < 9.95 ? 1 : 0)} 分`, need = (v) => isFinite(v) ? thin(v) : '永远分不出';
+  $('#r6a').textContent = lab(s.tot); $('#r6b').textContent = lab(s.pair); $('#r6c').textContent = need(s.needTot); $('#r6d').textContent = need(s.needPair);
+}
+['#n6', '#d6', '#u6'].forEach((id) => $(id).addEventListener('input', draw6));
+
+/* ---------- 07 挑最好的一次 ---------- */
+let seed7 = 3;
+const get7 = seg('#n7', () => draw7());
+const CDF7 = {}; const cdf7 = (n) => CDF7[n] || (CDF7[n] = binomCdf(n, 0.7));
+function draw7() {
+  const N = +$('#N7').value, n = +get7(), P = 0.7; $('#N7v').textContent = N;
+  const cdf = cdf7(n), curve = []; for (let i = 1; i <= 50; i++) curve.push(expMax(n, P, i, cdf));
+  const r = rng(seed7 * 97 + n), pts = []; for (let i = 0; i < 50; i++) { let c = 0; for (let j = 0; j < n; j++) if (r() < P) c++; pts.push(c / n); }
+  const shown = pts.slice(0, N), best = Math.max(...shown), ib = shown.indexOf(best);
+  const mu = css('--muted'), li = css('--line'), wa = css('--warn'), okc = css('--ok');
+  const [W, H] = vb('#fig7', 800, 280, 420, 300), pl = 52, pr = 16, pt = 12, pb = 30, fs = W < 600 ? 15 : 13;
+  const lo = Math.floor(Math.min(...pts, P) * 20) / 20, hi = Math.min(1, Math.ceil(Math.max(...pts, curve[49]) * 20) / 20);
+  const X = (i) => pl + (i - 1) / 49 * (W - pl - pr), Y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  let g = ''; const st = hi - lo > 0.4 ? 0.2 : hi - lo > 0.2 ? 0.1 : 0.05;
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) g += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="${fs}" fill="${mu}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  [1, 10, 20, 30, 40, 50].forEach((i) => g += `<text x="${X(i)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${i}</text>`);
+  g += `<line x1="${pl}" y1="${Y(P)}" x2="${W - pr}" y2="${Y(P)}" stroke="${okc}" stroke-width="2.5"/>`;
+  g += polyline(curve.map((v, i) => [X(i + 1), Y(v)]), wa, 1.5, 'stroke-opacity="0.45"') + polyline(curve.slice(0, N).map((v, i) => [X(i + 1), Y(v)]), wa, 3);
+  shown.forEach((v, i) => { if (i !== ib) g += `<circle cx="${X(i + 1)}" cy="${Y(v)}" r="4" fill="${mu}"/>`; });
+  g += `<circle cx="${X(ib + 1)}" cy="${Y(best)}" r="7" fill="${wa}"/>`;
+  $('#fig7').innerHTML = g;
+  $('#r7a').textContent = pct(curve[N - 1]); $('#r7b').textContent = `${sgn((curve[N - 1] - P) * 100, 1)} 分`; $('#r7c').textContent = pct(best);
+}
+$('#N7').addEventListener('input', draw7); $('#seed7').addEventListener('click', () => { seed7++; draw7(); });
+
 /* ---------- 启动与重绘 ---------- */
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+const all = () => { draw0(); draw1(); draw2a(); draw2(); draw3(); draw4h(); draw4(); draw5(); draw6(); draw7(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw4(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2a(); draw4(); draw6(); draw7(); }, 150); });
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
