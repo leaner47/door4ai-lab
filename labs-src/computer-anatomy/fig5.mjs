@@ -35,13 +35,12 @@ export function fig5() {
   return k.plateHtml({
     fig: "Fig 5",
     title: "服务器 · 个人电脑",
-    hint: "点下面的按钮切换高亮",
+    hint: "点上面的按钮切换高亮",
     readout: "—",
     keys: [
-      { mark: "lit", label: "高亮 = 当前讲解的那一边" },
+      { mark: "lit", label: "高亮 = 选中的那一边：左边是桌面电脑，右边是插着服务器的机柜，橙色那台装着 8 块 GPU" },
       { mark: "dotted", label: "闪烁的小点 = 硬盘和网口的工作指示灯" },
     ],
-    caption: "同样是电脑：左边是机柜里一层层插着的服务器，没有屏幕和键盘，靠网线被远程使用；右边是一个人坐在桌前用的个人电脑。",
     body: `<div class="iso-stage" id="f5-stage">${svg}</div>`,
   });
 }
@@ -192,13 +191,14 @@ export const F5_LIVE = `
   const stage = document.getElementById("f5-stage");
   const readout = stage.closest(".iso-plate").querySelector("[data-readout]");
   const groups = { server: stage.querySelector('[data-who="server"]'), pc: stage.querySelector('[data-who="pc"]') };
-  const text = { server: "7×24 小时 · 多人远程使用 · 坏一块盘不停机", pc: "一个人用 · 有屏幕键盘 · 关机下班" };
+  const text = { server: "一直开着 · 很多人远程用 · 坏一个零件照样转", pc: "一个人用 · 有屏幕键盘 · 用完就关" };
   function pick(who) {
     for (const [name, g] of Object.entries(groups)) {
       const sel = name === "server" ? '[data-unit] > .iso-solid' : '[data-part="pc"] > .iso-solid';
       g.querySelectorAll(sel).forEach((el) => { if (name === who) el.setAttribute("data-lit", ""); else el.removeAttribute("data-lit"); });
     }
     readout.textContent = text[who];
+    showBig(who);
     document.querySelectorAll("[data-f5]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f5 === who)));
     document.querySelectorAll("[data-col]").forEach((td) => td.classList.toggle("on", td.dataset.col === who));
   }

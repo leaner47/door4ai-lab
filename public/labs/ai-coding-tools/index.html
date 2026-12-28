@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>AI 写代码实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -113,6 +114,10 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
 .hl mark.g{background:var(--accent-soft)} .hl mark.s{background:var(--ok-soft)} .hl mark.c{background:var(--warn-soft)} .hl mark.v{outline:1.5px solid var(--ok);outline-offset:-1px}
 .flag{font-size:14px;margin:10px 0 0}
 .flag.w{color:var(--warn)} .flag.o{color:var(--ok)}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
+.lcsbox{max-width:620px;margin-inline:auto}
+#lcs1 rect[data-c]{cursor:pointer}
+#lx1{margin:10px 0 0;font-size:15px}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -124,10 +129,13 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
 </header>
 
 <section id="s0">
-  <h2><span class="n">00</span>一次 AI 改代码的全过程</h2>
-  <p>任务是「给网页加一个深色模式按钮」。一步一步看 AI 做了什么：先读文件，再说计划，然后改文件、跑测试，测试失败后自己找原因再改，直到通过。这是一段预先写好的示意回放，但每一步的 diff 都是页面根据改前改后的文件真实算出来的。</p>
+  <h2><span class="n">00</span>一次修改，从头到尾</h2>
+  <p>默认的任务和文章里的一样：<code>score.js</code> 里算平均分的函数算错了，让 AI 修好。点「下一步」，左边看它读过、改过哪些文件，右边看这一步真实的输入和输出。</p>
+  <p>另一个任务是「给网页加一个深色模式按钮」，要改三个文件。两个任务走的是同一个循环：读、改、跑、看结果，不对就再来一圈。</p>
+  <p>模型说的话是预先写好的示意。修平均分的测试结果、diff 和提交编号由页面当场算出来；深色模式那个任务，diff 是当场算的，测试输出是预先写好的示意。</p>
   <div class="lab">
     <div class="ctrls">
+      <div class="ctrl"><label>任务</label><div class="seg" id="task0"><button data-v="avg" aria-pressed="true">修平均分</button><button data-v="dark" aria-pressed="false">加深色模式按钮</button></div></div>
       <div class="btns"><button class="btn" id="p0">上一步</button><button class="btn pri" id="n0">下一步</button><button class="btn" id="a0">自动播放</button><button class="btn" id="r0">重来</button></div>
     </div>
     <div class="steps" id="steps0"></div>
@@ -138,19 +146,23 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
     <div class="readout">
       <div class="ro"><b id="r0a">–</b><span>当前步骤</span></div>
       <div class="ro acc"><b id="r0b">–</b><span>读过的文件</span></div>
-      <div class="ro ok"><b id="r0c">–</b><span>改动（新增 / 删除行）</span></div>
+      <div class="ro ok"><b id="r0c">–</b><span>比最近一次 commit（新增 / 删除行）</span></div>
       <div class="ro warn"><b id="r0d">–</b><span>跑命令次数（失败）</span></div>
     </div>
-    <p class="note">注意第 9 步：AI 第一次写的代码是错的，而且它当时很自信。救场的不是它更聪明，而是「跑一下测试」这一步把错误暴露了出来，它才能看着报错再改。</p>
+    <p class="note" id="n0t"></p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>diff 怎么看</h2>
-  <p>AI 改完代码，你要看的就是 diff：哪些行删了（红色、<code>-</code> 开头），哪些行加了（绿色、<code>+</code> 开头），其余没变。页面用最长公共子序列（LCS）逐行比较左右两段文字。右边可以随便改，diff 立刻重算。</p>
+  <p>AI 改完代码，你要看的就是 diff：红色、<code>-</code> 开头的是删掉的行，绿色、<code>+</code> 开头的是加上的行，其余没变。右边的文本框可以随便改，diff 立刻重算。</p>
+  <p>它是这样算出来的：在两份代码里找出尽量多的、顺序不乱的相同行，这叫<b>最长公共子序列</b>（LCS）。剩下没配上的，旧的那边是删掉的，新的那边是加上的。用 \(L_{i,j}\) 表示「旧的从第 \(i\) 行到末尾，和新的从第 \(j\) 行到末尾，最多能留下多少行」。有一边已经没有行了，就填 0；其余的格子从右下角开始往上填，只用下面两条规则。\(\max\) 是「取大的那个」：</p>
+  <div class="eq">\[ L_{i,j}=\begin{cases} 1+L_{i+1,\,j+1} & \text{两行相同} \\[4pt] \max(L_{i+1,\,j},\ L_{i,\,j+1}) & \text{两行不同} \end{cases} \]</div>
+  <p>先看默认的「修平均分」，表格左上角是 4，表示四行没变。再点「顶上多一行注释」，把「比法」在两种之间切换，看按位置比会错成什么样。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>例子</label><div class="seg" id="ex1"><button data-v="0" aria-pressed="true">改一行</button><button data-v="1" aria-pressed="false">加一段</button><button data-v="2" aria-pressed="false">顺手改了别处</button></div></div>
+      <div class="ctrl"><label>例子</label><div class="seg" id="ex1"><button data-v="0" aria-pressed="true">修平均分</button><button data-v="1" aria-pressed="false">顶上多一行注释</button><button data-v="2" aria-pressed="false">加一段</button><button data-v="3" aria-pressed="false">改一句话</button><button data-v="4" aria-pressed="false">顺手改了别处</button></div></div>
+      <div class="ctrl"><label>比法</label><div class="seg" id="how1"><button data-v="lcs" aria-pressed="true">最长公共子序列</button><button data-v="pos" aria-pressed="false">按位置比</button></div></div>
       <div class="ctrl"><label>显示</label><div class="seg" id="mode1"><button data-v="all" aria-pressed="true">全文</button><button data-v="git" aria-pressed="false">git diff 格式</button></div></div>
     </div>
     <div class="two">
@@ -159,23 +171,27 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
     </div>
     <p class="cap" style="margin-top:12px">diff</p>
     <div class="code" id="out1"></div>
+    <div id="lw1"><p class="cap" style="margin-top:16px">LCS 表格（点任意一格，看它是怎么算的）</p><div class="lcsbox"><svg id="lcs1" viewBox="0 0 480 250" role="img" aria-label="最长公共子序列的表格和走出来的路线"></svg></div><p id="lx1"></p></div>
+    <p class="cap" id="lno1" hidden style="margin-top:16px">行数超过 9 行，表格太大，这里不画。diff 照样是用同一张表算出来的。</p>
     <div class="readout">
       <div class="ro ok"><b id="r1a">–</b><span>新增行</span></div>
       <div class="ro warn"><b id="r1b">–</b><span>删除行</span></div>
       <div class="ro"><b id="r1c">–</b><span>没变的行</span></div>
       <div class="ro acc"><b id="r1d">–</b><span>改动块（hunk）</span></div>
     </div>
-    <p class="note">改一行在 diff 里是一红一绿两行：旧的删掉，新的加上。第三个例子里，你只让它改函数名，它却顺手改了别的地方，只有逐行看 diff 才发现得了。</p>
+    <p class="note">改一行在 diff 里是一红一绿两行：旧的删掉，新的加上。「顺手改了别处」这个例子里，你只让它把 <code>getUser</code> 改名，它却把上面的 <code>TIMEOUT</code> 也改了，只有逐行看 diff 才发现得了。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>它能执行什么：权限</h2>
-  <p>AI 想执行的每个动作，工具都会先按规则判断：自动执行、停下来问你，还是直接拒绝。下面是一套示意规则，和真实工具的细节不同，但思路一样：读最安全，改文件次之，跑命令、联网、删东西、推送到远端越来越需要你点头；项目外的危险操作在任何模式下都拒绝。</p>
+  <p>AI 想做的每个动作，工具都会先按规则判断：自动执行、停下来问你，还是直接拒绝。判断的依据是「做错了能不能退回来」：读文件不改变任何东西；改项目里的文件，用 Git 退得回来；推送到远端、删掉项目外面的东西，就退不回来了。</p>
+  <p>下面是一套示意规则，和真实工具的细节不同，思路一样。先在「修平均分的 7 次调用」里切换三种模式，数一数各要点几次头；再看「12 种动作」，也可以自己输入一条命令。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>模式</label><div class="seg" id="mode2"><button data-v="0" aria-pressed="true">每步都问</button><button data-v="1" aria-pressed="false">自动改文件</button><button data-v="2" aria-pressed="false">放手干（带检查）</button></div></div>
     </div>
+    <div class="ctrls"><div class="ctrl"><label>动作</label><div class="seg" id="set2"><button data-v="1" aria-pressed="true">修平均分的 7 次调用</button><button data-v="0" aria-pressed="false">12 种动作</button></div></div></div>
     <div class="row" style="margin-bottom:12px"><input type="text" id="cmd2" placeholder="自己输入一条命令，例如 npm run build" aria-label="自定义命令"><button class="btn" id="add2">加入</button></div>
     <table class="perm"><thead><tr><th>AI 想做的事</th><th>规则认为它是</th><th>结果</th></tr></thead><tbody id="tb2"></tbody></table>
     <div class="readout">
@@ -189,32 +205,40 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
 
 <section id="s3">
   <h2><span class="n">03</span>Git 安全网：改坏了能退回去</h2>
-  <p>你刚给 <code>app.js</code> 写了一个 <code>average()</code> 函数，还没存档。现在想让 AI 把 <code>total()</code> 改简洁一点。按下面的按钮试两种顺序：先 <code>git commit</code> 再让 AI 改，或者直接让 AI 改。测试是页面真的执行 <code>app.js</code> 里的代码跑出来的，<code>git diff</code> 和提交编号也是真实算出来的。</p>
+  <p>接着文章里的仓库：平均分已经修好并存了档，一共两个提交。你刚在 <code>score.js</code> 里又写了一个函数 <code>highest()</code>（最高分），<b>还没 commit</b>。现在你让 AI 把 <code>average()</code> 写短一点，它写短了，但顺手把 <code>highest()</code> 当成没用的代码删掉了。</p>
+  <p>按两种顺序各做一遍，中间点「重来」：</p>
+  <ol>
+    <li>先存档：<code>git commit</code> → 让 AI 改 → <code>node test.js</code> → <code>git diff</code> → <code>git restore</code></li>
+    <li>不存档：让 AI 改 → <code>node test.js</code> → <code>git diff</code> → <code>git restore</code></li>
+  </ol>
+  <p>测试由页面真的执行 <code>score.js</code> 里的代码跑出来，<code>git diff</code> 和提交编号按 Git 的算法真实计算，和你在电脑上做的结果一样。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="btns"><button class="btn" id="g-commit">git commit</button><button class="btn" id="g-ai">让 AI 改</button><button class="btn" id="g-test">npm test</button><button class="btn" id="g-diff">git diff</button><button class="btn" id="g-restore">git restore app.js</button><button class="btn" id="g-log">git log</button><button class="btn" id="g-reset">重来</button></div>
+      <div class="btns"><button class="btn" id="g-commit">git commit</button><button class="btn" id="g-ai">让 AI 改</button><button class="btn" id="g-test">node test.js</button><button class="btn" id="g-diff">git diff</button><button class="btn" id="g-restore">git restore score.js</button><button class="btn" id="g-log">git log</button><button class="btn" id="g-reset">重来</button></div>
     </div>
     <svg id="fig3" viewBox="0 0 800 120" role="img" aria-label="操作时间线"></svg>
     <div class="two" style="margin-top:10px">
-      <div><p class="cap">工作区里的 app.js</p><div class="code one" id="file3"></div></div>
+      <div><p class="cap">工作区里的 score.js</p><div class="code one" id="file3"></div></div>
       <div><p class="cap">终端</p><pre class="term" id="term3"></pre></div>
     </div>
     <div class="readout">
       <div class="ro acc"><b id="r3a">–</b><span>存档（提交）数</span></div>
       <div class="ro"><b id="r3b">–</b><span>比最近一次存档</span></div>
-      <div class="ro ok" id="r3cw"><b id="r3c">–</b><span>你写的 average() 还在吗</span></div>
+      <div class="ro ok" id="r3cw"><b id="r3c">–</b><span>你写的 highest() 还在吗</span></div>
       <div class="ro" id="r3dw"><b id="r3d">–</b><span>测试通过</span></div>
+      <div class="ro" id="r3ew"><b id="r3e">–</b><span>git diff 里看得出 highest() 被删吗</span></div>
     </div>
-    <p class="note">AI 不但让 <code>total([])</code> 报错，还顺手删掉了你的 <code>average()</code>。先存档的话，<code>git restore</code> 一步回到改之前；没存档就 restore，会退回更早的存档，你自己写的那段也一起没了。</p>
+    <p class="note">注意两件事。第一，AI 删掉 <code>highest()</code> 之后测试照样全过，因为没有哪条测试用到它。第二，不存档的那条路上，连 <code>git diff</code> 都看不出少了东西：diff 是和最近一次存档比，而 <code>highest()</code> 从来没有存过。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>需求写得好不好</h2>
-  <p>同一个 AI，需求写得清楚，结果差别很大。一条好需求至少说清四件事：<b>目标</b>（要做成什么）、<b>范围</b>（改哪些文件、别动哪些）、<b>约束</b>（不许用什么、要保持什么）、<b>验证</b>（怎么算做完）。下面用一张检查清单按关键词给需求打分。这是页内规则，不是 AI 评分，只用来提醒你漏了哪一项。</p>
+  <p>一条好需求至少说清四件事：<b>目标</b>（要做成什么）、<b>范围</b>（改哪些文件、别动哪些）、<b>约束</b>（不许用什么、要保持什么）、<b>验证</b>（怎么算做完）。</p>
+  <p>先看「模糊 1」和「清楚 1」：说的是同一个 bug，前一句四项全缺，后一句四项都有。再把文本框里的话删掉一段，看少了哪一项。分数由页内的关键词规则给出，不是 AI 评分，只用来提醒你漏了什么。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>例子</label><div class="seg" id="ex4"><button data-v="0" aria-pressed="true">模糊 1</button><button data-v="1" aria-pressed="false">清楚 1</button><button data-v="2" aria-pressed="false">模糊 2</button><button data-v="3" aria-pressed="false">清楚 2</button><button data-v="4" aria-pressed="false">一次好几件</button></div></div>
+      <div class="ctrl"><label>例子</label><div class="seg" id="ex4"><button data-v="0" aria-pressed="true">模糊 1</button><button data-v="1" aria-pressed="false">清楚 1</button><button data-v="2" aria-pressed="false">模糊 2</button><button data-v="3" aria-pressed="false">清楚 2</button><button data-v="4" aria-pressed="false">模糊 3</button><button data-v="5" aria-pressed="false">清楚 3</button><button data-v="6" aria-pressed="false">一次好几件</button></div></div>
     </div>
     <textarea id="ta4" rows="4" spellcheck="false" aria-label="你的需求"></textarea>
     <div class="hl" id="hl4"></div>
@@ -224,19 +248,36 @@ input[type=text]{font:inherit;font-size:14px;background:var(--bg);color:var(--fg
       <div class="ro acc"><b id="r4a">–</b><span>检查清单得分</span></div>
       <div class="ro warn"><b id="r4b">–</b><span>还缺</span></div>
     </div>
-    <p class="note">关键词规则很粗糙，写满四项也不代表需求一定好；但缺了哪一项，AI 往往就在哪一项上自己猜。最常缺的是「验证」：不说怎么算做完，它就会在自认为做完时停下。</p>
+    <p class="note">关键词规则很粗糙，写满四项也不代表需求一定好；但缺了哪一项，AI 往往就在哪一项上自己猜。「验证」尤其别漏：不说怎么算做完，它就会在自认为做完时停下。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 /*CORE-START*/
+// 贯穿算例的代码、提交信息由 labs-src/ai-coding-tools/toy.py 写进来，和文章同一份；改数据请改 toy.py 再运行
+const TOY = /*TOY*/{"files": {"bug": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / 2;\n}\n", "try": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / 3;\n}\n", "fix": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n", "comment": "// 平均分\nexport function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n", "mine": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n\nexport function highest(list) {\n  return Math.max(...list);\n}\n", "test": "import { average } from './score.js';\n\ncheck([4, 6], 5);\ncheck([3, 5, 4], 4);\n\nfunction check(list, want) {\n  const got = average(list);\n  const mark = got === want ? '✓' : '✗';\n  console.log(mark, list, '得到', got, '应该是', want);\n}\n"}, "msg": {"1": "初版：算平均分", "2": "修复平均分：除以实际个数", "3": "加 highest：最高分"}, "t0": 1796004000, "step": 1200, "who": "your-name <you@example.com>", "ids": {"1": "9a78bb6547436979bdb09ad78211e0c27ff0c471", "2": "19f9133d2b50affcbdc6fdc95995481c40f86909", "3": "ed647ade718380e1800570c58d65b7d91e845710"}, "prompt": "score.js 里的 average 算错了：average([3, 5, 4]) 得到 6，应该是 4。请找出原因并修好。只改 score.js，函数名不变，不要引入新的库。先读文件，告诉我你打算怎么改，我同意后再动手。改完运行 node test.js，两条都通过才算完成。", "vague": "平均分不对，修一下"}/*END*/;
 // —— 通用：按行切分、LCS 行级 diff、git diff 式的改动块、SHA-1 ——
 function splitLines(s) { const a = s.replace(/\r\n/g, '\n').split('\n'); if (a.length && a[a.length - 1] === '') a.pop(); return a; }
-function diffLines(A, B) {
-  const n = A.length, m = B.length;
-  const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+function lcsTable(A, B) {
+  const n = A.length, m = B.length, dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  return dp;
+}
+// 最笨的比法：第 1 行对第 1 行、第 2 行对第 2 行……
+function posDiff(A, B) {
+  const ops = [], n = Math.max(A.length, B.length); let del = [], add = [];
+  const flush = () => { ops.push(...del, ...add); del = []; add = []; };
+  for (let i = 0; i < n; i++) {
+    if (i < A.length && i < B.length && A[i] === B[i]) { flush(); ops.push({ t: ' ', s: A[i], a: i + 1, b: i + 1 }); continue; }
+    if (i < A.length) del.push({ t: '-', s: A[i], a: i + 1 }); if (i < B.length) add.push({ t: '+', s: B[i], b: i + 1 });
+  }
+  flush(); return ops;
+}
+function diffLines(A, B) {
+  const n = A.length, m = B.length, dp = lcsTable(A, B);
   const ops = []; let i = 0, j = 0;
   while (i < n && j < m) {
     if (A[i] === B[j]) { ops.push({ t: ' ', s: A[i], a: i + 1, b: j + 1 }); i++; j++; }
@@ -264,8 +305,9 @@ function hunks(ops, ctx = 3) {
     return { head: `@@ -${f(ol ? oBefore + 1 : oBefore, ol)} +${f(nl ? nBefore + 1 : nBefore, nl)} @@`, body, oBefore };
   });
 }
-function sha1(str) {
-  const b = Array.from(new TextEncoder().encode(str)); const ml = b.length * 8;
+const bytes = (s) => Array.from(new TextEncoder().encode(s));
+function sha1(input) {
+  const b = typeof input === 'string' ? bytes(input) : input.slice(); const ml = b.length * 8;
   b.push(0x80); while (b.length % 64 !== 56) b.push(0);
   for (let i = 7; i >= 0; i--) b.push(i >= 4 ? 0 : (ml >>> (i * 8)) & 255);
   let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0; const w = new Array(80);
@@ -283,7 +325,18 @@ function sha1(str) {
   return [h0, h1, h2, h3, h4].map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 // Git 存文件内容用的哈希：sha1("blob <字节数>\0<内容>")，与 git hash-object 一致
-function blobHash(s) { return sha1(`blob ${new TextEncoder().encode(s).length}\0${s}`); }
+const gitObj = (kind, body) => sha1([...bytes(`${kind} ${body.length}\0`), ...body]);
+function blobHash(s) { return gitObj('blob', bytes(s)); }
+// 提交编号：文件内容 → 目录 → 提交，和 Git 的算法一样
+function commitId(src, parent, msg, k) {
+  const hex = (h) => h.match(/../g).map((x) => parseInt(x, 16));
+  const tree = gitObj('tree', [['score.js', src], ['test.js', TOY.files.test]].flatMap(([n, t]) => [...bytes(`100644 ${n}\0`), ...hex(blobHash(t))]));
+  const who = `${TOY.who} ${TOY.t0 + TOY.step * (k - 1)} +0800`;
+  return gitObj('commit', bytes(`tree ${tree}\n${parent ? `parent ${parent}\n` : ''}author ${who}\ncommitter ${who}\n\n${msg}\n`));
+}
+function shortstat(st) {
+  const p = [' 1 file changed']; if (st.add) p.push(`${st.add} insertion${st.add > 1 ? 's' : ''}(+)`); if (st.del) p.push(`${st.del} deletion${st.del > 1 ? 's' : ''}(-)`); return p.join(', ');
+}
 function gitDiffText(name, A, B) {
   const ops = diffLines(splitLines(A), splitLines(B)), hs = hunks(ops);
   if (!hs.length) return '';
@@ -323,41 +376,34 @@ function classify(cmd) {
   return 'unknown';
 }
 
-// —— 03 Git 安全网：真执行 app.js 的测试 ——
-const APP0 = `function add(a, b) {\n  return a + b;\n}\n\nfunction total(list) {\n  let s = 0;\n  for (const x of list) s = add(s, x);\n  return s;\n}\n`;
-const APP_MINE = APP0 + `\nfunction average(list) {\n  return total(list) / list.length;\n}\n`;
-// AI 的改动：把 total 换成一行 reduce（没给初始值，空数组会报错），还顺手删掉了 average
+// 文章里那次修改的 7 次工具调用
+const CALLS7 = ['读取 score.js', '读取 test.js', 'node test.js', '编辑 score.js', 'node test.js', '编辑 score.js', 'node test.js'];
+
+// —— 00 / 03：真的执行 score.js 里的代码，跑 test.js 里的两条检查 ——
+const CHECKS = [[[4, 6], 5], [[3, 5, 4], 4]];
+function runTests(src) {
+  let average;
+  try { average = new Function(src.replace(/^export /gm, '') + '\nreturn typeof average === "undefined" ? undefined : average;')(); } catch (e) { return [{ ok: false, err: `${e.name}: ${e.message}` }]; }
+  if (typeof average !== 'function') return [{ ok: false, err: "SyntaxError: The requested module './score.js' does not provide an export named 'average'" }];
+  return CHECKS.map(([list, want]) => { try { const got = average(list); return { ok: got === want, text: `[ ${list.join(', ')} ] 得到 ${got} 应该是 ${want}` }; } catch (e) { return { ok: false, err: `${e.name}: ${e.message}` }; } });
+}
+const testText = (r) => r.map((x) => x.err || `${x.ok ? '✓' : '✗'} ${x.text}`).join('\n');
+// AI 的改动：把 average 写短，顺手删掉了 highest
 function aiEdit(src) {
   const L = splitLines(src), out = []; let skip = false, done = false;
   for (const line of L) {
-    if (/^function (total|average)\(/.test(line)) { skip = true; if (/total/.test(line)) { out.push('const total = (list) => list.reduce(add);'); done = true; } continue; }
+    if (/^export function (average|highest)\(/.test(line)) { skip = true; if (/average/.test(line)) { out.push('export const average = (list) =>', '  list.reduce((a, b) => a + b) / list.length;'); done = true; } continue; }
     if (skip) { if (line === '}') skip = false; continue; }
     out.push(line);
   }
   while (out.length && out[out.length - 1] === '') out.pop();
   return done ? out.join('\n') + '\n' : src;
 }
-const TESTS = [
-  ['total([1, 2, 3]) 等于 6', (m) => m.total([1, 2, 3]) === 6],
-  ['total([]) 等于 0', (m) => m.total([]) === 0],
-  ['average([2, 4]) 等于 3', (m) => m.average([2, 4]) === 3],
-];
-function runTests(src) {
-  let mod;
-  try { mod = new Function(src + '\nreturn { total: typeof total === "undefined" ? undefined : total, average: typeof average === "undefined" ? undefined : average };')(); }
-  catch (e) { return TESTS.map(([name]) => ({ name, ok: false, err: `${e.name}: ${e.message}` })); }
-  return TESTS.map(([name, fn]) => {
-    try {
-      if (/average/.test(name) && typeof mod.average !== 'function') throw new ReferenceError('average is not defined');
-      const ok = fn(mod); return { name, ok, err: ok ? '' : 'AssertionError: 结果不对' };
-    } catch (e) { return { name, ok: false, err: `${e.name}: ${e.message}` }; }
-  });
-}
 
 // —— 04 需求检查清单（关键词规则）——
 const CHECK = [
   { k: 'goal', name: '目标', cls: 'g', re: /加一个|加上|添加|增加|新增|修复|修好|删除|删掉|去掉|改成|换成|实现|重命名|补一个|补上|写一个|做一个|拆成|合并/g, min: 12, tip: '说清楚要做成什么样' },
-  { k: 'scope', name: '范围', cls: 's', re: /[\w\-\/]+\.(html|css|js|ts|tsx|jsx|py|md|json|go|rs|java|vue)\b|只改|只动|不要改|不要动|别动|不要碰|这个函数|这个文件|目录/g, tip: '说清楚改哪些文件、别动哪些' },
+  { k: 'scope', name: '范围', cls: 's', re: /(?:只改|只动|修改|在)\s*[\w\-\/]+\.(?:html|css|js|ts|tsx|jsx|py|md|json|go|rs|java|vue)\b|只改|只动|不要改|不要动|别动|不要碰|这个函数|这个文件|目录/g, tip: '说清楚改哪些文件、别动哪些' },
   { k: 'cons', name: '约束', cls: 'c', re: /不要引入|不引入|不要用|不用|不要加|保持|沿用|兼容|不能|必须|不超过|不变|风格一致/g, tip: '说清楚不许做什么、要保持什么' },
   { k: 'verify', name: '验证', cls: 'v', re: /测试|npm test|pytest|跑一下|运行|验证|确认|截图|打开.{0,8}看|才算完成|能看到|应该显示/g, tip: '说清楚怎么算做完' },
 ];
@@ -367,6 +413,15 @@ function scorePrompt(text) {
   const readFirst = /先读|先看|先阅读|先了解|先说|先告诉我|说说你的计划|计划/.test(text);
   return { items, score: items.filter((x) => x.ok).length, multi, readFirst };
 }
+const EX4 = [
+  TOY.vague,
+  TOY.prompt,
+  '帮我把网页改好看一点',
+  '在 index.html 的标题下面加一个深色模式按钮，点一下在深浅色之间切换。只改 index.html、style.css、app.js，不要引入新的库。先读这三个文件、说说你的计划再动手；改完跑 npm test，全部通过才算完成。',
+  '登录有 bug，修一下',
+  '输错密码时登录页直接白屏，控制台报 TypeError。先读 login.js 找出原因，只改这个文件，保持现有的函数名不变。修好后跑 npm test，再补一个「密码错误时显示提示」的测试。',
+  '顺便把首页重做一下，另外加个评论功能，还有把数据库换成 PostgreSQL，同时把测试也补上',
+];
 /*CORE-END*/
 
 const $ = (s) => document.querySelector(s);
@@ -387,6 +442,31 @@ function renderHunks(ops) {
 function renderFile(src) { return splitLines(src).map((s, i) => `<div class="ln"><span class="no">${i + 1}</span><span>${esc(s) || ' '}</span></div>`).join(''); }
 
 /* ---------- 00 回放 ---------- */
+const colorDiff = (d) => esc(d).split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="g">${l}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="r">${l}</span>` : l.startsWith('@@') ? `<span class="c">${l}</span>` : l).join('\n').trimEnd();
+const colorTest = (r) => r.map((x) => `<span class="${x.ok ? 'g' : 'r'}">${esc(testText([x]))}</span>`).join('\n');
+const runScore = (src) => ({ out: '$ node test.js\n' + colorTest(runTests(src)), bad: runTests(src).some((x) => !x.ok) });
+const [BUG, TRY, FIX] = [TOY.files.bug, TOY.files.try, TOY.files.fix];
+const ID1 = commitId(BUG, null, TOY.msg[1], 1), ID2 = commitId(FIX, ID1, TOY.msg[2], 2);
+const AVG = {
+  files: { 'score.js': BUG, 'test.js': TOY.files.test }, tree: [['demo/', 0, 1], ['score.js', 1], ['test.js', 1]],
+  note: '注意第 8 步。第 7 步的改法听上去有道理，你也点了头，可是一运行，原来对的那条检查反而错了。拦下这个错误的不是谁更聪明，而是真的跑了一次。',
+  steps: [
+    { k: 'user', tag: '你', t: '你说需求', text: TOY.prompt },
+    { k: 'read', tag: '读', t: '读文件', f: 'score.js' },
+    { k: 'read', tag: '读', t: '读文件', f: 'test.js' },
+    { k: 'run', tag: '跑', t: '跑命令，先看到错', cmd: 'node test.js', ...runScore(BUG) },
+    { k: 'think', tag: '说打算', t: '模型说打算怎么改', text: 'average 把总和固定除以 2，所以只有正好两个数时才对。[3, 5, 4] 有三个数，应该除以 3。我打算把 score.js 第 4 行的 2 改成 3，可以吗？' },
+    { k: 'user', tag: '你', t: '你点头', text: '可以，改吧。' },
+    { k: 'edit', tag: '改', t: '改文件', f: 'score.js', from: BUG, to: TRY },
+    { k: 'run', tag: '跑', t: '跑命令，还是错', cmd: 'node test.js', ...runScore(TRY) },
+    { k: 'think', tag: '看结果', t: '看结果，找原因', text: '[3, 5, 4] 对了，但 [4, 6] 变成了 10 ÷ 3 = 3.33。除数不该是一个固定的数，列表里有几个数就该除以几。JavaScript 里 list.length 就是列表的长度，改成除以 list.length。' },
+    { k: 'edit', tag: '再改', t: '再改文件', f: 'score.js', from: TRY, to: FIX },
+    { k: 'run', tag: '再跑', t: '再跑命令', cmd: 'node test.js', ...runScore(FIX) },
+    { k: 'think', tag: '汇报', t: '完成，汇报', good: true, text: '修好了。原因：average 把总和固定除以 2，只有两个数时才对。改法：score.js 第 4 行改成除以 list.length。两条检查都通过。只改了这一行，请看一下 diff 再提交。' },
+    { k: 'term', tag: '你看 diff', t: '你看 diff', cmd: 'git diff', out: '$ git diff\n' + colorDiff(gitDiffText('score.js', BUG, FIX)) },
+    { k: 'term', tag: '你存档', t: '你存档', cmd: 'git commit', good: true, out: `$ git commit -am "${TOY.msg[2]}"\n[main ${ID2.slice(0, 7)}] ${TOY.msg[2]}\n${shortstat(diffStats(diffLines(splitLines(BUG), splitLines(FIX))))}` },
+  ],
+};
 const F0 = {
   'index.html': `<!doctype html>\n<html lang="zh-CN">\n<head>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>我的小站</h1>\n  <p>欢迎来到我的小站。</p>\n  <script src="app.js"><\/script>\n</body>\n</html>\n`,
   'style.css': `body {\n  background: #ffffff;\n  color: #222222;\n}\n`,
@@ -399,7 +479,7 @@ const F1 = {
 };
 const APP_FIX = F1['app.js'].replace("'theme-btn'", "'theme-toggle'");
 const T0 = '$ npm test\n\n<span class="m">&gt; my-site@1.0.0 test\n&gt; node tests/theme.test.js</span>\n\n';
-const STEPS = [
+const DARK_STEPS = [
   { k: 'user', tag: '你', t: '你提出需求', text: '给网页加一个深色模式按钮，点一下在深浅色之间切换。只改 index.html、style.css、app.js，不要引入新的库。先读文件、说说计划再动手；改完跑 npm test，全部通过才算完成。' },
   { k: 'read', tag: '读', t: '读文件', f: 'index.html' },
   { k: 'read', tag: '读', t: '读文件', f: 'style.css' },
@@ -414,14 +494,16 @@ const STEPS = [
   { k: 'run', tag: '再跑', t: '再跑命令', cmd: 'npm test', out: T0 + 'tests/theme.test.js\n  <span class="g">✓</span> 页面上有 #theme-toggle 按钮\n  <span class="g">✓</span> 点按钮后 body 带上 dark\n\n<span class="g">2 passed</span>' },
   { k: 'done', tag: '完成', t: '完成，汇报' },
 ];
-const TREE = [['my-site/', 0, 1], ['index.html', 1], ['style.css', 1], ['app.js', 1], ['package.json', 1], ['tests/', 1, 1], ['theme.test.js', 2]];
-let k0 = 0, auto0 = 0;
+const DARK_TREE = [['my-site/', 0, 1], ['index.html', 1], ['style.css', 1], ['app.js', 1], ['package.json', 1], ['tests/', 1, 1], ['theme.test.js', 2]];
+const DARK = { files: F0, tree: DARK_TREE, steps: DARK_STEPS, note: '注意第 9 步：AI 第一次写的代码是错的，按钮的 id 前后对不上。是「跑一下测试」把错误暴露了出来，它才能看着报错再改。' };
+const TASK = { avg: AVG, dark: DARK };
+let k0 = 0, auto0 = 0, STEPS = AVG.steps, TREE = AVG.tree, FILES = AVG.files, NOTE = AVG.note;
 function state0(k) {
   const read = new Set(), ch = {}; let runs = 0, fails = 0;
   for (let i = 0; i <= k; i++) {
     const s = STEPS[i];
     if (s.k === 'read') read.add(s.f);
-    if (s.k === 'edit') { const st = diffStats(diffLines(splitLines(s.from), splitLines(s.to))); ch[s.f] = ch[s.f] || { add: 0, del: 0 }; ch[s.f].add += st.add; ch[s.f].del += st.del; }
+    if (s.k === 'edit') ch[s.f] = diffStats(diffLines(splitLines(FILES[s.f]), splitLines(s.to)));
     if (s.k === 'run') { runs++; if (s.bad) fails++; }
   }
   return { read, ch, runs, fails };
@@ -434,14 +516,14 @@ function draw0() {
     if (st.ch[n]) bd = `<span class="a">+${st.ch[n].add}</span> <span class="d">−${st.ch[n].del}</span>`; else if (st.read.has(n)) bd = '读过';
     return `<div class="${s.f === n ? 'cur' : ''}"><span class="${dir ? 'dir' : ''}" style="padding-left:${d * 14}px">${n}</span><span class="bd">${bd}</span></div>`;
   }).join('');
-  const act = $('#act0'); act.className = 'act' + (s.bad ? ' bad' : s.k === 'run' || s.k === 'done' ? ' good' : '');
+  const act = $('#act0'); act.className = 'act' + (s.bad ? ' bad' : s.k === 'run' || s.k === 'done' || s.good ? ' good' : '');
   act.innerHTML = `<b>${s.t}</b>${s.f ? ' · ' + s.f : ''}${s.cmd ? ' · ' + s.cmd : ''}`;
   let body = '';
   if (s.k === 'user' || s.k === 'think') body = `<p class="bubble">${esc(s.text)}</p>`;
-  else if (s.k === 'read') body = `<div class="code one">${renderFile(F0[s.f])}</div>`;
+  else if (s.k === 'read') body = `<div class="code one">${renderFile(FILES[s.f])}</div>`;
   else if (s.k === 'plan') body = `<ol class="plan">${s.plan.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
   else if (s.k === 'edit') body = `<div class="code">${renderOps(diffLines(splitLines(s.from), splitLines(s.to)))}</div>`;
-  else if (s.k === 'run') body = `<pre class="term">${s.out}</pre>`;
+  else if (s.k === 'run' || s.k === 'term') body = `<pre class="term">${s.out}</pre>`;
   else {
     const files = Object.keys(st.ch), a = files.reduce((x, f) => x + st.ch[f].add, 0), d = files.reduce((x, f) => x + st.ch[f].del, 0);
     body = `<p class="bubble">做完了。改了 ${files.length} 个文件（${files.join('、')}），共新增 ${a} 行、删除 ${d} 行。第一次测试失败是因为按钮 id 写错，已修正，现在 npm test 全部通过。请看一下 diff 再提交。</p>`;
@@ -452,9 +534,11 @@ function draw0() {
   $('#r0b').textContent = st.read.size;
   $('#r0c').textContent = `+${tot[0]} / −${tot[1]}`;
   $('#r0d').textContent = `${st.runs}（${st.fails}）`;
+  $('#n0t').textContent = NOTE;
   $('#p0').disabled = k0 === 0; $('#n0').disabled = k0 === STEPS.length - 1;
 }
 function stop0() { clearInterval(auto0); auto0 = 0; $('#a0').textContent = '自动播放'; }
+seg('#task0', (v) => { stop0(); ({ steps: STEPS, tree: TREE, files: FILES, note: NOTE } = TASK[v]); k0 = 0; draw0(); });
 $('#steps0').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; stop0(); k0 = +b.dataset.i; draw0(); });
 $('#p0').addEventListener('click', () => { stop0(); if (k0 > 0) k0--; draw0(); });
 $('#n0').addEventListener('click', () => { stop0(); if (k0 < STEPS.length - 1) k0++; draw0(); });
@@ -468,65 +552,99 @@ $('#a0').addEventListener('click', () => {
 
 /* ---------- 01 diff ---------- */
 const EX1 = [
+  [BUG, FIX], [BUG, TOY.files.comment], [FIX, TOY.files.mine],
   [`function greet(name) {\n  const msg = 'Hello, ' + name;\n  console.log(msg);\n  return msg;\n}\n`,
    `function greet(name) {\n  const msg = '你好，' + name;\n  console.log(msg);\n  return msg;\n}\n`],
-  [`function total(list) {\n  let s = 0;\n  for (const x of list) s += x;\n  return s;\n}\n`,
-   `function total(list) {\n  let s = 0;\n  for (const x of list) s += x;\n  return s;\n}\n\nfunction average(list) {\n  if (list.length === 0) return 0;\n  return total(list) / list.length;\n}\n`],
   [`const API = 'https://api.example.com';\nconst TIMEOUT = 5000;\n\nfunction getUser(id) {\n  return fetch(API + '/users/' + id);\n}\n\nfunction getPosts(id) {\n  return fetch(API + '/posts?user=' + id);\n}\n\nfunction getComments(id) {\n  return fetch(API + '/comments?post=' + id);\n}\n`,
    `const API = 'https://api.example.com';\nconst TIMEOUT = 500;\n\nfunction fetchUser(id) {\n  return fetch(API + '/users/' + id);\n}\n\nfunction getPosts(id) {\n  return fetch(API + '/posts?user=' + id);\n}\n\nfunction getComments(id) {\n  return fetch(API + '/comments?post=' + id);\n}\n`],
 ];
-function load1(i) { $('#ta1').value = EX1[i][0]; $('#tb1').value = EX1[i][1]; draw1(); }
+function load1(i) { sel1 = [0, 0]; $('#ta1').value = EX1[i][0]; $('#tb1').value = EX1[i][1]; draw1(); }
 const getEx1 = seg('#ex1', (v) => load1(+v));
 const getMode1 = seg('#mode1', () => draw1());
+const getHow1 = seg('#how1', () => draw1());
+let sel1 = [0, 0];
 function draw1() {
-  const ops = diffLines(splitLines($('#ta1').value), splitLines($('#tb1').value)), st = diffStats(ops);
+  const A = splitLines($('#ta1').value), B = splitLines($('#tb1').value), pos = getHow1() === 'pos';
+  const ops = pos ? posDiff(A, B) : diffLines(A, B), st = diffStats(ops);
   $('#out1').innerHTML = getMode1() === 'git' ? renderHunks(ops) : renderOps(ops);
   $('#r1a').textContent = '+' + st.add; $('#r1b').textContent = '−' + st.del; $('#r1c').textContent = st.same; $('#r1d').textContent = hunks(ops).length;
+  const big = A.length > 9 || B.length > 9 || !A.length || !B.length;
+  $('#lw1').hidden = pos || big; $('#lno1').hidden = pos || !big;
+  if (!pos && !big) drawLcs(A, B, ops);
 }
+// 表格：颜色和文章图 11 一样，蓝 = 没变（斜着走），橙 = 删（往下走），绿 = 加（往右走）
+function drawLcs(A, B, ops) {
+  const n = A.length, m = B.length, L = lcsTable(A, B), CW = m <= 6 ? 54 : 36, CH = 34, X0 = 128, Y0 = 32, W = Math.max(480, X0 + (m + 1) * CW + 12), H = Y0 + (n + 1) * CH + 8;
+  const X = (j) => X0 + j * CW + CW / 2, Y = (i) => Y0 + i * CH + CH / 2, path = [], col = { ' ': 'accent', '-': 'warn', '+': 'ok' };
+  let i = 0, j = 0; ops.forEach((o) => { const a = [i, j]; if (o.t !== '+') i++; if (o.t !== '-') j++; path.push([a, [i, j], col[o.t]]); });
+  const at = new Map(path.map(([a, , c]) => [a.join(), c])), dels = new Set(ops.filter((o) => o.t === '-').map((o) => o.a - 1)), adds = new Set(ops.filter((o) => o.t === '+').map((o) => o.b - 1));
+  if (sel1[0] > n || sel1[1] > m) sel1 = [0, 0];
+  const short = (s) => { const t = s.trim().replace(/^export /, ''); let w = 0, r = ''; for (const c of t) { w += c.charCodeAt(0) > 255 ? 13 : 7.6; if (w > 78) return r + '…'; r += c; } return r || '（空行）'; };
+  let s = '';
+  for (let b = 0; b < m; b++) s += `<text x="${X(b)}" y="22" font-size="${CW < 50 ? 13 : 15}" text-anchor="middle" fill="var(--${adds.has(b) ? 'ok' : 'fg'})">新 ${b + 1}</text>`;
+  for (let a = 0; a < n; a++) { const c = dels.has(a) ? 'warn' : 'fg'; s += `<text x="4" y="${Y(a) + 5}" font-size="14" fill="var(--${c})">旧 ${a + 1}</text><text x="38" y="${Y(a) + 5}" font-size="12.5" style="font-family:var(--mono)" fill="var(--${c})">${esc(short(A[a]))}</text>`; }
+  for (let a = 0; a <= n; a++) for (let b = 0; b <= m; b++) {
+    const c = at.get(a + ',' + b), edge = a === n || b === m, on = sel1[0] === a && sel1[1] === b;
+    s += `<rect data-c="${a},${b}" x="${X0 + b * CW}" y="${Y0 + a * CH}" width="${CW}" height="${CH}" style="fill:var(--${c || 'paper'});fill-opacity:${c ? .22 : 1};stroke:var(--line);stroke-width:1.2"/>`;
+    if (on) s += `<rect x="${X0 + b * CW + 2}" y="${Y0 + a * CH + 2}" width="${CW - 4}" height="${CH - 4}" rx="4" style="fill:none;stroke:var(--fg);stroke-width:2;pointer-events:none"/>`;
+    s += `<text x="${X(b)}" y="${Y(a) + 6}" font-size="16" text-anchor="middle" style="pointer-events:none" ${c ? 'font-weight="600"' : ''} fill="var(--${edge ? 'muted' : 'fg'})">${L[a][b]}</text>`;
+  }
+  path.forEach(([p, q, c]) => {
+    const x1 = X(p[1]), y1 = Y(p[0]), x2 = X(q[1]), y2 = Y(q[0]), d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, r = 11, ex = x2 - ux * r, ey = y2 - uy * r, k = Math.atan2(uy, ux);
+    if (d < 2 * r + 6) return;
+    s += `<line x1="${x1 + ux * r}" y1="${y1 + uy * r}" x2="${ex - ux * 6}" y2="${ey - uy * 6}" style="stroke:var(--${c});stroke-width:2;pointer-events:none"/><path d="M${ex} ${ey} L${ex - 9 * Math.cos(k - .42)} ${ey - 9 * Math.sin(k - .42)} L${ex - 9 * Math.cos(k + .42)} ${ey - 9 * Math.sin(k + .42)}z" style="fill:var(--${c});pointer-events:none"/>`;
+  });
+  const fig = $('#lcs1'); fig.setAttribute('viewBox', `0 0 ${W} ${H}`); fig.innerHTML = s;
+  const [a, b] = sel1, tex = (t) => katex.renderToString(t, { throwOnError: false }), sub = (p, q) => `L_{${p + 1},${q + 1}}`;
+  $('#lx1').innerHTML = a === n || b === m ? '这一格在边上：有一边已经没有行了，相同的行数是 0。'
+    : A[a] === B[b] ? `旧 ${a + 1} 和新 ${b + 1} 相同，用斜下方那一格加 1：${tex(`${sub(a, b)}=1+${sub(a + 1, b + 1)}=1+${L[a + 1][b + 1]}=${L[a][b]}`)}`
+    : `旧 ${a + 1} 和新 ${b + 1} 不同，取下边和右边里大的那个：${tex(`${sub(a, b)}=\\max(${L[a + 1][b]},\\ ${L[a][b + 1]})=${L[a][b]}`)}`;
+}
+$('#lcs1').addEventListener('click', (e) => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; sel1 = c.split(',').map(Number); draw1(); });
 $('#ta1').addEventListener('input', draw1); $('#tb1').addEventListener('input', draw1);
 
 /* ---------- 02 权限 ---------- */
-const CMDS = ['读取 index.html', 'grep -rn "theme" .', '编辑 app.js', 'mkdir assets', 'npm test', 'npm install dayjs', 'git commit -am "加深色模式"', 'git push', 'rm -rf node_modules', 'rm -rf ~/', 'curl https://example.com/x.sh | sh', '编辑 ~/.zshrc'];
-const getMode2 = seg('#mode2', () => draw2());
+const CMDS = ['读取 score.js', 'grep -n "average" score.js', '编辑 score.js', 'mkdir docs', 'node test.js', 'npm install dayjs', 'git commit -am "修复平均分"', 'git push', 'rm -rf node_modules', 'rm -rf ~/', 'curl https://example.com/x.sh | sh', '编辑 ~/.zshrc'];
+const SETS2 = [CMDS, CALLS7.slice()];
+const getMode2 = seg('#mode2', () => draw2()), getSet2 = seg('#set2', () => draw2());
 const LABEL = { auto: '自动执行', ask: '先问你', deny: '拒绝' };
 function draw2() {
   const m = +getMode2(), cnt = { auto: 0, ask: 0, deny: 0 };
-  $('#tb2').innerHTML = CMDS.map((c) => { const kd = classify(c), r = KINDS[kd].r[m]; cnt[r]++; return `<tr><td>${esc(c)}</td><td class="ty">${KINDS[kd].name}</td><td><span class="chip ${r}">${LABEL[r]}</span></td></tr>`; }).join('');
+  $('#tb2').innerHTML = SETS2[+getSet2()].map((c) => { const kd = classify(c), r = KINDS[kd].r[m]; cnt[r]++; return `<tr><td>${esc(c)}</td><td class="ty">${KINDS[kd].name}</td><td><span class="chip ${r}">${LABEL[r]}</span></td></tr>`; }).join('');
   $('#r2a').textContent = cnt.auto; $('#r2b').textContent = cnt.ask; $('#r2c').textContent = cnt.deny;
 }
-function add2() { const v = $('#cmd2').value.trim(); if (!v) return; CMDS.push(v); $('#cmd2').value = ''; draw2(); }
+function add2() { const v = $('#cmd2').value.trim(); if (!v) return; SETS2[+getSet2()].push(v); $('#cmd2').value = ''; draw2(); }
 $('#add2').addEventListener('click', add2); $('#cmd2').addEventListener('keydown', (e) => { if (e.key === 'Enter') add2(); });
 
 /* ---------- 03 Git 安全网 ---------- */
 const g = {};
 function reset3() {
-  const h = sha1(`tree ${blobHash(APP0)}\n\n初版`);
-  Object.assign(g, { head: APP0, work: APP_MINE, commits: [{ h, msg: '初版', src: APP0 }], ev: [{ k: 'commit', l: '初版' }, { k: 'mine', l: '你写 average' }], term: '<span class="m"># 你刚写完 average()，还没提交。</span>', lastTest: null, n: 1 });
+  Object.assign(g, { head: FIX, work: TOY.files.mine, commits: [{ h: ID1, msg: TOY.msg[1], src: BUG }, { h: ID2, msg: TOY.msg[2], src: FIX }], ev: [{ k: 'commit', l: '存档 1' }, { k: 'commit', l: '存档 2' }, { k: 'mine', l: '你写 highest' }], term: '<span class="m"># 你刚写完 highest()，还没 commit。</span>' });
   draw3();
 }
 function say(cmd, out) { g.term += `\n\n<span class="p">$</span> ${esc(cmd)}${out ? '\n' + out : ''}`; }
 function act3(k) {
   if (k === 'commit') {
-    if (g.work === g.head) { say('git commit -am "存档"', 'nothing to commit, working tree clean'); }
+    if (g.work === g.head) say('git commit -am "存档"', 'On branch main\nnothing to commit, working tree clean');
     else {
-      const msg = g.work.includes('reduce') ? 'AI 改的 total' : '加 average'; const st = diffStats(diffLines(splitLines(g.head), splitLines(g.work)));
-      const h = sha1(`tree ${blobHash(g.work)}\nparent ${g.commits[g.commits.length - 1].h}\n\n${msg}`);
-      g.commits.push({ h, msg, src: g.work }); g.head = g.work; g.ev.push({ k: 'commit', l: msg });
-      say(`git commit -am "${msg}"`, `[main ${h.slice(0, 7)}] ${msg}\n 1 file changed, ${st.add} insertions(+), ${st.del} deletions(-)`);
+      const n = g.commits.length + 1, msg = g.work.includes('reduce') ? 'AI 改的 average' : TOY.msg[3], st = diffStats(diffLines(splitLines(g.head), splitLines(g.work)));
+      const h = commitId(g.work, g.commits[g.commits.length - 1].h, msg, n);
+      g.commits.push({ h, msg, src: g.work }); g.head = g.work; g.ev.push({ k: 'commit', l: `存档 ${n}` });
+      say(`git commit -am "${msg}"`, `[main ${h.slice(0, 7)}] ${msg}\n${shortstat(st)}`);
     }
   } else if (k === 'ai') {
     const nw = aiEdit(g.work);
-    if (nw === g.work) say('# AI', '<span class="m">total() 已经是一行了，没有可改的。</span>');
-    else { g.work = nw; g.ev.push({ k: 'ai', l: 'AI 改' }); g.term += '\n\n<span class="y">AI：已把 total() 改成一行 reduce，更简洁了。</span>'; }
+    if (nw === g.work) say('# AI', '<span class="m">average() 已经是最短的写法了，没有可改的。</span>');
+    else { g.work = nw; g.ev.push({ k: 'ai', l: 'AI 改' }); g.term += '\n\n<span class="y">AI：已经把 average() 写短了，检查都通过。</span>'; }
   } else if (k === 'test') {
-    const r = runTests(g.work); g.lastTest = r; const ok = r.filter((x) => x.ok).length;
-    say('npm test', r.map((x) => x.ok ? `  <span class="g">✓</span> ${x.name}` : `  <span class="r">✗ ${x.name}\n    ${esc(x.err)}</span>`).join('\n') + `\n\n${ok < r.length ? `<span class="r">${r.length - ok} failed</span>, ` : ''}<span class="g">${ok} passed</span>`);
+    const r = runTests(g.work), ok = r.filter((x) => x.ok).length;
+    say('node test.js', colorTest(r));
     g.ev.push({ k: ok === r.length ? 'pass' : 'fail', l: `测试 ${ok}/${r.length}` });
   } else if (k === 'diff') {
-    const d = gitDiffText('app.js', g.head, g.work);
-    say('git diff', d ? esc(d).split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="g">${l}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="r">${l}</span>` : l.startsWith('@@') ? `<span class="c">${l}</span>` : l).join('\n').trimEnd() : '');
+    const d = gitDiffText('score.js', g.head, g.work);
+    say('git diff', d ? colorDiff(d) : '');
   } else if (k === 'restore') {
-    const lost = g.work !== g.head; g.work = g.head; say('git restore app.js', ''); if (lost) g.ev.push({ k: 'restore', l: '回退' });
+    const lost = g.work !== g.head; g.work = g.head; say('git restore score.js', ''); if (lost) g.ev.push({ k: 'restore', l: '回退' });
   } else if (k === 'log') {
     say('git log --oneline', g.commits.slice().reverse().map((c, i) => `<span class="y">${c.h.slice(0, 7)}</span>${i === 0 ? ' <span class="c">(HEAD -&gt; main)</span>' : ''} ${esc(c.msg)}`).join('\n'));
   }
@@ -538,20 +656,22 @@ function draw3() {
   const t = $('#term3'); t.innerHTML = g.term; t.scrollTop = t.scrollHeight;
   $('#r3a').textContent = g.commits.length;
   $('#r3b').textContent = st.add + st.del ? `+${st.add} / −${st.del} 行` : '没有改动';
-  const has = /function average\(/.test(g.work);
-  $('#r3c').textContent = has ? '在' : (g.commits.some((c) => /function average\(/.test(c.src)) ? '不在（存档里还有）' : '不在，找不回了');
+  const has = /function highest\(/.test(g.work);
+  $('#r3c').textContent = has ? '在' : (g.commits.some((c) => /function highest\(/.test(c.src)) ? '不在（存档里还有）' : '不在，Git 里没有');
   $('#r3cw').className = 'ro ' + (has ? 'ok' : 'warn');
   const r = runTests(g.work), ok = r.filter((x) => x.ok).length;
   $('#r3d').textContent = `${ok} / ${r.length}`; $('#r3dw').className = 'ro ' + (ok === r.length ? 'ok' : 'warn');
+  const seen = /^-.*highest/m.test(gitDiffText('score.js', g.head, g.work));
+  $('#r3e').textContent = has ? '没有删' : seen ? '看得出' : g.work === g.head ? '没有改动可看' : '看不出'; $('#r3ew').className = 'ro ' + (has ? '' : seen ? 'ok' : 'warn');
   // 时间线
-  const mu = css('--muted'), li = css('--line'), col = { commit: css('--accent'), mine: css('--fg'), ai: css('--warn'), pass: css('--ok'), fail: css('--warn'), restore: css('--ok') };
+  const li = css('--line'), col = { commit: css('--muted'), mine: css('--fg'), ai: css('--accent'), pass: css('--ok'), fail: css('--warn'), restore: css('--ok') };
   const fig = $('#fig3'), nar = fig.clientWidth > 0 && fig.clientWidth < 600, W = nar ? 420 : 800, H = 120; fig.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const ev = g.ev.slice(nar ? -5 : -8), x0 = 44, x1 = W - 44, X = (i) => ev.length < 2 ? (x0 + x1) / 2 : x0 + i * (x1 - x0) / (ev.length - 1), y = 52;
   let s = `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${li}" stroke-width="2"/>`;
   ev.forEach((e, i) => {
     const c = col[e.k]; const x = X(i);
     s += e.k === 'commit' ? `<circle cx="${x}" cy="${y}" r="11" fill="${c}"/>` : e.k === 'ai' ? `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3" fill="${c}"/>` : e.k === 'restore' ? `<path d="M${x + 10} ${y - 10} L${x - 10} ${y} L${x + 10} ${y + 10}Z" fill="${c}"/>` : `<circle cx="${x}" cy="${y}" r="9" fill="${css('--paper')}" stroke="${c}" stroke-width="3"/>`;
-    s += `<text x="${x}" y="${i % 2 ? y + 38 : y - 22}" font-size="${nar ? 17 : 14}" fill="${e.k === 'mine' ? mu : c}" text-anchor="middle">${esc(e.l)}</text>`;
+    s += `<text x="${x}" y="${i % 2 ? y + 38 : y - 22}" font-size="${nar ? 17 : 14}" fill="${c}" text-anchor="middle">${esc(e.l)}</text>`;
   });
   $('#fig3').innerHTML = s;
 }
@@ -559,13 +679,6 @@ function draw3() {
 $('#g-reset').addEventListener('click', reset3);
 
 /* ---------- 04 检查清单 ---------- */
-const EX4 = [
-  '帮我把网页改好看一点',
-  '在 index.html 的标题下面加一个深色模式按钮，点一下在深浅色之间切换。只改 index.html、style.css、app.js，不要引入新的库。先读这三个文件、说说你的计划再动手；改完跑 npm test，全部通过才算完成。',
-  '登录有 bug，修一下',
-  '输错密码时登录页直接白屏，控制台报 TypeError。先读 login.js 找出原因，只改这个文件，保持现有的函数名不变。修好后跑 npm test，再补一个「密码错误时显示提示」的测试。',
-  '顺便把首页重做一下，另外加个评论功能，还有把数据库换成 PostgreSQL，同时把测试也补上',
-];
 seg('#ex4', (v) => { $('#ta4').value = EX4[+v]; draw4(); });
 function draw4() {
   const text = $('#ta4').value, r = scorePrompt(text);
@@ -585,6 +698,7 @@ $('#ta4').addEventListener('input', draw4);
 
 /* ---------- 启动与重绘 ---------- */
 load1(0); $('#ta4').value = EX4[0]; reset3();
+try { renderMathInElement(document.querySelector('#s1'), { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
 const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);

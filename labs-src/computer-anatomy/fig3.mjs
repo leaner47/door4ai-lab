@@ -1,11 +1,11 @@
 // Fig 3 — unified memory: one SoC package (CPU cores, GPU cores, Neural Engine on one die) with
 // 8 memory packages on the same substrate. A model of S GB fills the shared pool; CPU and GPU both read it.
-import { k, ctx, bench, pcb, smdRow } from "./common.mjs";
+import { k, ctx, bench, pcb, smdRow, TOY } from "./common.mjs";
 
 const W = 660, H = 400;
 const PLATE = { x: -170, y: -92, w: 340, d: 184, r: 8 };
 const BOARD = { x: -156, y: -80, w: 312, d: 160, r: 4 };
-export const MAC = { mem: 128, bw: 546, gpuDefault: 96, ssdBW: 7, pkgs: 8 };
+export const MAC = { mem: TOY.mac.gb, bw: TOY.mac.bw, ssdBW: TOY.ssd.bw };
 
 export function fig3() {
   const P = k.fitProjection([...k.boxCorners(PLATE, -15, 16)], W, H, { pad: 16, azimuth: 45, elevation: 34 });
@@ -90,10 +90,9 @@ export function fig3() {
     hint: "拖滑块改变模型大小",
     readout: "—",
     keys: [
-      { mark: "lit", label: "亮起 = 被模型占用的内存颗粒（每颗 16 GB），以及正在读取它的 CPU / GPU 核心" },
-      { mark: "raised", label: "中间的芯片：上方 CPU、中部 GPU、底部神经网络引擎" },
+      { mark: "lit", label: "绿色 = 放了参数的内存颗粒（每颗画成 16 GB）" },
+      { mark: "raised", label: "中间同一颗芯片上：蓝色是 CPU 核心，橙色是 GPU 核心，最下面一排是神经网络引擎" },
     ],
-    caption: "以 M4 Max（128 GB 统一内存，约 546 GB/s）为例。内存就贴在芯片旁边，CPU 和 GPU 共用这一池；没有「显存」与「内存」之分，也就没有中间那条窄通道。",
     body: `<div class="iso-stage" id="f3-stage">${svg}</div>`,
   });
 }
