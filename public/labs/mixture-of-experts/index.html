@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>MoE 混合专家实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -28,7 +29,12 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+ol{padding-left:1.4em;margin:12px 0}
+[hidden]{display:none!important}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -55,7 +61,7 @@ svg text{font-family:var(--sans)}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
-.ro span{font-size:12px;color:var(--muted)}
+.ro>span{font-size:12px;color:var(--muted)}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
@@ -66,8 +72,8 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--muted);font-size:12px}
 td.num,th.num{text-align:right;white-space:nowrap}
 .tw{overflow-x:auto}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+#tb0 td:first-child{min-width:7em}
+@media (max-width:560px){#tb0 th,#tb0 td{padding:6px 3px;font-size:13px}#tb0 td:first-child{min-width:4.8em}#tb0 td.num{white-space:normal}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -75,90 +81,139 @@ td.num,th.num{text-align:right;white-space:nowrap}
 <header class="lab-intro">
   <div class="eyebrow">MoE · 路由器 · top-k · 负载均衡 · 总参数与激活参数</div>
   <h1>MoE 混合专家实验室</h1>
-  <p class="lede">把一个 MLP 换成很多个专家，每个 token 只走其中几个。下面的路由、训练、蒙特卡洛和参数计算都在浏览器里真实进行。</p>
+  <p class="lede">把一个 MLP 换成很多个专家，每个 token 只走其中几个。下面的路由、训练、随机模拟和参数计算都在浏览器里真实进行。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>路由器：每个 token 去哪几个专家</h2>
-  <p>路由器只是一个线性层：token 向量 <i>x</i> 乘 <i>W<sub>g</sub></i>，得到 <i>E</i> 个分数；softmax 变成概率；取最大的 <i>k</i> 个；这 <i>k</i> 个概率重新归一化，就是各专家输出的权重。</p>
-  <p class="formula"><i>y</i> = Σ<sub><i>i</i> ∈ top-<i>k</i></sub> <i>g<sub>i</sub></i> · 专家<sub><i>i</i></sub>(<i>x</i>)</p>
-  <p>下面 10 个 token 的向量是页内构造的示例（同一类 token 的向量相近），路由器权重随机初始化，<i>E</i> = 8。点一个 token 看它的完整计算。</p>
+  <p>一个 token 的向量是 \(x\)。路由器是一个矩阵 \(W_g\)，每一行对应一个专家。算一个 token 的输出分四步：</p>
+  <ol>
+    <li>打分：\(s = W_g\,x\)，每个专家得到一个分数。</li>
+    <li>取 top-\(k\)：只留分数最大的 \(k\) 个专家，其余的不算。</li>
+    <li>分份额：在留下的 \(k\) 个分数之间做 softmax，得到加起来等于 1 的份额 \(g\)。</li>
+    <li>加权求和：被选中的专家各自算出 \(E_i(x)\)，按份额加起来。</li>
+  </ol>
+  <div class="eq">\[ y = \sum_{i\,\in\,\text{top-}k} g_i\,E_i(x) \]</div>
+  <p>先用正文里的 4 个 token 和 4 个专家。每行是一个 token，格子里是它对每个专家的分数，蓝色是被选中的。点一行，表格里会列出这个 token 的完整计算；再拖两个滑块改它的 \(x\)，看它什么时候改选别的专家。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="k0">每个 token 激活 k</label><input id="k0" type="range" min="1" max="4" step="1" value="2"><b id="k0v">2</b></div>
-      <div class="btns"><button class="btn" id="seed0">换一组路由器权重</button></div>
+      <div class="ctrl"><label>数据</label><div class="seg" id="d0"><button data-v="toy" aria-pressed="true">正文的 4 个 token、4 个专家</button><button data-v="rand" aria-pressed="false">10 个 token、8 个专家</button></div></div>
+      <div class="ctrl"><label for="k0">每个 token 选 <span id="k0lab"></span></label><input id="k0" type="range" min="1" max="4" step="1" value="2"><b id="k0v">2</b></div>
     </div>
-    <div class="key"><span><i style="background:var(--accent)"></i>top-k 选中（格子里是 softmax 概率，连线粗细是归一化后的权重 g）</span><span><i style="background:var(--line)"></i>没选中：概率算了，专家不算</span></div>
-    <svg id="fig0" viewBox="0 0 800 380" role="img" aria-label="token 到专家的路由热力图与连线"></svg>
+    <div class="ctrls" id="xs0">
+      <div class="ctrl"><label for="xa0">「<span id="xn0"></span>」像手机</label><input id="xa0" type="range" min="0" max="1" step="0.05"><b id="xa0v"></b></div>
+      <div class="ctrl"><label for="xb0">像粮食</label><input id="xb0" type="range" min="0" max="1" step="0.05"><b id="xb0v"></b></div>
+      <div class="btns"><button class="btn" id="back0">恢复原来的数</button></div>
+    </div>
+    <div class="ctrls" id="rs0" hidden><div class="btns"><button class="btn" id="seed0">换一组路由器权重</button></div></div>
+    <div class="key"><span><i style="background:var(--accent)"></i>被选中（<span id="cell0"></span>）</span><span><i style="background:var(--line)"></i>没选中：打了分，专家不用算</span></div>
+    <svg id="fig0" viewBox="0 0 800 300" role="img" aria-label="token 到专家的路由热力图与连线"></svg>
     <div class="tw"><table id="tb0"></table></div>
     <div class="readout">
       <div class="ro acc"><b id="r0a">–</b><span>这个 token 选中的专家</span></div>
-      <div class="ro"><b id="r0b">–</b><span>选中专家的 softmax 概率之和</span></div>
+      <div class="ro" id="ro0d"><b id="r0d">–</b><span>按份额加起来的输出</span></div>
+      <div class="ro"><b id="r0b">–</b><span>全体一起 softmax 时，选中的几个占多少</span></div>
       <div class="ro ok"><b id="r0c">–</b><span>每个 token 实际计算的专家比例</span></div>
     </div>
-    <p class="note">同一类 token（两个数字、两个代码词）往往被送到相同的专家，这正是专家「分工」的来源。没被选中的专家，这个 token 一次乘法都不做：MLP 部分的计算量只有稠密版本的 k / E。</p>
+    <p class="note">选「小米」，把「像手机」从 0.5 往右拖：专家 3 的分数涨得比专家 2 快，到 0.8 就超过了它，「小米」改选专家 1 和 3。换成 10 个 token 那一组（向量是页内构造的示例，同一类 token 的向量相近，路由器权重随机），同一类 token 多半被送到相同的专家：向量相近，打出来的分数也就相近。这就是分工的来源。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>负载均衡：别让所有 token 挤一个专家</h2>
-  <p>路由器是和专家一起训练的。某个专家开始时稍微多拿到一些 token，它就学得更好，路由器就更爱选它，于是越来越挤，别的专家闲着没东西学。常用的对策是加一个<b>辅助损失</b>（Switch Transformer 的写法）：</p>
-  <p class="formula"><i>L</i><sub>aux</sub> = <i>α</i> · <i>E</i> · Σ<sub><i>i</i></sub> <i>f<sub>i</sub></i> · <i>P<sub>i</sub></i></p>
-  <p><i>f<sub>i</sub></i> 是这一批里分给专家 <i>i</i> 的 token 比例，<i>P<sub>i</sub></i> 是路由器给专家 <i>i</i> 的平均概率。两者都均匀时这一项最小（等于 <i>α</i>）。DeepSeek-V3 换了个办法：不加损失，给每个专家一个只用于挑选的偏置，负载高就调低、负载低就调高。</p>
-  <p>下面是 512 个示例 token（8 类，每类有自己的线性目标），8 个专家（每个是一个线性层），每个 token 选 <i>k</i> = 2 个。先拖偏置把专家 1 调成「热门」，再选一种训练方式，在浏览器里真实训练 300 步（Adam，全批次）。</p>
+  <p>一个专家分到多少个 token，叫它的<b>负载</b>。正文的 4 个 token 各选 2 个专家，一共 8 份活，平均每个专家 2 份，实际却是 4、2、2、0：专家 1 太挤，专家 4 没人要。</p>
+  <p>DeepSeek-V3 的做法是给每个专家配一个<b>偏置</b> \(b_i\)，挑专家时看 \(s_i + b_i\)。每走一步数一遍负载：超过平均的，\(b_i\) 减 \(\gamma\)；低于平均的，加 \(\gamma\)。点「走一步」，看左边哪个格子变色，右边的柱子怎么变平。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="b1">专家 1 的偏置</label><input id="b1" type="range" min="0" max="4" step="0.1" value="3"><b id="b1v">3.0</b></div>
-      <div class="ctrl"><label for="n1">路由噪声 σ</label><input id="n1" type="range" min="0" max="2" step="0.1" value="0"><b id="n1v">0.0</b></div>
+      <div class="ctrl"><label for="g1t">每次调多少 <span id="g1tl"></span></label><input id="g1t" type="range" min="0.05" max="0.6" step="0.05" value="0.25"><b id="g1tv">0.25</b></div>
+      <div class="btns"><button class="btn pri" id="step1t">走一步</button><button class="btn" id="reset1t">重置</button></div>
+    </div>
+    <div class="two">
+      <div><svg id="fig1ta" viewBox="0 0 400 250" role="img" aria-label="四个 token 对四个专家的分数加偏置"></svg><p class="cap">分数加上偏置之后的值，蓝色是每行最大的两个</p></div>
+      <div><svg id="fig1tb" viewBox="0 0 400 250" role="img" aria-label="四个专家的负载"></svg><p class="cap">每个专家的负载；虚线是平均 2</p></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r1ta">0</b><span>走了几步</span></div>
+      <div class="ro acc"><b id="r1tb">–</b><span>专家 1 到 4 的负载</span></div>
+      <div class="ro warn"><b id="r1tc">–</b><span>最大负载 ÷ 平均负载</span></div>
+    </div>
+    <p class="note" id="n1t"></p>
+  </div>
+  <p>真实训练里，每一步的 token 都不一样，专家和路由器的参数也在同时变。所以再做一个大一点的：512 个示例 token（8 类，每类有自己的线性目标），8 个专家（每个是一个线性层），每个 token 选 2 个，在浏览器里真实训练 300 步。训练就是反复地把参数往「损失变小」的方向一点点调，损失是衡量答错多少的数；怎么调下一讲细讲，这里用的是常见的 Adam 方法，每一步都用上全部 token。</p>
+  <p>除了偏置，另一种办法是在损失里加一项<b>辅助损失</b>（Switch Transformer 的写法），负载越不均匀，它越大：</p>
+  <div class="eq">\[ L_{\text{aux}} = \alpha \cdot N \cdot \sum_{i=1}^{N} f_i\,P_i \]</div>
+  <p>\(N\) 是专家个数，\(f_i\) 是专家 \(i\) 分到的活占总数的比例，\(P_i\) 是路由器给专家 \(i\) 的平均份额，\(\alpha\) 控制这一项的分量，这里取 0.05。完全均匀时 \(N\sum f_i P_i = 1\)。</p>
+  <p>专家 1 一开始就被加了 3 分，成了「热门」。选一种训练方式，点「训练 300 步」，看负载能不能拉平。（偏置调节每步加减 0.02。）</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="b1">专家 1 一开始多加几分</label><input id="b1" type="range" min="0" max="4" step="0.1" value="3"><b id="b1v">3.0</b></div>
+      <div class="ctrl"><label for="n1">路由噪声 <span id="n1l"></span></label><input id="n1" type="range" min="0" max="2" step="0.1" value="0"><b id="n1v">0.0</b></div>
     </div>
     <div class="ctrls">
       <div class="ctrl"><label>训练方式</label><div class="seg" id="m1"><button data-v="0" aria-pressed="false">只有任务损失</button><button data-v="1" aria-pressed="true">加辅助损失</button><button data-v="2" aria-pressed="false">偏置调节（DeepSeek-V3）</button></div></div>
       <div class="btns"><button class="btn pri" id="run1">训练 300 步</button><button class="btn" id="reset1">重置</button></div>
     </div>
     <div class="two">
-      <div><svg id="fig1a" viewBox="0 0 400 260" role="img" aria-label="各专家负载柱状图"></svg><p class="cap">各专家分到的 token 比例；虚线是均匀时的 1 / 8</p></div>
-      <div><svg id="fig1b" viewBox="0 0 400 260" role="img" aria-label="最大负载与平均负载之比随训练步数"></svg><p class="cap">最大负载 ÷ 平均负载随训练步数（1 = 完全均匀，4 = 全挤到一个专家）</p></div>
+      <div><svg id="fig1a" viewBox="0 0 400 260" role="img" aria-label="各专家负载柱状图"></svg><p class="cap">各专家分到的活占多少；虚线是均匀时的 1 / 8</p></div>
+      <div><svg id="fig1b" viewBox="0 0 400 260" role="img" aria-label="最大负载与平均负载之比随训练步数"></svg><p class="cap">最大负载 ÷ 平均负载随训练步数（1 = 完全均匀，4 = 每个 token 都选了它）</p></div>
     </div>
     <div class="readout">
       <div class="ro warn"><b id="r1a">–</b><span>最大负载 ÷ 平均负载</span></div>
       <div class="ro"><b id="r1b">–</b><span>闲置专家（负载不到平均的 1/4）</span></div>
-      <div class="ro acc"><b id="r1c">–</b><span>任务损失 MSE</span></div>
-      <div class="ro"><b id="r1d">–</b><span><i>E</i> · Σ <i>f<sub>i</sub> P<sub>i</sub></i>（均匀时为 1）</span></div>
+      <div class="ro acc"><b id="r1c">–</b><span>任务损失（误差平方的平均）</span></div>
+      <div class="ro"><b id="r1d">–</b><span>\(N\sum f_i P_i\)（均匀时为 1）</span></div>
       <div class="ro"><b id="r1e">0</b><span>已训练步数</span></div>
     </div>
-    <p class="note">偏置 3 时，一开始几乎每个 token 都把专家 1 选进 top-2。只有任务损失时，偏斜会缓解一些，但一直留着闲置的专家；加上辅助损失（<i>α</i> = 0.05），负载被拉向均匀；DeepSeek-V3 的偏置调节最直接，几十步后各专家负载几乎一样。路由噪声是 2017 年 Noisy Top-K 的做法：给分数加随机扰动，让冷门专家也有机会被选到。</p>
+    <p class="note">默认设置下，三种方式各训一遍对比。只有任务损失：300 步后最挤的专家仍是平均的 2.2 倍，还有专家闲着。加辅助损失：降到约 1.4 倍，没有闲置的。偏置调节：中间会来回摆几下，约 200 步以后基本拉平，最后约 1.02 倍。路由噪声是 2017 年那篇 MoE 论文的做法：给分数加随机扰动，让冷门专家也有机会被选到。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>容量因子：专家满了，多出来的 token 怎么办</h2>
-  <p>训练时为了让每块 GPU 上的计算形状固定，每个专家在一批里最多处理 <i>C</i> 个 token：</p>
-  <p class="formula"><i>C</i> = 容量因子 × <i>T</i> · <i>k</i> / <i>E</i></p>
-  <p><i>T</i> 是这一批的 token 数。<i>T</i> · <i>k</i> / <i>E</i> 是完全均匀时每个专家该分到的数。先到先得，专家满了以后再来的分配被<b>丢弃</b>：这个 token 在这一层少算一个专家，只靠残差连接原样往下传。下面用蒙特卡洛模拟：<i>E</i> = 8、<i>k</i> = 2，专家的热门程度按 Zipf 分布（示例分布，偏斜 0 = 完全均匀）。</p>
+  <p>为了让每张卡要准备的位置数事先定下来，可以给每个专家规定一个<b>容量</b> \(C\)，一批里最多收 \(C\) 个 token：</p>
+  <div class="eq">\[ C = c \times \frac{T \times k}{N} \]</div>
+  <p>\(T\) 是这一批的 token 数，\(T \times k / N\) 是平均负载，\(c\) 叫<b>容量因子</b>，表示在平均之上留多少富余。先到先得，满了以后再来的被<b>丢弃</b>：这个 token 在这一层少算一个专家。</p>
+  <p>先看正文的例子：\(T = 4\)，\(k = 2\)，\(N = 4\)，平均负载是 2。换容量因子，数一数丢了几个、空了几个。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>容量因子</label><div class="seg" id="cf2t"><button data-v="1" aria-pressed="true">1</button><button data-v="1.5" aria-pressed="false">1.5</button><button data-v="2" aria-pressed="false">2</button></div></div>
+      <div class="ctrl"><label>负载</label><div class="seg" id="bal2t"><button data-v="0" aria-pressed="true">调平前 4、2、2、0</button><button data-v="1" aria-pressed="false">调平后 2、2、2、2</button></div></div>
+    </div>
+    <svg id="fig2t" viewBox="0 0 760 214" role="img" aria-label="四个专家的容量格子"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2ta">–</b><span>每个专家的容量</span></div>
+      <div class="ro warn"><b id="r2tb">–</b><span>丢弃</span></div>
+      <div class="ro"><b id="r2tc">–</b><span>空着的位置</span></div>
+    </div>
+    <p class="note">蓝格子是收下的，橙框是放不下、被丢掉的，灰虚框是空位，虚线是容量。没调平时，丢得少和空得少只能顾一头；调平之后，容量因子 1 就一个不丢、一个不空。</p>
+  </div>
+  <p>真实的一批有成千上万个 token，负载不会正好是整齐的几个数。下面用随机模拟：8 个专家，每个 token 选 2 个，专家的热门程度按 Zipf 分布（示例分布，第 \(i\) 名的热度正比于 \(1/i^{z}\)，\(z\) 就是滑块「路由偏斜」，0 表示完全均匀）。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="cf2">容量因子</label><input id="cf2" type="range" min="0.5" max="3" step="0.05" value="1.25"><b id="cf2v">1.25</b></div>
       <div class="ctrl"><label for="sk2">路由偏斜</label><input id="sk2" type="range" min="0" max="1.5" step="0.05" value="0.5"><b id="sk2v">0.50</b></div>
-      <div class="ctrl"><label>每批 token 数 T</label><div class="seg" id="t2"><button data-v="256" aria-pressed="false">256</button><button data-v="1024" aria-pressed="true">1024</button><button data-v="4096" aria-pressed="false">4096</button></div></div>
+      <div class="ctrl"><label>每批 token 数</label><div class="seg" id="t2"><button data-v="256" aria-pressed="false">256</button><button data-v="1024" aria-pressed="true">1024</button><button data-v="4096" aria-pressed="false">4096</button></div></div>
     </div>
     <div class="two">
-      <div><svg id="fig2a" viewBox="0 0 400 260" role="img" aria-label="某一批里各专家的需求与容量"></svg><p class="cap">某一批里各专家被分到的 token 数；横线是容量 C，超出部分被丢弃</p></div>
-      <div><svg id="fig2b" viewBox="0 0 400 260" role="img" aria-label="丢弃率随容量因子变化"></svg><p class="cap">丢弃率随容量因子（每点 20 批的平均）</p></div>
+      <div><svg id="fig2a" viewBox="0 0 400 260" role="img" aria-label="某一批里各专家的需求与容量"></svg><p class="cap">某一批里各专家被分到的 token 数；虚线是容量，超出的（橙色）被丢弃</p></div>
+      <div><svg id="fig2b" viewBox="0 0 400 260" role="img" aria-label="丢弃率随容量因子变化"></svg><p class="cap">丢弃率随容量因子（横轴）的变化，每个点是很多批的平均</p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r2a">–</b><span>每个专家的容量 C</span></div>
-      <div class="ro warn"><b id="r2b">–</b><span>被丢弃的分配（多批平均）</span></div>
-      <div class="ro warn"><b id="r2c">–</b><span>k 个专家全被丢、整层跳过的 token</span></div>
-      <div class="ro"><b id="r2d">–</b><span>预留了但没用上的槽位</span></div>
+      <div class="ro"><b id="r2a">–</b><span>每个专家的容量</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>被丢弃的比例（多批平均）</span></div>
+      <div class="ro warn"><b id="r2c">–</b><span>两个专家都被丢、整层跳过的 token</span></div>
+      <div class="ro"><b id="r2d">–</b><span>空着的位置</span></div>
     </div>
-    <p class="note">容量因子越大丢得越少，但每个专家都按 C 预留显存和计算，空槽就是白算；路由越偏斜，同样的容量因子丢得越多，所以容量因子和负载均衡是一起调的。DeepSeek-V3 靠负载均衡做到训练和推理都不丢 token；推理时多数实现也不设容量上限。</p>
+    <p class="note">先把路由偏斜拖到 0：容量因子 1.25 几乎不丢。再把偏斜慢慢加大：同样的容量因子，丢得越来越多，空位也越来越多。所以容量因子救不了不均衡，先要把负载调平。DeepSeek-V3 靠调平负载，训练和推理都不丢 token。</p>
   </div>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>总参数 vs 激活参数</h2>
-  <p>一个 MoE 层有 <i>E</i> 个专家，每个 token 只用其中 <i>k</i> 个（再加上共享专家，所有 token 都过）。所以要区分两个数：<b>总参数</b>决定要准备多少显存；<b>激活参数</b>决定每个 token 要算多少。前向一次，每个参数大约是一次乘法加一次加法，每 token 计算量 ≈ 2 × 激活参数。</p>
-  <p>预设用的是公开 config 里的真实数字（来源见表）。改动 d<sub>model</sub> 时，注意力等其余参数按 d<sub>model</sub>² 缩放、embedding 按 d<sub>model</sub> 缩放（估算）。</p>
+  <h2><span class="n">03</span>总参数和激活参数</h2>
+  <p>看一个 MoE 模型要分开看两个数。<b>总参数</b>是全部专家加上其余部分，决定要准备多少显存；<b>激活参数</b>是一个 token 实际用到的，决定要算多少。每个参数乘一次、加一次，所以每个 token 的运算约是 2 × 激活参数。</p>
+  <p>一个专家是三个矩阵（SwiGLU），向量长 \(d\)、专家中间维 \(d_{ff}\) 时有 \(3\,d\,d_{ff}\) 个参数。于是：</p>
+  <div class="eq">\[ \begin{aligned} \text{总参数} &= \text{层数} \times N \times 3\,d\,d_{ff} + \text{其余} \\ \text{激活参数} &= \text{层数} \times k \times 3\,d\,d_{ff} + \text{其余} \end{aligned} \]</div>
+  <p>「其余」是注意力、词表嵌入、路由器和共享专家，每个 token 都要用。先点三个预设，对照官方公布的数字；再拖「路由专家」和「每个 token 选几个」，看哪个数在动、哪个不动。改动 \(d\) 时，注意力等其余参数按 \(d^2\) 缩放、词表嵌入按 \(d\) 缩放，是估算。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>预设</label><div class="seg" id="p3"><button data-v="mixtral" aria-pressed="false">Mixtral 8x7B</button><button data-v="dsv3" aria-pressed="true">DeepSeek-V3</button><button data-v="dsv4f" aria-pressed="false">DeepSeek-V4-Flash</button></div></div>
@@ -166,74 +221,106 @@ td.num,th.num{text-align:right;white-space:nowrap}
     </div>
     <div class="ctrls">
       <div class="ctrl"><label for="L3">MoE 层数</label><input id="L3" type="range" min="1" max="96" step="1"><b id="L3v"></b></div>
-      <div class="ctrl"><label for="d3">d<sub>model</sub></label><input id="d3" type="range" min="1024" max="8192" step="512"><b id="d3v"></b></div>
-      <div class="ctrl"><label for="f3">专家中间维</label><input id="f3" type="range" min="256" max="16384" step="256"><b id="f3v"></b></div>
-      <div class="ctrl"><label for="E3">路由专家 E</label><input id="E3" type="range" min="2" max="512" step="2"><b id="E3v"></b></div>
-      <div class="ctrl"><label for="k3">激活 k</label><input id="k3" type="range" min="1" max="16" step="1"><b id="k3v"></b></div>
+      <div class="ctrl"><label for="d3">向量长度 \(d\)</label><input id="d3" type="range" min="1024" max="8192" step="512"><b id="d3v"></b></div>
+      <div class="ctrl"><label for="f3">专家中间维 \(d_{ff}\)</label><input id="f3" type="range" min="256" max="16384" step="256"><b id="f3v"></b></div>
+      <div class="ctrl"><label for="E3">路由专家 \(N\)</label><input id="E3" type="range" min="2" max="512" step="2"><b id="E3v"></b></div>
+      <div class="ctrl"><label for="k3">每个 token 选 \(k\)</label><input id="k3" type="range" min="1" max="16" step="1"><b id="k3v"></b></div>
       <div class="ctrl"><label for="S3">共享专家</label><input id="S3" type="range" min="0" max="2" step="1"><b id="S3v"></b></div>
     </div>
     <div class="two">
-      <div><svg id="fig3a" viewBox="0 0 400 300" role="img" aria-label="一层里的专家：每个 token 亮起的只有 k 个"></svg><p class="cap">一层里的全部专家，一个 token 只点亮这几块</p></div>
-      <div><svg id="fig3b" viewBox="0 0 400 300" role="img" aria-label="总参数与激活参数的构成"></svg><p class="cap">总参数与激活参数的构成</p></div>
+      <div><svg id="fig3a" viewBox="0 0 400 300" role="img" aria-label="一层里的专家：每个 token 亮起的只有 k 个"></svg><p class="cap">一层里的全部专家，一个 token 只点亮这几块（绿色是共享专家）</p></div>
+      <div><svg id="fig3b" viewBox="0 0 400 300" role="img" aria-label="总参数与激活参数的构成"></svg><p class="cap">总参数与激活参数的构成，同一把尺子；浅灰是这个 token 没用到的专家</p></div>
     </div>
     <div class="readout">
       <div class="ro"><b id="r3a">–</b><span>总参数</span></div>
       <div class="ro acc"><b id="r3b">–</b><span>激活参数</span></div>
-      <div class="ro acc"><b id="r3c">–</b><span>每 token 前向计算 ≈ 2 × 激活</span></div>
+      <div class="ro acc"><b id="r3c">–</b><span>每个 token 的运算 ≈ 2 × 激活参数（1 GFLOP = 十亿次）</span></div>
       <div class="ro warn"><b id="r3d">–</b><span>权重显存（只算参数本身）</span></div>
       <div class="ro"><b id="r3e">–</b><span>激活参数 ÷ 总参数</span></div>
     </div>
     <p class="sum" id="sum3"></p>
     <div class="tw"><table id="tb3"></table></div>
-    <p class="note">算法：路由专家 = 层数 × E × 3 · d<sub>model</sub> · 专家中间维（SwiGLU 三个矩阵）；激活部分只算 k 个路由专家和共享专家；路由器 = d<sub>model</sub> × E，每层都算。Mixtral 和 DeepSeek-V3 的注意力、embedding 等由 config 逐项算出，和官方公布的总参数、激活参数对得上；DeepSeek-V4-Flash 的注意力结构较新，其余参数由官方总参数减去专家部分反推，再用它验算激活参数。权重显存不含 KV cache、激活值和量化的缩放因子。</p>
+    <p class="note">把 \(N\) 从 256 拖到 512，总参数几乎翻倍，激活参数只多了路由器的那一点；把 \(k\) 加大，总参数不动，激活参数往上走。权重显存没有算 KV cache、激活值和量化的缩放因子。</p>
   </div>
 </section>
 
 <section id="s4">
-  <h2><span class="n">04</span>同样的激活参数：稠密模型 vs MoE</h2>
-  <p>拿一个稠密模型，参数量正好等于 MoE 的激活参数。两者每个 token 的计算量一样，但显存和 decode 时读的权重不一样。decode 每一步都要把用到的权重从显存读一遍，带宽常常是瓶颈。batch 里只有 1 个 token 时，MoE 每层只读 <i>k</i> 个专家；batch 一大，不同 token 选的专家不同，要读的是它们的<b>并集</b>。</p>
-  <p>每个 token 按均匀路由独立地选 <i>k</i> 个不同专家时，某个专家没被某个 token 选中的概率是 (<i>E</i> − <i>k</i>) / <i>E</i>，所以 <i>B</i> 个 token 一共用到的专家数的期望是：</p>
-  <p class="formula"><i>E</i> · [ 1 − ((<i>E</i> − <i>k</i>) / <i>E</i>)<sup><i>B</i></sup> ]</p>
+  <h2><span class="n">04</span>同样的激活参数：稠密模型和 MoE</h2>
+  <p>拿一个稠密模型，参数正好等于 MoE 的激活参数。两者每个 token 的运算一样多，差别在显存和每一步要读的权重。</p>
+  <p>生成时每一步都要把用到的权重从显存读一遍。稠密模型的权重大家共用，batch 多大都只读一遍。MoE 里不同的 token 选不同的专家，要读的是它们的<b>并集</b>。假设每个 token 均匀随机地选 \(k\) 个：</p>
+  <ol>
+    <li>某个专家没被一个 token 选中的概率是 \((N-k)/N\)；</li>
+    <li>没被 \(B\) 个 token 中的任何一个选中，概率是它的 \(B\) 次方；</li>
+    <li>用 1 减去它，就是这个专家要被读进来的概率；再乘专家个数 \(N\)，就是平均要读几个专家。</li>
+  </ol>
+  <div class="eq">\[ N\left[1 - \left(\frac{N-k}{N}\right)^{B}\right] \]</div>
+  <p>正文的小例子 \(N = 4\)、\(k = 2\)：1 个 token 读 \(4 \times (1 - 0.5) = 2\) 个，4 个 token 平均读 \(4 \times (1 - 0.5^4) = 3.75\) 个。真实模型也一样，图里蓝线是 MoE，灰线是稠密模型。把 batch 从 1 往上点，看两个圆点怎么越离越远。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>模型</label><div class="seg" id="p4"><button data-v="mixtral" aria-pressed="false">Mixtral 8x7B</button><button data-v="dsv3" aria-pressed="true">DeepSeek-V3</button><button data-v="dsv4f" aria-pressed="false">DeepSeek-V4-Flash</button></div></div>
-      <div class="ctrl"><label>batch</label><div class="seg" id="b4"><button data-v="1" aria-pressed="true">1</button><button data-v="8" aria-pressed="false">8</button><button data-v="64" aria-pressed="false">64</button><button data-v="256" aria-pressed="false">256</button></div></div>
+      <div class="ctrl"><label>模型</label><div class="seg" id="p4"><button data-v="mixtral" aria-pressed="true">Mixtral 8x7B</button><button data-v="dsv3" aria-pressed="false">DeepSeek-V3</button><button data-v="dsv4f" aria-pressed="false">DeepSeek-V4-Flash</button></div></div>
+      <div class="ctrl"><label>batch</label><div class="seg" id="b4"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="8" aria-pressed="false">8</button><button data-v="64" aria-pressed="false">64</button><button data-v="256" aria-pressed="false">256</button></div></div>
       <div class="ctrl"><label>精度</label><div class="seg" id="q4"><button data-v="2" aria-pressed="false">BF16</button><button data-v="1" aria-pressed="true">FP8</button><button data-v="0.5" aria-pressed="false">4 bit</button></div></div>
     </div>
-    <div class="key"><span><i style="background:var(--muted)"></i>稠密（参数 = MoE 激活参数）</span><span><i style="background:var(--accent)"></i>MoE</span></div>
-    <svg id="fig4" viewBox="0 0 800 280" role="img" aria-label="decode 每一步要读的权重随 batch 变化"></svg>
-    <p class="cap">横轴：batch 里同时 decode 的 token 数（对数坐标）；纵轴：每一步要读的权重</p>
+    <div class="key"><span><i style="background:var(--muted)"></i>稠密模型（参数 = MoE 的激活参数）</span><span><i style="background:var(--accent)"></i>MoE</span></div>
+    <svg id="fig4" viewBox="0 0 800 280" role="img" aria-label="每一步要读的权重随 batch 变化"></svg>
+    <p class="cap">横轴：batch，也就是同时生成的 token 数（每格 4 倍）；纵轴：每一步要读的权重</p>
     <div class="tw"><table id="tb4"></table></div>
-    <p class="note">batch = 1 时两者读的一样多，MoE 用激活参数的带宽换来了总参数的容量。batch 到 64，DeepSeek-V3 每层 256 个路由专家平均要用到 222 个，读的权重接近整个模型，而每个专家这一步平均只分到 2 个多 token，读进来的权重几乎没被复用。所以 MoE 推理通常用很大的 batch，并把专家分散到多块 GPU 上（<b>专家并行</b>：每块卡只放一部分专家，token 被发往存着它所选专家的那块卡）。每一步按读一遍全部非专家参数估算，输入 embedding 只查用到的行，没算在内；均匀路由是理想情况，真实路由偏斜时并集会小一些。</p>
+    <p class="note">batch = 1 时两者读得一样多，从读取量看，这是 MoE 最划算的时候。batch 到 64，DeepSeek-V3 每层 256 个路由专家平均要用到 222 个，读的权重接近整个模型，每个专家却只分到 2 个多 token。读一遍的时间按一张 H100 的带宽 3.35 TB/s 算，没有算 KV cache；权重分散在很多张卡上时各读各的，时间按卡数往下除。真实的路由有偏好，并集会比这里小一些。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>训练一个 4 专家的小 MoE</h2>
-  <p>任务：拟合一条四段的折线。4 个专家，每个只是一个最简单的线性层 <i>y</i> = <i>a x</i> + <i>c</i>；路由器给每个专家打分 <i>w x</i> + <i>v</i>。所有参数从随机数出发，在浏览器里用 Adam 训练 3000 步。没有人告诉专家该管哪一段。</p>
+  <p>没有人告诉专家该管什么，分工是训练出来的。这里可以亲眼看到。任务是拟合一条四段的折线：给一个横坐标 \(x\)，输出折线在那里的高度。</p>
+  <p>一共 4 个专家，每个只会画一条直线 \(a\,x + c\)；路由器给每个专家打分 \(w\,x + v\)。一条直线怎么也拟合不了四段折线，只有 4 个专家各管一段才行。所有参数从随机数出发，用 Adam 训练 3000 步。点「开始训练」，看底部的色带怎么从乱变成整齐的四段。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>激活 k</label><div class="seg" id="k5"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button></div></div>
+      <div class="ctrl"><label>每个 <span id="k5x"></span> 选几个专家</label><div class="seg" id="k5"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button></div></div>
       <label class="toggle"><input type="checkbox" id="aux5" checked>辅助损失</label>
       <div class="btns"><button class="btn pri" id="run5">开始训练</button><button class="btn" id="seed5">换一组初始值</button></div>
     </div>
     <div class="key" id="key5"></div>
     <div class="two">
-      <div><svg id="fig5a" viewBox="0 0 400 300" role="img" aria-label="目标折线、MoE 输出与各专家接管的区间"></svg><p class="cap">虚线：目标；粗线：MoE 输出；细线：各专家自己的直线；底部色带：每个 x 由谁负责（top-1）</p></div>
-      <div><svg id="fig5b" viewBox="0 0 400 300" role="img" aria-label="训练误差随步数"></svg><p class="cap">训练误差 MSE（对数坐标）</p></div>
+      <div><svg id="fig5a" viewBox="0 0 400 300" role="img" aria-label="目标折线、MoE 输出与各专家接管的区间"></svg><p class="cap">虚线：目标；粗线：MoE 的输出；细线：各专家自己的直线；底部色带：这个位置归哪个专家管</p></div>
+      <div><svg id="fig5b" viewBox="0 0 400 300" role="img" aria-label="训练误差随步数"></svg><p class="cap">训练误差随步数，每往下一格小 10 倍</p></div>
     </div>
     <div class="readout">
       <div class="ro"><b id="r5a">0</b><span>已训练步数</span></div>
-      <div class="ro acc"><b id="r5b">–</b><span>训练误差 MSE</span></div>
+      <div class="ro acc"><b id="r5b">–</b><span>训练误差（误差平方的平均）</span></div>
       <div class="ro"><b id="r5c">–</b><span>各专家负载</span></div>
       <div class="ro ok"><b id="r5d">–</b><span>被用到的专家数</span></div>
     </div>
-    <p class="note">k = 1 加辅助损失，多数初始值下 4 个专家各自接管一段，分界点落在折线的拐点附近，误差降到接近 0；关掉辅助损失再训，常见的结局是两三个专家包揽全部、其余闲置，误差停在 0.02 到 0.1 之间。k = 2 时每个 x 由两个专家加权，分工没那么干净，但更不容易塌缩。</p>
+    <p class="note">只选 1 个专家、加辅助损失：试过的 16 组初始值里，15 组的 4 个专家都用上了，各管一段，分界点落在折线的拐点附近，误差多半降到万分之几以下。关掉辅助损失再训：16 组里只有 1 组用满 4 个，其余只剩两三个专家包揽全部，误差停在 0.02 到 0.1，这就是塌缩。选 2 个时每个位置由两个专家合着算，分工没那么干净，但不容易塌缩。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>专家放哪张卡：一层要等最慢的那张</h2>
+  <p>一张卡放不下全部专家时，就把专家分到几张卡上，token 送到它选中的专家所在的卡去算，这叫<b>专家并行</b>。这一层要等所有卡都算完才能往下走，所以时间由活最多的那张卡决定。</p>
+  <p>还是正文的 4 个 token，一共 8 份活，两张卡最理想是各 4 份。每个方块是一份「一个 token 过一个专家」的计算，方块里的数字是专家编号。先看没调平时卡 A 有多挤；再试两种办法：换成调平后的负载，或者把专家 1 在两张卡上各放一份。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>负载</label><div class="seg" id="bal6"><button data-v="0" aria-pressed="true">调平前 4、2、2、0</button><button data-v="1" aria-pressed="false">调平后 2、2、2、2</button></div></div>
+    </div>
+    <div class="ctrls" id="put6"></div>
+    <svg id="fig6" viewBox="0 0 800 122" role="img" aria-label="两张卡各自要算的份数"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>卡 A 的活</span></div>
+      <div class="ro"><b id="r6b">–</b><span>卡 B 的活</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>这一层要等</span></div>
+      <div class="ro acc"><b id="r6d">–</b><span>两张卡的利用率</span></div>
+      <div class="ro"><b id="r6e">–</b><span>两张卡上一共存了几个专家</span></div>
+    </div>
+    <p class="note">没调平时，把专家 1 单独放一张卡、其余三个放另一张，也能做到各 4 份；可是热门专家随时会换，不能每次都搬家。多放一份副本更灵活，代价是多占一个专家的显存。DeepSeek-V3 生成阶段最少用 320 张卡，每一层里每张只放一个专家，其中 64 张放共享专家和热门专家的副本。token 在卡之间传送的时间这里没有算。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
+/* 公式：行内 \( ... \)，独立 \[ ... \]；JS 里拼的公式用 katex.renderToString */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -248,67 +335,155 @@ function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; ret
 const tx = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 13}" fill="${o.c || css('--muted')}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''}>${s}</text>`;
 let FS = 12; const setFS = (id) => FS = $(id).clientWidth > 0 && $(id).clientWidth < 500 ? 16 : 12;
 const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
-const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
-const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return `${m}×10${sup(+e)}`; };
+const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return K(`${m}\\times10^{${+e}}`); };
 // 参数个数：B = 十亿
 const P = (v) => v >= 1e12 ? (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? (v / 1e9).toFixed(v >= 1e11 ? 0 : 1) + 'B' : (v / 1e6).toFixed(0) + 'M';
-const GB = (bytes) => bytes >= 1e12 ? (bytes / 1e12).toFixed(2) + ' TB' : bytes >= 1e9 || bytes === 0 ? (bytes / 1e9).toFixed(1) + ' GB' : (bytes / 1e6).toFixed(0) + ' MB';
+const GB = (bytes) => bytes === 0 ? '0' : bytes >= 1e12 ? (bytes / 1e12).toFixed(2) + ' TB' : bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : (bytes / 1e6).toFixed(0) + ' MB';
 const topk = (arr, k) => arr.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, k).map((p) => p[1]);
+
+const TOY = /*TOY*/{"tokens": ["粮油", "店", "买了", "小米"], "x": [[0.0, 1.0], [0.4, 0.2], [0.2, 0.0], [0.5, 0.5]], "WG": [[3, 1], [0, 2], [2, -1], [1, -2]], "UP": [[[1, 1], [1, -2]], [[2, 0], [0, 1]], [[1, 0], [0, -1]], [[0, 1], [-1, 1]]], "DN": [[[1, 0], [0.2, 1]], [[0.2, 0], [0.6, 0.8]], [[0.5, 0], [0, 0.5]], [[0, 0.5], [0.3, 0]]], "k": 2, "gamma": 0.25, "load0": [4, 2, 2, 0], "bias": [-1.0, 0.0, 0.25, 0.75], "v4other": 5120558679, "v4gatebias": 10240}/*END*/; // 由 labs-src/mixture-of-experts/toy.py 写入：正文的 4 个 token、路由器、4 个专家
+const K = (s) => katex.renderToString(s, { throwOnError: false });
+const num = (v, n = 2) => { const t = (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toFixed(n); return t.replace('-', '−'); };
+const dec = (v) => { let t = (Math.abs(v) < 1e-9 ? 0 : v).toFixed(2); t = t.replace(/0$/, ''); return t.replace('-', '−'); }; // 1.0、1.55
+const ital = (s) => `<tspan font-style="italic">${s}</tspan>`;
+const p10 = (e) => `10<tspan dy="-5" font-size="0.72em">${String(e).replace('-', '−')}</tspan>`;
+$('#k0lab').innerHTML = K('k'); $('#k5x').innerHTML = K('x'); $('#g1tl').innerHTML = K('\\gamma'); $('#n1l').innerHTML = K('\\sigma');
+const mvec = (M, x) => M.map((r) => r.reduce((a, v, i) => a + v * x[i], 0));
+const toyExpert = (i, x) => mvec(TOY.DN[i], mvec(TOY.UP[i], x).map((v) => Math.max(0, v)));
+const toyScores = TOY.x.map((x) => mvec(TOY.WG, x));
 
 /* ---------- 00 路由器 ---------- */
 const TOK = [['猫', 0], ['狗', 0], ['跑', 1], ['跳', 1], ['3', 2], ['17', 2], ['def', 3], ['return', 3], ['，', 4], ['。', 4]];
 const D0 = 8, E0 = 8;
 const X0 = (() => { const r = rng(11), proto = Array.from({ length: 5 }, () => Array.from({ length: D0 }, () => gauss(r))); return TOK.map(([, c]) => proto[c].map((v) => v + gauss(r) * 0.35)); })();
-let seed0 = 4, W0 = null, sel0 = 4;
-function initW0() { const r = rng(seed0); W0 = Array.from({ length: D0 }, () => Array.from({ length: E0 }, () => gauss(r) * 0.8)); }
-function route0(x, k) {
-  const s = Array.from({ length: E0 }, (_, e) => x.reduce((a, v, i) => a + v * W0[i][e], 0));
-  const mx = Math.max(...s); let Z = 0; const p = s.map((v) => { const q = Math.exp(v - mx); Z += q; return q; }).map((q) => q / Z);
-  const sel = topk(p, k), ps = sel.reduce((a, e) => a + p[e], 0), g = new Array(E0).fill(0); sel.forEach((e) => g[e] = p[e] / ps);
+let seed0 = 4, W0 = null, sel0 = 3, mode0 = 'toy', x0t = TOY.x.map((x) => x.slice());
+function initW0() { const r = rng(seed0), m = Array.from({ length: D0 }, () => Array.from({ length: E0 }, () => gauss(r) * 0.8)); W0 = Array.from({ length: E0 }, (_, e) => m.map((row) => row[e])); }
+function route0(W, x, k) {
+  const s = mvec(W, x), mx = Math.max(...s); let Z = 0; const p = s.map((v) => { const q = Math.exp(v - mx); Z += q; return q; }).map((q) => q / Z);
+  const sel = topk(s, k), ps = sel.reduce((a, e) => a + p[e], 0), g = new Array(s.length).fill(0); sel.forEach((e) => g[e] = p[e] / ps);
   return { s, p, sel, g, ps };
 }
 function draw0() {
-  const k = +$('#k0').value; $('#k0v').textContent = k;
-  const R = X0.map((x) => route0(x, k));
-  const ac = css('--accent'), mu = css('--muted'), li = css('--line'), fg = css('--fg'), wa = css('--warn');
-  const [W, H, narrow] = vb('#fig0', 800, 380, 420, 470);
-  const fs = narrow ? 15 : 13, tl = narrow ? 64 : 76, top = narrow ? 34 : 34;
-  const gw = narrow ? W - tl - 8 : 340, cw = gw / E0, rh = (H - top - 10) / TOK.length;
+  const toy = mode0 === 'toy', k = +$('#k0').value, names = toy ? TOY.tokens : TOK.map((t) => t[0]), xs = toy ? x0t : X0, W_ = toy ? TOY.WG : W0, E = W_.length;
+  $('#k0v').textContent = k; $('#xs0').hidden = !toy; $('#rs0').hidden = toy; $('#ro0d').hidden = !toy; 
+  if (toy) { $('#xn0').textContent = names[sel0]; $('#xa0').value = xs[sel0][0]; $('#xb0').value = xs[sel0][1]; $('#xa0v').textContent = xs[sel0][0].toFixed(2); $('#xb0v').textContent = xs[sel0][1].toFixed(2); }
+  const R = xs.map((x) => route0(W_, x, k));
+  const ac = css('--accent'), mu = css('--muted'), li = css('--line'), fg = css('--fg'), bg = css('--bg');
+  const [W, H, narrow] = vb('#fig0', 800, toy ? 280 : 420, 420, toy ? 270 : 510);
+  $('#cell0').textContent = (toy ? '格子里是分数' : '格子里是全体一起 softmax 的份额') + (narrow ? '' : '，连线粗细是最后的份额');
+  const fs = narrow ? 16 : 14, tl = narrow ? 68 : 80, top = 34, foot = 30;
+  const gw = narrow ? W - tl - 8 : 340, cw = gw / E, rh = (H - top - foot - 6) / names.length;
   let s = '';
-  for (let e = 0; e < E0; e++) s += tx(tl + (e + 0.5) * cw, top - 12, '专家' + (e + 1), { a: 'middle', fs: narrow ? 12 : 12 });
-  TOK.forEach(([t], n) => {
+  for (let e = 0; e < E; e++) s += tx(tl + (e + 0.5) * cw, top - 12, (E > 4 ? '' : '专家 ') + (e + 1), { a: 'middle', fs });
+  if (E > 4) s += tx(tl - 14, top - 12, '专家', { a: 'end', fs });
+  names.forEach((t, n) => {
     const y = top + n * rh, on = n === sel0;
-    s += `<rect x="2" y="${y + 2}" width="${tl - 10}" height="${rh - 4}" rx="4" fill="${on ? css('--accent-soft') : 'transparent'}" data-t="${n}" style="cursor:pointer"/>`;
+    s += `<rect x="2" y="${y + 2}" width="${tl - 8}" height="${rh - 4}" rx="4" fill="${on ? css('--accent-soft') : 'transparent'}" data-t="${n}" style="cursor:pointer"/>`;
     s += `<text x="${tl - 14}" y="${y + rh / 2 + 5}" font-size="${fs + 1}" fill="${on ? ac : fg}" text-anchor="end" data-t="${n}" style="cursor:pointer"${on ? ' font-weight="700"' : ''}>${t}</text>`;
-    for (let e = 0; e < E0; e++) {
-      const p = R[n].p[e], chosen = R[n].g[e] > 0;
-      s += `<rect x="${tl + e * cw + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${chosen ? ac : mu}" fill-opacity="${chosen ? (0.35 + 0.65 * p).toFixed(3) : (0.06 + 0.5 * p).toFixed(3)}" data-t="${n}" style="cursor:pointer"/>`;
-      if (narrow ? chosen : true) s += tx(tl + (e + 0.5) * cw, y + rh / 2 + 4, p.toFixed(2), { a: 'middle', fs: narrow ? 12 : 11, c: chosen ? '#fff' : mu });
+    for (let e = 0; e < E; e++) {
+      const chosen = R[n].g[e] > 0;
+      s += `<rect x="${tl + e * cw + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${chosen ? ac : li}" fill-opacity="${chosen ? 1 : 0.45}" data-t="${n}" style="cursor:pointer"/>`;
+      if (toy || !narrow || chosen) s += `<text x="${tl + (e + 0.5) * cw}" y="${y + rh / 2 + 5}" font-size="${toy ? fs : narrow ? 13 : 12}" fill="${chosen ? bg : mu}" text-anchor="middle" pointer-events="none">${toy ? dec(R[n].s[e]) : R[n].p[e].toFixed(2)}</text>`;
     }
   });
+  const load = Array.from({ length: E }, (_, e) => R.filter((r) => r.g[e] > 0).length);
+  s += tx(tl - 14, H - 12, '负载', { a: 'end', fs, c: fg }) + load.map((v, e) => tx(tl + (e + 0.5) * cw, H - 12, v, { a: 'middle', fs, c: fg, w: 600 })).join('');
   if (!narrow) {
-    const ex = 700, eh = (H - top - 10) / E0;
-    for (let e = 0; e < E0; e++) {
-      const used = R.some((r) => r.g[e] > 0), cy = top + (e + 0.5) * eh;
-      R.forEach((r, n) => { if (r.g[e] > 0) { const y1 = top + (n + 0.5) * rh, on = n === sel0; s += `<path d="M${tl + gw + 6},${y1} C${tl + gw + 120},${y1} ${ex - 120},${cy} ${ex - 4},${cy}" fill="none" stroke="${on ? ac : mu}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="${(0.6 + 4 * r.g[e]).toFixed(2)}"/>`; } });
-      s += `<rect x="${ex}" y="${cy - eh / 2 + 4}" width="90" height="${eh - 8}" rx="5" fill="${used ? css('--accent-soft') : 'transparent'}" stroke="${R[sel0].g[e] > 0 ? ac : li}" stroke-width="${R[sel0].g[e] > 0 ? 2 : 1}"/>`;
-      s += tx(ex + 45, cy + 5, '专家 ' + (e + 1), { a: 'middle', c: used ? fg : mu });
+    const ex = 690, eh = (H - top - foot - 6) / E;
+    for (let e = 0; e < E; e++) {
+      const cy = top + (e + 0.5) * eh;
+      R.forEach((r, n) => { if (r.g[e] > 0) { const y1 = top + (n + 0.5) * rh, on = n === sel0; s += `<path d="M${tl + gw + 6},${y1} C${tl + gw + 120},${y1} ${ex - 120},${cy} ${ex - 4},${cy}" fill="none" stroke="${on ? ac : mu}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="${(0.6 + 5 * r.g[e]).toFixed(2)}"/>`; } });
+      s += `<rect x="${ex}" y="${cy - Math.min(eh / 2 - 4, 19)}" width="100" height="${Math.min(eh - 8, 38)}" rx="5" fill="${load[e] ? css('--accent-soft') : 'transparent'}" stroke="${R[sel0].g[e] > 0 ? ac : li}" stroke-width="${R[sel0].g[e] > 0 ? 2 : 1}"/>`;
+      s += tx(ex + 50, cy + 5, '专家 ' + (e + 1), { a: 'middle', fs: 14, c: load[e] ? fg : mu });
     }
   }
   $('#fig0').innerHTML = s;
   $('#fig0').querySelectorAll('[data-t]').forEach((el) => el.addEventListener('click', () => { sel0 = +el.dataset.t; draw0(); }));
-  const r = R[sel0];
-  $('#tb0').innerHTML = `<tr><th>「${TOK[sel0][0]}」</th>${r.s.map((_, e) => `<th class="num">专家${e + 1}</th>`).join('')}</tr>`
-    + `<tr><td>分数 x·W<sub>g</sub></td>${r.s.map((v) => `<td class="num">${v.toFixed(2)}</td>`).join('')}</tr>`
-    + `<tr><td>softmax 概率</td>${r.p.map((v) => `<td class="num">${v.toFixed(3)}</td>`).join('')}</tr>`
-    + `<tr><td>权重 g（top-${k} 归一化）</td>${r.g.map((v) => `<td class="num" style="${v > 0 ? `color:${ac};font-weight:600` : `color:${mu}`}">${v > 0 ? v.toFixed(3) : '0'}</td>`).join('')}</tr>`;
-  $('#r0a').textContent = r.sel.map((e) => '专家 ' + (e + 1)).join('、');
+  const r = R[sel0], cell = (v, on) => `<td class="num" style="${on ? `color:${ac};font-weight:600` : `color:${mu}`}">${v}</td>`;
+  let tb = `<tr><th>「${names[sel0]}」</th>${r.s.map((_, e) => `<th class="num">专家 ${e + 1}</th>`).join('')}</tr>`
+    + `<tr><td>分数 ${K('s')}</td>${r.s.map((v, e) => cell(num(v), r.g[e] > 0)).join('')}</tr>`
+    + `<tr><td>全体一起 softmax</td>${r.p.map((v, e) => cell(num(v, 3), r.g[e] > 0)).join('')}</tr>`
+    + `<tr><td>份额 ${K('g')}（只在选中的 ${k} 个之间）</td>${r.g.map((v) => cell(v > 0 ? num(v, 3) : '–', v > 0)).join('')}</tr>`;
+  if (toy) {
+    const x = xs[sel0], O = r.s.map((_, e) => toyExpert(e, x)), y = [0, 1].map((j) => r.sel.reduce((a, e) => a + r.g[e] * O[e][j], 0));
+    tb += `<tr><td>专家的输出 ${K('E_i(x)')}</td>${O.map((o, e) => cell(r.g[e] > 0 ? `(${num(o[0])}, ${num(o[1])})` : '不用算', r.g[e] > 0)).join('')}</tr>`;
+    $('#r0d').textContent = `(${num(y[0], 3)}, ${num(y[1], 3)})`;
+  }
+  $('#tb0').innerHTML = tb;
+  $('#r0a').textContent = r.sel.map((e) => e + 1).sort((a, b) => a - b).join('、') + ' 号';
   $('#r0b').textContent = r.ps.toFixed(3);
-  $('#r0c').textContent = `${k} / ${E0} = ${pct(k / E0, 1)}`;
+  $('#r0c').textContent = `${k} / ${E} = ${pct(k / E, 1)}`;
 }
+seg('#d0', (v) => { mode0 = v; sel0 = v === 'toy' ? 3 : 4; draw0(); fitNow(); });
 $('#k0').addEventListener('input', draw0); $('#seed0').addEventListener('click', () => { seed0++; initW0(); draw0(); });
+['xa0', 'xb0'].forEach((id, j) => $('#' + id).addEventListener('input', (e) => { x0t[sel0][j] = +e.target.value; draw0(); }));
+$('#back0').addEventListener('click', () => { x0t = TOY.x.map((x) => x.slice()); draw0(); });
 initW0();
+
+/* ---------- 01 前半：正文的 4 个 token，偏置一步一步调 ---------- */
+const s1t = { b: [0, 0, 0, 0], n: 0 };
+const sel1t = () => toyScores.map((s) => topk(s.map((v, e) => Math.round((v + s1t.b[e]) * 1e6) / 1e6), TOY.k));
+const load1t = (sel) => [0, 1, 2, 3].map((e) => sel.filter((q) => q.includes(e)).length);
+function draw1t() { setFS('#fig1ta');
+  const ac = css('--accent'), wa = css('--warn'), mu = css('--muted'), li = css('--line'), fg = css('--fg'), bg = css('--bg');
+  const g = +$('#g1t').value; $('#g1tv').textContent = g.toFixed(2);
+  const sel = sel1t(), L = load1t(sel), fs = FS > 12 ? 17 : 14, W = 400, tl = 66, cw = (W - tl - 6) / 4, rh = 36, top = 34;
+  let s = ''; for (let e = 0; e < 4; e++) s += tx(tl + (e + 0.5) * cw, 22, '专家 ' + (e + 1), { a: 'middle', fs });
+  TOY.tokens.forEach((t, n) => { const y = top + n * rh; s += tx(tl - 10, y + 23, t, { a: 'end', fs, c: fg });
+    for (let e = 0; e < 4; e++) { const on = sel[n].includes(e); s += `<rect x="${tl + e * cw + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${on ? ac : li}" fill-opacity="${on ? 1 : 0.45}"/>` + tx(tl + (e + 0.5) * cw, y + 23, dec(toyScores[n][e] + s1t.b[e]), { a: 'middle', fs, c: on ? bg : mu }); } });
+  s += tx(tl - 10, 204, '偏置', { a: 'end', fs, c: fg }) + s1t.b.map((v, e) => tx(tl + (e + 0.5) * cw, 204, v > 1e-9 ? '+' + dec(v) : dec(v), { a: 'middle', fs, c: Math.abs(v) < 1e-9 ? mu : fg, w: 600 })).join('');
+  $('#fig1ta').innerHTML = s;
+  const pl = 34, pr = 10, pt = 14, pb = 32, H = 250, Y = (v) => pt + (1 - v / 4) * (H - pt - pb), bw = (W - pl - pr) / 4; s = '';
+  [0, 1, 2, 3, 4].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + tx(pl - 8, Y(v) + 5, v, { a: 'end', fs }));
+  L.forEach((v, e) => { s += `<rect x="${pl + e * bw + bw * 0.2}" y="${Y(v)}" width="${bw * 0.6}" height="${H - pb - Y(v)}" rx="3" fill="${v > 2 ? wa : ac}"/>` + tx(pl + (e + 0.5) * bw, H - 10, '专家 ' + (e + 1), { a: 'middle', fs }); });
+  s += `<line x1="${pl}" y1="${Y(2)}" x2="${W - pr}" y2="${Y(2)}" stroke="${fg}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  $('#fig1tb').innerHTML = s;
+  const flat = L.every((v) => v === 2);
+  $('#r1ta').textContent = s1t.n; $('#r1tb').textContent = L.join('、'); $('#r1tc').textContent = (Math.max(...L) / 2).toFixed(1);
+  $('#step1t').disabled = flat;
+  $('#n1t').innerHTML = flat ? `走了 ${s1t.n} 步，负载全部等于平均，偏置停在这里。偏置只管挑谁，算份额时仍然用原来的分数。`
+    : s1t.n === 0 ? `先用正文的 ${K('\\gamma = 0.25')} 走四步，再重置，把 ${K('\\gamma')} 换成别的值试试：0.05 要走 16 步；0.4 会在两种分法之间来回跳，一直停不下来。`
+      : `下一步：${L.map((v, e) => v > 2 ? `专家 ${e + 1} 超过平均，减 ${g.toFixed(2)}` : v < 2 ? `专家 ${e + 1} 低于平均，加 ${g.toFixed(2)}` : '').filter(Boolean).join('；')}。`;
+}
+$('#step1t').addEventListener('click', () => { const g = +$('#g1t').value, L = load1t(sel1t()); s1t.b = s1t.b.map((v, e) => L[e] > 2 ? v - g : L[e] < 2 ? v + g : v); s1t.n++; draw1t(); });
+const reset1t = () => { s1t.b = [0, 0, 0, 0]; s1t.n = 0; draw1t(); };
+$('#reset1t').addEventListener('click', reset1t); $('#g1t').addEventListener('input', reset1t);
+
+/* ---------- 02 前半：正文的格子 ---------- */
+let cf2t = 1, bal2t = 0;
+function draw2t() {
+  const ac = css('--accent'), wa = css('--warn'), mu = css('--muted'), li = css('--line'), fg = css('--fg'), bg = css('--bg');
+  const b = bal2t ? TOY.bias : [0, 0, 0, 0], sel = toyScores.map((s) => topk(s.map((v, e) => v + b[e]), TOY.k)), C = Math.floor(cf2t * 2);
+  let s = '', drop = 0, used = 0; const [W, , narrow] = vb('#fig2t', 760, 214, 420, 214), cw = narrow ? 98 : 110, x0 = (W - 4 * cw) / 2, h = 38, yb = 178;
+  for (let e = 0; e < 4; e++) { const q = TOY.tokens.filter((_, n) => sel[n].includes(e)); let got = 0;
+    for (let r = 0; r < Math.max(C, q.length); r++) { const x = x0 + e * cw + 4, y = yb - (r + 1) * h + 2, ok = r < C && r < q.length, over = r >= C; if (ok) got++; else if (over) drop++;
+      s += `<rect x="${x}" y="${y}" width="${cw - 8}" height="${h - 4}" rx="4" fill="${ok ? ac : 'none'}" stroke="${ok ? ac : over ? wa : li}" stroke-width="1.5"${!ok && !over ? ' stroke-dasharray="4 3"' : ''}/>`;
+      if (r < q.length) s += tx(x + cw / 2 - 4, y + 23, q[r], { a: 'middle', fs: 16, c: ok ? bg : wa }); }
+    used += got; s += tx(x0 + (e + 0.5) * cw, yb + 26, '专家 ' + (e + 1), { a: 'middle', fs: 16 }); }
+  s += `<line x1="${x0 - 8}" y1="${yb - C * h}" x2="${x0 + 4 * cw + 8}" y2="${yb - C * h}" stroke="${fg}" stroke-width="1.8" stroke-dasharray="7 4"/>`;
+  $('#fig2t').innerHTML = s;
+  $('#r2ta').textContent = C; $('#r2tb').textContent = `${drop} / 8 = ${pct(drop / 8)}`; $('#r2tc').textContent = `${4 * C - used} / ${4 * C} = ${pct(1 - used / (4 * C))}`;
+}
+seg('#cf2t', (v) => { cf2t = +v; draw2t(); }); seg('#bal2t', (v) => { bal2t = +v; draw2t(); });
+
+/* ---------- 06 专家放哪张卡 ---------- */
+const put6 = ['A', 'A', 'B', 'B']; let bal6 = 0;
+$('#put6').innerHTML = put6.map((p, e) => `<div class="ctrl"><label>专家 ${e + 1}</label><div class="seg" id="e6${e}">${[['A', '卡 A'], ['B', '卡 B'], ['AB', '各放一份']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === p}">${t}</button>`).join('')}</div></div>`).join('');
+put6.forEach((_, e) => seg('#e6' + e, (v) => { put6[e] = v; draw6(); }));
+seg('#bal6', (v) => { bal6 = +v; draw6(); });
+function draw6() {
+  const ac = css('--accent'), wa = css('--warn'), mu = css('--muted'), fg = css('--fg'), bg = css('--bg');
+  const L = bal6 ? [2, 2, 2, 2] : TOY.load0, card = { A: [], B: [] };
+  put6.forEach((p, e) => { if (p !== 'AB') for (let i = 0; i < L[e]; i++) card[p].push(e); });
+  put6.forEach((p, e) => { if (p === 'AB') for (let i = 0; i < L[e]; i++) (card.A.length <= card.B.length ? card.A : card.B).push(e); }); // 有副本的专家：每份活送到当时较闲的那张卡
+  const m = Math.max(card.A.length, card.B.length), [W, H, narrow] = vb('#fig6', 800, 122, 420, 122), x0 = narrow ? 52 : 90, u = (W - x0 - (narrow ? 8 : 60)) / 8;
+  let s = ''; ['A', 'B'].forEach((c, j) => { const y = 18 + j * 50; s += tx(x0 - 10, y + 24, '卡 ' + c, { a: 'end', fs: 16, c: fg });
+    card[c].forEach((e, i) => s += `<rect x="${x0 + i * u + 1}" y="${y}" width="${u - 3}" height="36" rx="4" fill="${i >= 4 ? wa : ac}"/>` + tx(x0 + (i + 0.5) * u, y + 24, e + 1, { a: 'middle', fs: 16, c: bg, w: 600 })); });
+  s += `<line x1="${x0 + m * u}" y1="8" x2="${x0 + m * u}" y2="114" stroke="${fg}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  $('#fig6').innerHTML = s;
+  $('#r6a').textContent = card.A.length + ' 份'; $('#r6b').textContent = card.B.length + ' 份'; $('#r6c').textContent = m + ' 份的时间';
+  $('#r6d').textContent = pct(8 / (2 * m), 0); $('#r6e').textContent = put6.reduce((a, p) => a + p.length, 0);
+}
 
 /* ---------- 01 负载均衡（真实训练） ---------- */
 // 512 个示例 token：8 类，每类一个中心和一个线性目标
@@ -396,8 +571,8 @@ function draw1() { setFS('#fig1a');
   const X = (t) => pl + t / 300 * (W - pl - pr), Yr = (v) => pt + (4 - Math.min(4, v)) / 3 * (H - pt - pb);
   s = '';
   [1, 2, 3, 4].forEach((v) => s += `<line x1="${pl}" y1="${Yr(v)}" x2="${W - pr}" y2="${Yr(v)}" stroke="${li}"/>` + tx(pl - 6, Yr(v) + 4, v, { a: 'end', fs: FS }));
-  [0, 150, 300].forEach((t) => s += tx(X(t), H - 10, t, { a: 'middle', fs: FS }));
-  s += polyline(s1.hist.map(([t, v]) => [X(t), Yr(v)]), wa, 2.2);
+  [0, 150, 300].forEach((t) => s += tx(X(t), H - 10, t, { a: t === 300 ? 'end' : 'middle', fs: FS }));
+  s += polyline(s1.hist.map(([t, v]) => [X(t), Yr(v)]), wa, 2.2); { const [t, v] = s1.hist[s1.hist.length - 1]; s += `<circle cx="${X(t)}" cy="${Yr(v)}" r="5" fill="${wa}"/>`; }
   $('#fig1b').innerHTML = s;
   $('#r1a').textContent = ratio1(f).toFixed(2);
   $('#r1b').textContent = f.filter((v) => v < 0.25 / E1).length + ' / 8';
@@ -434,7 +609,7 @@ function draw2() { setFS('#fig2a');
     g += `<rect x="${x}" y="${Y(kept)}" width="${bw * 0.7}" height="${H - pb - Y(kept)}" rx="2" fill="${ac}"/>`;
     if (v > C) g += `<rect x="${x}" y="${Y(v)}" width="${bw * 0.7}" height="${Y(C) - Y(v)}" rx="2" fill="${wa}"/>`;
     g += tx(pl + (e + 0.5) * bw, H - 10, e + 1, { a: 'middle', fs: FS }); });
-  g += `<line x1="${pl}" y1="${Y(C)}" x2="${W - pr}" y2="${Y(C)}" stroke="${css('--fg')}" stroke-width="1.5" stroke-dasharray="6 4"/>` + tx(W - pr, Y(C) - 6, 'C = ' + C, { a: 'end', fs: FS, c: css('--fg') });
+  g += `<line x1="${pl}" y1="${Y(C)}" x2="${W - pr}" y2="${Y(C)}" stroke="${css('--fg')}" stroke-width="1.5" stroke-dasharray="6 4"/>` + tx(W - pr, Y(C) - 6, '容量 ' + C, { a: 'end', fs: FS, c: css('--fg') });
   $('#fig2a').innerHTML = g;
   const Xc = (c) => pl + (c - 0.5) / 2.5 * (W - pl - pr), Yd = (v) => pt + (1 - v / 0.6) * (H - pt - pb);
   g = '';
@@ -451,14 +626,12 @@ $('#cf2').addEventListener('input', draw2); $('#sk2').addEventListener('input', 
 // 预设：公开 config。attn = 每层注意力参数（在预设 d 下），dense = 前几层稠密 MLP 的中间维与层数
 const PRE = {
   mixtral: { name: 'Mixtral 8x7B', L: 32, Lall: 32, d: 4096, ff: 14336, E: 8, k: 2, S: 0, V: 32000, attn: 41943040, Ld: 0, dff: 0, norm: 65 * 4096, offT: 46.7e9, offA: 12.9e9,
-    src: 'Mistral AI，2023-12-11 发布；config 见 Hugging Face transformers 的 MixtralConfig（对应 Mixtral-8x7B-v0.1）' },
-  dsv3: { name: 'DeepSeek-V3', L: 58, Lall: 61, d: 7168, ff: 2048, E: 256, k: 8, S: 1, V: 129280, attn: 187121664, Ld: 3, dff: 18432, norm: 7168, offT: 671e9, offA: 37e9,
-    src: 'DeepSeek-V3 技术报告（arXiv 2412.19437，2024-12）；config 见官方仓库 inference/configs/config_671B.json（MTP 模块另计）' },
-  dsv4f: { name: 'DeepSeek-V4-Flash', L: 43, Lall: 43, d: 4096, ff: 2048, E: 256, k: 6, S: 1, V: 129280, attn: null, Ld: 0, dff: 0, norm: 0, offT: 284e9, offA: 13e9,
-    src: 'DeepSeek-V4 技术报告（2026）给出 284B / 13B；层数与专家配置取自 Hugging Face transformers 的 DeepseekV4Config（对应 DeepSeek-V4-Flash-Base）' },
+    src: 'Mistral AI 2023-12-11 的发布文章；config 见 Hugging Face 上 Mixtral-8x7B-v0.1 的 config.json' },
+  dsv3: { name: 'DeepSeek-V3', L: 58, Lall: 61, d: 7168, ff: 2048, E: 256, k: 8, S: 1, V: 129280, attn: 187107328, Ld: 3, dff: 18432, norm: 123 * 7168, offT: 671e9, offA: 37e9,
+    src: 'DeepSeek-V3 技术报告（arXiv 2412.19437，2024-12）；config 见 Hugging Face 上的 config.json（用来一次多预测一个 token 的 MTP 模块另计）' },
+  dsv4f: { name: 'DeepSeek-V4-Flash', L: 43, Lall: 43, d: 4096, ff: 2048, E: 256, k: 6, S: 1, V: 129280, attn: TOY.v4other / 43, Ld: 0, dff: 0, norm: 0, offT: 284e9, offA: 13e9,
+    src: 'DeepSeek-V4 技术报告（arXiv 2606.19348，2026-04）；专家部分按 Hugging Face 上的 config.json，其余部分由官方权重文件头里的张量形状逐个相加' },
 };
-// V4-Flash：其余参数 = 官方总参数 − 路由专家 − 共享专家 − 路由器，再扣掉 embedding 后均摊到每层
-{ const m = PRE.dsv4f, ex = 3 * m.d * m.ff; m.attn = (m.offT - m.L * (m.E + m.S) * ex - m.L * m.d * m.E - 2 * m.V * m.d) / m.Lall; }
 function calc(m, o) {
   const d = o.d, sc = (d / m.d) ** 2, ex = 3 * d * o.ff, router = d * o.E;
   const Lall = m.Lall - m.L + o.L; // 稠密层数不变，MoE 层数可调
@@ -490,33 +663,35 @@ function draw3() { setFS('#fig3b');
   // 构成条：总参数 vs 激活参数
   const ac = css('--accent'), ok = css('--ok'), mu = css('--muted'), li = css('--line'), fg = css('--fg');
   const W = 400, H = 300, x0 = 10, bw = W - 20, sc = (v) => v / c.total * bw;
-  const parts = (act) => [[c.rest + c.rout, mu, '注意力、embedding 等'], [c.shared, ok, '共享专家'], [act ? c.actRouted : c.routed, ac, act ? `${o.k} 个路由专家` : `全部 ${o.E} 个路由专家`]];
+  const parts = (act) => [[c.rest + c.rout, mu, '注意力、词表嵌入等'], [c.shared, ok, '共享专家'], [c.actRouted, ac, `用到的 ${o.k} 个路由专家`], [act ? 0 : c.routed - c.actRouted, li, `没用到的 ${o.E - o.k} 个路由专家`]];
   let s = '';
   [[false, 40, '总参数 ' + P(c.total)], [true, 150, '激活参数 ' + P(c.active)]].forEach(([act, y, lab]) => {
     s += tx(x0, y - 10, lab, { fs: FS > 12 ? 20 : 15, c: fg, w: 600 });
     let x = x0; parts(act).forEach(([v, col]) => { const w = sc(v); if (w > 0) s += `<rect x="${x}" y="${y}" width="${Math.max(w, v > 0 ? 1.5 : 0)}" height="46" fill="${col}"/>`; x += w; });
     s += `<rect x="${x0}" y="${y}" width="${bw}" height="46" fill="none" stroke="${li}"/>`;
   });
-  let ly = 232, lh = FS > 12 ? 24 : 22; parts(false).forEach(([v, col, lab], i) => { s += `<rect x="${x0}" y="${ly + i * lh - 10}" width="12" height="12" rx="2" fill="${col}"/>` + tx(x0 + 18, ly + i * lh, lab + '：总 ' + P(i === 2 ? c.routed : v) + (i === 2 ? '，激活 ' + P(c.actRouted) : ''), { fs: FS > 12 ? 17 : 13 }); });
+  let ly = 222, lh = FS > 12 ? 24 : 22; parts(false).forEach(([v, col, lab], i) => { s += `<rect x="${x0}" y="${ly + i * lh - 10}" width="12" height="12" rx="2" fill="${col}"/>` + tx(x0 + 18, ly + i * lh, lab + '：' + (v ? P(v) : 0), { fs: FS > 12 ? 17 : 13 }); });
   $('#fig3b').innerHTML = s;
   $('#r3a').textContent = P(c.total); $('#r3b').textContent = P(c.active);
   $('#r3c').textContent = (2 * c.active / 1e9).toFixed(1) + ' GFLOP';
   $('#r3d').textContent = GB(c.total * q3); $('#r3e').textContent = pct(c.active / c.total, 1);
-  $('#sum3').innerHTML = same ? `<b>${m.name}</b> 官方公布：总参数 ${P(m.offT)}、激活参数 ${P(m.offA)}；按 config 算出：总 ${(c.total / 1e9).toFixed(1)}B、激活 ${(c.active / 1e9).toFixed(1)}B。一个专家 ${(c.ex / 1e6).toFixed(1)}M 参数。`
-    : `已改动参数。同样的 ${o.L} 层，如果做成稠密模型、每层 MLP 等于这里激活的 ${o.k + o.S} 个专家，总参数就是 ${P(c.active)}：MoE 用同样的计算量装下了 ${(c.total / c.active).toFixed(1)} 倍的参数。`;
-  $('#tb3').innerHTML = '<tr><th>预设</th><th class="num">MoE 层</th><th class="num">d<sub>model</sub></th><th class="num">专家中间维</th><th class="num">E</th><th class="num">k</th><th class="num">共享</th><th class="num">官方 总 / 激活</th><th>出处</th></tr>'
-    + Object.values(PRE).map((p) => `<tr><td>${p.name}</td><td class="num">${p.L}${p.Ld ? ` (+${p.Ld} 稠密)` : ''}</td><td class="num">${p.d}</td><td class="num">${p.ff}</td><td class="num">${p.E}</td><td class="num">${p.k}</td><td class="num">${p.S}</td><td class="num">${P(p.offT)} / ${P(p.offA)}</td><td style="font-size:12px;color:var(--muted);min-width:260px">${p.src}</td></tr>`).join('');
+  const noEmb = pre3 === 'mixtral' ? '' : `官方的激活参数没算输入的词表嵌入（查表只取一行），扣掉它是 ${((c.active - m.V * m.d) / 1e9).toFixed(1)}B。`;
+  $('#sum3').innerHTML = same ? `<b>${m.name}</b> 官方公布：总参数 ${m.offT / 1e9}B，激活参数 ${m.offA / 1e9}B。逐项算出：总 ${(c.total / 1e9).toFixed(1)}B，激活 ${(c.active / 1e9).toFixed(1)}B。${noEmb}一个专家 ${(c.ex / 1e6).toFixed(1)}M 个参数（M 是百万）。`
+    : `已经改动过参数。如果把这里激活的 ${o.k + o.S} 个专家当成一个普通的 MLP，做成稠密模型，总参数是 ${P(c.active)}：MoE 用同样的运算量装下了 ${(c.total / c.active).toFixed(1)} 倍的参数。`;
+  $('#tb3').innerHTML = '<tr><th>预设</th><th class="num">MoE 层</th><th class="num">' + K('d') + '</th><th class="num">专家中间维</th><th class="num">' + K('N') + '</th><th class="num">' + K('k') + '</th><th class="num">共享</th><th class="num">官方 总 / 激活</th><th>出处</th></tr>'
+    + Object.values(PRE).map((p) => `<tr><td>${p.name}</td><td class="num">${p.L}${p.Ld ? ` (+${p.Ld} 稠密)` : ''}</td><td class="num">${p.d}</td><td class="num">${p.ff}</td><td class="num">${p.E}</td><td class="num">${p.k}</td><td class="num">${p.S}</td><td class="num">${p.offT / 1e9}B / ${p.offA / 1e9}B</td><td style="font-size:12px;color:var(--muted);min-width:260px">${p.src}</td></tr>`).join('');
 }
 Object.values(sl3).forEach((id) => $('#' + id).addEventListener('input', draw3));
 
 /* ---------- 04 稠密 vs MoE ---------- */
 const unionExp = (E, k, B) => E * (1 - Math.pow((E - k) / E, B));
-let pre4 = 'dsv3', B4 = 1, q4 = 1;
+let pre4 = 'mixtral', B4 = 1, q4 = 1; const BW4 = 3.35e12; // H100 SXM，和上一讲同一张卡
 seg('#p4', (v) => { pre4 = v; draw4(); }); seg('#b4', (v) => { B4 = +v; draw4(); }); seg('#q4', (v) => { q4 = +v; draw4(); });
-function read4(m, c, B) { // 每步要读的参数个数（不含输入 embedding）
-  const base = c.rest - m.V * m.d + c.rout, U = unionExp(m.E, m.k, B);
-  return { moe: base + m.L * (m.S + U) * c.ex, dense: c.active - m.V * m.d, U };
+function read4(m, c, B) { // 每步要读的参数个数
+  const base = c.rest + c.rout, U = unionExp(m.E, m.k, B);
+  return { moe: base + m.L * (m.S + U) * c.ex, dense: c.active, U };
 }
+const ms4 = (b) => { const t = b / BW4 * 1e3; return (t >= 100 ? t.toFixed(0) : t.toFixed(2)) + ' ms'; };
 function draw4() {
   const m = PRE[pre4], c = calc(m, m), r = read4(m, c, B4);
   const ac = css('--accent'), mu = css('--muted'), li = css('--line'), fg = css('--fg');
@@ -534,12 +709,13 @@ function draw4() {
   const row = (name, a, b, cls = '') => `<tr><td>${name}</td><td class="num">${a}</td><td class="num"${cls}>${b}</td></tr>`;
   $('#tb4').innerHTML = `<tr><th>batch = ${B4}，${q4 === 2 ? 'BF16' : q4 === 1 ? 'FP8' : '4 bit'}</th><th class="num">稠密 ${P(c.active)}</th><th class="num">${m.name}</th></tr>`
     + row('权重显存', GB(c.active * q4), GB(c.total * q4), ` style="color:var(--warn);font-weight:600"`)
-    + row('每 token 前向计算', (2 * c.active / 1e9).toFixed(1) + ' GFLOP', (2 * c.active / 1e9).toFixed(1) + ' GFLOP')
-    + row('每层用到的路由专家', '—', `${r.U.toFixed(1)} / ${m.E}`)
-    + row('每个被用到的专家分到的 token', '—', (B4 * m.k / r.U).toFixed(2))
-    + row('decode 每一步读的权重', GB(r.dense * q4), GB(r.moe * q4), ` style="color:var(--accent);font-weight:600"`)
+    + row('每个 token 的运算', (2 * c.active / 1e9).toFixed(1) + ' GFLOP', (2 * c.active / 1e9).toFixed(1) + ' GFLOP')
+    + row('每层平均要读几个路由专家', '—', `${r.U.toFixed(1)} / ${m.E}`)
+    + row('每个被读进来的专家分到几个 token', '—', (B4 * m.k / r.U).toFixed(2))
+    + row('每一步读的权重', GB(r.dense * q4), GB(r.moe * q4), ` style="color:var(--accent);font-weight:600"`)
+    + row('按 3.35 TB/s 读一遍', ms4(r.dense * q4), ms4(r.moe * q4))
     + row('分摊到每个 token', GB(r.dense * q4 / B4), GB(r.moe * q4 / B4))
-    + row('MoE ÷ 稠密（每步读权重）', '1', (r.moe / r.dense).toFixed(2) + ' 倍');
+    + row('MoE 读的是稠密的几倍', '1', (r.moe / r.dense).toFixed(2) + ' 倍');
 }
 
 /* ---------- 05 小型真实 MoE ---------- */
@@ -583,7 +759,7 @@ function draw5() { setFS('#fig5a');
   $('#key5').innerHTML = cs.map((c, e) => `<span><i style="background:${c}"></i>专家 ${e + 1}</span>`).join('');
   const W = 400, H = 300, pl = 34, pr = 10, pt = 10, pb = 44, X = (x) => pl + (x + 1) / 2 * (W - pl - pr), Y = (y) => pt + (1.3 - y) / 2.6 * (H - pt - pb);
   let s = '';
-  [-1, 0, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + tx(pl - 6, Y(v) + 4, v, { a: 'end', fs: FS }));
+  [-1, 0, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + tx(pl - 6, Y(v) + 4, String(v).replace('-', '−'), { a: 'end', fs: FS }));
   s += `<clipPath id="cl5"><rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H - pt - pb}"/></clipPath><g clip-path="url(#cl5)">`;
   for (let e = 0; e < E5; e++) s += polyline([[X(-1), Y(-s5.m.a[e] + s5.m.c[e])], [X(1), Y(s5.m.a[e] + s5.m.c[e])]], cs[e], 1.2, 'stroke-opacity="0.6"');
   s += '</g>';
@@ -591,15 +767,15 @@ function draw5() { setFS('#fig5a');
   s += polyline(XS5.map((x) => [X(x), Y(fwd5(s5.m, x, s5.k).y)]), fg, 2.4);
   const used = new Set();
   XS5.forEach((x, n) => { if (n === XS5.length - 1) return; const e = fwd5(s5.m, x, s5.k).ord[0]; used.add(e); s += `<rect x="${X(x)}" y="${H - pb + 10}" width="${X(XS5[n + 1]) - X(x) + 0.5}" height="12" fill="${cs[e]}"/>`; });
-  [-1, -0.5, 0, 0.5, 1].forEach((v) => s += tx(X(v), H - 6, v, { a: 'middle', fs: FS }));
+  [-1, -0.5, 0, 0.5, 1].forEach((v) => s += tx(X(v), H - 6, String(v).replace('-', '−'), { a: 'middle', fs: FS }));
   $('#fig5a').innerHTML = s;
   const Xl = (t) => pl + t / STEPS5 * (W - pl - pr), lo = -6, hi = 0, Yl = (v) => pt + (hi - Math.max(lo, Math.min(hi, Math.log10(Math.max(v, 1e-12))))) / (hi - lo) * (H - pt - pb);
   s = '';
-  for (let e = lo; e <= hi; e++) s += `<line x1="${pl}" y1="${Yl(10 ** e)}" x2="${W - pr}" y2="${Yl(10 ** e)}" stroke="${li}"/>` + tx(pl - 6, Yl(10 ** e) + 4, '10' + sup(e), { a: 'end', fs: FS });
+  for (let e = lo; e <= hi; e++) s += `<line x1="${pl}" y1="${Yl(10 ** e)}" x2="${W - pr}" y2="${Yl(10 ** e)}" stroke="${li}"/>` + tx(pl - 6, Yl(10 ** e) + 4, p10(e), { a: 'end', fs: FS });
   [0, 1500, 3000].forEach((t) => s += tx(Xl(t), H - pb + 22, t, { a: t === 3000 ? 'end' : 'middle', fs: FS }));
-  s += polyline(s5.hist.map(([t, v]) => [Xl(t), Yl(v)]), css('--accent'), 2.2);
+  s += polyline(s5.hist.map(([t, v]) => [Xl(t), Yl(v)]), css('--accent'), 2.2); { const [t, v] = s5.hist[s5.hist.length - 1]; s += `<circle cx="${Xl(t)}" cy="${Yl(v)}" r="5" fill="${css('--accent')}"/>`; }
   $('#fig5b').innerHTML = s;
-  $('#r5a').textContent = s5.n; $('#r5b').textContent = sci(s5.hist[s5.hist.length - 1][1]);
+  $('#r5a').textContent = s5.n; $('#r5b').innerHTML = sci(s5.hist[s5.hist.length - 1][1]);
   $('#r5c').textContent = s5.f.map((v) => Math.round(v * 100)).join(' / ') + ' %';
   $('#r5d').textContent = s5.f.filter((v) => v > 0.02).length + ' / 4';
 }
@@ -607,10 +783,11 @@ $('#run5').addEventListener('click', run5); $('#seed5').addEventListener('click'
 $('#aux5').addEventListener('change', reset5);
 
 /* ---------- 启动与重绘 ---------- */
+function fitNow() { dispatchEvent(new Event('resize')); }
 reset1(); load3('dsv3'); reset5();
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+const all = () => { draw0(); draw1t(); draw1(); draw2t(); draw2(); draw3(); draw4(); draw5(); draw6(); };
 all();
-addEventListener('resize', () => { draw0(); draw4(); });
+addEventListener('resize', () => { draw0(); draw4(); draw6(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>

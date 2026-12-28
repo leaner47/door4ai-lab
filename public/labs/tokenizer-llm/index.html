@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Token 实验室</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -33,6 +33,12 @@ p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;bor
 ul,ol{padding-left:1.2em}
 .aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
 .aside b{display:block;margin-bottom:2px}
+[hidden]{display:none!important}
+.figw{max-width:640px;margin-inline:auto}
+.eq{margin:12px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.tw{overflow-x:auto}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0;min-width:0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -76,19 +82,21 @@ td.num{text-align:right}
 .wrow .w{font-size:13px;color:var(--muted);min-width:84px;font-variant-numeric:tabular-nums}
 .prow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
 .prow.top{background:var(--warn-soft);color:var(--warn);font-weight:600}
-.rules{font-size:14px;font-variant-numeric:tabular-nums;max-height:220px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}
+.rules{font-size:14px;font-variant-numeric:tabular-nums;max-height:220px;overflow:auto}
 .rules div{padding:1px 0}
 .rules .hit{color:var(--warn);font-weight:600}
 .steps{font-size:14px}
-.steps .st{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed var(--line)}
-.steps .st .r{color:var(--muted);min-width:150px;font-size:13px}
-.detail{font-size:15px;line-height:1.85;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.steps .st{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 0}
+.steps .st .r{color:var(--muted);min-width:150px;font-size:14px}
+.tk.none{border-style:dashed;border-color:var(--warn);color:var(--warn)}
+.detail{font-size:15px;line-height:1.85;margin-top:14px}
 .detail .shape{font-family:var(--mono);font-size:14px;background:var(--accent-soft);padding:1px 6px;border-radius:3px}
 .out5{font-size:20px;line-height:1.9;min-height:2em;word-break:break-all}
 .out5 .g{color:var(--warn);border-bottom:2px solid var(--warn)}
 .status{font-size:13px;color:var(--muted)}
 .how{margin-top:12px}.how summary{cursor:pointer}.how h4{font-size:14px;font-weight:600;margin:14px 0 4px}.how .note{margin:4px 0}.how .prow{padding-left:0}
-.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.key{margin-top:64px}
+tr.cut td{color:var(--muted)}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -96,19 +104,24 @@ td.num{text-align:right}
 <header class="lab-intro">
   <div class="eyebrow">token · BPE · embedding · logits · sampling</div>
   <h1>Token 实验室：一句话是怎么进出大模型的</h1>
-  <p class="lede">模型看不见文字，只看得见一串整数。这六个实验先用真实的分词器切你的句子，再亲手训练一个 BPE，最后跟着这串整数走完模型内部的流水线，看它怎么变回下一个 token。</p>
+  <p class="lede">模型看不见文字，只看得见一串整数。先用真实的分词器切你的句子，再亲手训练一个 BPE，最后跟着这串整数走完模型内部的几站，看它怎么变回下一个 token。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>先看结果：真实分词器怎么切你的句子</h2>
-  <p>下面加载的是 OpenAI 公开的两套分词规则：GPT-2 用的 <code>gpt2</code>（5 万个 token，2019 年）和 GPT-4o 用的 <code>o200k_base</code>（20 万个 token）。在框里随便打字，每个色块就是一个 token，鼠标停在上面能看到它的编号和底层字节。</p>
+  <p>文字进模型之前，先被切成一块一块的 token，每块换成一个整数编号。下面装着 OpenAI 公开的两套切法：GPT-4o 用的 <code>o200k_base</code>（约 20 万个 token）和 2019 年 GPT-2 用的 <code>gpt2</code>（约 5 万个 token）。</p>
+  <ol>
+    <li>先看默认的「小猫坐在」：4 个色块就是 4 个 token，右下角的小数字是编号。</li>
+    <li>把分词器切到 GPT-2：同样四个字变成 10 块。虚线框是凑不成一个整字的字节碎片。</li>
+    <li>再点几个例子，或者自己打字。鼠标停在色块上，能看到编号和底层字节。</li>
+  </ol>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>分词器</label><div class="seg" id="seg0"><button data-v="o200k" aria-pressed="true">GPT-4o（o200k）</button><button data-v="gpt2" aria-pressed="false">GPT-2</button></div></div>
-      <label class="toggle"><input type="checkbox" id="ids0"> 显示编号</label>
+      <label class="toggle"><input type="checkbox" id="ids0" checked> 显示编号</label>
     </div>
     <div class="ctrls" id="pre0" style="gap:8px"></div>
-    <textarea id="in0" rows="3">我们今天学习大语言模型的分词。Tokenization is the first step!</textarea>
+    <textarea id="in0" rows="2" aria-label="要切分的文字">小猫坐在</textarea>
     <div class="lbl" id="st0">正在加载分词器（约 1.4 MB）…</div>
     <div class="toks" id="out0"></div>
     <div class="readout">
@@ -117,36 +130,38 @@ td.num{text-align:right}
       <div class="ro acc"><b id="r0t">—</b><span>当前分词器 token 数</span></div>
       <div class="ro warn"><b id="r0o">—</b><span id="r0ol">另一个分词器 token 数</span></div>
     </div>
-    <p class="note">切换到 GPT-2 再看中文：同一句话的 token 数会翻好几倍，很多汉字被拆成虚线框里的字节碎片（一个汉字在 UTF-8 里是 3 个字节）。GPT-4o 的词表大了 4 倍，而且训练语料里中文多得多，常用字和常用词都已经合并成了整块。英文两边差别不大。</p>
+    <p class="note">常见的中文句子在 GPT-2 里要多用一倍以上的 token，因为训练 GPT-2 分词器的语料几乎没有中文；英文例子两边差不多。␣ 表示空格：英文里，空格通常和它后面的词合成一块。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>亲手训练一个 BPE：每一步合并最常见的一对</h2>
-  <p>上面那 20 万个 token 是怎么来的？BPE（Byte Pair Encoding）的训练只有一个动作，重复几十万次：</p>
+  <p>那 20 万个 token 是怎么来的？BPE（Byte Pair Encoding）的训练只有一个动作，反复做：</p>
   <ol>
-    <li>把语料里每个词拆成最小单位（这里用字母，真实分词器用字节）。</li>
-    <li>统计所有<b>相邻片段对</b>出现的次数，按词频加权。</li>
-    <li>把次数最多的那一对合并成一个新 token，记下这条规则，回到第 2 步。</li>
+    <li>把语料里每个词拆成最小的块（这里用字母，真实分词器用字节）。</li>
+    <li>数所有<b>相邻的两块</b>：这个词出现几次，它里面的每一对就记几次。</li>
+    <li>把次数最多的一对合成一块新 token，记下这条规则，回到第 2 步。</li>
   </ol>
-  <p>左边的语料可以改，格式是每行「词 频次」。默认这四行是给定的输入，不是算出来的：假设有一小份语料，数完词后 low 出现 5 次、lower 2 次、newest 6 次、widest 3 次。真实训练也是先把海量文本切成词、数出每个词的次数，再在这张表上合并，这里跳过了数词这一步。这组数是经典的教学例子，出自 Sennrich 等人 2016 年把 BPE 用于子词切分的论文《Neural Machine Translation of Rare Words with Subword Units》。点「下一步」看合并怎么发生。</p>
+  <p>语料是正文里的四个词：low 出现 5 次、lower 2 次、newest 6 次、widest 3 次，出自 Sennrich 等人 2016 年把 BPE 用于分词的论文。真实训练要先从海量文本里数出每个词的次数，这里跳过了数词这一步。</p>
+  <p>点「下一步」，先看右边哪一对次数最多（橙色那行），再看左边它们怎么变成一块。点 4 次，就是正文停下来的地方。</p>
   <div class="lab">
     <div class="ctrls">
       <button class="btn pri" id="next1">下一步</button>
       <button class="btn" id="prev1">上一步</button>
+      <button class="btn" id="to4">到第 4 步（正文）</button>
       <button class="btn" id="play1">自动播放</button>
       <button class="btn" id="reset1">重置</button>
       <span class="status" id="st1"></span>
     </div>
     <div class="grid2">
       <div>
-        <div class="lbl" style="margin-top:0">当前切分（黄色 = 刚合并出来的 token）</div>
+        <div class="lbl" style="margin-top:0">当前切分（橙色 = 刚合并出来的 token）</div>
         <div id="words1"></div>
-        <div class="lbl">语料（每行「词 频次」，改完会自动重来）</div>
-        <textarea id="corp1" rows="4"></textarea>
+        <div class="lbl">语料（每行「词 次数」，改完会自动重来）</div>
+        <textarea id="corp1" rows="4" aria-label="语料"></textarea>
       </div>
       <div>
-        <div class="lbl" style="margin-top:0">相邻片段对 · 加权次数</div>
+        <div class="lbl" style="margin-top:0">相邻的一对 · 次数</div>
         <div id="pairs1"></div>
         <div class="lbl">学到的合并规则（按顺序）</div>
         <div class="rules" id="rules1"></div>
@@ -157,19 +172,21 @@ td.num{text-align:right}
     <div class="readout">
       <div class="ro"><b id="r1m">—</b><span>已合并次数</span></div>
       <div class="ro acc"><b id="r1v">—</b><span>词表大小</span></div>
-      <div class="ro warn"><b id="r1t">—</b><span>语料总 token 数（含频次）</span></div>
+      <div class="ro warn"><b id="r1t">—</b><span>语料总 token 数（块数 × 次数）</span></div>
     </div>
-    <p class="note">第一步合并的是 e + s（newest 6 次 + widest 3 次 = 9），接着 es + t → est。每合并一次，词表多一个 token，语料的总 token 数变少：<b>词表越大，同样的文字用的 token 越少</b>。一直合并下去，每个词最终都变成一个整块，这时 BPE 就退化成"整词词表"，见到新词就没办法了。所以真实训练会在词表达到预定大小时停下。</p>
+    <p class="note">第一步合并 e + s（newest 6 次 + widest 3 次 = 9），第二步 es + t → est。每合并一次，词表多一个 token，总 token 数变少：<b>词表越大，同样的文字用的 token 越少</b>。但越往后省得越少，第 1 次省 9 个，第 12 次只省 2 个，所以真实训练会在词表达到预定大小时停下。</p>
     <details class="how"><summary class="status">这些数字是怎么算出来的</summary><div id="how1"></div></details>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>用学到的规则切一个新词</h2>
-  <p>训练只产出一张<b>有序的合并规则表</b>。遇到新文本时，从最小单位开始，按规则的先后顺序一条条套用，能合并就合并。下面用的就是实验 01 当前学到的规则（在上面多点几步，这里会跟着变）。</p>
+  <p>训练只产出一张<b>有先后顺序的规则表</b>。遇到新文字时，从最小的块开始，按规则的顺序一条条试，能合并就合并。</p>
+  <p>下面用的就是实验 01 <b>当前</b>学到的规则。刚打开页面时一条规则都没有，先点「先学 4 条规则」，再看 lowest 是怎么从 6 块变成 low 和 est 两块的。回到实验 01 多点几步，这里会跟着变。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl" style="flex:1;min-width:200px"><label>新词</label><input type="text" id="in2" value="lowest" style="max-width:260px"></div>
+      <button class="btn pri" id="learn2">先学 4 条规则</button>
+      <div class="ctrl" style="flex:1;min-width:200px"><label for="in2">新词</label><input type="text" id="in2" value="lowest" style="width:180px"></div>
       <div class="ctrl"><label>试试</label><div class="seg" id="pre2"></div></div>
     </div>
     <div class="steps" id="steps2"></div>
@@ -178,19 +195,32 @@ td.num{text-align:right}
       <div class="ro acc"><b id="r2t">—</b><span>最终 token 数</span></div>
       <div class="ro warn"><b id="r2u">—</b><span>用到的规则数</span></div>
     </div>
-    <p class="note">lowest 在语料里从没出现过，但规则里有 low 和 est，于是它被切成 low + est 两块。这就是 BPE 的好处：没见过的词也能拆成见过的零件。如果输入了语料里没有的字母（比如 x），它只能单独成块；真实分词器从 256 个字节起步，任何文字都能表示，所以永远不会遇到"不认识的字符"。</p>
+    <p class="note">lowest 在语料里从没出现过，但它的零件 low 和 est 都学到了。试试 box：b 和 x 不在语料的字母里，词表里没有它们的编号，只能标成「不在词表」。真实分词器从 256 种字节起步，任何文字都能表示，不会遇到这种情况。</p>
   </div>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>中文为什么费 token：字节级 BPE</h2>
-  <p>真实分词器不从"字"起步，而是从 <b>UTF-8 字节</b>起步：初始词表正好 256 个，任何语言、任何 emoji 都能表示。代价是一个汉字占 3 个字节，在合并出它之前要用 3 个 token。</p>
-  <p>下面用实验 06 那段约 500 字的中文语料，在你的浏览器里真的训练一个字节级 BPE。拖动滑块决定合并多少次，看测试句被切成什么样。</p>
+  <h2><span class="n">03</span>中文为什么费 token：从字节开始合并</h2>
+  <p>真实分词器的起点不是字，而是<b>字节</b>：1 个字节只有 256 种取值，任何语言、任何 emoji 都能表示。先看一个字怎么拆成字节。</p>
+  <p>输入一个字，图里从上到下是三步：查它的 Unicode 编号，写成二进制，再按 UTF-8 的规定分装进几个字节。灰色是固定的开头，蓝色是字本身的位。默认的「猫」和正文图 8 相同。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>合并次数</label><input type="range" id="m3" min="0" max="400" step="1" value="0"><output id="m3o">0</output></div>
+      <div class="ctrl"><label for="ch3">一个字</label><input type="text" id="ch3" value="猫" style="width:70px"></div>
+      <div class="ctrl"><label>试试</label><div class="seg" id="prech3"></div></div>
     </div>
-    <input type="text" id="in3" value="小猫坐在垫子上，我们学习大语言模型的分词。">
+    <div class="figw"><svg id="svg3u" viewBox="0 0 480 214" role="img" aria-label="一个字的 Unicode 编号按 UTF-8 分装进几个字节"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r3cp">—</b><span>Unicode 编号</span></div>
+      <div class="ro acc"><b id="r3nb">—</b><span>UTF-8 字节数</span></div>
+      <div class="ro"><b id="r3hx">—</b><span>字节（十六进制）</span></div>
+    </div>
+  </div>
+  <p>一个常用汉字是 3 个字节，所以在合并出它之前要占 3 个 token。下面用实验 06 那段约 500 字的中文语料，在你的浏览器里真的训练一个字节级 BPE，做法和实验 01 完全一样，只是起点换成字节。拖动滑块决定合并多少次，看测试句被切成什么样。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="m3">合并次数</label><input type="range" id="m3" min="0" max="400" step="1" value="0"><output id="m3o">0</output></div>
+    </div>
+    <input type="text" id="in3" aria-label="测试句" value="小猫坐在垫子上，我们学习大语言模型的分词。">
     <div class="lbl">切分结果（虚线框 = 还不是完整汉字的字节碎片，十六进制显示）</div>
     <div class="toks" id="out3"></div>
     <svg id="svg3" viewBox="0 0 800 220" role="img" aria-label="合并次数与每个汉字平均 token 数的关系曲线"></svg>
@@ -198,104 +228,128 @@ td.num{text-align:right}
       <div class="ro"><b id="r3c">—</b><span>字符数</span></div>
       <div class="ro acc"><b id="r3t">—</b><span>token 数</span></div>
       <div class="ro warn"><b id="r3r">—</b><span>每字符 token 数</span></div>
-      <div class="ro"><b id="r3v">—</b><span>词表大小 256 + 合并数</span></div>
+      <div class="ro"><b id="r3v">—</b><span>词表大小 256 + 合并次数</span></div>
     </div>
-    <p class="note">合并 0 次时每个汉字是 3 个字节 token。最先合并的是标点和很多汉字共用的开头字节，接着出现完整的常用字（的、们、上），三五十次后开始出现整词（小猫、坐在、我们、模型），合并到最后「大语言模型」整个成了一个 token。途中还会冒出跨越两个汉字的奇怪碎片：BPE 只看频率，不懂汉字边界。语料里只出现一次的「分词」始终是碎片，根本没出现过的「垫」更不会被合并。所以中文在训练语料里占多少，直接决定中文用户要多花多少 token。</p>
+    <p class="note">合并 0 次时每个汉字是 3 个 token。最先合并的是很多字共用的开头字节和标点：第 3 次「，」成了一块，第 14 次「一」成了第一个完整的汉字，第 19 次轮到「的」，二三十次时整词「小猫」「我们」「坐在」就出现了，合并到第 214 次，「大语言模型」整个成了一个 token。途中会冒出跨着两个汉字的奇怪碎片：BPE 只看次数，不懂汉字的边界。「分词」在语料里只出现过一次，始终是碎片；「垫」也只出现过一次，同样没有合并。所以训练语料里中文有多少，直接决定中文要多花多少 token。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>一串整数进了模型以后</h2>
-  <p>分词只是入口。拿到 token 编号后，模型做的事情可以分成五站。选一个真实模型，点每一站看它的输入输出形状和参数量；数字全部按公开架构参数计算（忽略偏置和 Norm 这类很小的参数）。</p>
+  <p>编号依次经过四站：① 查表，每个编号换成一串数；② 几十层，每层先做注意力、再做 FFN；③ 输出投影，给词表里每个候选打分；④ 分数变成概率，抽一个。前三站在模型里，第 ④ 站由运行模型的程序来做。把抽到的接回去，是实验 05 的事。</p>
+  <p>选一个真实的模型，点左边任意一站，下面会写出它的输入输出形状，以及参数量是怎么乘出来的。横条是这一站的参数占全模型的比例。数字按公开的结构参数计算，忽略偏置和 Norm 这类很小的参数。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>模型</label><div class="seg" id="seg4"><button data-v="gpt2" aria-pressed="true">GPT-2 small</button><button data-v="l8" aria-pressed="false">Llama-3-8B</button><button data-v="l70" aria-pressed="false">Llama-3-70B</button></div></div>
+      <div class="ctrl"><label>模型</label><div class="seg" id="seg4"><button data-v="l8" aria-pressed="true">Llama-3-8B</button><button data-v="l70" aria-pressed="false">Llama-3-70B</button><button data-v="gpt2" aria-pressed="false">GPT-2 small</button></div></div>
     </div>
-    <input type="text" id="in4" value="小猫坐在">
+    <input type="text" id="in4" aria-label="输入文字" value="小猫坐在">
     <div class="lbl" id="tok4">输入被切成 — 个 token</div>
-    <svg id="svg4" viewBox="0 0 800 440" role="img" aria-label="LLM 推理的五个阶段及每个阶段的参数占比"></svg>
+    <svg id="svg4" viewBox="0 0 800 440" role="img" aria-label="模型推理的各站和每站的参数占比"></svg>
     <div class="detail" id="det4"></div>
     <div class="readout">
       <div class="ro acc"><b id="r4p">—</b><span>总参数</span></div>
-      <div class="ro"><b id="r4l">—</b><span>Transformer 层数 L</span></div>
-      <div class="ro"><b id="r4d">—</b><span>隐藏维度 d</span></div>
-      <div class="ro warn"><b id="r4f">—</b><span>每个 token 约需浮点运算</span></div>
+      <div class="ro"><b id="r4l">—</b><span>层数</span></div>
+      <div class="ro"><b id="r4d">—</b><span>每个 token 用几个数表示</span></div>
+      <div class="ro warn"><b id="r4f">—</b><span>每个 token 约需乘法和加法</span></div>
     </div>
-    <p class="note">切到 Llama-3-70B 看每一站的参数条：参数几乎全在 FFN 和注意力里，Embedding 只占 1.5%。GPT-2 的输出投影和 Embedding 共用一个矩阵（权重共享），所以那一站参数为 0。</p>
+    <p class="note">参数几乎全在注意力和 FFN 里，模型越大越是这样：查表那一站在 Llama-3-8B 里占 6.5%，到 70B 只占 1.5%。GPT-2 的输出投影直接借用查表的那张表，所以那一站不另占参数。</p>
   </div>
 </section>
 
 <section id="s5">
-  <h2><span class="n">05</span>自回归：一次只生成一个 token</h2>
-  <p>模型每跑一遍只得到<b>一个</b>新 token。把它接到输入末尾，再跑一遍，才有下一个。第一遍要把整段输入一次性算完（Prefill），之后每遍只算新来的那一个（Decode），前面 token 的 K、V 存在 KV Cache 里直接复用。点「播放」看这个过程。</p>
+  <h2><span class="n">05</span>自回归：一次只写一个 token</h2>
+  <p>模型每跑一遍只写出<b>一个</b> token。把它接到后面，再跑一遍，才有下一个。</p>
+  <ol>
+    <li>点「单步」走第 1 遍，这叫 <b>Prefill</b>：输入的 3 个 token 全部要算（蓝色实心），同时把每个 token 的 K、V 存进 KV Cache。</li>
+    <li>再点一次，进入 <b>Decode</b>：只算刚接上去的那一个（橙色实心），前面的直接取存好的结果（绿框）。</li>
+    <li>走完 4 遍，对比「累计算了」和「不存的话要算」：6 和 18，就是正文里那两个合计。</li>
+  </ol>
+  <p>模型和输入沿用实验 04，在那边换模型、改句子，这里跟着变。</p>
   <div class="lab">
     <div class="ctrls">
       <button class="btn pri" id="play5">播放</button>
       <button class="btn" id="step5">单步</button>
       <button class="btn" id="reset5">重置</button>
-      <div class="ctrl"><label>要生成</label><input type="range" id="n5" min="4" max="40" step="1" value="16"><output id="n5o">16</output><label>个 token</label></div>
+      <div class="ctrl"><label for="n5">要写</label><input type="range" id="n5" min="4" max="40" step="1" value="4"><output id="n5o">4</output><label>个 token</label></div>
     </div>
-    <div class="status" id="st5">模型和输入沿用实验 04</div>
-    <svg id="svg5" viewBox="0 0 800 210" role="img" aria-label="每一步计算的 token 与 KV Cache 增长"></svg>
+    <div class="status" id="st5"></div>
+    <svg id="svg5" viewBox="0 0 800 210" role="img" aria-label="每一遍计算的 token 与 KV Cache 的增长"></svg>
+    <div class="eq" id="eq5"></div>
     <div class="readout">
       <div class="ro"><b id="r5s">—</b><span>当前阶段</span></div>
       <div class="ro acc"><b id="r5n">—</b><span>这一遍要算的 token 数</span></div>
-      <div class="ro warn"><b id="r5k">—</b><span>KV Cache 大小（FP16）</span></div>
-      <div class="ro"><b id="r5f">—</b><span>这一遍约需浮点运算</span></div>
+      <div class="ro ok"><b id="r5c">—</b><span>累计算了</span></div>
+      <div class="ro"><b id="r5x">—</b><span>不存的话要算</span></div>
+      <div class="ro ok"><b id="r5k">—</b><span>KV Cache 大小（每个数 2 字节）</span></div>
+      <div class="ro"><b id="r5f">—</b><span>这一遍约需乘法和加法</span></div>
     </div>
-    <p class="note">Prefill 那一遍并行算了全部输入，计算量最大；之后每遍只算 1 个 token，但 KV Cache 每步都在长。Llama-3-70B 每个 token 的 KV Cache 是 320 KB，一段 10 万 token 的对话就要约 31 GB 显存，这就是长上下文贵的原因。</p>
+    <p class="note">把「要写」拖到 40 再播放：两个累计数越拉越开，而 KV Cache 每遍都在变长。换成 Llama-3-70B，每个 token 要存 328 KB。Llama-3-70B 最多读 8,192 个 token，参数量相同的 Llama-3.1-70B 能读 131,072 个，让它读一段 10 万 token 的对话，就要约 33 GB 显存。长上下文贵，这是一个重要原因。</p>
   </div>
 </section>
 
 <section id="s6">
-  <h2><span class="n">06</span>从概率到下一个 token：温度和 top-p</h2>
-  <p>最后一站，模型给词表里每个 token 打一个分数（logit），softmax 把分数变成概率，再从概率里<b>抽</b>一个。抽法有两个旋钮：</p>
-  <ul>
-    <li><b>温度 T</b>：先把 logit 除以 T 再 softmax。T &lt; 1 让高分更高、分布更尖；T &gt; 1 把分布摊平，更随机。</li>
-    <li><b>top-p</b>：按概率从高到低累加，只保留累计到 p 为止的候选，其余直接排除。</li>
-  </ul>
-  <p>真实 LLM 的 logits 来自 Transformer。这里用一个在下面这段语料上数出来的字级 3-gram 模型代替它（输入只看最后两个字），但从 logits 到采样这一段，计算和真模型完全一样。</p>
+  <h2><span class="n">06</span>从分数到下一个 token：温度和 top-p</h2>
+  <p>第 ④ 站拆开是三步：</p>
+  <ol>
+    <li>每个候选的分数 \(z_i\) 先除以<b>温度</b> \(T\)，再做 softmax（取指数，除以总和），得到概率：
+      <div class="eq">\[ p_i = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}} \]</div></li>
+    <li><b>top-p</b>：从高到低把概率加起来，加到滑块设定的那个数为止，后面的候选去掉；留下的再除以它们的总和。</li>
+    <li>出一个 0 到 1 之间的随机数，落在谁的格子里就写谁。</li>
+  </ol>
+  <p>先用正文的 5 个候选：默认 \(T = 1\)、top-p 0.9，表里每个数都和正文相同。拖两个滑块，看哪些行变灰；点「连续抽 20 个」，看抽中的次数是不是大致跟着概率走。</p>
+  <p>再切到「一段中文语料」：候选换成语料里真的出现过的字，概率是数出来的：主要看最后两个字，去语料里数它们后面各跟过什么字，再掺进一点只看最后一个字的统计。这叫字级 3-gram 模型。真实的大模型用实验 04 那几站算出分数，但从分数到抽出一个 token，算法和这里一样。这时每抽一个就接到后面，可以让它一直写下去。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>温度 T</label><input type="range" id="t6" min="0.1" max="2" step="0.05" value="1"><output id="t6o">1.00</output></div>
-      <div class="ctrl"><label>top-p</label><input type="range" id="p6" min="0.1" max="1" step="0.05" value="0.9"><output id="p6o">0.90</output></div>
+      <div class="ctrl"><label>候选来自</label><div class="seg" id="seg6"><button data-v="toy" aria-pressed="true">正文的 5 个候选</button><button data-v="corp" aria-pressed="false">一段中文语料</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="t6">温度</label><input type="range" id="t6" min="0.1" max="2" step="0.05" value="1"><output id="t6o">1.00</output></div>
+      <div class="ctrl"><label for="p6">top-p</label><input type="range" id="p6" min="0.1" max="1" step="0.05" value="0.9"><output id="p6o">0.90</output></div>
     </div>
     <div class="ctrls">
       <button class="btn pri" id="samp6">抽一个</button>
       <button class="btn" id="gen6">连续抽 20 个</button>
       <button class="btn" id="clr6">恢复开头</button>
-      <div class="ctrl"><label>开头</label><input type="text" id="in6" value="小猫坐在" style="width:160px"></div>
+      <div class="ctrl" id="box6" hidden><label for="in6">开头</label><input type="text" id="in6" value="小猫坐在" style="width:160px"></div>
     </div>
     <div class="out5" id="out6"></div>
     <svg id="svg6" viewBox="0 0 800 330" role="img" aria-label="候选 token 的概率分布，以及被 top-p 截掉的部分"></svg>
+    <div class="tw" id="tab6"></div>
     <div class="readout">
       <div class="ro acc"><b id="r6k">—</b><span>top-p 留下的候选数</span></div>
       <div class="ro"><b id="r6m">—</b><span>最高概率</span></div>
       <div class="ro warn"><b id="r6h">—</b><span>熵（越大越随机）</span></div>
     </div>
-    <p class="note">温度拉到 0.1：最高的那根几乎占满，每次抽到同一个字，生成的文字会反复绕圈。温度拉到 2：长尾候选都冒出来，句子开始不通顺。top-p 设成 0.5，只有最前面几个候选能被抽中。聊天产品常用的组合是 T≈0.7、top-p≈0.9。</p>
-    <details style="margin-top:12px"><summary class="status" style="cursor:pointer">这个 3-gram 模型的训练语料</summary><p class="note" id="corp6"></p></details>
+    <p class="note" id="note6"></p>
+    <details id="dcorp6" style="margin-top:12px" hidden><summary class="status" style="cursor:pointer">这段语料</summary><p class="note" id="corp6"></p></details>
   </div>
 </section>
 
 <div class="key">
   <h2 style="font-size:18px">串起来</h2>
-  <p>文本 → 分词器按合并规则切成 token 编号 → Embedding 查表变成向量 → L 层 Transformer（注意力让 token 互相交换信息，FFN 让每个 token 各自变换）→ 最后一个位置的向量投影成词表大小的 logits → 温度和 top-p 之后抽出一个 token → 接回输入，循环，直到抽到结束 token。</p>
-  <p>训练时走的是同一条路，只是不抽样：每个位置都去预测"下一个 token"，和真实答案比交叉熵，再反向传播更新所有参数。</p>
+  <p>文字 → 分词器按合并规则切成 token 编号 → 查表，每个编号变成一串数 → 几十层，注意力让 token 往前取信息，FFN 让每个 token 各自变换 → 最后一个位置的那串数，和每个候选对应相乘再相加，得到分数 → 温度和 top-p 之后抽出一个 token → 接回输入，循环，直到抽到「结束」。</p>
+  <p>训练时走的是同一条路，只是不抽签：每个位置都去猜下一个 token，和真实答案比，再调整所有参数。</p>
 </div>
 </div>
 
 <script src="./tiktoken.js" defer></script>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
+/* 公式：行内 \( ... \)，独立 \[ ... \]；JS 里拼的公式用 katex.renderToString */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 正文算例的数，由 labs-src/tokenizer-llm/toy.py 写进来 */
+const TOY=/*TOY*/{"sent": "小猫坐在", "llama": [["小", 31809, "e5b08f"], ["猫", 108429, "e78cab"], ["坐在", 127386, "e59d90e59ca8"]], "gen": ["地", "上", "。", "结束"], "genIds": [30590, 17905, 1811, 128001], "cand": ["地", "床", "窗", "门", "月"], "z": [2.0, 1.5, 1.0, 0.5, 0.0], "ch": "猫"}/*END*/;
 const $=id=>document.getElementById(id);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const NS='http://www.w3.org/2000/svg';
 function E(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>n.toLocaleString('en-US');
+const km=n=>fmt(n).replace(/,/g,'{,}'),tex=s=>katex.renderToString(s,{throwOnError:false}),texD=s=>katex.renderToString(s,{displayMode:true,throwOnError:false});
 function human(n){if(n>=1e12)return (n/1e12).toFixed(n>=1e13?0:1)+' T';if(n>=1e9)return (n/1e9).toFixed(n>=1e10?1:2)+' B';if(n>=1e6)return (n/1e6).toFixed(n>=1e7?0:1)+' M';if(n>=1e3)return (n/1e3).toFixed(n>=1e4?0:1)+' K';return String(Math.round(n));}
-function flopsH(n){if(n>=1e12)return (n/1e12).toFixed(1)+' 万亿次';if(n>=1e8)return fmt(Math.round(n/1e8))+' 亿次';return fmt(Math.round(n/1e4))+' 万次';}
-function bytesH(b){if(b>=2**30)return (b/2**30).toFixed(2)+' GB';if(b>=2**20)return (b/2**20).toFixed(1)+' MB';if(b>=1024)return (b/1024).toFixed(0)+' KB';return b+' B';}
+function flopsH(n){if(n>=1e12)return (n/1e12).toFixed(1)+' 万亿次';if(n>=1e8)return (n<1e9?(n/1e8).toFixed(1):fmt(Math.round(n/1e8)))+' 亿次';return fmt(Math.round(n/1e4))+' 万次';}
+function bytesH(b){if(b>=1e9)return (b/1e9).toFixed(2)+' GB';if(b>=1e6)return (b/1e6).toFixed(1)+' MB';if(b>=1e3)return (b/1e3).toFixed(0)+' KB';return b+' B';}
 function vw(svg,h){const W=Math.round(Math.min(800,Math.max(320,svg.getBoundingClientRect().width||800)));svg.setAttribute('viewBox',`0 0 ${W} ${h}`);return W;}
 function segInit(id,cb){const s=$(id);s.querySelectorAll('button').forEach(b=>b.onclick=()=>{s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);});}
 const HUES=[212,28,145,280,48,340,185];
@@ -307,7 +361,7 @@ const utf8=new TextEncoder();
 
 /* ---------- 00 real tokenizer ---------- */
 let enc0='o200k';
-const PRE0=[['中文','我们今天学习大语言模型的分词。'],['英文','Tokenization is the first step of every language model.'],['代码','for i in range(10):\n    print(i ** 2)'],['生僻字','魑魅魍魉，饕餮。'],['emoji','今天好开心😂🎉'],['数字','3.14159265358979 和 2026-10-14']];
+const PRE0=[['正文例句','小猫坐在'],['中英混排','我们今天学习大语言模型的分词。Tokenization is the first step!'],['中文','我们今天学习大语言模型的分词。'],['英文','Tokenization is the first step of every language model.'],['代码','for i in range(10):\n    print(i ** 2)'],['生僻字','魑魅魍魉，饕餮。'],['emoji','今天好开心😂🎉'],['单词里的字母','strawberry'],['数字','3.14159265358979 和 2026-10-14']];
 PRE0.forEach(([k,v])=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.onclick=()=>{$('in0').value=v;draw0();};$('pre0').appendChild(b);});
 segInit('seg0',v=>{enc0=v;draw0();});
 $('in0').oninput=draw0;$('ids0').onchange=draw0;
@@ -338,12 +392,13 @@ function mergeSeg(seg,a,b){const s=[];for(let i=0;i<seg.length;i++){if(i<seg.len
 function next1(){const p=pairs1();if(!p.length){stop1();return false;}const [k,c]=p[0];const [a,b]=k.split('\u0001');H1.push(W1.map(w=>w.seg));W1.forEach(w=>w.seg=mergeSeg(w.seg,a,b));M1.push({a,b,t:a+b,c,tie:p.slice(1).filter(x=>x[1]===c).map(x=>x[0].split('\u0001').join(' + '))});last1=a+b;draw1();return true;}
 function prev1(){if(!H1.length)return;stop1();const h=H1.pop();W1.forEach((w,i)=>w.seg=h[i]);M1.pop();last1=M1.length?M1[M1.length-1].t:null;draw1();}
 function stop1(){if(timer1){clearInterval(timer1);timer1=null;$('play1').textContent='自动播放';}}
-$('next1').onclick=()=>{stop1();next1();};$('prev1').onclick=prev1;$('reset1').onclick=reset1;
+$('next1').onclick=()=>{stop1();next1();};$('prev1').onclick=prev1;
+const to4=()=>{stop1();if(M1.length>4)while(M1.length>4)prev1();else while(M1.length<4&&next1());};$('to4').onclick=to4;$('reset1').onclick=reset1;
 $('play1').onclick=()=>{if(timer1){stop1();return;}$('play1').textContent='暂停';timer1=setInterval(()=>{if(!next1())stop1();},900);};
 let deb1;$('corp1').oninput=()=>{clearTimeout(deb1);deb1=setTimeout(reset1,400);};
 const chip1=t=>`<span class="tk ${t===last1?'new':(t.length>1?'big':'plain')}">${esc(t)}</span>`;
 function draw1(){
-  $('words1').innerHTML=W1.map(w=>`<div class="wrow"><span class="w">${esc(w.w)} ×${w.f}</span><span>${w.seg.map(chip1).join('')}</span></div>`).join('')||'<div class="status">语料为空</div>';
+  $('words1').innerHTML=W1.map(w=>`<div class="wrow"><span class="w">${esc(w.w)} ×${w.f}</span><span>${w.seg.map(chip1).join('')}</span><span class="status">${w.seg.length} × ${w.f} = ${w.seg.length*w.f}</span></div>`).join('')||'<div class="status">语料为空</div>';
   const p=pairs1();
   const cut=p.length>7?p.filter(x=>x[1]>=p[6][1]).length:p.length,rest=p.slice(cut);
   $('pairs1').innerHTML=p.length?p.slice(0,cut).map(([k,c],i)=>{const [a,b]=k.split('\u0001');return `<div class="prow${i===0?' top':''}"><span>${esc(a)} + ${esc(b)}</span><span>${c}</span></div>`;}).join('')+(rest.length?`<div class="status" style="padding:2px 0">另有 ${rest.length} 对，各 ${[...new Set(rest.map(x=>x[1]))].join(' / ')} 次（完整列表见下方「这些数字是怎么算出来的」）</div>`:''):'<div class="status">每个词都已是一个整块，没有可合并的对了</div>';
@@ -368,25 +423,26 @@ function how1(p,base,vocab){
   const ties=M1.map((m,i)=>m.tie.length?`第 ${i+1} 条 ${esc(m.a)} + ${esc(m.b)}（与 ${m.tie.map(esc).join('、')} 同为 ${m.c} 次）`:'').filter(Boolean);
   const sum=f=>W1.map(w=>`${esc(w.w)} ${f(w)} × ${w.f}`).join(' + ');
   $('how1').innerHTML=W1.length?`
-<h4>相邻片段对 · 加权次数</h4><p class="note">在每个词的当前切分里，从左到右看每两个相邻片段。某一对在一个词里出现一次，就加上这个词的频次；所有词加起来就是这一对的次数。排第一的那一对就是下一步要合并的。</p>${pairRows||'<div class="status">没有相邻片段对了</div>'}
-<h4>合并规则后面的次数</h4><p class="note">是合并那一刻、这一对按上面同样的方法算出的次数。${ties.length?`次数打平时，取在语料里先出现的那一对：${ties.join('、')}。`:''}</p>
+<h4>相邻的一对 · 次数</h4><p class="note">在每个词的当前切分里，从左到右看每两个相邻的块。某一对在一个词里出现一次，就加上这个词的次数；所有词加起来就是这一对的次数。排第一的那一对就是下一步要合并的。</p>${pairRows||'<div class="status">没有相邻的对了</div>'}
+<h4>合并规则后面的次数</h4><p class="note">是合并那一刻、这一对按上面同样的方法算出的次数。${ties.length?`次数打平时，取先数到的那一对：${ties.join('、')}。`:''}</p>
 <h4>词表大小 ${vocab.length}</h4><p class="note">初始字母 ${base.map(esc).join(' ')}，共 ${base.length} 个${M1.length?`；合并出来的 ${M1.map(m=>esc(m.t)).join(' ')}，共 ${M1.length} 个；合计 ${vocab.length}`:''}。${gone.length?`${gone.map(esc).join('、')} 已经不会单独出现了，但仍留在词表里：BPE 只往词表里加 token，从不删除。`:''}</p>
-<h4>语料总 token 数 ${cur}</h4><p class="note">每个词当前的片段数乘以频次，再相加：${sum(w=>w.seg.length)} = ${cur}。${M1.length?`合并前每个字母各算一个：${sum(w=>[...w.w].length)} = ${init}。少了 ${init-cur}，${init-cur===sumc?`正好等于各条规则的次数之和 ${M1.map(m=>m.c).join(' + ')}${M1.length>1?' = '+sumc:''}：每合并一次，总 token 数就减少这一对的次数`:`各条规则的次数之和是 ${sumc}，两者不等，因为有同一对首尾重叠（如 a a a 里的 a + a 算了两次，但只能合并一次）`}。`:''}</p>`:'';
+<h4>语料总 token 数 ${cur}</h4><p class="note">每个词当前的块数乘以次数，再相加：${sum(w=>w.seg.length)} = ${cur}。${M1.length?`合并前每个字母各算一个：${sum(w=>[...w.w].length)} = ${init}。少了 ${init-cur}，${init-cur===sumc?`正好等于各条规则的次数之和 ${M1.map(m=>m.c).join(' + ')}${M1.length>1?' = '+sumc:''}：每合并一次，总 token 数就减少这一对的次数`:`各条规则的次数之和是 ${sumc}，两者不等，因为有同一对首尾重叠（如 a a a 里的 a + a 算了两次，但只能合并一次）`}。`:''}</p>`:'';
 }
 
 /* ---------- 02 encode with learned merges ---------- */
 ['lowest','newer','slow','wider','box'].forEach(w=>{const b=document.createElement('button');b.textContent=w;b.dataset.v=w;b.setAttribute('aria-pressed','false');$('pre2').appendChild(b);});
 $('pre2').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('in2').value=b.dataset.v;draw2();});
-$('in2').oninput=draw2;
+$('in2').oninput=draw2;$('learn2').onclick=to4;
 function draw2(){
   if(!M1)return;
-  const w=$('in2').value.trim();let seg=[...w];
-  const rows=[`<div class="st"><span class="r">起点：拆成字母</span><span>${seg.map(t=>`<span class="tk plain">${esc(t)}</span>`).join('')}</span></div>`];
+  const w=$('in2').value.trim();let seg=[...w];const base2=new Set(W1.flatMap(x=>[...x.w])),miss=[...new Set(seg)].filter(c=>!base2.has(c));
+  const rows=[`<div class="st"><span class="r">起点：拆成字母</span><span>${seg.map(t=>`<span class="tk ${base2.has(t)?'plain':'none'}">${esc(t)}</span>`).join('')}</span></div>`];
   let used=0;
   M1.forEach((m,i)=>{const s2=mergeSeg(seg,m.a,m.b);if(s2.length!==seg.length){used++;seg=s2;
     rows.push(`<div class="st"><span class="r">规则 ${i+1}：${esc(m.a)} + ${esc(m.b)} → ${esc(m.t)}</span><span>${seg.map(t=>`<span class="tk ${t===m.t?'new':(t.length>1?'big':'plain')}">${esc(t)}</span>`).join('')}</span></div>`);}});
-  if(!M1.length)rows.push('<div class="st"><span class="r">实验 01 还没学到任何规则，先去上面点几次「下一步」</span></div>');
+  if(!M1.length)rows.push('<div class="st"><span class="r">还没学到任何规则，先点「先学 4 条规则」</span></div>');
   else if(!used)rows.push(`<div class="st"><span class="r">${M1.length} 条规则都用不上，保持原样</span></div>`);
+  if(miss.length)rows.push(`<div class="st"><span style="color:var(--warn)">${miss.map(esc).join('、')} 不在语料的字母里，词表里没有编号</span></div>`);
   $('steps2').innerHTML=rows.join('');
   $('r2c').textContent=[...w].length;$('r2t').textContent=seg.length;$('r2u').textContent=used;
 }
@@ -394,6 +450,30 @@ function draw2(){
 /* ---------- corpus shared by 03 and 06 ---------- */
 const CORPUS='小猫坐在窗台上，看着外面的雨。小狗坐在门口，等主人回家。小猫喜欢晒太阳，也喜欢睡觉。下午的时候，小猫坐在垫子上，慢慢地闭上了眼睛。主人回家以后，小狗跑过去摇尾巴。小猫跳下窗台，走到主人身边。今天下雨，小猫不想出门，它坐在沙发上看着小狗。小狗坐在地上，看着小猫。晚上，小猫坐在主人的腿上，睡得很香。明天天气很好，我们一起出去走走。我们今天学习大语言模型。大语言模型先把文字切成很多小块，再把每一块变成一个向量。模型读完前面的文字，预测下一块是什么。每生成一块，就把它接到句子后面，再预测下一块。模型很大，但是它每一步只做一件事：猜下一块。我们学习分词，也学习注意力。注意力让每一块文字看前面的文字。老师说，学习要一步一步来。学生们坐在教室里，认真地听老师讲课。老师讲完以后，学生们开始做实验。实验的结果很有意思。我们把句子输入模型，模型输出每一块的概率。概率最高的不一定每次都被选中，因为我们会按概率采样。温度越高，选择越随机；温度越低，模型越保守。小猫坐在书桌上，看着我们做实验。我们笑了，小猫也好像笑了。主人说，今天的实验做得很好，明天我们再学习新的内容。小狗跑到门口，小猫跳上窗台，外面的雨停了，太阳出来了。';
 $('corp6').textContent=CORPUS;
+
+/* ---------- 03 一个字拆成 UTF-8 字节（画法同正文图 8） ---------- */
+const PRECH=['猫','坐','a','é','😂'];
+PRECH.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-pressed',c===TOY.ch);b.onclick=()=>{$('ch3').value=c;draw3u();};$('prech3').appendChild(b);});
+$('ch3').oninput=()=>draw3u();
+const UTPL={1:[['0',7]],2:[['110',5],['10',6]],3:[['1110',4],['10',6],['10',6]],4:[['11110',3],['10',6],['10',6],['10',6]]};
+function draw3u(){
+  const ch=[...$('ch3').value][0],svg=$('svg3u');svg.innerHTML='';
+  $('prech3').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===ch));
+  if(!ch){$('r3cp').textContent=$('r3nb').textContent=$('r3hx').textContent='—';return;}
+  const cp=ch.codePointAt(0),by=[...utf8.encode(ch)],n=by.length,tpl=UTPL[n],tot=tpl.reduce((a,t)=>a+t[1],0),bits=cp.toString(2).padStart(tot,'0');
+  const acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),warn=css('--warn');
+  E('rect',{x:8,y:6,width:44,height:40,rx:5,fill:'none',stroke:line,'stroke-width':1.5},svg);E('text',{x:30,y:34,fill:fg,'font-size':22,'text-anchor':'middle'},svg,ch);
+  E('text',{x:64,y:33,fill:fg,'font-size':16},svg,`Unicode 编号 ${cp}，写成 ${tot} 位二进制：`);
+  const cw=n>3?116:156,fs=n>3?17:20,x0=240-cw*n/2;let p=0;
+  tpl.forEach(([pre,k],i)=>{const cx=x0+cw*(i+.5),g=bits.slice(p,p+k);p+=k;
+    E('text',{x:cx,y:80,fill:acc,'font-size':fs,'text-anchor':'middle'},svg,g);
+    E('line',{x1:cx,y1:88,x2:cx,y2:112,stroke:acc,'stroke-width':2},svg);E('path',{d:`M${cx} 118 l-4 -9 h8 z`,fill:acc},svg);
+    E('rect',{x:cx-cw/2+4,y:122,width:cw-8,height:38,rx:5,fill:'none',stroke:line,'stroke-width':1.6},svg);
+    const t=E('text',{x:cx,y:148,'font-size':fs,'text-anchor':'middle'},svg);E('tspan',{fill:mu},t,pre);E('tspan',{fill:acc},t,g);
+    E('text',{x:cx,y:182,fill:fg,'font-size':16,'text-anchor':'middle'},svg,'= '+by[i]);
+    E('text',{x:cx,y:206,fill:warn,'font-size':17,'font-weight':600,'text-anchor':'middle'},svg,'写作 '+by[i].toString(16).toUpperCase().padStart(2,'0'));});
+  $('r3cp').textContent=cp;$('r3nb').textContent=n;$('r3hx').textContent=by.map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+}
 
 /* ---------- 03 byte-level BPE on Chinese ---------- */
 const PRETOK=/[一-鿿]+|[A-Za-z]+|\d+|\s+|[^一-鿿A-Za-z\d\s]+/g;
@@ -430,11 +510,11 @@ function draw3(){
   $('r3c').textContent=nc;$('r3t').textContent=ids.length;$('r3r').textContent=nc?(ids.length/nc).toFixed(2):'—';$('r3v').textContent=256+n;
   const svg=$('svg3'),W=vw(svg,220);svg.innerHTML='';
   const acc=css('--accent'),warn=css('--warn'),line=css('--line'),mu=css('--muted');
-  const X0=40,X1=W-16,Y0=20,Y1=180,maxY=Math.max(3.2,...curve3.map(c=>c[1])),maxX=MERGES3.length||1;
+  const X0=40,X1=W-16,Y0=34,Y1=180,maxY=Math.max(3.2,...curve3.map(c=>c[1])),maxX=MERGES3.length||1;
   const sx=m=>X0+(X1-X0)*m/maxX,sy=v=>Y1-(Y1-Y0)*v/maxY;
   [0,1,2,3].forEach(v=>{if(v>maxY)return;E('line',{x1:X0,y1:sy(v),x2:X1,y2:sy(v),stroke:line,'stroke-width':1},svg);E('text',{x:X0-10,y:sy(v),fill:mu,'font-size':13,'text-anchor':'end','dominant-baseline':'central'},svg,v);});
   E('text',{x:X0,y:Y1+26,fill:mu,'font-size':13},svg,'0');E('text',{x:X1,y:Y1+26,fill:mu,'font-size':13,'text-anchor':'end'},svg,maxX+' 次合并');
-  E('text',{x:X0+8,y:Y0+4,fill:mu,'font-size':13,'dominant-baseline':'hanging'},svg,'每字符 token 数');
+  E('text',{x:4,y:14,fill:mu,'font-size':13},svg,'每字符 token 数');
   E('path',{d:curve3.map((c,i)=>(i?'L':'M')+sx(c[0]).toFixed(1)+' '+sy(c[1]).toFixed(1)).join(' '),fill:'none',stroke:acc,'stroke-width':2},svg);
   const cy=nc?ids.length/nc:0;E('line',{x1:sx(n),y1:Y0,x2:sx(n),y2:Y1,stroke:warn,'stroke-width':1,'stroke-dasharray':'4 3'},svg);
   E('circle',{cx:sx(n),cy:sy(cy),r:5,fill:warn},svg);
@@ -445,28 +525,30 @@ const MODELS={
  gpt2:{name:'GPT-2 small',V:50257,d:768,L:12,H:12,KV:12,hd:64,ff:3072,glu:false,tied:true,pos:1024,enc:'gpt2'},
  l8:{name:'Llama-3-8B',V:128256,d:4096,L:32,H:32,KV:8,hd:128,ff:14336,glu:true,tied:false,pos:0,enc:'o200k'},
  l70:{name:'Llama-3-70B',V:128256,d:8192,L:80,H:64,KV:8,hd:128,ff:28672,glu:true,tied:false,pos:0,enc:'o200k'}};
-let mk='gpt2',sel4=2,T4=4;
+let mk='l8',sel4=1,T4=3;
 function P(m){const emb=m.V*m.d+m.pos*m.d,attn=m.d*m.H*m.hd+2*m.d*m.KV*m.hd+m.H*m.hd*m.d,ffn=(m.glu?3:2)*m.d*m.ff,out=m.tied?0:m.V*m.d;
   return {emb,attn,ffn,out,attnAll:attn*m.L,ffnAll:ffn*m.L,total:emb+m.L*(attn+ffn)+out,nonEmb:m.L*(attn+ffn)+out+(m.tied?m.V*m.d:0),kvTok:2*m.L*m.KV*m.hd*2};}
 segInit('seg4',v=>{mk=v;draw4();reset5();});
 $('in4').oninput=()=>{draw4();reset5();};
-function tokCount4(){const m=MODELS[mk],t=$('in4').value;if(!window.TK)return Math.max(1,[...t].length);return Math.max(1,window.TK[m.enc].encode(t).length);}
-function stages4(){const m=MODELS[mk],p=P(m),T=T4;return [
- {n:'分词',s:`文本 → [${T}]`,par:0,d:`分词器按合并规则把文本切成 <b>${T}</b> 个整数编号，形状 <span class="shape">[${T}]</span>。分词器本身没有可训练的参数，只是一张 ${fmt(m.V)} 条的词表加上合并规则。${m.enc==='gpt2'?'这里用的就是 GPT-2 自己的分词器。':'Llama 3 的分词器同属 tiktoken 系（12.8 万词表），这里用 GPT-4o 的 o200k 估算 token 数，结果很接近但不完全相同。'}`},
- {n:'Embedding 查表',s:`[${T}] → [${T} × ${fmt(m.d)}]`,par:p.emb,d:`一个 <span class="shape">${fmt(m.V)} × ${fmt(m.d)}</span> 的矩阵，每个 token 编号取出对应的一行，得到 <span class="shape">[${T} × ${fmt(m.d)}]</span>。${m.pos?`GPT-2 还要再加一张 ${m.pos} × ${m.d} 的位置表，告诉模型每个 token 排第几。`:'Llama 没有位置表，位置信息用 RoPE 旋转在注意力里的 Q、K 上。'}参数 ${human(p.emb)}。`},
- {n:`注意力 × ${m.L} 层`,s:`[${T} × ${fmt(m.d)}] → 同形状`,par:p.attnAll,d:`每层把向量变成 Q <span class="shape">[${T} × ${m.H} 头 × ${m.hd}]</span>，K、V 各 <span class="shape">[${T} × ${m.KV} 头 × ${m.hd}]</span>${m.KV<m.H?`（GQA：${m.H} 个 Q 头共用 ${m.KV} 组 K、V）`:''}，算出 <span class="shape">${m.H} × ${T} × ${T}</span> 个注意力分数，每个 token 只看自己和前面的 token。这是 token 之间<b>唯一</b>交换信息的地方。每层 ${human(p.attn)} 参数，${m.L} 层共 ${human(p.attnAll)}。`},
- {n:`FFN × ${m.L} 层`,s:`[${T} × ${fmt(m.d)}] → 同形状`,par:p.ffnAll,d:`每个 token 各自独立地升维到 <span class="shape">${fmt(m.ff)}</span>，过非线性（${m.glu?'SwiGLU，所以有 3 个矩阵':'GELU，2 个矩阵'}），再降回 <span class="shape">${fmt(m.d)}</span>。token 之间不交流。每层 ${human(p.ffn)} 参数，${m.L} 层共 ${human(p.ffnAll)}，是模型参数的大头。注意力和 FFN 交替堆叠，每层都有残差连接和 Norm。`},
- {n:'输出投影',s:`[${fmt(m.d)}] → [${fmt(m.V)}]`,par:p.out,d:`只取<b>最后一个位置</b>的向量 <span class="shape">[${fmt(m.d)}]</span>，乘一个 <span class="shape">${fmt(m.d)} × ${fmt(m.V)}</span> 的矩阵，得到词表里每个 token 的分数（logits）<span class="shape">[${fmt(m.V)}]</span>。${m.tied?'GPT-2 直接复用 Embedding 矩阵的转置，不另占参数。':`参数 ${human(p.out)}。`}`},
- {n:'softmax + 采样',s:`[${fmt(m.V)}] → 1 个编号`,par:0,d:`logits 除以温度、softmax 成概率、按 top-p 截断后抽出 <b>1</b> 个 token 编号。没有参数。见实验 06。`}];}
+const isToy4=()=>MODELS[mk].enc==='o200k'&&$('in4').value===TOY.sent;
+function pieces4(){const m=MODELS[mk],t=$('in4').value;if(isToy4())return TOY.llama.map(x=>x[0]);if(!window.TK)return [...t];const T=window.TK[m.enc];return T.encode(t).map(id=>{const l=bytesToLabel(T.bytes(id));return l.ok?vis(l.t):l.t;});}
+function tokCount4(){return Math.max(1,pieces4().length);}
+function stages4(){const m=MODELS[mk],p=P(m),T=T4,kv=m.KV*m.hd,sh=(a,b)=>tex(`${km(a)} \\times ${km(b)}`);return [
+ {n:'分词',s:`文字 → ${T} 个编号`,par:0,d:`分词器把文字切成 <b>${T}</b> 个 token，换成 ${T} 个整数编号。它不属于模型的参数，只是一张 ${fmt(m.V)} 项的词表加上合并规则。${m.enc==='gpt2'?'这里用的就是 GPT-2 自己的分词器。':(isToy4()?`这句话的 3 个编号 ${TOY.llama.map(x=>x[1]).join('、')} 来自 Llama 3 公开的词表。`:'Llama 3 的分词器没有装进这个页面，改过句子后用 GPT-4o 的分词器估算 token 数，会略有出入。')}`},
+ {n:'① 查表',s:`${T} 个编号 → ${T} × ${fmt(m.d)}`,par:p.emb,d:`一张 ${fmt(m.V)} 行、每行 ${fmt(m.d)} 个数的表，编号是几就取第几行，得到 ${sh(T,m.d)}。这一站叫 Embedding。参数量：<div class="eq">${texD(`${km(m.V)} \\times ${km(m.d)} = ${km(m.V*m.d)}`)}</div>${m.pos?`GPT-2 还要再加一张 ${tex(`${m.pos} \\times ${m.d}`)} 的位置表，告诉模型每个 token 排第几，两张表一共 ${fmt(p.emb)} 个。`:'Llama 没有位置表，位置的信息在注意力里加进去（位置编码那一讲讲）。'}`},
+ {n:`② 注意力 × ${m.L} 层`,s:`${T} × ${fmt(m.d)} → 形状不变`,par:p.attnAll,d:`每个 token 往前看，从自己和前面的 token 取信息。这是 token 之间<b>唯一</b>互通消息的地方。每层有 Q、K、V、O 四张表：Q 和 O 各 ${sh(m.d,m.H*m.hd)}，K 和 V 各 ${sh(m.d,kv)}。一层的参数量，再乘层数：<div class="eq">${texD(`\\begin{aligned}&2 \\times ${km(m.d*m.H*m.hd)} + 2 \\times ${km(m.d*kv)}\\\\ &= ${km(p.attn)}\\\\ &${km(p.attn)} \\times ${m.L} = ${km(p.attnAll)}\\end{aligned}`)}</div>`},
+ {n:`② FFN × ${m.L} 层`,s:`${T} × ${fmt(m.d)} → 形状不变`,par:p.ffnAll,d:`每个 token 拿自己的 ${fmt(m.d)} 个数单独变换，先变成 ${fmt(m.ff)} 个数，再变回来，token 之间不交流。每层有 ${m.glu?3:2} 张 ${sh(m.d,m.ff)} 的表：<div class="eq">${texD(`\\begin{aligned}&${m.glu?3:2} \\times ${km(m.d*m.ff)} = ${km(p.ffn)}\\\\ &${km(p.ffn)} \\times ${m.L} = ${km(p.ffnAll)}\\end{aligned}`)}</div>注意力和 FFN 一层隔一层地堆叠，FFN 是参数的大头。`},
+ {n:'③ 输出投影',s:`最后一行 ${fmt(m.d)} → ${fmt(m.V)} 个分数`,par:p.out,d:`只取<b>最后一个位置</b>的 ${fmt(m.d)} 个数，和表里的每一行对应相乘再相加，词表里每个 token 得到一个分数（logit），一共 ${fmt(m.V)} 个。${m.tied?'GPT-2 直接借用查表那张表，不另占参数。':`参数量和查表那一站相同：<div class="eq">${texD(`${km(m.V)} \\times ${km(m.d)} = ${km(p.out)}`)}</div>`}`},
+ {n:'④ 采样',s:`${fmt(m.V)} 个分数 → 1 个编号`,par:0,d:`分数除以温度，softmax 变成概率，top-p 去掉尾巴，抽出 <b>1</b> 个 token。没有参数。实验 06 专门看这一站。`}];}
 function draw4(){
   const m=MODELS[mk],p=P(m);T4=tokCount4();
-  $('tok4').textContent=`输入被切成 ${T4} 个 token`+(m.enc==='o200k'?'（用 GPT-4o 分词器估算）':'（GPT-2 分词器）');
+  $('tok4').textContent=`输入被切成 ${T4} 个 token：${pieces4().join(' | ')}（${m.enc==='gpt2'?'GPT-2 的分词器':(isToy4()?'Llama 3 的分词器':'用 GPT-4o 的分词器估算')}）`;
   const st=stages4(),svg=$('svg4');
   const W0=Math.round(Math.min(800,Math.max(320,svg.getBoundingClientRect().width||800))),narrow=W0<600,RH=narrow?74:66;
   const W=vw(svg,24+st.length*RH);svg.innerHTML='';
-  const acc=css('--accent'),accS=css('--accent-soft'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),paper=css('--paper'),warn=css('--warn');
+  const acc=css('--accent'),accS=css('--accent-soft'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),paper=css('--paper');
   const BX=narrow?2:20,BW=narrow?W-4:Math.round(W*.54),BarX=narrow?BX+14:BX+BW+20,BarW=narrow?BW-28:W-BarX-20;
-  E('text',{x:BX,y:14,fill:mu,'font-size':13},svg,narrow?'阶段（点击查看）· 条 = 参数占比':'阶段（点击查看）');
+  E('text',{x:BX,y:14,fill:mu,'font-size':13},svg,narrow?'点一站看详情 · 条 = 参数占比':'点一站看详情');
   if(!narrow)E('text',{x:BarX,y:14,fill:mu,'font-size':13},svg,'参数占全模型的比例');
   st.forEach((s,i)=>{const y=26+i*RH,on=i===sel4,h=RH-12;
     const g=E('g',{style:'cursor:pointer',tabindex:0,role:'button','aria-label':s.n},svg);
@@ -475,14 +557,14 @@ function draw4(){
     E('text',{x:BX+14,y:y+17,fill:fg,'font-size':16,'font-weight':600,'dominant-baseline':'central'},g,s.n);
     E('text',{x:BX+14,y:y+37,fill:on?acc:mu,'font-size':13,'dominant-baseline':'central'},g,s.s);
     if(i<st.length-1)E('line',{x1:BX+BW/2,y1:y+h,x2:BX+BW/2,y2:y+RH,stroke:line,'stroke-width':1.5},svg);
-    const frac=s.par/p.total,lab=s.par?`${human(s.par)} · ${(frac*100).toFixed(frac<.1?1:0)}%`:(i===4&&m.tied?'与 Embedding 共用':'无参数');
+    const frac=s.par/p.total,lab=s.par?`${human(s.par)} · ${(frac*100).toFixed(frac<.1?1:0)}%`:(i===4&&m.tied?'借用查表那张表':'无参数');
     if(narrow){
       E('text',{x:BX+BW-12,y:y+17,fill:mu,'font-size':12.5,'text-anchor':'end','dominant-baseline':'central'},g,lab);
       E('rect',{x:BarX,y:y+h-11,width:BarW,height:5,rx:2,fill:line},g);
-      if(frac>0)E('rect',{x:BarX,y:y+h-11,width:Math.max(2,BarW*frac),height:5,rx:2,fill:i===2||i===3?warn:acc},g);
+      if(frac>0)E('rect',{x:BarX,y:y+h-11,width:Math.max(2,BarW*frac),height:5,rx:2,fill:acc},g);
     }else{
       E('rect',{x:BarX,y:y+15,width:BarW,height:20,rx:3,fill:'none',stroke:line},svg);
-      if(frac>0)E('rect',{x:BarX,y:y+15,width:Math.max(1.5,BarW*frac),height:20,rx:3,fill:i===2||i===3?warn:acc,opacity:on?1:.7},svg);
+      if(frac>0)E('rect',{x:BarX,y:y+15,width:Math.max(1.5,BarW*frac),height:20,rx:3,fill:acc,opacity:on?1:.7},svg);
       E('text',{x:BarX,y:y+47,fill:mu,'font-size':12.5,'dominant-baseline':'central'},svg,lab);
     }
   });
@@ -499,40 +581,38 @@ function stop5(){if(timer5){clearInterval(timer5);timer5=null;$('play5').textCon
 function adv5(){const N=+$('n5').value;if(step5>=N){stop5();return false;}step5++;draw5();return true;}
 $('step5').onclick=()=>{stop5();adv5();};$('reset5').onclick=reset5;
 $('play5').onclick=()=>{if(timer5){stop5();return;}if(step5>=+$('n5').value)step5=-1;$('play5').textContent='暂停';adv5();timer5=setInterval(()=>{if(!adv5())stop5();},650);};
+/* step5：-1 未开始；k = 0…N−1 是第 k+1 遍（输入 T+k 个 token，写出第 k+1 个）；N = 完成 */
 function draw5(){
-  const m=MODELS[mk],p=P(m),T=T4,N=+$('n5').value,total=T+N,svg=$('svg5');
+  const m=MODELS[mk],p=P(m),T=T4,N=+$('n5').value,total=T+N,svg=$('svg5'),k=step5,done=k>=N;
   const W0=Math.round(Math.min(800,Math.max(320,svg.getBoundingClientRect().width||800))),narrow=W0<600;
-  const W=vw(svg,narrow?236:210);svg.innerHTML='';
-  const acc=css('--accent'),accS=css('--accent-soft'),warn=css('--warn'),warnS=css('--warn-soft'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),paper=css('--paper'),ok=css('--ok');
-  const cap0=Math.floor((W-4)/17),show=Math.min(total,cap0,48),w=Math.min(36,(W-4-(show-1)*3)/show),off=Math.max(0,total-show);
-  const have=step5<0?0:T+step5;
-  E('text',{x:2,y:14,fill:mu,'font-size':13},svg,off?`token 序列（只画最后 ${show} 个）`:'token 序列');
-  for(let k=0;k<show;k++){const i=k+off,x=2+k*(w+3),y=26;
-    const isPrompt=i<T,exists=step5>=0?i<T+step5:i<T,computing=step5===0?i<T:(step5>0&&i===T+step5-1);
-    let fill=paper,stroke=line;
-    if(exists&&isPrompt){fill=accS;stroke=acc;} if(exists&&!isPrompt){fill=warnS;stroke=warn;}
-    if(!exists&&!isPrompt){fill='none';}
-    E('rect',{x,y,width:w,height:34,rx:3,fill,stroke,'stroke-width':computing?2.5:1,'stroke-dasharray':exists||isPrompt?'':'3 3'},svg);
-    if(computing)E('rect',{x,y:y+40,width:w,height:5,rx:2,fill:fg},svg);}
-  const ly=94;
-  [[accS,acc,'输入'],[warnS,warn,'已生成']].forEach(([f,s2],j)=>{const x=2+j*86;E('rect',{x,y:ly-6,width:14,height:12,rx:2,fill:f,stroke:s2},svg);});
-  E('text',{x:22,y:ly,fill:mu,'font-size':12.5,'dominant-baseline':'central'},svg,'输入');
-  E('text',{x:108,y:ly,fill:mu,'font-size':12.5,'dominant-baseline':'central'},svg,'已生成');
-  E('rect',{x:172,y:ly+2,width:14,height:4,rx:2,fill:fg},svg);E('text',{x:192,y:ly,fill:mu,'font-size':12.5,'dominant-baseline':'central'},svg,'这一遍在算');
-  const cap=total*p.kvTok,cur=have*p.kvTok;
-  let yb=128;
-  E('text',{x:2,y:yb,fill:mu,'font-size':13},svg,`KV Cache · 每个 token ${bytesH(p.kvTok)}`);
-  if(narrow){yb+=20;E('text',{x:2,y:yb,fill:mu,'font-size':12},svg,`= 2 × ${m.L} 层 × ${m.KV} 头 × ${m.hd} 维 × 2 字节`);}
-  else E('text',{x:W-2,y:yb,fill:mu,'font-size':12.5,'text-anchor':'end'},svg,`= 2 × ${m.L} 层 × ${m.KV} 头 × ${m.hd} 维 × 2 字节`);
-  yb+=12;
+  const W=vw(svg,narrow?222:196);svg.innerHTML='';
+  const acc=css('--accent'),warn=css('--warn'),warnS=css('--warn-soft'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),ok=css('--ok');
+  const cap0=Math.floor((W-4)/17),show=Math.min(total,cap0,48),w=Math.min(40,(W-4-(show-1)*3)/show),off=Math.max(0,Math.min(total-show,T+Math.max(0,Math.min(k,N))+3-show));
+  const names=pieces4(),gen=isToy4()&&N===TOY.gen.length?TOY.gen:[],have=k<0?0:T+Math.min(k,N-1);
+  E('text',{x:2,y:14,fill:mu,'font-size':13},svg,total>show?`token 序列（第 ${off+1}–${off+show} 个，共 ${total} 个）`:'token 序列');
+  for(let c=0;c<show;c++){const i=c+off,x=2+c*(w+3),y=26,inp=i<T;
+    const exists=k<0?inp:i<T+Math.min(k,N),calc=k===0?inp:(k>0&&!done&&i===T+k-1),out=k>=0&&!done&&i===T+k,kv=k>0&&exists&&!calc&&i<have;
+    const o={x:x+1,y,width:w-2,height:34,rx:4,fill:'none',stroke:line,'stroke-width':1.5};
+    if(calc){o.fill=inp?acc:warn;o.stroke=o.fill;o['fill-opacity']=.75;}else if(kv)o.stroke=ok;else if(out){o.fill=warnS;o.stroke=warn;}else if(k<0&&inp)o.stroke=acc;else if(done&&exists)o.stroke=warn;else o['stroke-dasharray']='3 3';
+    E('rect',o,svg);
+    const lb=inp?names[i]:((exists||out)?gen[i-T]:'');
+    if(lb&&w>=30&&[...lb].length<=2)E('text',{x:x+w/2,y:y+22,fill:calc?css('--bg'):fg,'font-size':14,'text-anchor':'middle'},svg,lb);}
+  const ly=narrow?80:84,lg=[['calc','这一遍要算'],['kv','直接取存好的'],['out','这一遍写出']];
+  lg.forEach(([t,s2],j)=>{const x=(j?18:2)+j*(narrow?99:130);
+    if(!j)E('rect',{x:x+18,y:ly-6,width:14,height:12,rx:2,fill:warn,'fill-opacity':.75,stroke:warn,'stroke-width':1.5},svg);
+    E('rect',{x:x+1,y:ly-6,width:14,height:12,rx:2,fill:t==='calc'?acc:(t==='out'?warnS:'none'),'fill-opacity':t==='calc'?.75:1,stroke:t==='calc'?acc:(t==='kv'?ok:warn),'stroke-width':1.5},svg);
+    E('text',{x:x+(j?20:37),y:ly,fill:mu,'font-size':12.5,'dominant-baseline':'central'},svg,s2);});
+  const cap=(total-1)*p.kvTok,cur=have*p.kvTok;let yb=118;
+  E('text',{x:2,y:yb,fill:mu,'font-size':13},svg,`KV Cache · 存了 ${have} 个 token`);yb+=12;
   E('rect',{x:2,y:yb,width:W-4,height:24,rx:3,fill:'none',stroke:line},svg);
   if(cur>0)E('rect',{x:2,y:yb,width:(W-4)*cur/cap,height:24,rx:3,fill:ok,opacity:.8},svg);
-  E('text',{x:2,y:yb+46,fill:fg,'font-size':13.5},svg,`${bytesH(cur)} / 生成完 ${bytesH(cap)}`);
-  const phase=step5<0?'未开始':(step5===0?'Prefill':(step5>=N?'完成':'Decode'));
-  const nTok=step5<0||step5>=N?0:(step5===0?T:1);
-  $('r5s').textContent=phase;$('r5n').textContent=nTok;
+  E('text',{x:2,y:yb+46,fill:fg,'font-size':13.5},svg,`${bytesH(cur)} / 写完时 ${bytesH(cap)}`);
+  $('eq5').innerHTML='每个 token 要存 K、V 两份，每份 '+tex(`${m.KV} \\times ${m.hd} = ${km(m.KV*m.hd)}`)+' 个数，每层都存，每个数 2 字节：'+texD(`\\begin{aligned}&2 \\times ${km(m.KV*m.hd)} \\times ${m.L} \\times 2\\ \\text{B}\\\\ &= ${km(p.kvTok)}\\ \\text{B} \\approx ${(p.kvTok/1e3).toFixed(0)}\\ \\text{KB}\\end{aligned}`);
+  const passes=k<0?0:Math.min(k+1,N),nTok=k<0||done?0:(k===0?T:1);
+  $('r5s').textContent=k<0?'未开始':(done?'完成':(k===0?'Prefill':'Decode'));$('r5n').textContent=nTok;
+  $('r5c').textContent=fmt(passes?T+passes-1:0);$('r5x').textContent=fmt(passes*T+passes*(passes-1)/2);
   $('r5k').textContent=bytesH(cur);$('r5f').textContent=nTok?'≈ '+flopsH(2*p.nonEmb*nTok):'—';
-  $('st5').textContent=`${m.name} · 输入 ${T} 个 token`+(step5>0&&step5<=N?` · 已生成 ${Math.min(step5,N)} / ${N}`:'');
+  $('st5').textContent=`${m.name} · 输入 ${T} 个 token`+(k<0?'':(done?` · 写完 ${N} 个`:` · 第 ${k+1} 遍，共 ${N} 遍`));
 }
 
 /* ---------- 06 sampling ---------- */
@@ -544,20 +624,28 @@ function probs6(ctx){const c=[...ctx],a=c[c.length-2],b=c[c.length-1];
   const tri=a&&b?TR6.get(a+b):null,bi=b?B6.get(b):null;
   const parts=[[tri,.65],[bi,.3]].filter(x=>x[0]),wsum=parts.reduce((s,x)=>s+x[1],0)+.05;
   const out=new Map();CH6.forEach(ch=>{let p=.05*(U6.get(ch)/NU6);parts.forEach(([m,l])=>{let t=0;m.forEach(v=>t+=v);p+=l*((m.get(ch)||0)/t);});out.set(ch,p/wsum);});return out;}
-let text6='',gen6=new Set();
-function cur6(){const T=+$('t6').value,P=+$('p6').value;const pr=probs6(text6);
-  const lg=[...pr.entries()].map(([c,p])=>({c,l:Math.log(p)}));const mx=Math.max(...lg.map(x=>x.l/T));let s=0;lg.forEach(x=>{x.e=Math.exp(x.l/T-mx);s+=x.e;});lg.forEach(x=>x.p=x.e/s);
+let text6='',gen6=new Set(),mode6='toy',last6=null,tally6={},n6=0;
+function cur6(){const T=+$('t6').value,P=+$('p6').value;
+  const lg=mode6==='toy'?TOY.cand.map((c,i)=>({c,l:TOY.z[i]})):[...probs6(text6).entries()].map(([c,p])=>({c,l:Math.log(p)}));const mx=Math.max(...lg.map(x=>x.l/T));let s=0;lg.forEach(x=>{x.e=Math.exp(x.l/T-mx);s+=x.e;});lg.forEach(x=>x.p=x.e/s);
   lg.sort((a,b)=>b.p-a.p);let cum=0;lg.forEach(x=>{x.keep=cum<P;cum+=x.p;});const ks=lg.filter(x=>x.keep).reduce((a,x)=>a+x.p,0);lg.forEach(x=>x.q=x.keep?x.p/ks:0);return lg;}
-function sample6(){const lg=cur6();let r=Math.random(),pick=lg[0];for(const x of lg){if(!x.keep)break;r-=x.q;if(r<=0){pick=x;break;}}
-  const pos=[...text6].length;text6+=pick.c;gen6.add(pos);draw6();}
+function sample6(){const lg=cur6();let r=Math.random(),pick=lg[0];last6={r};for(const x of lg){if(!x.keep)break;r-=x.q;if(r<=0){pick=x;break;}}
+  last6.c=pick.c;
+  if(mode6==='toy'){tally6[pick.c]=(tally6[pick.c]||0)+1;n6++;}else{const pos=[...text6].length;text6+=pick.c;gen6.add(pos);}draw6();}
+const clrT6=()=>{last6=null;tally6={};n6=0;};
+segInit('seg6',v=>{mode6=v;clrT6();text6=$('in6').value;gen6=new Set();draw6();});
 $('samp6').onclick=sample6;$('gen6').onclick=()=>{for(let i=0;i<20;i++)sample6();};
-$('clr6').onclick=()=>{text6=$('in6').value;gen6=new Set();draw6();};
+$('clr6').onclick=()=>{clrT6();text6=$('in6').value;gen6=new Set();draw6();};
 $('in6').oninput=()=>{text6=$('in6').value;gen6=new Set();draw6();};
-$('t6').oninput=$('p6').oninput=draw6;
+$('t6').oninput=$('p6').oninput=()=>{clrT6();draw6();};
 function draw6(){
   $('t6o').textContent=(+$('t6').value).toFixed(2);$('p6o').textContent=(+$('p6').value).toFixed(2);
-  $('out6').innerHTML=[...text6].map((c,i)=>gen6.has(i)?`<span class="g">${esc(c)}</span>`:esc(c)).join('')+'<span style="color:var(--muted)">▍</span>';
-  const lg=cur6(),top=lg.slice(0,14),svg=$('svg6'),W=vw(svg,330);svg.innerHTML='';
+  const toy=mode6==='toy';$('box6').hidden=toy;$('dcorp6').hidden=toy;$('clr6').textContent=toy?'清零':'恢复开头';
+  $('note6').innerHTML=toy?TOYNOTE6:CORPNOTE6;
+  $('out6').innerHTML=toy?esc(TOY.sent)+(last6?`<span class="g">${esc(last6.c)}</span>　<span class="status">随机数 ${last6.r.toFixed(3)}，一共抽了 ${n6} 次</span>`:'<span style="color:var(--muted)">▍</span>'):[...text6].map((c,i)=>gen6.has(i)?`<span class="g">${esc(c)}</span>`:esc(c)).join('')+'<span style="color:var(--muted)">▍</span>';
+  const lg=cur6(),top=lg.slice(0,14),svg=$('svg6'),W=vw(svg,toy?250:330);svg.innerHTML='';
+  $('r6k').textContent=lg.filter(x=>x.keep).length;$('r6m').textContent=(lg[0].p*100).toFixed(1)+'%';
+  $('r6h').textContent=(-lg.reduce((a,x)=>a+(x.p>0?x.p*Math.log2(x.p):0),0)).toFixed(2)+' bit';
+  if(toy){drawToy6(lg,svg,W);return;}$('tab6').innerHTML='';
   const acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted');
   const last2=[...text6].slice(-2).join('');
   E('text',{x:2,y:16,fill:mu,'font-size':13},svg,W<600?`「${last2||'（空）'}」之后的前 14 个候选`:`在「${last2||'（空）'}」之后，前 14 个候选的概率（蓝 = top-p 留下，灰 = 被截掉）`);
@@ -566,11 +654,26 @@ function draw6(){
     E('text',{x:X0-14,y:y+8,fill:x.keep?fg:mu,'font-size':15,'text-anchor':'end','dominant-baseline':'central'},svg,x.c==='，'?'，(逗号)':x.c==='。'?'。(句号)':x.c);
     E('rect',{x:X0,y,width:Math.max(1,BW*x.p/pmax*.86),height:16,rx:2,fill:x.keep?acc:line,opacity:x.keep?.85:1},svg);
     E('text',{x:X0+BW*x.p/pmax*.86+8,y:y+8,fill:x.keep?fg:mu,'font-size':12.5,'dominant-baseline':'central'},svg,(x.p*100).toFixed(x.p<.01?2:1)+'%');});
-  $('r6k').textContent=lg.filter(x=>x.keep).length;$('r6m').textContent=(lg[0].p*100).toFixed(1)+'%';
-  $('r6h').textContent=(-lg.reduce((a,x)=>a+(x.p>0?x.p*Math.log2(x.p):0),0)).toFixed(2)+' bit';
+}
+const TOYNOTE6='把温度拖到 0.5，留下 3 个；拖到 2，5 个全留下：分布越平，要加更多候选才到 0.9。温度怎么拖，名次都不变。';
+const CORPNOTE6='开头「小猫坐在」后面有 8 个字几乎并列（语料里各跟过一次），温度再低也分不开，因为它们之间本来就没有差距。接着连续抽 20 个：温度 0.1 时，写出来的几乎都是语料里现成的句子；温度 2 时冷门的字都冒出来，很快就不通顺了。top-p 设成 0.5，只有最前面几个候选能被抽中。';
+/* 正文的 5 个候选：上面是概率条和抽中次数，下面是留下的候选排成一条、随机数落在哪（画法同正文图 16） */
+function drawToy6(lg,svg,W){
+  const acc=css('--accent'),line=css('--line'),fg=css('--fg'),mu=css('--muted'),warn=css('--warn'),T=+$('t6').value;
+  E('text',{x:2,y:16,fill:mu,'font-size':13},svg,'概率（蓝 = 留下，灰 = 被 top-p 去掉）');if(n6)E('text',{x:W-2,y:16,fill:mu,'font-size':13,'text-anchor':'end'},svg,'抽中');
+  const X0=34,BW=W-X0-130;
+  lg.forEach((x,i)=>{const y=28+i*28;
+    E('text',{x:4,y:y+16,fill:x.keep?fg:mu,'font-size':16},svg,x.c);
+    E('rect',{x:X0,y:y+1,width:Math.max(1,BW*x.p/lg[0].p),height:20,rx:3,fill:x.keep?acc:line},svg);
+    E('text',{x:X0+BW*x.p/lg[0].p+8,y:y+16,fill:x.keep?fg:mu,'font-size':14},svg,(x.p*100).toFixed(1)+'%');
+    if(n6)E('text',{x:W-2,y:y+16,fill:warn,'font-size':14,'text-anchor':'end'},svg,(tally6[x.c]||0)+' 次');});
+  let cx=2,lx=2;const y=186,SW=W-4,tick=(x,t,a)=>E('text',{x,y:180,fill:mu,'font-size':12.5,'text-anchor':a},svg,t);tick(2,'0','start');tick(W-2,'1','end');
+  lg.forEach(x=>{if(!x.keep)return;const w=SW*x.q;if(cx>2&&cx-lx>=40&&W-2-cx>=26){tick(cx,((cx-2)/SW).toFixed(3),'middle');lx=cx;}E('rect',{x:cx+1,y,width:Math.max(1,w-2),height:32,rx:3,fill:acc,'fill-opacity':.22,stroke:acc,'stroke-width':1.5},svg);if(w>22)E('text',{x:cx+w/2,y:y+22,fill:fg,'font-size':15,'text-anchor':'middle'},svg,x.c);cx+=w;});
+  if(last6){const rx=2+SW*last6.r;E('line',{x1:rx,y1:244,x2:rx,y2:226,stroke:warn,'stroke-width':2.4},svg);E('path',{d:`M${rx} 218 l-5 9 h10 z`,fill:warn},svg);const end=last6.r>.75;E('text',{x:rx+(end?-9:9),y:244,fill:warn,'font-size':14,'text-anchor':end?'end':'start'},svg,`${last6.r.toFixed(3)} → ${last6.c}`);}
+  let cum=0;$('tab6').innerHTML=`<table><thead><tr><th>候选</th><th>分数 ${tex('z')}</th><th>${tex('z/T')}</th><th>取指数</th><th>概率</th><th>加到这里</th><th>留下后</th></tr></thead><tbody>${lg.map(x=>{cum+=x.p;return `<tr class="${x.keep?'':'cut'}"><td>${x.c}</td><td>${x.l.toFixed(1)}</td><td>${(x.l/T).toFixed(2)}</td><td>${(v=>v>=1e5?v.toExponential(2):v.toFixed(3))(Math.exp(x.l/T))}</td><td>${x.p.toFixed(3)}</td><td>${cum.toFixed(3)}</td><td>${x.keep?x.q.toFixed(3):'去掉'}</td></tr>`;}).join('')}</tbody></table>`;
 }
 
-function all(){draw0();draw1();draw3();draw4();draw6();}
+function all(){draw0();draw1();draw3u();draw3();draw4();draw6();}
 reset1();calcCurve3();text6=$('in6').value;all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 let rz,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(innerWidth!==lastW){lastW=innerWidth;all();}},150);});
