@@ -600,7 +600,7 @@ Header mismatch: Mcp-Name header value 'get_forecast' does not match body value 
 }
 ```
 
-这叫**协议错误**，走 `error`。毛病在请求本身，是 host 的代码写错了，模型再聪明也改不了。
+这叫**协议错误**，走 `error`。毛病在请求本身，是 host 的代码写错了，模型再聪明也改不了。（server 自己中途出了内部故障，也走这一种。）
 
 **第二种**：用户问杭州，而示例表里没有杭州：
 
@@ -641,6 +641,7 @@ Header mismatch: Mcp-Name header value 'get_forecast' does not match body value 
 | --- | --- |
 | `-32601` | 没有这个方法 |
 | `-32602` | `params` 不对：工具或资源不存在、缺 `_meta`。工具自己的 `arguments` 填错不算，那是第二种 |
+| `-32603` | server 自己出了内部错误 |
 | `-32020` | 请求头和消息体对不上（只有 HTTP） |
 | `-32022` | 不支持这个协议版本 |
 

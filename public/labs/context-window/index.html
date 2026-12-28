@@ -146,7 +146,7 @@ pre.mem{font-size:13px;line-height:1.6;background:var(--accent-soft);border-radi
       <div class="ro warn"><b id="r1b">–</b><span>注意力</span></div>
       <div class="ro ok"><b id="r1c">–</b><span>乘参数</span></div>
       <div class="ro"><b id="r1d">–</b><span>注意力 ÷ 乘参数</span></div>
-      <div class="ro"><b id="r1e">–</b><span>一张 H100 按峰值 989 TFLOPS 至少要算</span></div>
+      <div class="ro"><b id="r1e">–</b><span>一张 H100 按峰值 989.4 TFLOPS 至少要算</span></div>
     </div>
     <p class="note">把长度调大一倍，KV cache 翻一倍，注意力翻四倍。在约 10.8 万个 token 处，橙线追上绿线。勾上「连不用看的后半格也算上」，是有些论文估算计算量的口径（整个方格都算），注意力翻倍，交点提前到约 5.4 万。</p>
   </div>
@@ -317,7 +317,7 @@ function draw0() {
 BLOCKS.forEach(([k]) => $('#b0' + k).addEventListener('input', () => { press('#pre0', ''); draw0(); }));
 
 /* ---------- 01 长度与代价（Llama-3-70B 公开参数） ---------- */
-const L70 = { layers: 80, qHeads: 64, kvHeads: 8, dHead: 128, params: 70.6e9, bytes: 2 }, H100 = 989e12;
+const L70 = { layers: 80, qHeads: 64, kvHeads: 8, dHead: 128, params: 70.6e9, bytes: 2 }, H100 = 989.4e12;
 const kvGB = (n) => n * 2 * L70.layers * L70.kvHeads * L70.dHead * L70.bytes / 1e9;
 const half = () => $('#full1').checked ? 1 : 2;                                  // 只算看得见的一半格子，还是整个方格
 const attn = (n) => 4 * L70.dHead * n * n / half() * L70.qHeads * L70.layers;    // 每对：点积 2·128 次，加权 v 又 2·128 次
