@@ -3,7 +3,7 @@
 > 这份文件是本项目的唯一交接入口。任何 AI 或人接手时**先读完本文件**，再动手。
 > 任何一次工作结束前，**必须**按文末「更新协议」更新本文件并提交。没有更新 HANDOFF 的工作视为未完成。
 
-最后更新：2026-11-10 13:30 America/New_York · 更新者：Claude（会话 session_01XA2mSKhhqXqAoVgJSjf8N8）
+最后更新：2026-12-28 01:35 America/New_York · 更新者：Claude（重写旧讲的主会话）
 
 ---
 
@@ -157,7 +157,11 @@ door4ai-lab/
 
 ## 5. 当前状态
 
-- [ ] **按新标准改写现有各讲**（2026-10-21 本人反馈：步骤不够细、需要读者自行推演的地方多；不要视频）：本人定为全部、按课程顺序逐讲改。样板「注意力 Q、K、V」已完成（2026-10-21），**等本人看过样板再改其余各讲**；「大模型怎么调用工具」（100）已按本人 2026-11-10 的要求重写；其余约 24 讲仍有 `figure class="clip"` 视频与 `manim-src/` 源，改到哪讲删哪讲的。
+- [ ] **按新标准重写还停在旧标准的 28 讲**（2026-12-28 本人放行；图文、一小步一小步、贯穿算例、静态分镜 SVG、「停一下」、KaTeX、无视频，标准见 skill `write-lesson` 第 4、5 节，样板 `attention-qkv` 与 `tool-calling`）。按课程顺序分 4 批，每讲一个写手 + 一个审校，各在独立 git worktree 里写，一批合并、验收、推送完再开下一批：
+  - [x] 第 1 批 基础篇：`computer-anatomy` 2 · `internet-basics` 2.5 · `git-github` 3 · `cloudflare-basics` 3.5 · `ai-coding-tools` 3.8（2026-12-28）
+  - [ ] 第 2 批 模型篇：`tokenizer-llm` 4 · `multihead-gqa` 7 · `mlp` 8 · `kv-cache-quantization` 10 · `weight-quantization` 12 · `mixture-of-experts` 15
+  - [ ] 第 3 批 模型篇：`gradient-descent` 20 · `residual-connection` 25 · `backpropagation` 30 · `layernorm` 35 · `lora` 40 · `rlhf-alignment` 42 · `model-evaluation` 45
+  - [ ] 第 4 批 Agent 篇：`agent-loop` 105 · `agent-harness` 107 · `context-window` 110 · `rag-embedding` 115 · `mcp` 120 · `browser-computer-use` 122 · `streaming` 125 · `trace-eval` 130 · `gateway-orchestration` 135 · `agent-frameworks` 140
 
 - [x] 仓库、Pages、域名、首篇文章全部上线（2026-10-13）
 - [x] 本机 `~/Documents/Agents/door4ai-lab` 已与 GitHub 同步
@@ -165,7 +169,7 @@ door4ai-lab/
 - [x] 安装包镜像上线并验证：12 个文件（FlClash v0.9.0 ×6、Claude 2.37337.1 ×5、Codex/ChatGPT.dmg ×1），登录后点击即下，支持断点续传（2026-10-14）
 - [x] 新增《注意力里的 Q、K、V 到底在干什么》+「注意力实验室」六个实验，排为第 1 讲（order 5），KV Cache 顺延为第 2 讲（2026-10-14）
 - [x] 注意力讲重写为一词多义主线 + Qwen3-0.6B 真实数据（00–07 八个实验 + 动画 ScaledDotProduct）；多头、参数量、MLP 移出，新增《MLP：注意力之后，每个词自己查一查》(order 8，4 实验)；全站接入 KaTeX（2026-10-19）
-- [ ] 其他各讲里用 HTML/Unicode 拼的公式迁移到 KaTeX（本人要求公式按标准排版；目前只有 attention-qkv、mlp 两讲已迁移）
+- [ ] 用 HTML/Unicode 拼的公式迁移到 KaTeX：随上面的重写逐讲完成，第 1 批已迁完
 - [x] 新增入门讲《电脑里到底有什么：CPU、GPU、内存、显存与 Docker》+ 五个等距图解实验，排在课程最前（order 2）（2026-10-14）
 - [x] 新增《Token 是什么：一句话是怎么进出大模型的》+「Token 实验室」七个实验（00–06），排为第 2 讲（order 4，在硬件讲与注意力讲之间）（2026-10-14）
 - [x] 新增入门讲《Git 和 GitHub：代码的时光机与云端仓库》+「Git 实验室」五个实验，排为 order 3（硬件讲之后、Token 讲之前）（2026-10-15）
@@ -191,11 +195,16 @@ door4ai-lab/
 - [x] 并行补写模型篇三讲（2026-10-22，按新标准图文写，无视频）：《推理服务：一张卡怎么同时伺候几百个用户》(order 13，12 张分镜图 + 实验 01–05)、《过拟合与泛化：模型背熟了训练题，为什么还是会考砸》(22，17 张分镜图 + 实验 01–07)、《分布式训练：一张卡放不下的模型是怎么训出来的》(39，12 张分镜图 + 实验 01–05)
 - [x] 并行补写第二批（2026-10-22，按新标准图文写，无视频）：《蒸馏：小模型怎么向大模型学》(order 44，9 张分镜图 + 实验 01–05，含页内老师→学生 MLP 真训)、《扩散模型：AI 是怎么从一片噪声里画出图的》(50，模型篇最后一讲，15 张分镜图 + 实验 01–06，含页内小网络真训与解析最优预测对照)
 - [ ] **Agent 安全（agent-security，order 132）未完成**：写手中途一次回复被安全分类器拦下，主会话没有让别的写手接着生成，等本人决定重写（可收窄为防御分层与权限设计）还是不做。半成品（model.js、article.src.md 草稿）未入库，只在当时会话的临时目录里。
-- [ ] reasoning-models（43）末段写「下一讲讲模型评测」，蒸馏（44）插入后已不准，由负责该讲的窗口改（本批未碰该讲文件）。
+- [x] reasoning-models（43）末段的「下一讲」已改为蒸馏，再下一讲模型评测（2026-12-28）
+- [ ] 待补查（重写第 1 批留下的；正文里都已写明是示意、假设或推算）：
+  - computer-anatomy：RTX 4090（Ada）单次乘加延迟官方没公布，沿用 Volta 一代公布的 4 拍；macOS 给 GPU 的统一内存比例苹果没有公布；docker build / push / run 没有实跑（本机 Docker 未启动）
+  - internet-basics：绕远系数 1.5（公开 ping 反推约 1.63）；加密 DNS 服务器被封的测量只查到 2020–2021 年
+  - git-github：命令输出来自 git 2.56.0，官网最新是 2.98.0，换版本后重跑 `toy.py` 核对；真实 GitHub 上没有推送或开过 PR，PR 页面按官方文档写
+  - cloudflare-basics：普通套餐的大陆访问者被带到哪个节点，没有官方说明；价格表是 2026-12-28 的快照，R2 新价 2027-01-01 生效
+  - ai-coding-tools：各工具的权限模式名与默认值变化很快，下次改这讲要重新核对（Cursor 已于 2026-11-30 改名 Grok Build，`docs.cursor.com` 跳转到 `docs.grok.com/build`）
 - [ ] 待补查（第一批并行写手标注的）：推理服务讲的 H100 3.35 TB/s 只对照了第三方汇总页；INT8 按每权重 8.125 位（组 128 + FP16 scale）是写手自设；Orca / SGLang 论文出处凭记忆。分布式训练讲 405B 气泡 48%（假设 m = 16）与每卡 6.7 GB 是推算；激活值 34sbh 按 GPT 结构，对 Llama 为量级估算
 - [ ] 待补查（写手凭记忆、未找到原文出处）：RLHF 讲里 GPT-3 预训练 300 B token、InstructGPT 每题 4–9 个回答排序、Llama 2 双奖励模型与四档评分；量化讲的困惑度表来自单作者预印本（arXiv 2601.14277），如需更强出处可删
 - [ ] 本人自学时发现缺口再补
-- [ ] 关于页只有两句话，待充实
 - [ ] 没有统计/分析（可考虑 Cloudflare Web Analytics，免费，一行脚本）
 - [x] 账号系统第 0 期代码完成并推送（默认关闭，线上行为不变）：邮箱验证码注册/登录、Passkey、单会话、注册来源、门禁、登录/账号/购买占位页；本地端到端 22/22 通过（2026-10-14）
 - [x] **启用账号系统**（2026-10-14，Claude 在内置浏览器操作，登录由本人完成）：D1 `door4ai-lab`（APAC，id 34ef8e2c-d102-4a24-9acd-7f209f4ce41e）建表 17 张并绑定 `DB`；Turnstile 小组件「Door4AI Lab login」（主机名 door4ai.com，含子域）；Access 新应用「Door4AI Lab Admin」保护 `lab.door4ai.com/admin` 与 `/api/admin`，策略 Only me；Resend 用已验证的 door4ai.com 发信（发件人 login@door4ai.com，API key「door4ai-lab login codes」仅发送权限、仅 door4ai.com）；Pages 变量：AUTH_ENABLED=1、ADMIN_EMAILS、MAIL_FROM、TURNSTILE_SITE_KEY、ACCESS_TEAM_DOMAIN、ACCESS_AUD 为文本，RESEND_API_KEY、TURNSTILE_SECRET、TOTP_ENC_KEY 为 Secret。Cloudflare Email Sending 需 Workers 付费版，未开。
@@ -203,7 +212,7 @@ door4ai-lab/
 - [x] `SYNC_KEY` 已改为 Secret（值不变）（2026-10-14）
 - [ ] 加学员（支付上线前）：启用后台后直接在 /admin「用户 → 开通课程」里填邮箱（对方没注册也行）；未启用后台时执行 `npx wrangler d1 execute door4ai-lab --remote --command "INSERT INTO entitlements (id,user_id,scope,source,starts_at) SELECT lower(hex(randomblob(13))), id, 'series:ai-mastery', 'grant', unixepoch()*1000 FROM users WHERE email='学员邮箱'"`
 - [x] 两步验证（TOTP，Apple 密码可直接添加）+ 10 个恢复码 + 防重放；后台 /admin（概览、用户、渠道码、日志）。本地 43/43 + 9/9 通过（2026-10-14）
-- [ ] 启用后台：Access 应用加 `/admin` 路径；Pages 设 `ACCESS_TEAM_DOMAIN`、`ACCESS_AUD`；两步验证需设 `TOTP_ENC_KEY`（`openssl rand -base64 32` 生成）
+- [x] 启用后台：`/admin` 的 Access 应用与三个变量已随账号系统一起启用（2026-10-14，见上）
 - [x] 第 1 期 买断支付代码完成并上线（2026-10-15，已合入 main）：课程站直连支付宝（本人决定，不经 pay-api / yz-pay）；电脑走 `alipay.trade.page.pay`、手机走 `alipay.trade.wap.pay`；异步通知验签 + 金额核对 + 幂等开通；回跳页轮询、通知丢失时主动查单补单；后台「订单」（筛选、退款并收回权限）与「渠道 → 价格」（默认价 + 渠道专属价）。**价格按学员首次触达的渠道码定，注册后固定**（本人：抖音来的 399，中小学家长群来的 1299 等）。本地模拟支付宝端到端 30/30，账号 43/43、JWT 9/9 全过。
 - [x] 线上 D1 已执行 `migrations/0002_payments.sql`（2026-10-15，本人授权，Claude 经控制台会话执行；默认价 399 已种入）
 - [ ] 支付宝凭据（本人提供，设为 Pages **Secret**）：`ALIPAY_APP_ID`、`ALIPAY_PRIVATE_KEY`（应用私钥）、`ALIPAY_PUBLIC_KEY`（**支付宝公钥**，不是应用公钥），在 ECS `/etc/yz-pay.env`。需确认：应用是「公钥模式」不是「证书模式」；已签约「电脑网站支付」「手机网站支付」。三个变量不全时购买页显示「在线购买即将开放」，不影响其它功能。
@@ -212,6 +221,16 @@ door4ai-lab/
 - [ ] 哪几讲免费试听未定（在文章 frontmatter 写 `access: free` 即可）
 
 ## 6. 工作日志（倒序，每次工作追加一条）
+
+- **2026-12-28 · Claude（重写旧讲，第 1 批：基础篇 5 讲）** — 本人放行后开始重写还停在旧标准的 28 讲。每讲一个写手 + 一个审校（复算、查证、看图、直接改），各在独立 worktree，同时最多 4 个；主会话统一合并。slug、order 不变，现有实验全部保留。**改这几讲都是改 `labs-src/<slug>/article.src.md` 或 `toy.py` 后跑 `python3 labs-src/<slug>/toy.py`**：
+  - `computer-anatomy`（2）：贯穿算例 80 亿参数 × 2 B = 16 GB 的模型，每写一个 token 全部参数读一遍；RTX 4090 15.9 ms / 63 token/s、双通道 DDR5 178.6 ms / 5.6、M4 Max 29.3 ms / 34，放大到 24 / 30 / 40 / 140 GB 看断崖；CPU 与 GPU 并行对接力；Docker 与虚拟机；服务器。16 图、7 个「停一下」、实验 00–06（新增 06「换成你自己的电脑算一遍」）。规格常量集中在 `toy.py`，文章和实验页都从 `toy.json` 取数；实验页还要按该目录 README 用 anatomy kit 跑 `build.mjs`。
+  - `internet-basics`（2.5）：贯穿算例「上海的电脑打开洛杉矶服务器上的 blog.example.com」，DNS 213 ms、握手 505 ms、总账 718 ms（CDN 140 ms），NAT 前后四张运单，路由逐跳，DNS 污染只讲原理和现象。17 图、7 个「停一下」、实验 00–07（新增 07 分包与慢启动）。
+  - `git-github`（3）：同一个仓库 `your-name/demo` 13 个提交，从 `git init` 走到合并 PR；`gitrun.py` 在临时目录真跑 git，hashlib 与页内迷你 Git 三边哈希一致。22 图、6 个「停一下」、实验 00–05。需要本机有 git 和 node。
+  - `cloudflare-basics`（3.5，无实验页）：一个小网站一次只加一样，708 → 496 → 285 → 121 ms，源站请求 30,000 → 24 次/天，费用同步算；价格与限制 2026-12-28 重查。20 图、5 个「停一下」。
+  - `ai-coding-tools`（3.8）：同一个 `average` 函数的 bug 从一句话修到 commit，LCS 手算 5 × 5 表，三种权限模式问 5 / 3 / 0 次，先 commit 与不 commit 两条路线；删除视频与 manim 源码。13 图、6 个「停一下」、实验 00–04。需要本机有 git 和 node。
+  - 另改 `reasoning-models` 末段衔接句（下一讲蒸馏），重跑 toy.py 只变一行（该脚本需要 numpy）。
+  - 约定：提到别的讲用讲名，不写「第 105 讲」这类编号（order 与目录显示的讲号不是一回事）。
+  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
 
 - **2026-11-10 · Claude（session_01XA2mSKhhqXqAoVgJSjf8N8）** — 本人问「预测下一个词的模型是怎么学会调用工具的」后要求写成教材，并选择**并入并按新标准重写第 100 讲** `tool-calling`（slug、order 不变；标题改为《大模型怎么调用工具：只会预测下一个 token 的模型，是怎么动手的》）。新增 `labs-src/tool-calling/`：`toy.py`（贯穿算例「上海现在天气怎么样？」+ `get_weather`，按 Qwen 的 Hermes 式模板把整段对话写成 token 串；算出全部数字、生成 11 张 SVG、填 `article.src.md` 写出文章，并把同一组数写进实验页里 `/*TOY*/…/*END*/` 之间的 TOY 常量）、`count_tokens.mjs` / `tok_pieces.mjs`（同源 o200k 计数与切分；特殊 token `<|im_start|>` `<|im_end|>` `<tool_call>` `</tool_call>` `<tool_response>` `</tool_response>` 各算 1 个）。正文：模型只会写下一个 token（四个候选，写便条 12.9%）→ 便条的约定与 21 个 token、四个决定点 → 一次来回五步 → 工具清单渲染进系统提示（176 token，其中工具 JSON 85）→ 整段 273 token 谁写了什么（模型 40 个，14.7%；两次请求读 189 + 254）→ API 报文（Anthropic / OpenAI，与模板的对照表）→ 怎么学会的六节：预训练与少样本（ReAct）/ Toolformer 的损失筛选（权重 max(0, 1 − 0.2t)，三种前缀手算 1.242 / 1.134 / 0.113，L⁻ − L⁺ = 1.021 ≥ 1.0）/ SFT 教格式（损失遮罩、便条逐 token 损失、p − y 走一步 12.9% → 35.2%）/ SFT 教时机（z = b + w·x，只有正例 10 步后沸点问题也 62.3% 想调，加反例后 86.1% 对 21.1%）/ 数据合成（APIGen、Kimi K2）/ 强化学习（四条轨迹的组内优势，细节指向第 41、42 讲）→ 校验与 is_error、strict → 工具定义的 token 开销 → 并行（3,760 对 2,080 ms）；4 个「停一下」。实验页 `public/labs/tool-calling/`：原 00–05 保留（00 默认改为查天气，回答措辞与文章一致），新增 06 Toolformer 筛选 / 07 教时机（页内真实训练）/ 08 一条训练样本逐 token 的损失遮罩；页面接入 KaTeX（只渲染 `#s6` `#s7`）。删除 `public/videos/tool-calling/` 与 `manim-src/tool-calling/`。**改这一讲：改 `article.src.md` 或 `toy.py` 后跑 `python3 labs-src/tool-calling/toy.py`（需要 node）；实验页其余部分直接改 index.html，但不要动 TOY 常量。**事实 2026-11-10 查证：Toolformer（GPT-J 6.7B、五种工具、筛选公式与权重；τ_f = 1.0 时计算器 994 条取自二手转述的表 2）、Qwen2.5 tokenizer_config（`<tool_call>` 151657 / `</tool_call>` 151658、模板文字、工具结果放 user 段的 `<tool_response>`）、Anthropic 工具文档（Claude 5.5 系列工具系统提示 286 / 406 token、`strict: true`）、OpenAI Responses 的 `function_call` / `function_call_output`、APIGen（60,000 条、3,673 个 API、21 类、三道检查）、Kimi K2（3,000+ 真实 MCP 工具、20,000+ 合成工具）、BFCL 的 irrelevance 类。便条逐 token 概率、Toolformer 三列概率、初始分数均为示意并已在文中标明。本地 build 通过；文章页与实验页 1440 浅色 / 390 深色无横向滚动、公式不溢出（长式已拆行）、KaTeX 无报错、无脚本错误，新实验逐项点过；个人信息检索 0。
 
