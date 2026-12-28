@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>可复现实验室 · Door4AI Lab</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn[disabled]{opacity:.45;cursor:default}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+.cap{font-size:12px;color:var(--muted);margin:8px 0 4px}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)} .ro.warn{border-color:var(--warn)}
+th.num{text-align:right}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.toks{display:flex;flex-wrap:wrap;gap:3px;line-height:1.5;font-size:14px}
+.tk{padding:0 3px;border-radius:3px;border:1px solid var(--line)}
+.tk.pr{color:var(--muted);border-color:transparent}
+.tk.d-accent{color:var(--accent);border-color:var(--accent)} .tk.d-warn{color:var(--warn);border-color:var(--warn)} .tk.d-ok{color:var(--ok);border-color:var(--ok)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.chip{display:flex;gap:4px;align-items:center}
+.chip .btn{padding:4px 7px}
+.chip input{font:inherit;font-size:15px;width:100%;min-width:0;box-sizing:border-box;text-align:center;background:var(--bg);color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:4px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">采样 · 随机种子 · 浮点舍入 · 批大小 · 可复现</div>
+  <h1>可复现实验室</h1>
+  <p class="lede">同一句话问两遍，答案为什么不一样？前两个实验看抽签，后四个实验把温度调到 0，看加法的先后怎样换掉第一名。每个数都在页面里现算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>同一个问题问两遍</h2>
+  <p>页面里有一个很小的模型，只有 9,489 个参数，读过 96 段介绍上海的短文，看前 8 个字猜下一个字。给它开头「上海在」，让它写两遍。</p>
+  <p>每写一个字分两步：先算出每个候选的概率，再用一个 0 到 1 之间的随机数抽一个。随机数由<b>种子</b>决定，种子一样，后面的每个随机数都一样。先看默认的两个种子写出了什么，再把两个种子拖成同一个数。（这里的随机数公式比文章里的复杂，同一个种子给出的数和文章里不一样。）</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="sa">第一遍的种子</label><input id="sa" type="range" min="1" max="40" step="1" value="8"><b id="sav"></b></div>
+      <div class="ctrl"><label for="sb">第二遍的种子</label><input id="sb" type="range" min="1" max="40" step="1" value="2"><b id="sbv"></b></div>
+      <div class="ctrl"><label for="t1">温度</label><input id="t1" type="range" min="0" max="1.5" step="0.1" value="1"><b id="t1v"></b></div>
+    </div>
+    <div id="o1"></div>
+    <p class="cap" id="c1"></p>
+    <svg id="fig1" viewBox="0 0 800 150" role="img" aria-label="第一个分岔处的概率条与两次抽到的随机数"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>从第几个字开始不同</span></div>
+      <div class="ro"><b id="r1b">–</b><span>第一遍在这里的随机数</span></div>
+      <div class="ro"><b id="r1c">–</b><span>第二遍在这里的随机数</span></div>
+    </div>
+    <p class="note">分岔之后，两遍读到的开头已经不同，后面的字各按各的开头往下写。把温度拖到 0：不再抽签，两个种子写出的字完全一样。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>两遍一模一样的机会有多大</h2>
+  <p>一个岔口有三个候选，概率是 \(p_1,p_2,p_3\)。两遍都抽中第一个的机会是 \(p_1\times p_1\)，另外两个是 \(p_2\times p_2\) 和 \(p_3\times p_3\)，加起来就是两遍相同的机会：</p>
+  <div class="eq">\[ s = p_1^2+p_2^2+p_3^2 \]</div>
+  <p>第一张图是一个边长为 1 的正方形，横着是第一遍抽中谁，竖着是第二遍抽中谁，对角线上三块的面积之和就是 \(s\)。一段话里有 \(n\) 个这样的岔口，每个都要相同，机会是 \(s^n\)，画在第二张图里。圆点是真的抽 2,000 对数出来的。先把岔口个数往右拖，再把温度往 0 拖，看曲线和圆点怎么动。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p1">「中国」的概率</label><input id="p1" type="range" min="0.34" max="0.98" step="0.01" value="0.5"><b id="p1v"></b></div>
+      <div class="ctrl"><label for="p2">「长江」的概率</label><input id="p2" type="range" min="0.01" max="0.5" step="0.01" value="0.3"><b id="p2v"></b></div>
+      <div class="ctrl"><label for="t2">温度</label><input id="t2" type="range" min="0" max="2" step="0.1" value="1"><b id="t2v"></b></div>
+      <div class="ctrl"><label for="n2">岔口个数</label><input id="n2" type="range" min="1" max="20" step="1" value="3"><b id="n2v"></b></div>
+      <button class="btn" id="b2">重新抽 2,000 对</button>
+    </div>
+    <div class="two"><div><svg id="fig2a" viewBox="0 0 380 300" role="img" aria-label="两遍抽签的面积图"></svg></div><div><svg id="fig2b" viewBox="0 0 380 300" role="img" aria-label="两遍完全相同的机会随岔口个数的变化"></svg></div></div>
+    <div id="f2" class="eq"></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r2a">–</b><span>一个岔口两遍相同</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>全部岔口都相同（公式）</span></div>
+      <div class="ro"><b id="r2c">–</b><span>2,000 对里数出来的</span></div>
+    </div>
+    <p class="note">温度往 0 拖，第一名的那块面积撑满整个正方形，曲线贴到 100%。只看抽签的话，温度 0 应该每次都一样。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>四个数，换个顺序加</h2>
+  <p>「中国」的分数由四个数相加得到：128、0.5、0.5、−120，精确的和是 9。BF16 存数像把数放到格线上，128 到 256 之间每格宽 1，所以每加完一次，和都要挪到最近的格线上；正好在两条线中间，就去份数是偶数的那条（128 是第 0 份，129 是第 1 份）。</p>
+  <p>下面从左往右加。空心点是这一步的精确和，实心点是存下来的数。用箭头按钮把两个 0.5 换到最前面，看最后的和怎么变；也可以直接改数。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>存数的格式</label><div class="seg" id="f3"><button data-v="BF16" aria-pressed="true">BF16</button><button data-v="FP16" aria-pressed="false">FP16</button><button data-v="FP32" aria-pressed="false">FP32</button></div></div>
+      <div class="btns"><button class="btn" id="b3a">128 在最前</button><button class="btn" id="b3b">两个 0.5 在最前</button><button class="btn" id="b3c">换成 8,388,608 那一组</button></div>
+    </div>
+    <div class="chips" id="ch3"></div>
+    <svg id="fig3" viewBox="0 0 800 260" role="img" aria-label="逐步相加，每一步的精确和与存下来的数"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>「中国」的分数</span></div>
+      <div class="ro"><b id="r3b">–</b><span>精确的和</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>对手「长江」的分数</span></div>
+      <div class="ro"><b id="r3d">–</b><span>温度 0 选谁</span></div>
+    </div>
+    <p class="sum" id="p3"></p>
+    <p class="note">FP16 和 FP32 的格子都更细，这四个数怎么排都是 9。但格子总是有的：点「换成 8,388,608 那一组」，FP32 在那里一格也是 1，同样的事又发生了。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>这一批有几个人，加法就怎么分</h2>
+  <p>假设显卡有 4 个计算单元，每个人要把一行 8 个数加起来（文中的四个数，补上四个 0）。人多，一个单元管一个人的一整行，从头加到尾。人少，单元就有闲着的，于是把一行切成几段，几个单元各加一段，最后再把各段的和加到一起。这里的规矩是：1 个人切 4 段，2 个人切 2 段，3 个人以上不切。</p>
+  <p>把「这一批有几个人」拖到 1，看你的那一行被切成几段，分数变成多少。你的 8 个数一直没变。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="b4">这一批有几个人</label><input id="b4" type="range" min="1" max="8" step="1" value="4"><b id="b4v"></b></div>
+      <div class="ctrl"><label>怎么切</label><div class="seg" id="m4"><button data-v="0" aria-pressed="true">看人数切</button><button data-v="4" aria-pressed="false">固定切 4 段</button></div></div>
+      <div class="btns"><button class="btn" id="b4r">换一行随机的数</button><button class="btn" id="b4o">回到文中的数</button></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 300" role="img" aria-label="四个计算单元各自负责谁的哪一段"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>你的一行切成几段</span></div>
+      <div class="ro acc"><b id="r4b">–</b><span>你的「中国」的分数</span></div>
+      <div class="ro"><b id="r4c">–</b><span>温度 0 选谁（「长江」是 8.5）</span></div>
+    </div>
+    <div class="tw"><table id="t4"><thead><tr id="t4h"></tr></thead><tbody><tr id="t4b"></tr></tbody></table></div>
+    <p class="note">「固定切 4 段」时，段的边界和合并的次序不再随人数变，变的只是哪个单元来算，所以表里八个数全一样。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>真实长度：4,096 项，用 FP32 累加</h2>
+  <p>上面的四个数是特意挑的。真实的显卡做 BF16 矩阵乘法时，中间的累加用 FP32，格子细了 65,536 倍，最后才存成 BF16。所以换一种切法，差别小得多。小到什么程度？</p>
+  <p>每一行随机取 4,096 个乘积，不切加一遍，切成几段再加一遍。先看蓝色的柱子：两遍的 FP32 和差多少（横轴每一大格差 100 倍）。再看橙色的线：差到这么多，才算 BF16 的一格。最后数一数，存成 BF16 之后还有几行不同。可以换「切成几段」，也可以多算几次，把行数攒多。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>切成几段</label><div class="seg" id="k5"><button data-v="2" aria-pressed="false">2</button><button data-v="4" aria-pressed="true">4</button><button data-v="16" aria-pressed="false">16</button><button data-v="64" aria-pressed="false">64</button></div></div>
+      <button class="btn" id="b5">再算 20,000 行</button>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 240" role="img" aria-label="两种切法的差的分布，和 BF16 一格的宽度"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>算过的行数</span></div>
+      <div class="ro"><b id="r5b">–</b><span>FP32 的和不同</span></div>
+      <div class="ro warn"><b id="r5c">–</b><span>存成 BF16 后不同的行数</span></div>
+      <div class="ro warn"><b id="r5d">–</b><span>照这个比例，写一个 token 有几个数不同</span></div>
+    </div>
+    <p class="sum" id="p5"></p>
+    <p class="note">绝大多数差别存成 BF16 时就抹平了。只有恰好卡在两条格线正中间的那几行，会被推到不同的格线上。一行的机会只有万分之几，但 Llama-3-8B 写一个 token 要算大约 150 万个这样的和。最后一个读数是按这个比例推算的。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>温度 0，写 200 遍</h2>
+  <p>还是实验 01 的小模型，开头「上海在」，写 200 遍。每写一个字，同一批的人数在 1 到 8 之间随机变，切法就跟着变。小模型写一个字只要算 137 个和，为了看得见舍入，默认让它每加一次都存成 BF16；把「累加用」换成 FP32，这么小的模型就晃不动了。</p>
+  <p>三个开关对应三样东西：温度决定抽不抽签，种子决定抽签能不能重演，切法决定分数会不会晃。先把切法换成「固定切 4 段」，看 200 遍里剩下几种结果；再把温度换成 0.7，看还要固定什么才能回到一种。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>温度</label><div class="seg" id="t6"><button data-v="0" aria-pressed="true">0</button><button data-v="0.7" aria-pressed="false">0.7</button></div></div>
+      <div class="ctrl"><label>种子</label><div class="seg" id="s6s"><button data-v="1" aria-pressed="true">每次新的</button><button data-v="0" aria-pressed="false">固定</button></div></div>
+      <div class="ctrl"><label>切法</label><div class="seg" id="k6"><button data-v="0" aria-pressed="true">看人数切</button><button data-v="4" aria-pressed="false">固定切 4 段</button></div></div>
+      <div class="ctrl"><label>累加用</label><div class="seg" id="a6"><button data-v="BF16" aria-pressed="true">BF16</button><button data-v="FP32" aria-pressed="false">FP32</button></div></div>
+      <button class="btn" id="b6">再写 200 遍</button>
+    </div>
+    <svg id="fig6a" viewBox="0 0 800 90" role="img" aria-label="200 遍里每种结果各有多少次"></svg>
+    <div id="o6"></div>
+    <svg id="fig6b" viewBox="0 0 800 240" role="img" aria-label="写每个字时第一名领先第二名多少分"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r6a">–</b><span>200 遍里有几种结果</span></div>
+      <div class="ro"><b id="r6b">–</b><span>最常见的一种出现几次</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>最早从第几个字开始不同</span></div>
+    </div>
+    <p class="note">下面那张图是温度 0 时每个字的「领先幅度」，纵轴每格差 4 倍。第一名大多领先 10 分以上，怎么晃都翻不了；只有橙色几处咬得很近，分岔全都出在那里。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="model.js"></script>
+<script id="core">
+/* ———— 舍入：把一个数存成 BF16 / FP16 / FP32（舍入到最近，正中间取偶数） ———— */
+const _f=new Float64Array(1),_u=new Uint32Array(_f.buffer);          // 小端：_u[1] 是高 32 位
+function bf16(x){ if(x===0||!isFinite(x))return x; _f[0]=x; let h=_u[1]; const r=h&0x1fff, up=r>0x1000||(r===0x1000&&(_u[0]!==0||((h>>>13)&1))); h=(h&~0x1fff)>>>0; _u[1]=h; _u[0]=0; if(up)_u[1]=h+0x2000; return _f[0]; }
+function fp16(x){ if(x===0||!isFinite(x))return x; const a=Math.abs(x), e=Math.max(Math.floor(Math.log2(a)),-14), q=Math.pow(2,e-10); let n=Math.floor(a/q); const r=a/q-n; if(r>.5||(r===.5&&n%2))n++; const v=n*q; return Math.sign(x)*(v>65504?Infinity:v); }
+const fp32=Math.fround, FMT={BF16:bf16,FP16:fp16,FP32:fp32};
+/* 一格有多宽：尾数 7 / 10 / 23 位 */
+const MANT={BF16:7,FP16:10,FP32:23}; const gridAt=(x,f)=>Math.pow(2,Math.floor(Math.log2(Math.abs(x)))-MANT[f]);
+/* ———— 相加：切成 k 段，每段从左往右加，再把各段的和从左往右加 ———— */
+function segSum(v,k,rd){ const n=Math.ceil(v.length/k); let t=0; for(let s=0;s<k;s++){ let a=0; for(let i=s*n;i<Math.min(v.length,(s+1)*n);i++)a=rd(a+v[i]); t=s?rd(t+a):a; } return t; }
+const UNITS=4; const segOf=(B)=>Math.max(1,Math.floor(UNITS/B));      // 4 个单元分给 B 个人，一行切成几段
+/* ———— 随机数：一个种子决定后面整串 ———— */
+function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function softmaxT(z,T){ const m=Math.max(...z), e=z.map(v=>Math.exp((v-m)/T)), s=e.reduce((a,b)=>a+b,0); return e.map(v=>v/s); }
+/* ———— 小模型：看前 8 个字，猜下一个字 ———— */
+function loadTiny(M){ const dec=(s)=>{ const b=atob(s), o=new Float64Array(b.length/2), f=new Float32Array(1), u=new Uint32Array(f.buffer); for(let i=0;i<o.length;i++){ u[0]=(b.charCodeAt(2*i)|(b.charCodeAt(2*i+1)<<8))<<16; o[i]=f[0]; } return o; };
+  const m={K:M.K,D:M.D,H:M.H,V:M.V,params:M.params,vocab:[...M.vocab],E:dec(M.E),W:dec(M.W),b:dec(M.b),U:dec(M.U),c:dec(M.c)}; m.id=Object.fromEntries(m.vocab.map((c,i)=>[c,i])); m.cache=new Map(); return m; }
+/* 点积：bias 先放进第一段，然后逐项「乘完再加」；acc 是每加一次用的格式，段与段的和也用它；最后存成 BF16 */
+function dotSeg(w,o,x,n,b,k,acc){ const L=n/k; let t=0; for(let s=0;s<k;s++){ let a=s?0:b; for(let i=s*L;i<(s+1)*L;i++)a=acc(a+w[o+i]*x[i]); t=s?acc(t+a):a; } return bf16(t); }
+function scores(m,ctx,k,accName){ const key=ctx.join(',')+'|'+k+'|'+accName; const hit=m.cache.get(key); if(hit)return hit; const acc=FMT[accName], N=m.K*m.D, x=new Float64Array(N), h=new Float64Array(m.H), z=new Array(m.V);
+  for(let i=0;i<m.K;i++)for(let j=0;j<m.D;j++)x[i*m.D+j]=m.E[ctx[i]*m.D+j];
+  for(let i=0;i<m.H;i++){ const s=dotSeg(m.W,i*N,x,N,m.b[i],k,acc); h[i]=s>0?s:0; }
+  for(let i=0;i<m.V;i++)z[i]=dotSeg(m.U,i*m.H,h,m.H,m.c[i],k,acc); m.cache.set(key,z); return z; }
+const argmax=(z)=>{ let b=0; for(let i=1;i<z.length;i++)if(z[i]>z[b])b=i; return b; };
+/* 写一段：T=0 直接取第一名；T>0 用 rand() 抽。batch() 给出这一步同一批有几个人；trace 里记下每一步的分数、概率和随机数 */
+function write(m,prompt,{T=0,rand=null,batch=()=>1,fixed=0,acc='BF16',max=140,trace=null}={}){ const out=[...prompt].map(c=>m.id[c]);
+  while(out.length<max){ const ctx=[]; for(let i=out.length-m.K;i<out.length;i++)ctx.push(i<0?0:out[i]);
+    const B=batch(), k=fixed||segOf(B), z=scores(m,ctx,k,acc); let t,p=null,u=null;
+    if(T===0)t=argmax(z); else { p=softmaxT(z,T); u=rand(); let c=0; t=p.length-1; for(let i=0;i<p.length;i++){ c+=p[i]; if(u<c){ t=i; break; } } }
+    if(trace)trace.push({z,p,u,t,B,k}); if(t===1)break; out.push(t); } return out.map(i=>m.vocab[i]).join(''); }
+/* 同一句开头写 n 次，数有几种结果；batchSeed 决定每一步同批的人数（1 到 8 人），newSeed=true 时每次换一个抽签种子 */
+function runMany(m,prompt,{T=0,newSeed=false,seed=3,fixed=0,acc='BF16',n=200,batchSeed=1}={}){ const br=rng(batchSeed), sr=rng(batchSeed+1e6), c=new Map();
+  for(let i=0;i<n;i++){ const s=write(m,prompt,{T,rand:rng(newSeed?Math.floor(sr()*4294967296):seed),fixed,acc,batch:()=>1+Math.floor(br()*8)}); c.set(s,(c.get(s)||0)+1); }
+  const kinds=[...c].sort((a,b)=>b[1]-a[1]); let first=0; const top=[...kinds[0][0]]; for(const [s] of kinds.slice(1)){ const a=[...s]; let i=0; while(i<a.length&&a[i]===top[i])i++; if(!first||i<first)first=i; } return {kinds,first:kinds.length>1?first+1-[...prompt].length:0,same:kinds.reduce((t,x)=>t+(x[1]/n)**2,0)}; }
+/* 沿着一段写好的字，看每一步第一名领先第二名多少，以及三种切法下谁是第一名；gaps 是不切时的前两名在三种切法下的差 */
+function margins(m,prompt,text,acc){ const ids=[...text].map(c=>m.id[c]), n0=[...prompt].length, rows=[]; for(let i=n0;i<=ids.length;i++){ const ctx=[]; for(let j=i-m.K;j<i;j++)ctx.push(j<0?0:ids[j]); const Z=[1,2,4].map(k=>scores(m,ctx,k,acc)), a=[...Z[0].keys()].sort((x,y)=>Z[0][y]-Z[0][x]), gaps=Z.map(z=>z[a[0]]-z[a[1]]); rows.push({i:i-n0+1,ch:i<ids.length?m.vocab[ids[i]]:'结束',gap:gaps[0],gaps,top:Z.map(z=>m.vocab[argmax(z)])}); } return rows; }
+/* ———— 真实长度：一行 4096 个乘积，用 FP32 累加，最后存成 BF16 ———— */
+function makePool(seed){ const r=rng(seed), g=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()), N=1<<20, p=new Float32Array(N+4096); for(let i=0;i<p.length;i++)p[i]=bf16(g()*0.15)*bf16(g()); return {p,N,r}; }
+function rowSum(p,o,k){ const n=4096/k; let t=0; for(let s=0;s<k;s++){ let a=0; const e=o+(s+1)*n; for(let i=o+s*n;i<e;i++)a=fp32(a+p[i]); t=s?fp32(t+a):a; } return t; }
+/* 往 st 里再算 rows 行：不切和切 k 段各加一遍 */
+function flipRows(pool,k,rows,st){ for(let t=0;t<rows;t++){ const o=Math.floor(pool.r()*pool.N), a=rowSum(pool.p,o,1), b=rowSum(pool.p,o,k), A=bf16(a), B=bf16(b), d=Math.abs(a-b); st.n++; if(a!==b){ st.d32++; const h=Math.floor(Math.log10(d)*2+20); st.hist[Math.max(0,Math.min(23,h))]++; } if(A!==B){ st.d16++; if(Math.abs(a)>=1)st.last=[a,b,A,B,st.n]; if(!st.ex&&a>=8&&a<16)st.ex=[a,b,A,B,st.n]; } } return st; }
+const newFlip=()=>({n:0,d32:0,d16:0,hist:new Array(24).fill(0),last:null,ex:null});
+/* Llama-3-8B 写一个 token 要算几个点积：每层 Q K V O 和 MLP 三个矩阵的输出个数，32 层，再加词表打分 */
+const DOTS=32*(4096+1024+1024+4096+14336+14336+4096)+128256;
+</script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $=(s)=>document.querySelector(s), TINY_M=loadTiny(window.TINY), PROMPT='上海在';
+const TOY=/*TOY*/{"terms4": [128, 0.5, 0.5, -120], "terms8": [128, 0, 0.5, 0.5, -120, 0, 0, 0], "rival": 8.5, "poolSeed": 2}/*END*/;
+/* ———— 画图小工具：颜色只用 CSS 变量，坐标 1:1 对应屏幕像素 ———— */
+const F=(c)=>`style="fill:var(--${c})"`, SK=(c,w=2,d='')=>`style="fill:none;stroke:var(--${c});stroke-width:${w}${d?';stroke-dasharray:'+d:''}"`;
+const esc=(s)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const T=(x,y,s,c='fg',o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.size||14}" text-anchor="${o.a||'start'}"${o.b?' font-weight="600"':''}${o.halo?' paint-order="stroke" stroke-width="5" stroke-linejoin="round"':''} style="fill:var(--${c})${o.halo?';stroke:var(--paper)':''}">${o.raw?s:esc(s)}</text>`;
+const L=(x1,y1,x2,y2,c='line',w=1.5,d='')=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ${SK(c,w,d)}/>`;
+const Rc=(x,y,w,h,c,r=3)=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w,.8).toFixed(1)}" height="${Math.max(h,.8).toFixed(1)}" rx="${r}" ${F(c)}/>`;
+const Bx=(x,y,w,h,c,sw=1.6,r=5,d='')=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" ${SK(c,sw,d)}/>`;
+const Dot=(x,y,c,r=5,hollow=false)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${hollow?`style="fill:var(--paper);stroke:var(--${c});stroke-width:2"`:F(c)}/>`;
+const wide=(el)=>Math.max(280,Math.min(1000,el.parentElement.clientWidth-(el.parentElement.classList.contains('lab')?36:0)));
+const paint=(el,w,h,s)=>{ el.setAttribute('viewBox',`0 0 ${w} ${h}`); el.innerHTML=s; };
+const pct=(v)=>{ const x=v*100; return (x>=99.95&&v<1?x.toFixed(3):x>=1||x===0?x.toFixed(1):x>=.01?x.toFixed(2):x.toExponential(1))+'%'; };
+const num=(v)=>{ if(Number.isNaN(v))return '算不出'; if(!isFinite(v))return v>0?'∞':'−∞'; const s=Math.abs(v)>=1000?v.toLocaleString('en-US',{maximumFractionDigits:4}):String(+v.toPrecision(9)); return s.replace('-','−'); };
+const seg=(id,fn)=>{ const el=$(id); el.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if(!b)return; el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); fn(b.dataset.v); }); };
+const press=(id,v)=>$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)));
+const COL={'中':'accent','长':'warn','东':'ok'}, NAME={'中':'中国','长':'长江','东':'东海'};
+const row=(txt,from,cls)=>`<div class="toks">`+[...txt].map((c,i)=>`<span class="tk${i<3?' pr':i>=from?' '+cls:''}">${esc(c)}</span>`).join('')+`</div>`;
+
+/* ———— 01 问两遍 ———— */
+function draw1(){ const sa=+$('#sa').value, sb=+$('#sb').value, t=+$('#t1').value; $('#sav').textContent=sa; $('#sbv').textContent=sb; $('#t1v').textContent=t.toFixed(1);
+  const run=(s)=>{ const tr=[]; const x=write(TINY_M,PROMPT,{T:t,rand:rng(s),fixed:1,acc:'FP32',trace:tr}); return {x,tr}; };
+  const A=run(sa), B=run(sb); let i=0; const a=[...A.x], b=[...B.x]; while(i<a.length&&i<b.length&&a[i]===b[i])i++; const same=A.x===B.x, at=same?3:i, st=at-3;
+  const sa1=A.tr[st], sb1=B.tr[st], el=$('#fig1'), w=wide(el), h=158; let s='';
+  const cols=['accent','warn','ok','muted'], tint={}; let nc=0; if(t>0)sa1.p.forEach((v,k)=>{ if(v>.004){ tint[k]=COL[TINY_M.vocab[k]]||cols[nc%4]; nc++; } }); const cA=tint[sa1.t]||'accent', cB=tint[sb1.t]||'warn';
+  $('#o1').innerHTML=`<p class="cap">第一遍</p>${row(A.x,same?999:i,'d-'+cA)}<p class="cap">第二遍</p>${row(B.x,same?999:i,'d-'+cB)}`;
+  const x0=8, W=w-16, y=58;
+  if(t===0){ const z=sa1.z, o=z.map((v,k)=>[v,k]).sort((p,q)=>q[0]-p[0]).slice(0,3); $('#c1').textContent=`温度 0 不抽签：每一步直接取分数最高的那个。这是第 ${at-2} 个字的前三名和分数`;
+    const mx=o[0][0]; o.forEach(([v,k],j)=>{ const ch=TINY_M.vocab[k], c=j?'line':(COL[ch]||'accent'); s+=T(x0,40+j*36,ch,'fg',{size:16})+Rc(x0+28,26+j*36,(W-110)*v/mx,20,c)+T(x0+36+(W-110)*v/mx,41+j*36,num(v)+(j?'':'　取它'),j?'muted':'fg'); });
+  } else { const p=sa1.p, big=p.map((v,k)=>[v,k]).filter(q=>q[0]>.004); $('#c1').textContent=(same?'两遍一模一样。写第 ':'写第 ')+(at-2)+' 个字时，候选的概率从左到右排成一条，两个箭头是两遍各自的随机数';
+    let c=0; for(let k=0;k<p.length;k++){ const v=p[k]; if(v>.004){ const ch=TINY_M.vocab[k], X=x0+c*W, col=tint[k]; s+=Rc(X+1,y,v*W-2,30,col,2); if(v*W>34)s+=`<text x="${(X+v*W/2).toFixed(1)}" y="${y+20}" font-size="14" text-anchor="middle" style="fill:var(--paper)">${esc(ch)}${v*W>74?' '+pct(v):''}</text>`; } c+=v; }
+    s+=T(x0,y+48,'0','muted',{size:13})+T(x0+W,y+48,'1','muted',{size:13,a:'end'});
+    const ar=(u,lab,col,up)=>{ const X=x0+u*W, an=u<.12?'start':u>.88?'end':'middle'; const y1=up?y-22:y+78, y2=up?y-3:y+33; return L(X,y1,X,up?y2-6:y2+6,col,2.2)+`<path d="M${X.toFixed(1)} ${y2} l-5 ${up?-9:9} h10 z" ${F(col)}/>`+T(Math.max(x0,Math.min(x0+W,X)),up?y-30:y+92-0,lab+' '+u.toFixed(3),col,{a:an}); };
+    s+=ar(sa1.u,'第一遍',cA,true)+ar(sb1.u,'第二遍',cB,false); }
+  paint(el,w,h,s); $('#r1a').textContent=same?'完全相同':`第 ${i-2} 个字`; $('#r1b').textContent=t===0?'不抽签':sa1.u.toFixed(3); $('#r1c').textContent=t===0?'不抽签':sb1.u.toFixed(3); }
+
+/* ———— 02 两遍相同的机会 ———— */
+let seed2=7;
+function draw2(){ const e1=$('#p1'), e2=$('#p2'), p1=+e1.value; const mx=Math.max(.01,Math.min(.5,+(1-p1-.01).toFixed(2))); let p2=Math.min(+e2.value,mx); if(+e2.value>mx)e2.value=mx; const p=[p1,p2,Math.max(0,1-p1-p2)], t=+$('#t2').value, n=+$('#n2').value;
+  $('#p1v').textContent=pct(p1); $('#p2v').textContent=pct(p2)+`，「东海」${pct(p[2])}`; $('#t2v').textContent=t.toFixed(1); $('#n2v').textContent=n;
+  let q; if(t===0)q=p.map(v=>v===Math.max(...p)?1:0); else { const a=p.map(v=>Math.pow(v/Math.max(...p),1/t)), S=a.reduce((x,y)=>x+y,0); q=a.map(v=>v/S); } const s1=q.reduce((x,v)=>x+v*v,0);
+  const r=rng(seed2), pick=()=>{ const u=r(); return u<q[0]?0:u<q[0]+q[1]?1:2; }, alive=new Array(21).fill(0), N=2000; for(let i=0;i<N;i++){ let k=0; alive[0]++; while(k<20&&pick()===pick()){ k++; alive[k]++; } }
+  const cols=['accent','warn','ok'], nm=['中国','长江','东海'];
+  { const el=$('#fig2a'), w=wide(el), h=300, a=Math.min(238,w-70), X0=(w-a)/2+16, Y0=40; let s='',x=0; for(let i=0;i<3;i++){ let y=0; for(let j=0;j<3;j++){ const ww=q[i]*a, hh=q[j]*a; if(ww>.5&&hh>.5){ if(i===j){ s+=Rc(X0+x+.8,Y0+y+.8,ww-1.6,hh-1.6,cols[i],1); if(ww>46&&hh>18)s+=`<text x="${(X0+x+ww/2).toFixed(1)}" y="${(Y0+y+hh/2+5).toFixed(1)}" font-size="14" text-anchor="middle" style="fill:var(--paper)">${(q[i]*q[i]).toFixed(3)}</text>`; } else s+=Bx(X0+x+.8,Y0+y+.8,Math.max(ww-1.6,.5),Math.max(hh-1.6,.5),'line',1,1); } y+=hh; } if(q[i]*a>30){ s+=T(X0+x+q[i]*a/2,Y0-8,nm[i],cols[i],{a:'middle'}); } if(q[i]*a>15)s+=T(X0-6,Y0+x+q[i]*a/2+5,nm[i],cols[i],{a:'end'}); x+=q[i]*a; }
+    s+=T(X0+a/2,14,'第一遍','muted',{a:'middle',size:13})+T(X0+a/2,Y0+a+18,'竖着是第二遍','muted',{a:'middle',size:13}); paint(el,w,h,s); }
+  { const el=$('#fig2b'), w=wide(el), h=300, x0=46, x1=w-14, y0=262, y1=24, X=(k)=>x0+(x1-x0)*k/20, Y=(v)=>y0-(y0-y1)*v; let s=''; [0,.25,.5,.75,1].forEach(v=>{ s+=L(x0,Y(v),x1,Y(v),'line',v?1:1.5,v?'3 4':'')+T(x0-6,Y(v)+5,(v*100)+'%','muted',{a:'end',size:13}); }); [1,5,10,15,20].forEach(k=>s+=T(X(k),y0+18,String(k),'muted',{a:'middle',size:13}));
+    s+=T(x1,y0+34,'岔口个数','muted',{a:'end',size:13}); let d=''; for(let k=0;k<=80;k++)d+=(k?'L':'M')+X(k/4).toFixed(1)+' '+Y(Math.pow(s1,k/4)).toFixed(1); s+=`<path d="${d}" ${SK('accent',2.4)}/>`; for(let k=1;k<=20;k++)s+=Dot(X(k),Y(alive[k]/N),k===n?'accent':'muted',k===n?6:3); paint(el,w,h,s); }
+  $('#f2').innerHTML=katex.renderToString(`\\begin{aligned}s&=${q.map(v=>v.toFixed(3)+'^2').join('+')}\\\\ &=${s1.toFixed(3)}\\\\ s^{n}&=${s1.toFixed(3)}^{${n}}=${(s1**n)<1e-4?(s1**n).toExponential(1).replace(/e-(\d+)/,'\\times10^{-$1}'):(s1**n).toFixed(4)}\\end{aligned}`,{displayMode:true,throwOnError:false});
+  $('#r2a').textContent=pct(s1); $('#r2b').textContent=pct(s1**n); $('#r2c').textContent=`${alive[n]} 对，${pct(alive[n]/N)}`; }
+
+/* ———— 03 浮点加法器 ———— */
+let fmt3='BF16', v3=TOY.terms4.slice(), RIVAL=TOY.rival;
+const perms=(a)=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
+function chips3(){ $('#ch3').innerHTML=v3.map((v,i)=>`<div class="chip"><button class="btn" data-m="-1" data-i="${i}" aria-label="往前移" ${i?'':'disabled'}>←</button><input type="number" step="any" value="${v}" data-i="${i}" aria-label="第 ${i+1} 个数"><button class="btn" data-m="1" data-i="${i}" aria-label="往后移" ${i<3?'':'disabled'}>→</button></div>`).join(''); }
+$('#ch3').addEventListener('click',(e)=>{ const b=e.target.closest('button'); if(!b)return; const i=+b.dataset.i, j=i+ +b.dataset.m; if(j<0||j>3)return; [v3[i],v3[j]]=[v3[j],v3[i]]; chips3(); draw3(); const n=$('#ch3').querySelector(`button[data-i="${j}"][data-m="${b.dataset.m}"]`); if(n&&!n.disabled)n.focus(); });
+$('#ch3').addEventListener('input',(e)=>{ const v=parseFloat(e.target.value); if(isFinite(v)){ v3[+e.target.dataset.i]=v; draw3(); } });
+function draw3(){ const rd=FMT[fmt3], v=v3.map(rd), el=$('#fig3'), w=wide(el), h=262, x0=12, x1=w-12; let s='', a=v[0]; const narrow=w<520;
+  for(let i=1;i<4;i++){ const ex=a+v[i], b=rd(ex), y=54+(i-1)*84; const g=ex?gridAt(ex,fmt3):1; const lo=Math.floor((ex-1.5*g)/g)*g, span=4*g; const X=(q)=>x0+20+(x1-x0-40)*(q-lo)/span;
+    s+=T(x0,y-30,`${num(a)} ${v[i]<0?'−':'+'} ${num(Math.abs(v[i]))} = ${num(ex)}`,'fg',{size:narrow?14:15})+T(x1,y-30,`存成 ${num(b)}`,ex===b?'muted':'warn',{a:'end',size:narrow?14:15,b:ex!==b});
+    if(isFinite(ex)&&isFinite(lo)&&g>0){ s+=L(x0,y,x1,y,'line',1.5); for(let k=0;k<=4;k++){ const q=lo+k*g; s+=L(X(q),y-8,X(q),y+8,'muted',1.5)+T(X(q),y+24,num(q),'muted',{a:'middle',size:12.5}); }
+      if(ex!==b){ const dir=X(b)>X(ex)?1:-1; s+=`<path d="M${X(ex).toFixed(1)} ${y-8} Q${((X(ex)+X(b))/2).toFixed(1)} ${y-24} ${(X(b)-dir*3).toFixed(1)} ${y-10}" ${SK('warn',2)}/>`; }
+      if(isFinite(b)&&X(b)>=x0&&X(b)<=x1)s+=Dot(X(b),y,'accent',6); s+=Dot(X(ex),y,'accent',5,true); if(ex===b)s+=Dot(X(b),y,'accent',6); }
+    a=b; }
+  paint(el,w,h,s); const exact=v3.reduce((x,y)=>x+y,0); $('#r3a').textContent=num(a); $('#r3b').textContent=num(exact); $('#r3c').textContent=num(RIVAL); $('#r3d').textContent=Number.isNaN(a)?'选不了':a>RIVAL?'「中国」':a<RIVAL?'「长江」':'打平';
+  const c=new Map(); for(const p of perms([0,1,2,3])){ let t=v[p[0]]; for(let i=1;i<4;i++)t=rd(t+v[p[i]]); c.set(t,(c.get(t)||0)+1); } const K=[...c].sort((x,y)=>y[0]-x[0]); $('#p3').innerHTML=`四个数一共有 24 种排法，全部试一遍，得到 <b>${K.length}</b> 种和：`+K.map(([k,n])=>`${num(k)}（${n} 种排法）`).join('，')+'。'; }
+
+/* ———— 04 批大小 ———— */
+let mode4=0, v4=TOY.terms8.slice();
+function draw4(){ const B=+$('#b4').value, k=mode4||segOf(B); $('#b4v').textContent=B+' 人'; const n=8/k, el=$('#fig4'), w=wide(el), h=318, gap=10, U=(w-3*gap)/4; let s=''; const sums=[]; for(let i=0;i<k;i++){ let a=0; for(let j=i*n;j<(i+1)*n;j++)a=bf16(a+v4[j]); sums.push(a); }
+  /* 每个单元手里的活：[人, 段]；人数不少于单元数时一人一行，否则一人的段分给几个单元 */
+  const per=segOf(B), work=[[],[],[],[]]; for(let b=0;b<B;b++)for(let i=0;i<k;i++)work[per===1?b%4:Math.min(3,b*per+Math.floor(i*per/k))].push([b,i]);
+  const small=U<100; for(let u=0;u<4;u++){ const x=u*(U+gap); s+=T(x+U/2,16,'单元 '+(u+1),'muted',{a:'middle',size:13})+Bx(x+.8,26,U-1.6,198,'line',1.5);
+    let y=34; const byP=new Map(); work[u].forEach(([b,i])=>{ if(!byP.has(b))byP.set(b,[]); byP.get(b).push(i); }); if(!byP.size)s+=T(x+U/2,120,'闲着','muted',{a:'middle'});
+    for(const [b,ss] of byP){ if(b===0){ const cells=ss.flatMap(i=>Array.from({length:n},(_,j)=>[i,v4[i*n+j]])); const ch=17; const H=cells.length*ch+ (ss.length-1)*4+8; s+=Bx(x+5,y,U-10,H,'accent',2,4); let yy=y+4,last=cells[0][0]; cells.forEach(([i,q])=>{ if(i!==last){ s+=L(x+9,yy+1.5,x+U-9,yy+1.5,'accent',1,'3 3'); yy+=4; last=i; } s+=T(x+U/2,yy+13,num(q),'accent',{a:'middle',size:13}); yy+=ch; }); y+=H+6; }
+      else { const full=ss.length===k; s+=Rc(x+5,y,U-10,20,'line',4)+T(x+U/2,y+15,small?(b+1)+' 号':`${b+1} 号的${full?'整行':'一段'}`,'muted',{a:'middle',size:small?12:13}); y+=26; } } }
+  const mine=work.map((q,u)=>[u,q.filter(z=>z[0]===0).map(z=>z[1])]).filter(q=>q[1].length); mine.forEach(([u,ss])=>{ const x=u*(U+gap); s+=T(x+U/2,244,ss.map(i=>num(sums[i])).join(small?' ':'，'),'accent',{a:'middle',size:ss.length>2&&small?11:14}); });
+  let tot=sums[0]; for(let i=1;i<k;i++)tot=bf16(tot+sums[i]); s+=T(w/2,276,k===1?`一段加到底：${num(tot)}`:`合并：${sums.map((q,i)=>i?(q<0?'− '+num(-q):'+ '+num(q)):num(q)).join(' ')} = ${num(tot)}`,'fg',{a:'middle',size:small?14:16,b:true}); s+=T(w/2,302,'你是 1 号，蓝框是你的那一行','muted',{a:'middle',size:13}); paint(el,w,h,s);
+  $('#r4a').textContent=k===1?'不切':k+' 段'; $('#r4b').textContent=num(tot); $('#r4c').textContent=tot>RIVAL?'「中国」':tot<RIVAL?'「长江」':'打平';
+  $('#t4h').innerHTML='<th>人数</th>'+[1,2,3,4,5,6,7,8].map(q=>`<th class="num">${q}</th>`).join(''); $('#t4b').innerHTML='<td>分数</td>'+[1,2,3,4,5,6,7,8].map(q=>{ const r=segSum(v4,mode4||segOf(q),bf16); return `<td class="num" style="color:var(--${r>RIVAL?'accent':r<RIVAL?'warn':'fg'})${q===B?';font-weight:700':''}">${num(r)}</td>`; }).join(''); }
+
+/* ———— 05 真实长度 ———— */
+let k5=4, pool5=null, st5=null, job5=0;
+function draw5(){ const el=$('#fig5'), w=wide(el), h=240, st=st5||newFlip(), x0=10, x1=w-10, y0=200, lo=-9, hi=-.5, X=(l)=>x0+(x1-x0)*(l-lo)/(hi-lo), mx=Math.max(1,...st.hist); let s=L(x0,y0,x1,y0,'line',1.5);
+  st.hist.forEach((c,i)=>{ const l=(i-20)/2; if(c&&l>=lo&&l<hi)s+=Rc(X(l)+1,y0-150*c/mx,X(l+.5)-X(l)-2,150*c/mx,'accent',2); });
+  [-8,-6,-4,-2].forEach(l=>{ s+=L(X(l),y0,X(l),y0+6,'muted',1.5)+T(X(l),y0+22,(10**l).toFixed(-l),'muted',{a:'middle',size:12.5}); });
+  const g=Math.log10(.0625); s+=L(X(g),40,X(g),y0,'warn',2.4)+T(x1,30,'和在 8 到 16 时，BF16 一格 0.0625','warn',{a:'end',size:w<520?13:14}); s+=T(x0,14,'两种切法差多少','accent',{size:w<520?13:14}); paint(el,w,h,s);
+  $('#r5a').textContent=st.n.toLocaleString('en-US'); $('#r5b').textContent=st.n?pct(st.d32/st.n):'–'; $('#r5c').textContent=st.d16+' 行'; $('#r5d').textContent=st.n?'约 '+Math.round(st.d16/st.n*DOTS).toLocaleString('en-US')+' 个':'–';
+  $('#p5').innerHTML=st.last?`最近一个被推开、和的绝对值又大于 1 的是第 ${st.last[4].toLocaleString('en-US')} 行：不切是 ${num(st.last[0])}，切 ${k5} 段是 ${num(st.last[1])}，存成 BF16 变成 <b>${num(st.last[2])}</b> 和 <b>${num(st.last[3])}</b>。`:'还没有遇到被推开的行。'; }
+function run5(rows){ if(!pool5)pool5=makePool(TOY.poolSeed); if(!st5)st5=newFlip(); const me=++job5; let left=rows; $('#b5').disabled=true; const tick=()=>{ if(me!==job5)return; const m=Math.min(left,1000); flipRows(pool5,k5,m,st5); left-=m; draw5(); if(left>0)setTimeout(tick,0); else $('#b5').disabled=false; }; setTimeout(tick,0); }
+
+/* ———— 06 写 200 遍 ———— */
+let o6={T:0,newSeed:true,fixed:0,acc:'BF16'}, bs6=1;
+function draw6(){ const r=runMany(TINY_M,PROMPT,{...o6,seed:3,n:200,batchSeed:bs6}), el=$('#fig6a'), w=wide(el); let s=T(0,18,'200 遍按结果排开，一块是一种结果','muted',{size:13}), x=0; r.kinds.forEach(([t,c],i)=>{ const ww=w*c/200; s+=`<rect x="${(x+.8).toFixed(1)}" y="30" width="${Math.max(ww-1.6,.8).toFixed(1)}" height="40" rx="3" style="fill:var(--${i?'warn':'accent'});opacity:${i?Math.max(.35,1-i*.09):1}"/>`; if(ww>30)s+=`<text x="${(x+ww/2).toFixed(1)}" y="55" font-size="14" text-anchor="middle" style="fill:var(--${i<3?'paper':'fg'})">${c}</text>`; x+=ww; }); paint(el,w,90,s);
+  const top=[...r.kinds[0][0]]; $('#o6').innerHTML=r.kinds.slice(0,3).map(([t,c],i)=>`<p class="cap">${c} 次</p><div class="toks">`+[...t].map((ch,j)=>`<span class="tk${j<3?' pr':i&&ch!==top[j]?' d-warn':''}">${esc(ch)}</span>`).join('')+'</div>').join('')+(r.kinds.length>3?`<p class="cap">还有 ${r.kinds.length-3} 种没有列出</p>`:'');
+  const k0=o6.fixed||1, text=write(TINY_M,PROMPT,{fixed:k0,acc:o6.acc}), M=margins(TINY_M,PROMPT,text,o6.acc), e2=$('#fig6b'), W=wide(e2), H=240, x0=44, x1=W-10, y0=196, y1=28, X=(i)=>x0+(x1-x0)*(i-.5)/M.length, Y=(g)=>y0-(y0-y1)*(Math.log2(Math.max(g,.0156))+6)/10.4; let q='';
+  [[.0625,'0.0625'],[.25,'0.25'],[1,'1'],[4,'4'],[16,'16']].forEach(([g,l])=>q+=L(x0,Y(g),x1,Y(g),'line',1,'3 4')+T(x0-6,Y(g)+5,l,'muted',{a:'end',size:12.5})); q+=L(x0,y0,x1,y0,'line',1.5);
+  M.forEach(m=>{ const near=m.gap<1&&new Set(m.top).size>1, c=near?'warn':'accent'; q+=L(X(m.i),y0,X(m.i),Y(m.gap),c,near?2.4:W<520?.7:1.4)+Dot(X(m.i),Y(m.gap),c,near?4.5:W<520?1.8:2.6); }); M.forEach(m=>{ if(m.gap<1&&new Set(m.top).size>1){ const xx=X(m.i); q+=T(xx,Y(m.gap)-10,`${m.i}`,'warn',{a:'middle',size:13,halo:true}); } });
+  q+=T(x0,16,'第一名领先多少分','muted',{size:13})+T(x1,H-8,'第几个字；橙色：换一种切法第一名就换人','muted',{a:'end',size:13})+T(x0,y0+18,'1','muted',{size:12.5})+T(x1,y0+18,String(M.length),'muted',{a:'end',size:12.5}); paint(e2,W,H,q);
+  $('#r6a').textContent=r.kinds.length+' 种'; $('#r6b').textContent=r.kinds[0][1]+' 次'; $('#r6c').textContent=r.first?`第 ${r.first} 个字`:'全都一样'; }
+
+/* ———— 接线 ———— */
+['sa','sb','t1'].forEach(i=>$('#'+i).addEventListener('input',draw1));
+['p1','p2','t2','n2'].forEach(i=>$('#'+i).addEventListener('input',draw2)); $('#b2').addEventListener('click',()=>{ seed2++; draw2(); });
+seg('#f3',(v)=>{ fmt3=v; draw3(); }); const set3=(a)=>{ v3=a.slice(); chips3(); draw3(); };
+const back3=()=>{ if(v3.some(v=>Math.abs(v)>1e6)){ fmt3='BF16'; press('#f3','BF16'); } };   // 从 8,388,608 那一组回来时，格式也回到 BF16
+$('#b3a').addEventListener('click',()=>{ back3(); set3([128,.5,.5,-120]); }); $('#b3b').addEventListener('click',()=>{ back3(); set3([.5,.5,128,-120]); }); $('#b3c').addEventListener('click',()=>{ fmt3='FP32'; press('#f3','FP32'); set3([8388608,.5,.5,-8388600]); });
+$('#b4').addEventListener('input',draw4); seg('#m4',(v)=>{ mode4=+v; draw4(); }); let seed4=1;
+$('#b4r').addEventListener('click',()=>{ const r=rng(seed4++), small=()=>Math.floor(r()*5)/4, big=128+4*Math.floor(r()*30); v4=[big,small(),small(),small(),-big+8,small(),small(),small()]; draw4(); }); $('#b4o').addEventListener('click',()=>{ v4=TOY.terms8.slice(); draw4(); });
+seg('#k5',(v)=>{ k5=+v; st5=newFlip(); pool5=null; run5(20000); }); $('#b5').addEventListener('click',()=>run5(20000));
+seg('#t6',(v)=>{ o6.T=+v; draw6(); }); seg('#s6s',(v)=>{ o6.newSeed=v==='1'; draw6(); }); seg('#k6',(v)=>{ o6.fixed=+v; draw6(); }); seg('#a6',(v)=>{ o6.acc=v; draw6(); }); $('#b6').addEventListener('click',()=>{ bs6++; draw6(); });
+const all=()=>{ draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+chips3(); all(); let lastW=innerWidth; addEventListener('resize',()=>{ if(innerWidth!==lastW){ lastW=innerWidth; all(); } });
+/* 实验 05 等滚到附近再算，免得一打开就占着处理器 */
+if('IntersectionObserver' in window){ const io=new IntersectionObserver((es)=>{ if(es.some(e=>e.isIntersecting)&&!st5){ io.disconnect(); run5(20000); } },{rootMargin:'300px'}); io.observe($('#s5')); } else run5(20000);
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
