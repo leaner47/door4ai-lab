@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>断电恢复实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+
+.wrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.panel{background:var(--bg);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.7;min-width:0}
+.panel h3{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 4px}
+.panel ol,.panel ul{list-style:none;margin:0;padding:0}
+.panel li{overflow-wrap:anywhere}
+.blue{color:var(--accent)} .hot{color:var(--warn)} .good{color:var(--ok)} .dim{color:var(--muted)}
+.tag{display:inline-block;min-width:2.2em;margin-right:6px;font-weight:600}
+.btn.go{border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+table.grid{table-layout:fixed}
+table.grid th,table.grid td{padding:5px 3px;text-align:center;font-size:13px;line-height:1.45}
+table.grid th:first-child,table.grid td:first-child{text-align:left;width:22%;color:var(--fg)}
+table.grid td button{all:unset;box-sizing:border-box;display:block;width:100%;padding:4px 0;border-radius:4px;cursor:pointer;text-align:center}
+table.grid td button:focus-visible{outline:2px solid var(--accent)}
+table.grid td button[aria-pressed=true]{background:var(--accent-soft)}
+input[type=range]{accent-color:var(--accent);max-width:100%}
+.svgbox{touch-action:pan-y}
+.nw{white-space:nowrap}
+#t4 th,#t4 td{padding-inline:6px}
+#fig1{cursor:ew-resize}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">断点续跑 · 日志重放 · 幂等键 · 先查再做</div>
+  <h1>断电恢复实验室</h1>
+  <p class="lede">一个三步的出差任务：查酒店，付 480 元定金，给客户发邮件。页面里有一个会断电的小 Agent 和一个假的付款服务，每个数字都是它们当场跑出来的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>拔电源：断在哪一刻，会付两遍钱</h2>
+  <p>每一步，模型先想 1.2 s，写出一张便条；程序照着便条发出请求，一来一回 0.6 s。三步做完，再花 0.6 s 写回答，一共 6 s。</p>
+  <p>上面一排是第一次运行。拖动橙色那条线，选一个断电的时刻；下面一排是重启以后发生的事。先用「从头再来」，把线拖到第 3.0 s 的左边和右边，看账本多不多一笔。再换成另外两种做法，拖到同样的地方。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><div class="seg" id="s1mode"><button data-v="restart" aria-pressed="true">从头再来</button><button data-v="log">记日志</button><button data-v="key">记日志，付款带编号</button></div></div>
+      <div class="ctrl"><label for="x1">断电时刻</label><input id="x1" type="range" min="0.1" max="6" step="0.1" value="4"><b id="x1v">4.0 s</b></div>
+    </div>
+    <svg id="fig1" class="svgbox" viewBox="0 0 480 220" role="img" aria-label="第一次运行与重启以后的时间线"></svg>
+    <div class="readout">
+      <div class="ro" id="r1abox"><b id="r1a">–</b><span>付了几笔</span></div>
+      <div class="ro"><b id="r1b">–</b><span>一共付了</span></div>
+      <div class="ro" id="r1cbox"><b id="r1c">–</b><span>发了几封邮件</span></div>
+      <div class="ro"><b id="r1d">–</b><span>两次运行加起来</span></div>
+    </div>
+    <div class="wrow"><div class="panel"><h3>断电那一刻，硬盘上的日志</h3><ol id="p1log"></ol></div><div class="panel"><h3>最后，付款服务的账本</h3><ol id="p1book"></ol></div></div>
+    <p class="note">蓝色是从日志里照抄的，几乎不花时间；橙色是重复付的款、重复发的信；绿色是请求又发了一遍，但被对方认了出来。用「记日志」时，只有 3.0 s 到 3.6 s 之间还会付两遍。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>6 个断点：把每一种断法都试一遍</h2>
+  <p>每一步有两种断法。「前」是请求还没发出去就断了，「后」是请求发出去了、结果还没记下就断了。三步一共 6 个断点。</p>
+  <p>表里每一格，都是让小 Agent 在那里断一次、再重启跑完，数出来的付款笔数和邮件封数。点一格，下面会列出这一次的完整过程。最后一行多了一种做法：发邮件之前先记一句「要发了」，重启以后看到这句就不再发。它多出一个断点，叫「③缝」：刚记完，还没发，就断了。</p>
+  <div class="lab">
+    <div class="ctrls"><label class="toggle"><input type="checkbox" id="x2"> 发信服务也认编号</label></div>
+    <div class="tw"><table class="grid" id="t2"></table></div>
+    <div class="wrow"><div class="panel"><h3 id="p2h">第一次运行</h3><ol id="p2a"></ol></div><div class="panel"><h3>重启以后</h3><ol id="p2b"></ol></div></div>
+    <p class="note">从上往下看「②后」这一列：只有带编号的两行是 1 笔。再看「③后」和「③缝」：邮件不带编号时，要么可能 2 封，要么可能 0 封，躲不开。勾上「发信服务也认编号」，第三行就全是 1 了。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>逐行重放：消息数组是怎么长回来的</h2>
+  <p>还是第 4.0 s 断电。重启以后，程序从第一行开始跑，每要做一件事，先看日志里有没有。有，就照抄；没有，才真的去做。</p>
+  <p>一下一下点「走一步」，左边是硬盘上的日志，箭头指着正在读的那一行；右边是消息数组。走完一遍，再把「模型的回复也记」关掉，让模型重启后改挑北桥酒店，重走一遍，看最后钱付给了谁，邮件写的是谁。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="x3n" checked> 模型的回复也记</label>
+      <div class="ctrl"><label>再问一次，模型会挑</label><div class="seg q" id="s3pick"><button data-v="0" aria-pressed="false">南风酒店</button><button data-v="1" aria-pressed="true">北桥酒店</button></div></div>
+      <div class="ctrl"><button class="btn go" id="b3step">走一步</button><button class="btn" id="b3all">走到底</button><button class="btn" id="b3re">重来</button></div>
+    </div>
+    <div class="wrow"><div class="panel"><h3>硬盘上的日志（断电时留下的）</h3><ol id="p3log"></ol></div><div class="panel"><h3>重启以后，消息数组</h3><ol id="p3msg"></ol></div></div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>钱付给了</span></div>
+      <div class="ro"><b id="r3b">–</b><span>邮件写的是</span></div>
+      <div class="ro" id="r3cbox"><b id="r3c">–</b><span>对得上吗</span></div>
+    </div>
+    <p class="note">记了模型的回复，不管它这次想挑哪家，都轮不到再问它。没记，它换了主意，工具的结果却还是上一次的。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>编号实验台：同一件事，编号要一样</h2>
+  <p>这里有一个认编号的付款服务。它收到一个没见过的编号，就扣款，并把编号记下来；收到见过的编号，内容也相同，就把原来的回执再还一次；编号相同、内容不同，就拒绝。</p>
+  <p>先选一种取编号的办法，点「付定金」，再点「断电，重启再付」，看对方认不认得出是同一笔。然后点「另一位同事也付」：他是另一个任务，订的是同一家酒店，同样是 480 元，这一笔应该扣。最后试试「同一步，改成 450 元」。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>编号怎么取</label><div class="seg" id="s4key"><button data-v="random">每次随机</button><button data-v="hash">用内容算</button><button data-v="step" aria-pressed="true">任务编号加步号</button></div></div>
+      <div class="ctrl"><button class="btn go" data-act="first">付定金</button><button class="btn go" data-act="again">断电，重启再付</button><button class="btn go" data-act="other">另一位同事也付</button><button class="btn go" data-act="change">同一步，改成 450 元</button><button class="btn" data-act="clear">清空</button></div>
+    </div>
+    <div class="tw"><table id="t4"></table></div>
+    <div class="readout">
+      <div class="ro"><b id="r4a">0</b><span>账本上有几笔</span></div>
+      <div class="ro"><b id="r4b">0</b><span>应该有几笔</span></div>
+      <div class="ro" id="r4cbox"><b id="r4c">–</b><span>对不对</span></div>
+    </div>
+    <p class="note">随机的，重启以后认不出来，多扣一笔。用内容算的，把同事的那一笔当成重复，少扣一笔。任务编号加步号两样都对，内容变了还会被拒绝。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>先查再做：查到的「没有」，可能是假的</h2>
+  <p>付款服务不认编号，但可以查。程序在第 0 s 发出第 1 笔，第 0.1 s 断电。它自动重启以后先去查：付过没有？（查询很快，当作一瞬间。）查到没有，就再付一次。</p>
+  <p>从上往下是时间。看第 1 笔那根斜线落在哪里：它落得比查询早，就查得到；落得比查询晚，就查到一个假的「没有」。拖两个时间，找到会付两笔的地方。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="x5r">断电后多久重启去查</label><input id="x5r" type="range" min="0.05" max="2" step="0.05" value="0.1"><b id="x5rv"></b></div>
+      <div class="ctrl"><label for="x5d">对方多久才入账</label><input id="x5d" type="range" min="0.1" max="2" step="0.05" value="0.3"><b id="x5dv"></b></div>
+      <label class="toggle"><input type="checkbox" id="x5k"> 对方认编号</label>
+    </div>
+    <svg id="fig5" viewBox="0 0 480 330" role="img" aria-label="第一笔付款、查询和第二笔付款的先后"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>第几 s 去查</span></div>
+      <div class="ro"><b id="r5b">–</b><span>查到什么</span></div>
+      <div class="ro" id="r5cbox"><b id="r5c">–</b><span>账本上有几笔</span></div>
+    </div>
+    <p class="note">重启得越快，越容易查到假的「没有」。多等一会儿再查就好了，但要等得比对方最慢的一次还久，而那有多久，你往往不知道。勾上「对方认编号」，怎么拖都只有一笔。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>一天多付多少钱</h2>
+  <p>断电的时刻是随便落的，落进危险的那一段，就多付一笔。任务数是 \(N\)，中途断掉的比例是 \(q\)，危险的时间是 \(w\)，全程是 \(T\)，每天重复的笔数是</p>
+  <div class="eq">\[ N \times q \times \frac{w}{T} \]</div>
+  <p>从头再来，从发出付款请求（第 3.0 s）到最后都是危险的；记日志，危险的只有付款请求在路上的那一会儿；再带编号，就没有危险的时间了。点「模拟」，让小 Agent 在随机的时刻断电 20,000 次，每次都重启跑完，看重复的比例和公式差多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="x6n">每天的任务</label><input id="x6n" type="range" min="0" max="6" step="1" value="3"><b id="x6nv"></b></div>
+      <div class="ctrl"><label for="x6q">中途断掉的</label><input id="x6q" type="range" min="0.1" max="5" step="0.1" value="1"><b id="x6qv"></b></div>
+      <div class="ctrl"><label for="x6w">付款一来一回</label><input id="x6w" type="range" min="0.2" max="6" step="0.2" value="0.6"><b id="x6wv"></b></div>
+      <button class="btn go" id="b6">模拟 20,000 次断电</button>
+    </div>
+    <svg id="fig6" viewBox="0 0 480 170" role="img" aria-label="三种做法每天重复付款的笔数"></svg>
+    <div class="sum" id="s6eq"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r6a">–</b><span>从头再来，每天多付</span></div>
+      <div class="ro warn"><b id="r6b">–</b><span>记日志，每天多付</span></div>
+      <div class="ro ok"><b id="r6c">–</b><span>再带编号，每天多付</span></div>
+    </div>
+    <p class="note" id="n6">把付款一来一回拖长：记日志的那一条涨得最快，因为请求挂在半路上的时间变长了。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/*CORE*/
+/* 会断电的 Agent（虚拟时钟版），规则和 engine.py 相同：每圈 模型想 1.2 s → 请求一来一回 0.6 s → 记日志；最后一圈写回答 0.6 s。
+   请求一发出就收不回来，对方照办；断电只让自己这边消失。toy.py 用 node 跑它，和真进程的结果逐格对过。 */
+const D = (() => {
+  const HOTELS = [{ name: '南风酒店', deposit: 480 }, { name: '北桥酒店', deposit: 450 }];
+  const THINK = 1.2, CALL = 0.6, LAST = 0.6, TASK = 'trip-7';
+  class Cut extends Error {}
+  const world = (o = {}) => ({ payKeys: false, mailKeys: false, ledger: [], outbox: [], seen: {}, mailSeen: {}, ...o });
+  // 对方：付款服务与发信服务
+  function pay(w, key, order) {
+    if (w.payKeys && key in w.seen) {
+      const s = w.seen[key];
+      if (s.order.hotel !== order.hotel || s.order.amount !== order.amount) return { status: 422, error: '同一个编号，内容却不一样' };
+      return { status: 200, receipt: s.receipt, amount: order.amount, again: true };
+    }
+    w.ledger.push({ ...order }); const receipt = 'R-' + w.ledger.length;
+    if (w.payKeys) w.seen[key] = { order: { ...order }, receipt };
+    return { status: 200, receipt, amount: order.amount };
+  }
+  function mail(w, key, m) {
+    if (w.mailKeys && w.mailSeen[key]) return { status: 200, sent: true, again: true };
+    w.mailSeen[key] = 1; w.outbox.push(m.text); return { status: 200, sent: true };
+  }
+  function model(messages, pick) {
+    const last = messages[messages.length - 1], n = messages.filter((m) => m.call).length;
+    if (!n) return { call: 'search' };
+    if (last.hotels) { const h = HOTELS[pick]; return { call: 'pay', hotel: h.name, amount: h.deposit }; }
+    if (last.receipt) { const p = [...messages].reverse().find((m) => m.call === 'pay'); return { call: 'mail', text: '我住' + p.hotel }; }
+    if (last.error) return { text: last.error.startsWith('不知道') ? '酒店订好了。邮件不知道发没发出去，请你看一眼。' : '定金没付成：' + last.error + '。' };
+    return { text: '酒店订好了，邮件也发了。' };
+  }
+  /* 启动一次。cfg：keep 写日志；notes 模型的回复也记；mark 先记后做的工具；pick 这次挑第几家；cutT 第几 s 断电（null 不断） */
+  function start(w, log, cfg, cutT = null) {
+    const c = { keep: true, notes: true, mark: [], pick: 0, payCall: CALL, ...cfg }, bars = [], trace = []; let t = 0, cut = null;
+    const spend = (d, bar) => { if (cutT !== null && cutT < t + d - 1e-9) { bars.push({ ...bar, t0: t, t1: cutT, cut: true }); throw new Cut(); } bars.push({ ...bar, t0: t, t1: t + d }); t = +(t + d).toFixed(6); };
+    const get = (name) => log.find((r) => r.name === name);
+    const write = (name, value) => { if (c.keep && (c.notes || !name.endsWith('模型'))) log.push({ name, value, t }); };
+    const msgs = [{ goal: 1 }];
+    try {
+      for (let step = 1; ; step++) {
+        let r = get(step + ' 模型'), note;
+        if (r) { note = r.value; bars.push({ step, kind: 'think', from: 'log', t0: t, t1: t }); trace.push(['日志', step + ' 模型', note]); }
+        else {
+          note = model(msgs, c.pick); const last = !note.call;
+          spend(last ? LAST : THINK, { step, kind: last ? 'answer' : 'think', from: 'do' });
+          trace.push(['真做', step + ' 模型', note]); write(step + ' 模型', note);
+        }
+        msgs.push(note); if (!note.call) return { bars, trace, end: t, done: true, text: note.text };
+        r = get(step + ' 工具'); let res;
+        if (r) { res = r.value; bars.push({ step, kind: note.call, from: 'log', t0: t, t1: t }); trace.push(['日志', step + ' 工具', res]); }
+        else if (c.mark.includes(note.call) && get(step + ' 动手')) { res = { error: '不知道成没成，没有重做' }; bars.push({ step, kind: note.call, from: 'skip', t0: t, t1: t }); trace.push(['跳过', step + ' 工具', res]); write(step + ' 工具', res); }
+        else {
+          if (c.mark.includes(note.call)) { write(step + ' 动手', {}); if (c.gap === step) { bars.push({ step, kind: note.call, from: 'do', t0: t, t1: t, cut: true }); throw new Cut(); } }
+          const key = c.key ? c.key(step, note) : TASK + ':' + step;
+          const before = w.ledger.length + w.outbox.length;                       // 请求一发出，对方就会办
+          res = note.call === 'search' ? { hotels: 2 } : note.call === 'pay' ? pay(w, key, { hotel: note.hotel, amount: note.amount }) : mail(w, key, note);
+          const hit = w.ledger.length + w.outbox.length > before;
+          const nth = note.call === 'pay' ? w.ledger.length : note.call === 'mail' ? w.outbox.length : 1;
+          spend(note.call === 'pay' ? c.payCall : CALL, { step, kind: note.call, from: 'do', dup: hit && nth > 1, again: !!res.again });
+          trace.push(['真做', step + ' 工具', res]); write(step + ' 工具', res);
+        }
+        msgs.push(res);
+      }
+    } catch (e) { if (!(e instanceof Cut)) throw e; return { bars, trace, end: cutT ?? t, done: false }; }
+  }
+  /* 断一次电再重启到跑完 */
+  function twice(w, cfg, cutT) {
+    const log = [], a = start(w, log, { ...cfg, pick: cfg.pick1 ?? 0 }, cutT), atCut = log.length;
+    if (a.done) return { a, b: null, log, atCut, w };
+    const b = start(w, log, { ...cfg, gap: null, pick: cfg.pick2 ?? 0 }, null);
+    return { a, b, log, atCut, w };
+  }
+  const POINTS = [['1 前', .6], ['1 后', 1.5], ['2 前', 2.4], ['2 后', 3.3], ['3 前', 4.2], ['3 后', 5.1]];
+  return { HOTELS, THINK, CALL, LAST, TASK, world, pay, mail, start, twice, POINTS };
+})();
+/*END CORE*/
+</script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const F = (v, d = 1) => (+v).toFixed(d), M = (v) => Math.round(v).toLocaleString('en-US');
+/* 画法和文章里的图相同：淡底色加描边的圆角块；蓝 = 日志，橙 = 多做的，绿 = 编号，灰与黑 = 平常做的 */
+const T = (x, y, s, col = 'fg', o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.z || 15}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''} style="fill:var(--${col})">${s}</text>`;
+const L = (x1, y1, x2, y2, col = 'line', w = 1.5, dash) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const B = (x, y, w, h, s, col = 'fg', o = {}) => { const g = col === 'fg' || col === 'muted'; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 1).toFixed(1)}" height="${h}" rx="${o.r ?? 4}" style="fill:var(--${g ? 'line' : col});fill-opacity:${g ? .35 : .16};stroke:var(--${col === 'fg' ? 'muted' : col});stroke-width:1.6"/>` + (s ? T(x + w / 2, y + h / 2 + 5, s, col, { a: 'middle', z: o.z || 15 }) : ''); };
+const A = (x1, y1, x2, y2, col, w = 2.2) => { const t = Math.atan2(y2 - y1, x2 - x1), p = (d) => `${(x2 - 10 * Math.cos(t + d)).toFixed(1)} ${(y2 - 10 * Math.sin(t + d)).toFixed(1)}`; return L(x1, y1, x2 - 8 * Math.cos(t), y2 - 8 * Math.sin(t), col, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${p(-.42)} L${p(.42)} z" style="fill:var(--${col})"/>`; };
+/* 图按卡片的实际宽度排版，字号在手机和电脑上一样大 */
+const setSvg = (sel, H, draw) => { const el = $(sel), W = Math.round(Math.max(280, Math.min(960, el.parentElement.clientWidth - 36))); const h = typeof H === 'function' ? H(W) : H; el.setAttribute('viewBox', `0 0 ${W} ${h}`); el.innerHTML = draw(W, h); return W; };
+const seg = (sel, fn) => { const bs = $$(sel + ' button'); bs.forEach((b) => b.addEventListener('click', () => { bs.forEach((x) => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); })); bs.forEach((b) => { if (!b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', 'false'); }); };
+const cls = (id, c) => { $(id).className = 'ro' + (c ? ' ' + c : ''); };
+const say0 = (v) => v.text ? v.text : v.call === 'search' ? '便条：查酒店' : v.call === 'pay' ? `便条：付定金，${v.hotel}，${v.amount} 元` : v.hotels ? '2 家酒店' : v.receipt ? `回执 ${v.receipt}，${v.amount} 元` : v.sent ? '已发出' : v.error;
+const sayMail = (v) => (v.call === 'mail' ? `便条：发邮件，「${v.text}」` : say0(v)).replace(/ (元|家)/g, '\u00a0$1');
+const MODES = { restart: [{ payKeys: false }, { keep: false }], log: [{ payKeys: false }, {}], key: [{ payKeys: true }, {}], mark: [{ payKeys: true }, { mark: ['mail'] }] };
+
+/* ———— 01 ———— */
+let m1 = 'restart';
+const LAB1 = { think: '模型', answer: '答', search: '查', pay: '付', mail: '发' };
+function drawBars(bars, X, y) {
+  let s = '';
+  for (const b of bars) {
+    if (b.from === 'log') continue;
+    const x = X(b.t0), w = X(b.t1) - X(b.t0);
+    const col = b.dup ? 'warn' : b.again ? 'ok' : (b.kind === 'think' || b.kind === 'answer') ? 'muted' : 'fg';
+    const lab = LAB1[b.kind], need = lab.length * 15 + 4;
+    s += B(x, y, w, 34, w >= need ? lab : '', col);
+  }
+  return s;
+}
+function draw1() {
+  const cut = +$('#x1').value, none = cut >= 6; $('#x1v').textContent = none ? '不断电' : F(cut) + ' s';
+  const [wo, cfg] = MODES[m1], w = D.world(wo), r = D.twice(w, cfg, none ? null : cut);
+  setSvg('#fig1', 214, (W) => {
+    const x0 = 12, X = (t) => x0 + (W - 24 - 60) / 6 * t;
+    let s = T(x0, 18, '第一次运行', 'fg', { w: 600 }) + drawBars(r.a.bars, X, 28);
+    if (!none) { const right = X(cut) > W - 90; s += L(X(cut), 20, X(cut), 72, 'warn', 3) + T(X(cut) + (right ? -8 : 8), 50 - (right ? 34 : 0), '断电', 'warn', { a: right ? 'end' : 'start' }); }
+    s += T(x0, 102, none ? '没有断电，不用重启' : '重启以后', none ? 'muted' : 'fg', { w: 600 });
+    if (r.b) {
+      const n = r.b.bars.filter((b) => b.from === 'log').length;
+      for (let i = 0; i < n; i++) s += B(x0 + i * 8, 112, 6, 34, '', 'accent', { r: 2 });
+      s += drawBars(r.b.bars, (t) => X(t) + n * 8 + (n ? 2 : 0), 112);
+    }
+    const ay = 172; s += L(X(0), ay, X(6), ay);
+    for (const t of [0, 1.8, 3, 3.6, 5.4, 6]) s += L(X(t), ay - 4, X(t), ay + 4, 'muted', 1.4) + T(X(t), ay + 21, t + (t === 6 ? ' s' : ''), 'muted', { z: 13, a: 'middle' });
+    return s;
+  });
+  const n = w.ledger.length, e = w.outbox.length;
+  $('#r1a').textContent = n + ' 笔'; cls('#r1abox', n > 1 ? 'warn' : 'ok'); $('#r1b').textContent = M(w.ledger.reduce((a, o) => a + o.amount, 0)) + ' 元';
+  $('#r1c').textContent = e + ' 封'; cls('#r1cbox', e > 1 ? 'warn' : ''); $('#r1d').textContent = F((none ? 6 : cut) + (r.b ? r.b.end : 0)) + ' s';
+  const keep = m1 !== 'restart', lg = keep ? r.log.slice(0, r.atCut) : [];
+  $('#p1log').innerHTML = !keep ? '<li class="dim">这种做法不写日志，什么都没有</li>' : lg.length ? lg.map((l) => `<li class="blue"><span class="tag">${l.name}</span>${sayMail(l.value)}</li>`).join('') : '<li class="dim">一行都还没写</li>';
+  $('#p1book').innerHTML = w.ledger.map((o, i) => `<li class="${i ? 'hot' : ''}"><span class="tag">R-${i + 1}</span>${o.hotel}　${o.amount} 元</li>`).join('');
+}
+$('#x1').addEventListener('input', draw1); seg('#s1mode', (v) => { m1 = v; draw1(); });
+{ const el = $('#fig1'); let on = false; const mv = (e) => { const r = el.getBoundingClientRect(), W = el.viewBox.baseVal.width, x = (e.clientX - r.left) / r.width * W; const t = (x - 12) / ((W - 84) / 6); $('#x1').value = Math.max(.1, Math.min(6, t)).toFixed(1); draw1(); };
+  el.addEventListener('pointerdown', (e) => { on = true; el.setPointerCapture(e.pointerId); mv(e); }); el.addEventListener('pointermove', (e) => on && mv(e)); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => on = false); }
+
+/* ———— 02 ———— */
+const ROW2 = [['restart', '从头再来'], ['log', '记日志'], ['key', '记日志，付款带编号'], ['mark', '同上，邮件先记再发']];
+let sel2 = ['log', '2 后'];
+function run2(k, p) {
+  const [wo, cfg] = MODES[k], w = D.world({ ...wo, mailKeys: $('#x2').checked });
+  if (p === '3 缝') return k === 'mark' ? D.twice(w, { ...cfg, gap: 3 }, null) : null;
+  return D.twice(w, cfg, D.POINTS.find((q) => q[0] === p)[1]);
+}
+const nameP = (p) => '①②③'[+p[0] - 1] + p[2];
+function trace(el, run, killed) {
+  const rows = run ? run.trace.map(([h, n, v]) => `<li class="${h === '日志' ? 'blue' : ''}"><span class="tag">${h}</span>${n}　${sayMail(v)}</li>`) : [];
+  if (killed) rows.push(`<li class="hot">${killed}</li>`); $(el).innerHTML = rows.join('');
+}
+function draw2() {
+  const ps = [...D.POINTS.map((q) => q[0]), '3 缝'];
+  $('#t2').innerHTML = '<thead><tr><th>断在哪里</th>' + ps.map((p) => `<th>${nameP(p)}</th>`).join('') + '</tr></thead><tbody>' + ROW2.map(([k, n]) => `<tr><td>${n}</td>` + ps.map((p) => {
+    const r = run2(k, p); if (!r) return '<td class="dim">–</td>'; const a = r.w.ledger.length, b = r.w.outbox.length;
+    return `<td><button data-k="${k}" data-p="${p}" aria-pressed="${sel2[0] === k && sel2[1] === p}" aria-label="${n}，断在${nameP(p)}，付款 ${a} 笔，邮件 ${b} 封"><span class="${a !== 1 ? 'hot' : ''}">${a} 笔</span><br><span class="${b !== 1 ? 'hot' : ''}">${b} 封</span></button></td>`;
+  }).join('') + '</tr>').join('') + '</tbody>';
+  $$('#t2 button').forEach((b) => b.addEventListener('click', () => { sel2 = [b.dataset.k, b.dataset.p]; draw2(); }));
+  const r = run2(...sel2), sent = sel2[1].endsWith('后');
+  $('#p2h').textContent = `第一次运行，断在 ${nameP(sel2[1])}`;
+  trace('#p2a', r.a, sent ? '断电：请求已经发出去，结果没来得及记' : sel2[1] === '3 缝' ? '断电：刚记完「要发了」，还没发' : '断电：模型还在想，请求没发'); trace('#p2b', r.b);
+}
+$('#x2').addEventListener('change', draw2);
+
+/* ———— 03 ———— */
+let pick3 = 1, k3 = 0, r3;
+function reset3() { k3 = 0; r3 = D.twice(D.world(), { notes: $('#x3n').checked, pick2: pick3 }, 4.0); draw3(); }
+function draw3() {
+  const tr = r3.b.trace, done = tr.slice(0, k3), kept = r3.log.slice(0, r3.atCut), next = tr[k3];
+  $('#p3log').innerHTML = kept.map((l) => { const used = done.some((t) => t[0] === '日志' && t[1] === l.name), cur = next && next[0] === '日志' && next[1] === l.name; return `<li class="${used ? 'blue' : ''}"><span class="tag" style="min-width:1.2em">${cur ? '→' : used ? '✓' : ''}</span>${l.name}　${sayMail(l.value)}</li>`; }).join('') || '<li class="dim">空的</li>';
+  $('#p3msg').innerHTML = '<li><span class="tag">用户</span>订酒店，付定金，给客户发邮件</li>' + done.map(([h, n, v]) => `<li class="${h === '日志' ? 'blue' : v.hotel === '北桥酒店' || (v.text || '').includes('北桥') ? 'hot' : ''}"><span class="tag">${h}</span>${n}　${sayMail(v)}</li>`).join('') + (next ? '' : '<li class="dim">跑完了</li>');
+  const fin = !next, paid = r3.w.ledger.map((o) => o.hotel.slice(0, 2)).join('、'), wrote = r3.w.outbox.map((s) => s.slice(2, 4)).join('、');
+  $('#r3a').textContent = paid; $('#r3b').textContent = fin ? wrote : '还没发'; const ok = paid === wrote;
+  $('#r3c').textContent = fin ? (ok ? '对得上' : '对不上') : '–'; cls('#r3cbox', fin ? (ok ? 'ok' : 'warn') : '');
+  $('#b3step').disabled = $('#b3all').disabled = fin;
+}
+$('#b3step').addEventListener('click', () => { k3 = Math.min(k3 + 1, r3.b.trace.length); draw3(); }); $('#b3all').addEventListener('click', () => { k3 = r3.b.trace.length; draw3(); });
+$('#b3re').addEventListener('click', reset3); $('#x3n').addEventListener('change', reset3); seg('#s3pick', (v) => { pick3 = +v; reset3(); });
+
+/* ———— 04 ———— */
+let key4 = 'step', w4 = D.world({ payKeys: true }), rows4 = [], want4 = new Set();
+const fnv = (s) => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(s)) h = Math.imul(h ^ c, 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); };
+const mk4 = (task, o) => key4 === 'random' ? [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('') : key4 === 'hash' ? fnv(o.hotel + o.amount) : task + ':2';
+const ACT = { first: ['付定金', 'trip-7', 480], again: ['重启再付', 'trip-7', 480], other: ['同事也付', 'trip-8', 480], change: ['改成 450', 'trip-7', 450] };
+function draw4() {
+  $('#t4').innerHTML = '<thead><tr><th>动作</th><th>编号</th><th>金额</th><th>对方的回答</th></tr></thead><tbody>' + (rows4.length ? rows4.map((r) => `<tr><td>${r.n}</td><td class="good nw">${r.key}</td><td class="nw">${r.amount} 元</td><td class="${r.c}">${r.say}</td></tr>`).join('') : '<tr><td class="dim" colspan="4">还没有请求</td></tr>') + '</tbody>';
+  const a = w4.ledger.length, b = want4.size; $('#r4a').textContent = a; $('#r4b').textContent = b; $('#r4c').textContent = !rows4.length ? '–' : a === b ? '对' : a > b ? `多扣 ${a - b} 笔` : `少扣 ${b - a} 笔`; cls('#r4cbox', !rows4.length ? '' : a === b ? 'ok' : 'warn');
+}
+$$('[data-act]').forEach((b) => b.addEventListener('click', () => {
+  const act = b.dataset.act; if (act === 'clear') { w4 = D.world({ payKeys: true }); rows4 = []; want4 = new Set(); return draw4(); }
+  const [n, task, amount] = ACT[act], o = { hotel: '南风酒店', amount }, key = mk4(task, o), r = D.pay(w4, key, o);
+  want4.add(task);
+  rows4.push({ n, key, amount, say: r.status === 422 ? '拒绝：编号一样，内容不同' : r.again ? `见过，还是 ${r.receipt}` : `扣款，${r.receipt}`, c: r.status === 422 ? 'dim' : r.again ? 'good' : '' }); if (rows4.length > 8) rows4.shift(); draw4();
+}));
+seg('#s4key', (v) => { key4 = v; w4 = D.world({ payKeys: true }); rows4 = []; want4 = new Set(); draw4(); });
+
+/* ———— 05 ———— */
+function race(r, d, keyed) { // 第 1 笔 0 s 发出、d 入账；0.1 s 断电；0.1 + r 去查；查到「没有」就再付
+  const w = D.world({ payKeys: keyed }), ask = 0.1 + r, o = { hotel: '南风酒店', amount: 480 }, ev = [[d, 1], [ask, 0]].sort((a, b) => a[0] - b[0] || b[1] - a[1]); let found = null;
+  for (const [, k] of ev) { if (k) D.pay(w, 'trip-7:2', o); else found = w.ledger.length > 0; }
+  if (!found) D.pay(w, 'trip-7:2', o); return { w, ask, found, second: found ? null : ask + d };
+}
+function draw5() {
+  const r = +$('#x5r').value, d = +$('#x5d').value, keyed = $('#x5k').checked; $('#x5rv').textContent = F(r, 2) + ' s'; $('#x5dv').textContent = F(d, 2) + ' s';
+  const q = race(r, d, keyed), end = Math.max(d, q.ask, q.second || 0);
+  setSvg('#fig5', 340, (W) => {
+    const xa = W < 420 ? 128 : W * .3, xb = W - (W < 420 ? 74 : W * .16), Y = (t) => 60 + t / end * 236;
+    let s = B(xa - 44, 6, 88, 30, '你的程序') + B(xb - 40, 6, 80, 30, '付款服务') + L(xa, 36, xa, 330, 'line', 1.5, '4 4') + L(xb, 36, xb, 330, 'line', 1.5, '4 4');
+    const ev = [[0, '发出', 'muted'], [.1, '断电', 'warn'], [q.ask, q.found ? '查到了' : '没查到', 'accent']]; let ly = -99;
+    for (const [t, n, c] of ev) { ly = Math.max(Y(t) + 5, ly + 19); s += T(xa - 14, ly, `${F(t, 2)} s ${n}`, c, { a: 'end', z: 14 }); }
+    s += L(xa, Y(.1) - 9, xa, Y(.1) + 9, 'warn', 3);
+    s += A(xa + 4, Y(0), xb - 4, Y(d), 'fg') + T(xb + 8, Y(d) + 5, '480 元', 'fg', { z: 14 });
+    s += L(xa + 4, Y(q.ask), xb - 4, Y(q.ask), 'accent', 1.8, '5 4');
+    if (q.second) { const y2 = Math.max(Y(q.second), Y(d) + 20); s += A(xa + 4, Y(q.ask) + 3, xb - 4, Y(q.second), keyed ? 'ok' : 'warn') + T(xb + 8, y2 + 5, keyed ? '认出来' : '又 480 元', keyed ? 'ok' : 'warn', { z: 14 }); }
+    return s;
+  });
+  const n = q.w.ledger.length; $('#r5a').textContent = F(q.ask, 2) + ' s'; $('#r5b').textContent = q.found ? '付过了' : '没有'; $('#r5c').textContent = n + ' 笔'; cls('#r5cbox', n > 1 ? 'warn' : 'ok');
+}
+for (const id of ['#x5r', '#x5d', '#x5k']) $(id).addEventListener('input', draw5);
+
+/* ———— 06 ———— */
+const NS6 = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5]; let sim6 = null;
+const par6 = () => { const N = NS6[+$('#x6n').value], q = +$('#x6q').value / 100, w = +$('#x6w').value, T0 = 5.4 + w; return { N, q, w, T: T0, d: { restart: T0 - 3, log: w, key: 0 } }; };
+function draw6() {
+  const p = par6(); $('#x6nv').textContent = M(p.N) + ' 个'; $('#x6qv').textContent = F(p.q * 100) + '%'; $('#x6wv').textContent = F(p.w) + ' s';
+  const rows = [['restart', '从头再来'], ['log', '记日志'], ['key', '再带编号']].map(([k, n]) => ({ k, n, v: p.N * p.q * p.d[k] / p.T, s: sim6 && p.N * p.q * sim6[k] / 20000 })), mx = rows[0].v;
+  const f = (v) => v >= 100 || v === 0 ? M(v) : v >= 10 ? F(v).replace(/\.0$/, '') : F(v, 2);
+  setSvg('#fig6', 164, (W) => rows.map((r, i) => { const y = 10 + i * 52, U = (W - 84 - 104) / mx, bw = U * r.v, lx = 92 + Math.max(bw, U * (r.s || 0)); return T(74, y + 22, r.n, 'fg', { a: 'end' }) + (bw ? B(84, y, bw, 32, '', 'warn') : L(84, y, 84, y + 32, 'ok', 2.5)) + T(lx, y + (r.s === null ? 22 : 14), f(r.v) + ' 笔', r.v ? 'warn' : 'ok') + (r.s === null ? '' : L(84 + U * r.s, y - 4, 84 + U * r.s, y + 36, 'fg', 2) + T(lx, y + 31, '模拟 ' + f(r.s), 'muted', { z: 13 })); }).join(''));
+  const k = (s) => katex.renderToString(s, { throwOnError: false }), num = (v) => M(v).replace(/,/g, '{,}'), eq = (v) => Math.abs(v - +f(v).replace(/,/g, '')) < 1e-9 ? '=' : '\\approx';
+  $('#s6eq').innerHTML = '从头再来：' + k(`${num(p.N)}\\times ${+p.q.toFixed(3)}\\times\\frac{${F(p.d.restart)}}{${F(p.T)}}${eq(rows[0].v)} ${f(rows[0].v).replace(/,/g, '{,}')}`) + ' 笔<br>记日志：' + k(`${num(p.N)}\\times ${+p.q.toFixed(3)}\\times\\frac{${F(p.w)}}{${F(p.T)}}${eq(rows[1].v)} ${f(rows[1].v).replace(/,/g, '{,}')}`) + ' 笔';
+  $('#r6a').textContent = M(rows[0].v * 480) + ' 元'; $('#r6b').textContent = M(rows[1].v * 480) + ' 元'; $('#r6c').textContent = '0 元';
+}
+for (const id of ['#x6n', '#x6q', '#x6w']) $(id).addEventListener('input', () => { if (id === '#x6w') sim6 = null; draw6(); });
+$('#b6').addEventListener('click', () => {
+  const p = par6(), out = { restart: 0, log: 0, key: 0 };
+  for (let i = 0; i < 20000; i++) { const t = Math.random() * p.T; for (const k in out) { const [wo, c] = MODES[k], w = D.world(wo); D.twice(w, { ...c, payCall: p.w }, t); if (w.ledger.length > 1) out[k]++; } }
+  sim6 = out; draw6();
+});
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+reset3(); all();
+let lastW = 0; addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== lastW) { lastW = w; all(); } });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
