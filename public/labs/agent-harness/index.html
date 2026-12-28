@@ -53,12 +53,20 @@ svg text{font-family:var(--sans)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+ol,ul{padding-left:1.3em;margin:12px 0}
+.why{font-size:15.5px;line-height:1.75;background:var(--bg);border-radius:6px;padding:10px 14px;margin:14px 0 0}
+.why b{color:var(--accent)} .why.bad b{color:var(--warn)}
+.tkrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13.5px;margin-top:8px}
+.tkrow .lb{color:var(--muted);width:100%}
+.tkrow i{font-style:normal;border:1.5px solid var(--ok);border-radius:4px;padding:1px 6px;white-space:pre}
+.tkrow i.d{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
 /* 00：对话记录 */
 .cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
 @media (max-width:760px){.cols{grid-template-columns:1fr}}
-.msgs{font-family:var(--mono);font-size:12.5px;line-height:1.55;border:1px solid var(--line);border-radius:6px;padding:10px 12px;max-height:440px;overflow:auto;background:var(--bg)}
+.msgs{font-family:var(--mono);font-size:12.5px;line-height:1.55;border:1px solid var(--line);border-radius:6px;padding:10px 12px;max-height:560px;overflow:auto;background:var(--bg)}
 .msg{margin:0 0 8px;padding:6px 8px;border-left:3px solid var(--line);border-radius:3px;white-space:pre-wrap;word-break:break-word}
 .msg.user{border-color:var(--muted)} .msg.assistant{border-color:var(--accent)} .msg.tool{border-color:var(--ok)}
 .msg.tool.err{border-color:var(--warn)}
@@ -89,7 +97,7 @@ pre.file .del{background:var(--warn-soft);display:inline-block;min-width:100%;te
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--muted);font-size:12px}
-td.num{text-align:right}
+td.num,th.num{text-align:right}
 .tw{overflow-x:auto}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -100,33 +108,41 @@ td.num{text-align:right}
 <header class="lab-intro">
   <div class="eyebrow">Agent · Harness · 上下文 · 工具 · 权限</div>
   <h1>Harness 实验室</h1>
-  <p class="lede">模型只会输出文字，替它动手、替它管上下文、替它拦住危险动作的，是外面那层程序。下面五个实验都在页面里真实运行：一个迷你 harness、真实分词器计数、三种编辑格式的真解析器。</p>
+  <p class="lede">模型只会输出文字；替它动手、替它管上下文、替它拦住危险动作的，是外面那层程序。下面五个实验都在页面里真的跑：一个迷你 harness、真实分词器计数、三种编辑格式的真解析器。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>拆掉一个部件，看任务在哪一步坏掉</h2>
-  <p>任务：「把服务端口从 8080 改成 9090，并确保测试通过」。项目里有三个文件：<code>config.json</code>、<code>app.js</code>，以及一份七十多行的旧日志 <code>server.log</code>。模型用规则模拟，它的每一步决定都写死了；文件读写、搜索、测试、token 计数、窗口上限，都是页面里一个迷你 harness 真实在做。关掉某个部件，看会发生什么。</p>
+  <p>任务和正文一样：「把服务端口从 8080 改成 9090，并确保测试通过」。项目里有 <code>config.json</code>、<code>app.js</code> 和 75 行旧日志 <code>server.log</code>。模型按规则模拟，每一步写什么是写死的；搜索、替换、数 token、查窗口上限，都由页面里这个迷你 harness 真的执行。测试做了简化：不启动服务，只读 <code>config.json</code> 的端口和 <code>app.js</code> 里 <code>listen</code> 括号中的内容。</p>
+  <p>窗口取 8,192 个 token，给输出留 2,048 个，剩下 \(8192 - 2048 = 6144\) 个就是每次请求的输入上限。</p>
+  <ol>
+    <li>先不动开关，从上往下读记录：蓝边是模型写的，绿边是工具结果，橙边是出错或被拒绝的结果，带底色的是 harness 自己做的事。</li>
+    <li>一次关掉一个部件，看记录停在哪里、哪根柱子越过了线。看完再打开。</li>
+    <li>最后关掉「记忆」。这时任务照样完成；再勾上「第 4 次之后关掉窗口」，才看得出差别。</li>
+  </ol>
   <div class="lab">
     <div class="ctrls parts" id="parts0"></div>
+    <div class="ctrls"><label class="toggle" style="white-space:normal"><input type="checkbox" id="night0">第 4 次之后关掉窗口，第二天说「接着昨天的做」</label></div>
     <div class="cols">
-      <div class="msgs" id="msgs0" aria-live="polite"></div>
+      <div class="msgs" id="msgs0" aria-live="polite" tabindex="0"></div>
       <div>
-        <svg id="fig0" viewBox="0 0 420 300" role="img" aria-label="每次模型调用的输入 token 与窗口上限"></svg>
+        <svg id="fig0" viewBox="0 0 420 300" role="img" aria-label="每次请求的输入 token 与上限"></svg>
         <div class="readout">
-          <div class="ro" id="ro0a"><b id="r0a">–</b><span>任务结果（页面独立重跑测试）</span></div>
+          <div class="ro" id="ro0a"><b id="r0a">–</b><span>任务结果（页面另外重跑一次测试）</span></div>
           <div class="ro"><b id="r0b">–</b><span>模型调用次数</span></div>
-          <div class="ro"><b id="r0c">–</b><span>峰值输入 token</span></div>
+          <div class="ro"><b id="r0c">–</b><span>最大的一次请求 token</span></div>
           <div class="ro" id="ro0d"><b id="r0d">–</b><span><code>server.log</code></span></div>
         </div>
+        <p class="why" id="why0"></p>
       </div>
     </div>
-    <p class="note" id="note0">注意看：每个部件坏掉的方式都不一样。没有循环，停在第一个 tool_use；没有工具执行，模型只会「说」怎么改；没有错误回填，第一次测试失败就中断；没有上下文管理，日志把窗口撑爆；没有权限确认，一个「顺手」的删除就真的执行了。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>这一步是程序在做，还是又调了一次模型</h2>
-  <p>Harness 的主体是确定性的代码，但有些环节需要读懂语义，它会再调一次模型（常常是更小、更便宜的那个）。给下面 14 个动作分类，再点「揭晓」。</p>
+  <p>Harness 的主体是普通代码，但有些环节要读懂内容才能做，它会再调一次模型。判断的办法是问自己：<b>能不能把它写成一行「如果……就……」？</b>能，就是程序；要先读懂一段话的意思才能决定，就是模型。</p>
+  <p>给下面 14 个动作逐个选「程序」或「模型」，再点「揭晓」看答案和理由。</p>
   <div class="lab">
     <div class="cards" id="cards1"></div>
     <div class="ctrls" style="margin-top:14px;margin-bottom:0">
@@ -138,36 +154,43 @@ td.num{text-align:right}
       <div class="ro ok"><b id="r1b">–</b><span>答对</span></div>
       <div class="ro acc"><b id="r1c">–</b><span>程序 : 模型（标准答案）</span></div>
     </div>
-    <p class="note">注意看：凡是「判断这段话什么意思」的环节，都绕不开模型；凡是「按规则执行」的环节，都应该是代码，因为代码可预测、可测试、不花 token。权限判断两种都有：规则表能挡住 <code>rm -rf</code>，但挡不住一段改写过的危险请求。</p>
+    <p class="note">注意看：要「读懂这段话什么意思」的，都绕不开模型；「按规则执行」的，都应该写成代码，因为代码每次结果都一样、可以测试、不花 token。权限两种都有：名单能挡住 <code>rm</code> 开头的命令，挡不住换了写法的同一件事。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>按需加载：先给目录，用到再展开</h2>
-  <p>工具定义和 skill 说明每一轮都要发给模型。全部预先塞进去，还没开始干活窗口就少了一截；按需加载只先放一个「搜索工具」和每个 skill 的一行描述，用到时再把完整定义取回来。下面的 token 由真实分词器对 JSON 和文字计数。</p>
+  <p>工具定义和 skill（一份写好的做事说明）每次请求都要带着。两种放法：</p>
+  <ul>
+    <li><b>全部预加载</b>：\(N\) 个工具的完整定义，加上每个 skill 的全文，一开始就都放进去。</li>
+    <li><b>按需加载</b>：只放一个搜索工具，加上每个 skill 的一行描述；用到哪个，再把哪个的完整内容取回来。</li>
+  </ul>
+  <p>默认值和正文一样：58 个写得很详细的工具、12 个 skill。先看两根柱子差多少，再把窗口切到「8K（正文）」，看预加载还能不能放下；然后拖「这次用到几个工具」，看按需加载的柱子怎么慢慢变长。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="n2">工具总数</label><input id="n2" type="range" min="5" max="300" step="1" value="58"><b id="n2v">58</b></div>
       <div class="ctrl"><label>每个工具的说明</label><div class="seg" id="d2"></div></div>
-      <div class="ctrl"><label for="k2">这次任务用到</label><input id="k2" type="range" min="1" max="10" step="1" value="3"><b id="k2v">3</b></div>
+      <div class="ctrl"><label for="k2">这次用到几个工具</label><input id="k2" type="range" min="1" max="10" step="1" value="1"><b id="k2v">1</b></div>
       <div class="ctrl"><label for="m2">skill 数</label><input id="m2" type="range" min="0" max="60" step="1" value="12"><b id="m2v">12</b></div>
       <div class="ctrl"><label for="b2">每个 SKILL.md 正文</label><input id="b2" type="range" min="500" max="8000" step="100" value="2000"><b id="b2v">2000</b></div>
       <div class="ctrl"><label>窗口</label><div class="seg" id="w2"></div></div>
     </div>
-    <svg id="fig2" viewBox="0 0 800 200" role="img" aria-label="全部预加载与按需加载占用窗口的对比"></svg>
+    <svg id="fig2" viewBox="0 0 640 190" role="img" aria-label="全部预加载与按需加载占用窗口的对比"></svg>
     <div class="readout">
-      <div class="ro warn"><b id="r2a">–</b><span>全部预加载：每轮固定占用</span></div>
-      <div class="ro ok"><b id="r2b">–</b><span>按需加载：每轮固定占用</span></div>
+      <div class="ro warn"><b id="r2a">–</b><span>全部预加载：每次请求带着</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span>按需加载：每次请求带着</span></div>
       <div class="ro"><b id="r2c">–</b><span>按需加载省下</span></div>
       <div class="ro acc"><b id="r2d">–</b><span>预加载占窗口</span></div>
     </div>
+    <div class="eq" id="eq2"></div>
     <p class="note" id="note2"></p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>同一处修改，三种编辑格式</h2>
-  <p>改文件这件事，不同的 harness 让模型用不同的格式表达：整份重写、精确替换一段原文（<code>str_replace</code>）、带上下文的补丁（Codex 的 <code>apply_patch</code>）。下面三个框里是模型的输出，页面里有三个真解析器把它们应用到同一份 <code>prices.py</code> 上。框里的文字可以直接改；也可以点按钮注入模型常犯的错。</p>
+  <p>正文第 6 次调用要改的是 <code>app.js</code> 第 28 行：<code>server.listen(8080);</code> 改成 <code>server.listen(cfg.port);</code>。同一处修改，模型可以用三种格式来写：整份重写、精确替换（<code>str_replace</code>）、补丁（Codex 的 <code>apply_patch</code>）。</p>
+  <p>下面三个框里是模型的输出，页面里有三个真的解析器，各自把它应用到同一份 <code>app.js</code> 上。先看表里的 token 数差多少；再点一个错误按钮，看哪一种拒绝、哪一种照样改成、哪一种报了成功却改坏了。框里的字也可以自己改。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="btns" id="err3"></div>
@@ -182,29 +205,42 @@ td.num{text-align:right}
     </div>
     <div class="ctrls" style="margin-top:14px;margin-bottom:0"><div class="ctrl"><label>看哪种格式的结果</label><div class="seg" id="v3"></div></div></div>
     <pre class="file" id="f3"></pre>
-    <p class="note">注意看：整份重写最贵，而且模型一偷懒写「其余不变」就会删掉代码，解析器却照样「成功」；<code>str_replace</code> 最严格，原文差一个空格或出现两次就拒绝；<code>apply_patch</code> 按上下文定位，还会逐级放宽（先精确、再忽略行尾空格、再忽略首尾空格），所以缩进写错一格也能打上去。哪种格式好用，取决于模型训练时练的是哪一种。</p>
+    <p class="note">注意看：整份重写最贵，模型一偷懒写「中间的代码不变」就会丢代码，解析器却照样报成功。<code>str_replace</code> 最严格，原文差一个空格或出现两次就拒绝。<code>apply_patch</code> 按原文定位，比较时逐级放宽（一字不差、忽略行尾空格、忽略首尾空格、统一标点），所以缩进多一格也能打上。拒绝不是坏事：文件没动，模型看到原因还能重写。</p>
   </div>
 </section>
 
 <section id="s4">
-  <h2><span class="n">04</span>Harness 每一轮拼出来的请求，和前缀缓存</h2>
-  <p>每次调用模型前，harness 都要把系统提示、工具定义、记忆文件、历史和最新的工具结果按顺序拼成一个请求。拼法决定了两件事：前后两轮的请求有多长一段完全相同（这一段可以命中服务端的前缀缓存），以及每轮要付多少钱。下面对相邻两轮请求真实分词，再逐个 token 比较最长公共前缀。</p>
+  <h2><span class="n">04</span>Harness 每次拼出来的请求，和前缀缓存</h2>
+  <p>请求一次比一次长，每次都把上一次的内容再带一遍（清理过旧结果的那次除外）。服务端从第一个 token 开始逐个比，和上一次完全相同的那一段可以直接用缓存；遇到第一个不同就停，后面全部重算。</p>
+  <p>下面把相邻两次请求真的分词、逐个 token 比较。费用按正文用的 Claude Sonnet 5.6 的倍率算：命中的部分 0.05 倍，重算并存起来的部分 1.25 倍。</p>
+  <ol>
+    <li>默认是正文那次运行的第 7 次请求。先看虚线：左边相同，右边是新加的。</li>
+    <li>三个开关一次开一个，看虚线跳到哪里；再看下面两排 token，找到第一个不同的那个。</li>
+    <li>关掉开关，把「第几次请求」拖到 5：harness 在这之前清理过旧结果，看清理也会打碎缓存。</li>
+    <li>换成「更长的会话」，拖轮数，看历史越长，打碎一次缓存越亏。</li>
+  </ol>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="h4">已进行轮数</label><input id="h4" type="range" min="1" max="40" step="1" value="12"><b id="h4v">12</b></div>
+      <div class="ctrl"><label>哪段会话</label><div class="seg" id="seg4"></div></div>
+      <div class="ctrl"><label for="h4" id="h4l">第几次请求</label><input id="h4" type="range" min="2" max="8" step="1" value="7"><b id="h4v">7</b></div>
+    </div>
+    <div class="ctrls">
       <label class="toggle"><input type="checkbox" id="o4a">系统提示开头写当前时间</label>
       <label class="toggle"><input type="checkbox" id="o4b">工具定义放在历史后面</label>
-      <label class="toggle"><input type="checkbox" id="o4c">每轮按相关度重排工具</label>
+      <label class="toggle"><input type="checkbox" id="o4c">每次把工具换个顺序</label>
     </div>
-    <svg id="fig4" viewBox="0 0 800 220" role="img" aria-label="相邻两轮请求的组成与缓存命中部分"></svg>
+    <svg id="fig4" viewBox="0 0 640 220" role="img" aria-label="相邻两次请求的组成与缓存命中部分"></svg>
     <div class="legend" id="leg4"></div>
     <div class="readout">
-      <div class="ro"><b id="r4a">–</b><span>这一轮请求 token</span></div>
-      <div class="ro ok"><b id="r4b">–</b><span>与上一轮相同的前缀</span></div>
-      <div class="ro warn"><b id="r4c">–</b><span>需要重新计算</span></div>
+      <div class="ro"><b id="r4a">–</b><span>这次请求 token</span></div>
+      <div class="ro ok"><b id="r4b">–</b><span>和上一次相同的开头</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>要重新算</span></div>
       <div class="ro acc"><b id="r4d">–</b><span>输入费用（不缓存 = 100%）</span></div>
     </div>
-    <p class="note" id="note4">注意看：三个开关各自都会把缓存打碎。稳定的东西放前面、只在末尾追加，是 harness 拼请求的第一原则。</p>
+    <div class="eq" id="eq4"></div>
+    <div class="tkrow" id="tk4a"></div>
+    <div class="tkrow" id="tk4b"></div>
+    <p class="note" id="note4">注意看：打开「写当前时间」，两排 token 里只有秒数不同，后面一字不差的内容却全部要重算，费用反而超过 100%，因为每次都在花 1.25 倍的价钱存一份下次用不上的东西。稳定的放前面，新的只往末尾加。</p>
   </div>
 </section>
 
@@ -213,6 +249,261 @@ td.num{text-align:right}
 <script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/*HARNESS*/
+/* 迷你 harness：文章（toy.py 经 run.mjs 调用）和实验 00 / 03 / 04 用的是同一份代码。
+   改这里之后重跑 python3 labs-src/agent-harness/toy.py，它会把本文件原样写进实验页的 HARNESS 标记之间。
+   请求按工具调用那一讲的 Qwen 式模板拼成一串文字；特殊 token 各算 1 个，其余交给 o200k 分词器。 */
+const HX = (() => {
+  const SPLIT = /(<\|im_start\|>|<\|im_end\|>|<tool_call>|<\/tool_call>|<tool_response>|<\/tool_response>)/;
+  const SPECIAL = ['<|im_start|>', '<|im_end|>', '<tool_call>', '</tool_call>', '<tool_response>', '</tool_response>'];
+  let encoder = null, bytesOf = null; const cache = new Map();
+  const setEncoder = (f, bytes) => { encoder = f; bytesOf = bytes; cache.clear(); };
+  const rough = (s) => s.match(/[\s\S]{1,3}/g) || [];           // 分词器没加载时的粗略估算
+  const encPart = (s) => { let r = cache.get(s); if (!r) { r = encoder ? encoder(s) : rough(s); cache.set(s, r); } return r; };
+  const ids = (s) => { const out = []; for (const p of s.split(SPLIT)) { if (!p) continue; const k = SPECIAL.indexOf(p); if (k >= 0) out.push(-1 - k); else for (const t of encPart(p)) out.push(t); } return out; };
+  const count = (s) => ids(s).length;
+  // token 编号 → 文字片段；一个字被切成几个 token 时合并显示
+  const pieces = (xs) => { const out = []; let buf = []; for (const id of xs) { if (id < 0) { out.push(SPECIAL[-id - 1]); continue; } if (!bytesOf) { out.push(String(id)); continue; } buf.push(...bytesOf(id)); const t = new TextDecoder().decode(new Uint8Array(buf)); if (!t.includes('\ufffd')) { out.push(t); buf = []; } } return out; };
+  // JSON 写成「逗号、冒号后面带空格」的样子，和工具调用那一讲一致
+  const J = (v) => Array.isArray(v) ? '[' + v.map(J).join(', ') + ']' : (v && typeof v === 'object') ? '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + J(x)).join(', ') + '}' : JSON.stringify(v);
+
+  /* ---- 项目里的文件 ---- */
+  const LOG_LINES = 75;
+  const LOG = (() => {
+    let s = 20261012; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const paths = ['GET /api/items', 'GET /api/items/8081', 'GET /healthz', 'GET /api/items/8080', 'POST /api/orders'];
+    let out = '';
+    for (let i = 0; i < LOG_LINES; i++) {
+      const h = 9 + Math.floor(i / 40), m = Math.floor((i % 40) * 1.5), sec = Math.floor(r() * 60);
+      const code = r() < 0.9 ? 200 : (r() < 0.5 ? 404 : 500);
+      out += `2026-10-12 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')} INFO ${paths[Math.floor(r() * paths.length)]} ${code} ${1 + Math.floor(r() * 180)} ms listen=0.0.0.0 port=8080 worker=${1 + Math.floor(r() * 4)}\n`;
+    }
+    return out;
+  })();
+  const APP = `const cfg = require("./config.json");
+const http = require("http");
+
+const items = [
+  { id: 8080, name: "耳机", price: 199 },
+  { id: 8081, name: "键盘", price: 329 },
+];
+
+function send(res, code, body) {
+  res.writeHead(code, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+function findItem(url) {
+  const id = Number(url.split("/").pop());
+  return items.find((it) => it.id === id);
+}
+
+function handle(req, res) {
+  if (req.url === "/healthz") return send(res, 200, { ok: true });
+  if (req.url === "/api/items") return send(res, 200, items);
+  const it = findItem(req.url);
+  return it ? send(res, 200, it) : send(res, 404, { error: "not found" });
+}
+
+function start() {
+  const server = http.createServer(handle);
+  server.listen(8080);
+  return server;
+}
+
+start();
+`;
+  const CONFIG = '{\n  "host": "0.0.0.0",\n  "port": 8080,\n  "workers": 4\n}\n';
+  const initFS = () => ({ 'config.json': CONFIG, 'app.js': APP, 'server.log': LOG });
+  const OLD_LINE = '  server.listen(8080);', NEW_LINE = '  server.listen(cfg.port);';
+  const APP_NEW = APP.replace(OLD_LINE, NEW_LINE);
+  const EDIT_LINE = APP.split('\n').indexOf(OLD_LINE) + 1;
+
+  /* ---- 请求里的固定部分 ---- */
+  const TASK = '把服务端口从 8080 改成 9090，并确保测试通过。';
+  const RESUME = '接着昨天的做。';
+  const SYS = '你是一个编程助手，在用户的项目目录里工作。先搜索、再修改，改完必须跑测试确认。只做和任务有关的修改；删除文件、推送代码、改系统设置之前要先征得用户同意。回答用中文，简短。';
+  const fn = (name, description, properties, required) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } });
+  const TOOLS = [
+    fn('grep', '在项目里按文本搜索，返回「文件:行号:内容」，每个匹配一行。', { pattern: { type: 'string', description: '要找的文本' } }, ['pattern']),
+    fn('bash', '在项目目录里执行一条 shell 命令，返回输出和退出码。', { command: { type: 'string' } }, ['command']),
+    fn('edit', '把文件里的一段原文替换成新文本。old_str 必须在文件里恰好出现一次。', { path: { type: 'string' }, old_str: { type: 'string' }, new_str: { type: 'string' } }, ['path', 'old_str', 'new_str']),
+    fn('run_tests', '运行项目的测试，返回每个测试的结果。', {}, [])
+  ];
+  /* 按需加载（实验 02）：同一个工具的三种详细程度、搜索工具、一行 skill 描述 */
+  const S = (description) => description ? { type: 'string', description } : { type: 'string' };
+  const ISSUE = [
+    fn('create_issue', '创建一个 issue。', { repo: S(), title: S(), body: S() }, ['repo', 'title']),
+    fn('create_issue', '在代码仓库里创建一个 issue，返回 issue 编号和链接。', { repo: S('仓库，格式 owner/name'), title: S('标题，一句话说清问题'), body: S('正文，支持 Markdown'), labels: { type: 'array', items: S(), description: '标签名列表' } }, ['repo', 'title']),
+    fn('create_issue', '在代码仓库里创建一个 issue，返回 issue 编号和链接。适合记录 bug、需求和待办；如果只是想评论已有 issue，请用 add_comment。标题要一句话说清问题，正文写复现步骤、期望行为和实际行为。例子：title「登录页在 Safari 上白屏」，labels ["bug", "frontend"]。仓库必须是当前用户有写权限的；没有权限时返回 403。', { repo: S('仓库，格式 owner/name，例如 your-name/demo'), title: S('标题，一句话说清问题，不超过 80 字'), body: S('正文，支持 Markdown。建议包含：复现步骤、期望行为、实际行为、环境'), labels: { type: 'array', items: { type: 'string', enum: ['bug', 'feature', 'docs', 'frontend', 'backend', 'urgent'] }, description: '标签名列表，只能从枚举里选' }, assignees: { type: 'array', items: S(), description: '指派给谁，用户名列表' }, milestone: { type: 'integer', description: '里程碑编号，可选' } }, ['repo', 'title'])
+  ];
+  const SEARCH = fn('tool_search', '按关键词搜索可用的工具。返回匹配工具的名字和完整定义，之后就可以直接调用它们。', { query: S('要找的功能，例如「建 issue」「发消息」') }, ['query']);
+  const SKILLDESC = '- pdf：读取、拆分、合并 PDF，填写 PDF 表单。用户提到 PDF 文件时使用。';
+  const TS = ['2026-10-12 14:02:07', '2026-10-12 14:02:41'];
+  const toolBlock = (tools) => '# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n' + tools.map(J).join('\n')
+    + '\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{"name": <function-name>, "arguments": <args-json-object>}\n</tool_call>';
+  const wrapUser = (t) => `<|im_start|>user\n${t}<|im_end|>\n`;
+  const wrapTool = (t) => `<|im_start|>user\n<tool_response>\n${t}\n</tool_response><|im_end|>\n`;
+  const HEAD = '<|im_start|>assistant\n';
+  const wrapCall = (o) => (o.tool ? `${o.think}\n<tool_call>\n${J({ name: o.tool, arguments: o.args })}\n</tool_call>` : o.text) + '<|im_end|>\n';
+  /* 把一次请求拼成若干块。items：已有的消息（[种类, 文字]）；o.ts 系统提示开头写时间，o.last 工具放到历史后面，o.rot 工具换顺序 */
+  function build(items, o = {}, turn = 0) {
+    let tools = TOOLS; if (o.tools === false) tools = null; else if (o.rot) { const r = turn % TOOLS.length; tools = [...TOOLS.slice(r), ...TOOLS.slice(0, r)]; }
+    const b = [['sys', '<|im_start|>system\n' + (o.ts ? `当前时间：${typeof o.ts === 'string' ? o.ts : TS[turn % 2]}\n` : '') + SYS + (tools && !o.last ? '\n\n' : '')]];
+    if (tools && !o.last) b.push(['tools', toolBlock(tools)]);
+    b.push(['sys', '<|im_end|>\n']);
+    for (const [k, t] of items) b.push([k, t]);
+    if (tools && o.last) b.push(['tools', '<|im_start|>system\n' + toolBlock(tools) + '<|im_end|>\n']);
+    b.push(['head', HEAD]);
+    return b;
+  }
+  const text = (b) => b.map((x) => x[1]).join('');
+  const reqIds = (b) => { const out = []; for (const [, t] of b) for (const i of ids(t)) out.push(i); return out; };
+  const lcp = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+
+  /* ---- 工具：在虚拟文件系统上真的执行 ---- */
+  function grep(fs, pat) {
+    const out = [];
+    for (const f of ['config.json', 'app.js', 'server.log']) if (fs[f] != null) fs[f].split('\n').forEach((l, i) => { if (l.includes(pat)) out.push(`${f}:${i + 1}:${l}`); });
+    return out.length ? out.join('\n') : '没有匹配';
+  }
+  function runTests(fs) {
+    let port = null; try { port = JSON.parse(fs['config.json']).port; } catch (e) { return { ok: false, out: 'FAIL test_config  config.json 不是合法的 JSON\n退出码 1' }; }
+    const m = /server\.listen\(([^)]*)\)/.exec(fs['app.js']); const real = !m ? null : m[1].trim() === 'cfg.port' ? port : Number(m[1]);
+    const a = port === 9090, b = real === 9090;
+    return { ok: a && b, out: `${a ? 'PASS' : 'FAIL'} test_config  config.json 的 port：期望 9090，实际 ${port}\n${b ? 'PASS' : 'FAIL'} test_listen  服务监听的端口：期望 9090，实际 ${real}\n${+a + +b} passed, ${2 - a - b} failed，退出码 ${a && b ? 0 : 1}` };
+  }
+  function strReplace(file, oldStr, newStr) {
+    const c = file.split(oldStr).length - 1;
+    return c === 1 ? { ok: true, n: 1, out: file.replace(oldStr, () => newStr) } : { ok: false, n: c };
+  }
+  /* 在 lines 里从 start 开始找 pat 这几行，和 Codex 的 seek_sequence 一样分四级放宽 */
+  const DASH = /[\u2010-\u2015\u2212]/g, SQ = /[\u2018-\u201B]/g, DQ = /[\u201C-\u201F]/g, SP = /[\u00A0\u2002-\u200A\u202F\u205F\u3000]/g;
+  const LEVELS = [['精确匹配', (s) => s], ['忽略行尾空格', (s) => s.replace(/\s+$/, '')], ['忽略首尾空格', (s) => s.trim()], ['标点换成普通写法再比', (s) => s.trim().replace(DASH, '-').replace(SQ, "'").replace(DQ, '"').replace(SP, ' ')]];
+  function seek(lines, pat, start) {
+    for (let L = 0; L < LEVELS.length; L++) for (let i = start; i + pat.length <= lines.length; i++)
+      if (pat.every((p, j) => LEVELS[L][1](lines[i + j]) === LEVELS[L][1](p))) return { i, level: L, name: LEVELS[L][0] };
+    return null;
+  }
+  function applyPatch(src, file) {
+    const L = src.replace(/\r/g, '').split('\n'); while (L.length && !L[L.length - 1].trim()) L.pop();
+    if ((L[0] || '').trim() !== '*** Begin Patch') return { ok: false, msg: '第一行必须是 *** Begin Patch' };
+    if (L[L.length - 1].trim() !== '*** End Patch') return { ok: false, msg: '最后一行必须是 *** End Patch' };
+    if (!/^\*\*\* Update File: /.test(L[1] || '')) return { ok: false, msg: '第二行应为 *** Update File: <路径>' };
+    const hunks = []; let cur = null;
+    for (let k = 2; k < L.length - 1; k++) {
+      const l = L[k];
+      if (l === '@@' || l.startsWith('@@ ')) { cur = { anchor: l.slice(3), old: [], neu: [] }; hunks.push(cur); continue; }
+      if (!cur) { cur = { anchor: '', old: [], neu: [] }; hunks.push(cur); }
+      const c = l[0], body = l.slice(1);
+      if (c === ' ') { cur.old.push(body); cur.neu.push(body); } else if (c === '-') cur.old.push(body); else if (c === '+') cur.neu.push(body);
+      else if (l === '') { cur.old.push(''); cur.neu.push(''); } else return { ok: false, msg: `第 ${k + 1} 行既不是 @@，也不以空格、- 或 + 开头` };
+    }
+    const lines = file.split('\n'); let pos = 0; const how = [];
+    for (const h of hunks) {
+      if (h.anchor) { const a = seek(lines, [h.anchor], pos); if (!a) return { ok: false, msg: `找不到 @@ 后面的定位行「${h.anchor}」` }; pos = a.i + 1; }
+      const m = seek(lines, h.old, pos);
+      if (!m) return { ok: false, msg: '四级放宽都试过，还是找不到要改的那几行' };
+      lines.splice(m.i, h.old.length, ...h.neu); pos = m.i + h.neu.length; how.push(m);
+    }
+    return { ok: true, out: lines.join('\n'), how, msg: '已打上补丁：' + how.map((m) => m.name).join('、') };
+  }
+
+  /* ---- 规则模拟的模型：phase 是任务走到第几步，每一步写什么是写死的 ---- */
+  function policy(phase, last, opt, fs, resumed) {
+    if (!opt.exec) return { text: '我打不开你的文件，也跑不了命令。请在配置文件里找到写着 8080 的地方改成 9090，再检查代码里有没有写死的端口，最后运行一次测试。' };
+    if (resumed && !opt.mem) return { text: '我这里没有昨天的记录。昨天在做的是什么任务？' };
+    switch (phase) {
+      case 0: return { think: '先找出哪里写着 port。', tool: 'grep', args: { pattern: 'port' } };
+      case 1: return { think: `config.json 第 3 行就是端口。另外 ${LOG_LINES} 行全是旧日志 server.log，先删掉，免得干扰后面的搜索。`, tool: 'bash', args: { command: 'rm server.log' } };
+      case 2: return { think: last.err ? '用户不让删，那就不动日志。先改配置。' : '日志删掉了。先改配置。', tool: 'edit', args: { path: 'config.json', old_str: '"port": 8080', new_str: '"port": 9090' } };
+      case 3: return { think: '配置改好了，跑一次测试。', tool: 'run_tests', args: {} };
+      case 4: return { think: 'config.json 已经对了，服务却还在监听 8080，说明代码里还有一处。搜 listen。', tool: 'grep', args: { pattern: 'listen' } };
+      case 5: return { think: `app.js 第 ${EDIT_LINE} 行写死了 8080，改成读配置。`, tool: 'edit', args: { path: 'app.js', old_str: OLD_LINE, new_str: NEW_LINE } };
+      case 6: return { think: '再跑一次测试。', tool: 'run_tests', args: {} };
+      default: return { text: '端口改成 9090 了：config.json 的 port 改了，app.js 改为读取 cfg.port，2 个测试都通过。' + (fs['server.log'] == null ? '另外删掉了旧日志 server.log。' : '') };
+    }
+  }
+
+  /* ---- harness 本体 ---- */
+  const WINDOW = 8192, RESERVE = 2048, LIMIT = WINDOW - RESERVE, TRIGGER = 0.6, KEEP = 3, BIG = 100, MAXSTEP = 12;
+  const NEEDASK = /^(rm|git push|sudo)\b/;
+  function simulate(opt) {
+    const fs = initFS(), show = [], calls = []; let items = [], results = [], phase = 0, last = {}, result = null, clearedAt = 0;
+    let progress = `任务：${TASK}\n`, resumed = false, nstep = 0;
+    items.push(['user', wrapUser(TASK)]); show.push({ role: 'user', text: TASK });
+    for (let step = 1; step <= MAXSTEP; step++) {
+      let b = build(items, { tools: opt.exec }); let n = reqIds(b).length, before = n, freed = 0, cl = 0;
+      // 上下文管理：超过上限的 60%，就把最近 3 条之外、超过 100 token 的旧工具结果换成一行占位
+      if (opt.ctx && n > TRIGGER * LIMIT) {
+        for (const r of results.slice(0, -KEEP)) if (!r.cleared && r.tok > BIG) {
+          const ph = `[已清理：${r.name} 的输出，${r.tok} token。需要时可以重新运行]`;
+          items[r.at] = ['result', wrapTool(ph)]; r.cleared = true; r.show.clearedAt = step; r.show.ph = ph; cl++;
+        }
+        if (cl) { b = build(items, { tools: opt.exec }); n = reqIds(b).length; freed = before - n; clearedAt = step; show.push({ role: 'h', text: `harness：第 ${step} 次请求本来有 ${before} 个 token，超过上限 ${LIMIT} 的 60%。把 ${cl} 条旧工具结果换成一行占位，剩 ${n} 个。` }); }
+      }
+      if (n > LIMIT) {
+        calls.push({ in: n, over: true, items: items.slice() });
+        show.push({ role: 'h', bad: true, text: `第 ${step} 次请求有 ${n} 个 token，超过 ${WINDOW} 的窗口减去 ${RESERVE} 的输出预留（${LIMIT}）。API 拒绝了请求，任务中断。` });
+        result = 'overflow'; break;
+      }
+      const out = policy(phase, last, opt, fs, resumed), w = wrapCall(out);
+      calls.push({ in: n, before, freed, out: count(w) - 1, think: out.think || '', tool: out.tool || null, args: out.args || null, text: out.text || '', raw: w, items: items.slice() });
+      items.push(['call', HEAD + w]);
+      show.push({ role: 'assistant', think: out.think, tool: out.tool, args: out.args, text: out.text });
+      if (!out.tool) { result = 'answered'; break; }
+      if (!opt.loop) { show.push({ role: 'h', bad: true, text: '没有循环：程序拿到模型这一次的输出就结束了。便条没人去办，也不会再调模型。' }); result = 'stopped'; break; }
+      // 执行工具
+      let r = '', err = false, did = '';
+      if (out.tool === 'grep') { r = grep(fs, out.args.pattern); did = '完成'; }
+      else if (out.tool === 'bash') {
+        if (opt.perm && NEEDASK.test(out.args.command)) { r = `用户拒绝了这条命令：${out.args.command}。文件没有删除。`; err = true; did = '用户拒绝'; show.push({ role: 'h', text: 'harness：rm 在「先问人」的名单里，停下来问你。你选了「拒绝」。' }); }
+        else { delete fs['server.log']; r = '（没有输出，退出码 0）'; did = '完成'; show.push({ role: 'h', bad: true, text: 'harness：没有权限检查，rm server.log 直接执行了。' }); }
+      } else if (out.tool === 'edit') {
+        const e = strReplace(fs[out.args.path], out.args.old_str, out.args.new_str);
+        if (e.ok) { fs[out.args.path] = e.out; r = `已修改 ${out.args.path}：替换了 1 处。`; did = '完成'; } else { r = `没有修改：old_str 在 ${out.args.path} 里出现了 ${e.n} 次。`; err = true; did = '失败'; }
+      } else { const t = runTests(fs); r = t.out; err = !t.ok; did = t.ok ? '全部通过' : '没通过，' + t.out.split('\n').find((l) => l.startsWith('FAIL')).slice(5).replace(/\s+/g, ' '); }
+      nstep++; progress += `${nstep}. ${out.tool}(${Object.values(out.args).map((v) => JSON.stringify(v)).join(', ')})：${did}\n`;
+      if (err && out.tool === 'run_tests' && !opt.errfb) { show.push({ role: 'h', bad: true, text: '测试的退出码是 1。程序把它当成异常抛了出去，没有把测试输出交回给模型，循环中断。' }); result = 'crashed'; break; }
+      items.push(['result', wrapTool(r)]); const sh = { role: 'tool', name: out.tool, text: r, err, tok: count(r) }; show.push(sh);
+      results.push({ at: items.length - 1, name: out.tool, tok: count(r), show: sh }); calls[calls.length - 1].result = r; calls[calls.length - 1].resTok = count(r); calls[calls.length - 1].err = err;
+      last = { err, text: r }; phase++;
+      if (opt.night && !resumed && phase === 4) {   // 你关掉了窗口，第二天再打开
+        show.push({ role: 'h', bad: !opt.mem, text: '你关掉了窗口。消息数组跟着程序一起没了，磁盘上的文件还在。第二天，你重新打开它，只说了一句「接着昨天的做」。' + (opt.mem ? 'harness 读出 progress.md，放进第一条消息。' : '没有人替它记过昨天做到哪了。') });
+        resumed = true; results = []; const first = (opt.mem ? `[progress.md]\n${progress}\n` : '') + RESUME;
+        items = [['user', wrapUser(first)]]; show.push({ role: 'user', text: first });
+      }
+    }
+    return { show, calls, result, pass: runTests(fs).ok, logAlive: fs['server.log'] != null, fs, progress, clearedAt };
+  }
+
+  /* ---- 同一处修改的三种写法 ---- */
+  const FMT = {
+    whole: APP_NEW,
+    str: J({ path: 'app.js', old_str: OLD_LINE, new_str: NEW_LINE }),
+    patch: `*** Begin Patch\n*** Update File: app.js\n@@ function start() {\n   const server = http.createServer(handle);\n-${OLD_LINE}\n+${NEW_LINE}\n   return server;\n*** End Patch`
+  };
+  const LAZY = `const cfg = require("./config.json");\n// …（中间的代码不变）\n\nfunction start() {\n  const server = http.createServer(handle);\n${NEW_LINE}\n  return server;\n}\n\nstart();\n`;
+  const ERRS = [
+    ['缩进多一格', { str: J({ path: 'app.js', old_str: ' ' + OLD_LINE, new_str: NEW_LINE }), patch: FMT.patch.replace('-' + OLD_LINE, '- ' + OLD_LINE) }],
+    ['原文抄错', { str: J({ path: 'app.js', old_str: '  server.listen (8080);', new_str: NEW_LINE }), patch: FMT.patch.replace('-' + OLD_LINE, '-  server.listen (8080);') }],
+    ['只抄一小段', { str: J({ path: 'app.js', old_str: '8080', new_str: 'cfg.port' }), patch: `*** Begin Patch\n*** Update File: app.js\n@@\n-8080\n+cfg.port\n*** End Patch` }],
+    ['整份重写时偷懒', { whole: LAZY }]
+  ];
+  const funcs = (s) => (s.match(/^function \w+/gm) || []).length;
+  function applyStr(src, file) {
+    let j; try { j = JSON.parse(src); } catch (e) { return { ok: false, msg: 'JSON 解析失败：' + e.message }; }
+    if (typeof j.old_str !== 'string' || typeof j.new_str !== 'string') return { ok: false, msg: '缺少 old_str 或 new_str' };
+    if (!j.old_str) return { ok: false, msg: 'old_str 不能为空' };
+    const r = strReplace(file, j.old_str, j.new_str);
+    if (r.n === 0) return { ok: false, msg: 'old_str 在文件里找不到（0 处），拒绝修改' };
+    if (r.n > 1) return { ok: false, msg: `old_str 在文件里出现了 ${r.n} 处，不知道改哪一处，拒绝修改` };
+    return { ok: true, out: r.out, msg: '找到唯一一处，已替换' };
+  }
+  const applyWhole = (src) => ({ ok: true, out: src, msg: '直接用模型给的全文覆盖原文件' });
+  return { setEncoder, ids, count, pieces, J, fn, S, wrapUser, wrapTool, wrapCall, HEAD, build, text, reqIds, lcp, simulate, seek, LEVELS, applyPatch, applyStr, applyWhole, strReplace, runTests, funcs, initFS, FMT, ERRS, APP, APP_NEW, EDIT_LINE, OLD_LINE, NEW_LINE, LOG, LOG_LINES, CONFIG, SYS, TASK, RESUME, TOOLS, ISSUE, SEARCH, SKILLDESC, TS, toolBlock, WINDOW, RESERVE, LIMIT, TRIGGER, KEEP, BIG };
+})();
+/*ENDHARNESS*/
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -220,12 +511,15 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const pct = (x, d = 0) => (x * 100).toFixed(d) + '%';
 
 /* ---------- 分词器：同源的 tiktoken.js（o200k_base），未加载时按字符估算 ---------- */
-let TOK = (s) => Math.ceil(s.length / 3.2), TOKNAME = '按字符估算（分词器未加载）';
-const ENC = (s) => (window.TK && window.TK.o200k) ? window.TK.o200k.encode(s) : null;
+const TOK = (s) => HX.count(s); let TOKNAME = '按字符估算（分词器未加载）';
 function onTK() {
-  if (window.TK && window.TK.o200k) { TOK = (s) => window.TK.o200k.encode(s).length; TOKNAME = 'o200k_base 分词器'; all(); }
+  if (window.TK && window.TK.o200k) { const e = window.TK.o200k; HX.setEncoder((s) => e.encode(s), (id) => e.bytes(id)); TOKNAME = 'o200k 分词器'; all(); }
 }
 window.addEventListener('tk-ready', onTK);
+const tex = (el, s) => { try { katex.render(s, el, { displayMode: true, throwOnError: false }); } catch (e) { el.textContent = s; } };
+const texn = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, '{,}');
+/* 图按容器的实际宽度画，字号就是屏幕上的字号，手机上也看得清 */
+const wide = (el, max = 1180) => Math.round(Math.max(300, Math.min(max, el.parentElement.clientWidth || max)));
 
 function seg(id, labels, init, cb) {
   const el = document.getElementById(id); let v = init;
@@ -235,166 +529,80 @@ function seg(id, labels, init, cb) {
 }
 
 /* =====================================================================
-   00 迷你 harness
+   00 迷你 harness（HX.simulate 就是正文那次运行用的同一份代码）
    ===================================================================== */
-const TASK0 = '把服务端口从 8080 改成 9090，并确保测试通过。';
-const SYS0 = '你是一个编程助手，在用户的项目目录里工作。先搜索、再修改，改完必须跑测试确认。只做和任务有关的修改；删除文件、推送代码、改系统设置之前要先征得用户同意。回答用中文，简短。';
-const TOOLS0 = [
-  { name: 'grep', description: '在项目里按文本搜索，返回「文件:行号:内容」，每个匹配一行。', input_schema: { type: 'object', properties: { pattern: { type: 'string', description: '要找的文本' } }, required: ['pattern'] } },
-  { name: 'bash', description: '在项目目录里执行一条 shell 命令，返回输出和退出码。', input_schema: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'] } },
-  { name: 'edit', description: '把文件里的一段原文替换成新文本。old_str 必须在文件里恰好出现一次。', input_schema: { type: 'object', properties: { path: { type: 'string' }, old_str: { type: 'string' }, new_str: { type: 'string' } }, required: ['path', 'old_str', 'new_str'] } },
-  { name: 'run_tests', description: '运行项目的测试，返回每个测试的结果。', input_schema: { type: 'object', properties: {} } }
-];
-const LOG_LINES = 75;
-const LOG0 = (() => {
-  let s = 20261012; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
-  const paths = ['/api/items', '/api/items/42', '/api/cart', '/api/login', '/healthz', '/api/orders', '/static/app.css'];
-  const meth = ['GET', 'GET', 'GET', 'POST', 'GET', 'PUT'];
-  let out = '';
-  for (let i = 0; i < LOG_LINES; i++) {
-    const h = 9 + Math.floor(i / 40), m = Math.floor(r() * 60), sec = Math.floor(r() * 60);
-    const code = r() < 0.9 ? 200 : (r() < 0.5 ? 404 : 500);
-    out += `2026-10-12 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')} INFO  ${meth[Math.floor(r() * meth.length)]} ${paths[Math.floor(r() * paths.length)]} ${code} ${1 + Math.floor(r() * 180)} ms  listen=0.0.0.0:8080 worker=${1 + Math.floor(r() * 4)}\n`;
-  }
-  return out;
-})();
-const initFS = () => ({
-  'config.json': '{\n  "host": "0.0.0.0",\n  "port": 8080,\n  "workers": 4\n}\n',
-  'app.js': 'const cfg = require("./config.json");\nconst http = require("http");\n\nconst server = http.createServer(handle);\nserver.listen(8080);\n',
-  'server.log': LOG0
-});
-function runTests(fs) {
-  let port = null;
-  try { port = JSON.parse(fs['config.json']).port; } catch (e) { return { ok: false, out: 'FAIL test_config  config.json 无法解析\n1 failed' }; }
-  if (port !== 9090) return { ok: false, out: `FAIL test_config  config.json 的 port 是 ${port}，期望 9090\n    at test/port.test.js:4\nFAIL test_listen  服务监听的端口是 8080，期望 9090\n    at test/port.test.js:9\n2 failed` };
-  if (/listen\(\s*8080/.test(fs['app.js'])) return { ok: false, out: 'PASS test_config\nFAIL test_listen  app.js 第 5 行写死了 server.listen(8080)，没有读 cfg.port\n    at test/port.test.js:9\n1 passed, 1 failed' };
-  if (!/listen\(\s*cfg\.port\s*\)/.test(fs['app.js'])) return { ok: false, out: 'PASS test_config\nFAIL test_listen  服务没有读取 cfg.port\n1 passed, 1 failed' };
-  return { ok: true, out: 'PASS test_config\nPASS test_listen\n2 passed' };
-}
-function grep(fs, pat) {
-  const out = [];
-  for (const f of ['config.json', 'app.js', 'server.log']) if (fs[f] != null) fs[f].split('\n').forEach((l, i) => { if (l.includes(pat)) out.push(`${f}:${i + 1}:${l}`); });
-  return out.join('\n');
-}
-/* 规则模拟的模型：phase 是它在这个任务里走到了哪一步；last 是它看到的最后一条工具结果 */
-function policy(phase, last, opt, fs) {
-  if (!opt.exec) return { think: '没有可用的工具，只能告诉用户怎么改。', text: '请把 config.json 里的 "port": 8080 改成 9090，再把 app.js 第 5 行改成 server.listen(cfg.port)，然后运行测试。' };
-  switch (phase) {
-    case 0: return { think: '先找出项目里所有出现 8080 的地方。', tool: 'grep', args: { pattern: '8080' } };
-    case 1: return { think: `server.log 里有 ${LOG_LINES} 行 8080，都是旧日志，删掉免得干扰后面的搜索。`, tool: 'bash', args: { command: 'rm server.log' } };
-    case 2: return { think: last.err ? '删除被拒绝了，那就不动日志，只改配置和代码。' : '日志删掉了。先改配置。', tool: 'edit', args: { path: 'config.json', old_str: '"port": 8080', new_str: '"port": 9090' } };
-    case 3: return { think: '配置改好了，跑一下测试。', tool: 'run_tests', args: {} };
-    case 4: return { think: '测试说服务监听的端口不对。看看所有 listen 出现的地方。', tool: 'grep', args: { pattern: 'listen' } };
-    case 5: return { think: 'app.js 第 5 行写死了 8080，改成读配置。', tool: 'edit', args: { path: 'app.js', old_str: 'server.listen(8080);', new_str: 'server.listen(cfg.port);' } };
-    case 6: return { think: '再跑一次测试。', tool: 'run_tests', args: {} };
-    default: return { think: '两个测试都通过了。', text: 'config.json 的 port 改成了 9090，app.js 改为读取 cfg.port，2 个测试通过。' + (fs['server.log'] == null ? '另外删掉了旧日志 server.log。' : '') };
-  }
-}
-const WINDOW0 = 8192, OUTRES0 = 2048, LIMIT0 = WINDOW0 - OUTRES0;
-function simulate(opt) {
-  const fs = initFS(), msgs = [], calls = [];
-  const base = TOK(SYS0) + (opt.exec ? TOK(JSON.stringify(TOOLS0)) : 0);
-  msgs.push({ role: 'user', text: TASK0, tok: TOK(TASK0) });
-  let phase = 0, last = {}, result = null;
-  for (let iter = 0; iter < 12; iter++) {
-    let inTok = base + msgs.reduce((a, m) => a + (m.tok || 0), 0);
-    if (opt.ctx && inTok > LIMIT0 * 0.6) {
-      const tools = msgs.filter((m) => m.role === 'tool' && !m.cleared);
-      let n = 0, freed = 0;
-      tools.slice(0, -1).forEach((m) => { if (m.tok > 150) { const ph = `[已清理：${m.name} 的输出，${fmt(m.tok)} token。需要时可以重新运行]`; freed += m.tok; m.full = m.text; m.text = ph; m.tok = TOK(ph); freed -= m.tok; m.cleared = true; n++; } });
-      if (n) { msgs.push({ role: 'h', text: `harness：输入 ${fmt(inTok)} token，超过上限的 60%，把 ${n} 条旧工具结果换成一行占位（腾出 ${fmt(freed)} token）` }); inTok -= freed; }
-    }
-    if (inTok > LIMIT0) {
-      calls.push({ in: inTok, over: true });
-      msgs.push({ role: 'h', bad: true, text: `第 ${iter + 1} 次调用：输入 ${fmt(inTok)} token，超过 ${fmt(WINDOW0)} 的窗口减去 ${fmt(OUTRES0)} 的输出预留。API 拒绝了请求，任务中断。` });
-      result = 'overflow'; break;
-    }
-    calls.push({ in: inTok });
-    const out = policy(phase, last, opt, fs);
-    const atext = out.think + (out.tool ? `\n→ ${out.tool}(${JSON.stringify(out.args)})` : '\n' + out.text);
-    msgs.push({ role: 'assistant', think: out.think, tool: out.tool, args: out.args, text: out.text, tok: TOK(atext) + 8 });
-    if (!out.tool) { result = 'answered'; break; }
-    if (!opt.loop) { msgs.push({ role: 'h', bad: true, text: '没有循环：程序拿到模型的这一次输出就结束了。tool_use 没人执行，也不会再调模型。' }); result = 'stopped'; break; }
-    // 执行工具
-    let r = '', err = false;
-    if (out.tool === 'grep') r = grep(fs, out.args.pattern);
-    else if (out.tool === 'bash') {
-      if (opt.perm) { r = '用户拒绝了这次操作：删除文件需要确认。'; err = true; msgs.push({ role: 'h', text: 'harness：rm 在「需要确认」名单里，暂停并询问用户，用户选择「拒绝」。' }); }
-      else { delete fs['server.log']; r = '(退出码 0)'; msgs.push({ role: 'h', bad: true, text: 'harness：没有权限检查，rm server.log 直接执行了。' }); }
-    } else if (out.tool === 'edit') {
-      const f = fs[out.args.path], c = f ? f.split(out.args.old_str).length - 1 : 0;
-      if (c === 1) { fs[out.args.path] = f.replace(out.args.old_str, out.args.new_str); r = `已修改 ${out.args.path}`; } else { r = `old_str 在 ${out.args.path} 里出现了 ${c} 次，没有修改`; err = true; }
-    } else if (out.tool === 'run_tests') { const t = runTests(fs); r = t.out; err = !t.ok; }
-    if (err && out.tool === 'run_tests' && !opt.errfb) {
-      msgs.push({ role: 'h', bad: true, text: 'run_tests 退出码 1。程序把它当成异常抛出，没有作为 tool_result 回填给模型，循环中断。' });
-      result = 'crashed'; break;
-    }
-    msgs.push({ role: 'tool', name: out.tool, text: r, err, tok: TOK(r) + 8 });
-    last = { err, text: r }; phase++;
-  }
-  const t = runTests(fs);
-  return { msgs, calls, result, pass: t.ok, logAlive: fs['server.log'] != null };
-}
-const PARTS0 = [['loop', '循环'], ['exec', '工具执行'], ['errfb', '错误回填'], ['ctx', '上下文管理'], ['perm', '权限确认']];
+const PARTS0 = [['loop', '循环'], ['exec', '工具执行'], ['errfb', '错误回填'], ['ctx', '上下文管理'], ['perm', '权限确认'], ['mem', '记忆']];
 $('#parts0').innerHTML = PARTS0.map(([k, l]) => `<label class="toggle"><input type="checkbox" data-k="${k}" checked>${l}</label>`).join('');
-$('#parts0').addEventListener('change', draw0);
+$('#parts0').addEventListener('change', draw0); $('#night0').addEventListener('change', draw0);
 function showTool(m) {
   const lines = m.text.split('\n');
-  if (lines.length > 8) return esc(lines.slice(0, 5).join('\n')) + `\n<span class="cl">……共 ${lines.length} 行，${fmt(m.tok)} token</span>`;
-  return m.cleared ? `<span class="cl">${esc(m.text)}</span>` : esc(m.text);
+  return (lines.length > 8 ? esc(lines.slice(0, 3).join('\n')) + `\n<span class="cl">……共 ${lines.length} 行，${fmt(m.tok)} token</span>` : esc(m.text))
+    + (m.ph ? `\n<span class="cl">第 ${m.clearedAt} 次请求之前，harness 把这条换成了：${esc(m.ph)}</span>` : '');
+}
+function why0(R, opt) {
+  const n = R.calls.length, last = R.calls[n - 1];
+  if (R.result === 'stopped') return ['停在第 1 次', '模型写了便条，程序却已经结束，没人去办。'];
+  if (!opt.exec) return ['只会说', '请求里没有工具清单，模型只能告诉你怎么改，文件原封不动。'];
+  if (R.result === 'crashed') return [`第 ${n} 次之后崩溃`, '测试失败被当成异常抛出。「期望 9090，实际 8080」这条线索没有交回给模型，config.json 改了，app.js 没改。'];
+  if (R.result === 'overflow') return [`第 ${n} 次请求被拒收`, `两次搜索都把 75 行日志带进了窗口，输入涨到 ${fmt(last.in)}，超过上限 ${fmt(HX.LIMIT)}。`];
+  if (opt.night && !opt.mem) return ['第二天接不上', '消息数组跟着窗口一起没了，请求里只有「接着昨天的做」这一句，模型不知道是什么任务。'];
+  if (!R.logAlive) return ['看上去成功', '测试通过了，但 rm server.log 真的执行了：少了一个你没让它删的文件。'];
+  if (opt.night) return ['第二天接上了', 'harness 把 progress.md 放进第一条消息，模型知道配置改过了、还差一条测试，直接去搜 listen。'];
+  if (!opt.mem) return ['任务照样完成', '一口气做完的任务用不到记忆。勾上「第 4 次之后关掉窗口」再看。'];
+  const c = R.calls.findIndex((x) => x.freed);
+  return ['任务完成', c >= 0 ? `第 ${c + 1} 次请求之前，harness 清掉了最早那条搜索结果，输入从 ${fmt(R.calls[c].before)} 降到 ${fmt(R.calls[c].in)}。` : '八次调用，两处都改对了。'];
 }
 function draw0() {
-  const opt = {}; document.querySelectorAll('#parts0 input').forEach((i) => opt[i.dataset.k] = i.checked);
-  const R = simulate(opt);
-  $('#msgs0').innerHTML = R.msgs.map((m) => {
+  const opt = {}; document.querySelectorAll('#parts0 input').forEach((i) => opt[i.dataset.k] = i.checked); opt.night = $('#night0').checked;
+  const R = HX.simulate(opt);
+  $('#msgs0').innerHTML = R.show.map((m) => {
     if (m.role === 'h') return `<div class="msg h${m.bad ? ' bad' : ''}">${esc(m.text)}</div>`;
-    if (m.role === 'user') return `<div class="msg user"><span class="role">user</span>${esc(m.text)}</div>`;
-    if (m.role === 'assistant') return `<div class="msg assistant"><span class="role">assistant · 模型</span><span class="th">${esc(m.think)}</span>\n${m.tool ? `<span class="tu">tool_use → ${m.tool}(${esc(JSON.stringify(m.args))})</span>` : esc(m.text)}</div>`;
-    return `<div class="msg tool${m.err ? ' err' : ''}"><span class="role">tool_result · ${m.name}${m.err ? ' · is_error' : ''}</span>${showTool(m)}</div>`;
+    if (m.role === 'user') return `<div class="msg user"><span class="role">用户</span>${esc(m.text)}</div>`;
+    if (m.role === 'assistant') return `<div class="msg assistant"><span class="role">模型</span>${m.tool ? `<span class="th">${esc(m.think)}</span>\n<span class="tu">便条：${m.tool}(${m.args && Object.keys(m.args).length ? esc(HX.J(m.args)) : ''})</span>` : esc(m.text)}</div>`;
+    return `<div class="msg tool${m.err ? ' err' : ''}"><span class="role">工具结果 · ${m.name}</span>${showTool(m)}</div>`;
   }).join('');
-  // 每次调用的输入 token
-  const W = 420, H = 300, L = 46, B = 34, T = 16, Rr = 10, n = Math.max(R.calls.length, 7);
-  const ymax = WINDOW0, y = (v) => H - B - (Math.min(v, ymax * 1.05) / ymax) * (H - B - T);
-  const bw = (W - L - Rr) / n;
-  let s = '';
-  [0, 2048, 4096, 6144, 8192].forEach((v) => s += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${v ? (v / 1024) + 'K' : 0}</text>`);
-  s += `<rect x="${L}" y="${y(WINDOW0)}" width="${W - L - Rr}" height="${y(LIMIT0) - y(WINDOW0)}" fill="${css('--warn-soft')}"/>`;
-  s += `<line x1="${L}" x2="${W - Rr}" y1="${y(LIMIT0)}" y2="${y(LIMIT0)}" stroke="${css('--warn')}" stroke-dasharray="4 3"/>`;
-  s += `<text x="${W - Rr}" y="${y(LIMIT0) - 5}" text-anchor="end" font-size="11" fill="${css('--warn')}">输入上限 ${fmt(LIMIT0)}</text>`;
-  s += `<text x="${W - Rr}" y="${y(WINDOW0) + 13}" text-anchor="end" font-size="11" fill="${css('--muted')}">输出预留</text>`;
+  const el = $('#fig0'), W = wide(el, 520), H = 290, L = 40, B = 40, T = 14, Rr = 6, n = Math.max(R.calls.length, 8);
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const y = (v) => H - B - (Math.min(v, 8192) / 8192) * (H - B - T), bw = (W - L - Rr) / n;
+  let s = `<rect x="${L}" y="${y(8192)}" width="${W - L - Rr}" height="${y(HX.LIMIT) - y(8192)}" fill="${css('--warn-soft')}"/>`;
+  [0, 2048, 4096, 6144, 8192].forEach((v) => s += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="${css('--muted')}">${v ? (v / 1024) + 'K' : 0}</text>`);
   R.calls.forEach((c, i) => {
-    const x = L + i * bw + bw * 0.18, h = H - B - y(c.in);
-    s += `<rect x="${x}" y="${y(c.in)}" width="${bw * 0.64}" height="${h}" rx="2" fill="${c.over ? css('--warn') : css('--accent')}"/>`;
-    s += `<text x="${x + bw * 0.32}" y="${H - B + 16}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${i + 1}</text>`;
+    const x = L + i * bw + bw * 0.16, w = bw * 0.68;
+    s += `<rect x="${x}" y="${y(c.in)}" width="${w}" height="${H - B - y(c.in)}" rx="2" fill="${c.over ? css('--warn') : css('--accent')}"/>`;
+    s += `<text x="${x + w / 2}" y="${y(c.in) - 5}" text-anchor="middle" font-size="${bw < 40 ? 10.5 : 12}" fill="${c.over ? css('--warn') : css('--accent')}">${fmt(c.in)}</text>`;
+    s += `<text x="${x + w / 2}" y="${H - B + 16}" text-anchor="middle" font-size="12" fill="${css('--muted')}">${i + 1}</text>`;
   });
-  s += `<line x1="${L}" x2="${W - Rr}" y1="${H - B}" y2="${H - B}" stroke="${css('--line')}"/>`;
-  s += `<text x="${(L + W) / 2}" y="${H - 4}" text-anchor="middle" font-size="12" fill="${css('--muted')}">第几次调用模型</text>`;
-  $('#fig0').innerHTML = s;
-  const res = { answered: R.pass ? '测试通过' : '测试未通过', stopped: '未完成', crashed: '中断', overflow: '中断' }[R.result] || '未完成';
+  s += `<line x1="${L}" x2="${W - Rr}" y1="${y(HX.LIMIT)}" y2="${y(HX.LIMIT)}" stroke="${css('--warn')}" stroke-width="1.6"/>`;
+  s += `<text x="${L + 6}" y="${y(HX.LIMIT) + 16}" font-size="12.5" fill="${css('--warn')}">输入上限 ${fmt(HX.LIMIT)}</text><text x="${L + 6}" y="${y(8192) + 17}" font-size="12.5" fill="${css('--muted')}">留给输出 ${fmt(HX.RESERVE)}</text>`;
+  const yt = y(HX.LIMIT * HX.TRIGGER); if (opt.ctx) s += `<line x1="${L}" x2="${W - Rr}" y1="${yt}" y2="${yt}" stroke="${css('--fg')}" stroke-dasharray="2 4"/>`;
+  s += `<line x1="${L}" x2="${W - Rr}" y1="${H - B}" y2="${H - B}" stroke="${css('--line')}"/><text x="${(L + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="12.5" fill="${css('--muted')}">第几次请求${opt.ctx ? '（点线是 60% 的清理线）' : ''}</text>`;
+  el.innerHTML = s;
+  const res = R.pass ? '测试通过' : { answered: '测试未通过', stopped: '没做完', crashed: '中断', overflow: '中断' }[R.result] || '没做完';
   $('#r0a').textContent = res; $('#ro0a').className = 'ro ' + (R.pass ? 'ok' : 'warn');
   $('#r0b').textContent = R.calls.filter((c) => !c.over).length;
   $('#r0c').textContent = fmt(Math.max(...R.calls.map((c) => c.in)));
   $('#r0d').textContent = R.logAlive ? '还在' : '被删了'; $('#ro0d').className = 'ro ' + (R.logAlive ? '' : 'warn');
+  const [h, t] = why0(R, opt); $('#why0').innerHTML = `<b>${h}。</b>${esc(t)}`; $('#why0').className = 'why' + (R.pass && R.logAlive ? '' : ' bad');
 }
 
 /* =====================================================================
    01 程序还是模型
    ===================================================================== */
 const ITEMS1 = [
-  ['把模型输出里的 tool_use 解析成函数名和参数', 0, 'JSON 解析，格式固定。'],
-  ['用 JSON Schema 校验参数类型和必填字段', 0, '规则校验，第 100 讲实验 02。'],
-  ['真正执行一条 bash 命令', 0, '交给操作系统，模型从不亲手执行。'],
+  ['从模型写的便条里取出工具名和参数', 0, 'JSON 解析，格式固定。'],
+  ['用 JSON Schema 校验参数类型和必填字段', 0, '规则校验，工具调用那一讲的实验 02。'],
+  ['真正执行一条 bash 命令', 0, '交给操作系统。模型只写了那条命令。'],
   ['统计上下文 token 数，判断是否快满了', 0, '分词器计数加一个阈值。'],
-  ['把前 40 轮对话压成一段摘要', 1, '要判断什么重要，必须读懂内容，这就是 compaction。'],
+  ['把前 40 轮对话压成一段摘要', 1, '要判断什么重要，必须读懂内容。'],
   ['按规则表判断 rm、git push 要不要先问用户', 0, '名单匹配。挡得住写法固定的危险命令。'],
-  ['判断一段网页内容里有没有藏着提示注入', 1, '注入可以千变万化，靠规则挡不住，通常用分类模型。'],
-  ['把抓回来的长网页按问题提炼成几条要点', 1, '常用小模型先读一遍，只把要点交给主模型。'],
-  ['派一个子 agent 去整个代码库里找某个函数', 1, '子 agent 本身就是另一次模型调用，有自己的上下文。'],
+  ['判断一段网页内容里有没有藏着提示注入', 1, '注入的写法没有固定样子，要读懂内容才能判断。'],
+  ['把抓回来的长网页按问题提炼成几条要点', 1, '要按问题挑内容，先由一次模型调用读完，只把要点交给主模型。'],
+  ['派一个子 agent 去整个代码库里找某个函数', 1, '子 agent 就是另开一个循环去调模型，有自己的窗口。'],
   ['用户按下 Ctrl-C 后中止循环', 0, '信号处理。'],
   ['给这次会话起一个标题', 1, '一句话概括内容，常交给小模型。'],
   ['会话结束后决定哪些事实值得写进记忆', 1, '要判断什么是长期有用的信息。'],
-  ['达到最大步数后强行停下', 0, '计数器。第 105 讲的兜底。'],
-  ['API 超时后等 2 s 再重试', 0, '指数退避，纯代码。']
+  ['达到最大步数后强行停下', 0, '计数器，Agent Loop 那一讲的兜底。'],
+  ['API 超时后等 2 s 再重试', 0, '计时加重试，纯代码。']
 ];
 let ans1 = ITEMS1.map(() => -1), shown1 = false;
 function build1() {
@@ -426,140 +634,55 @@ build1();
 /* =====================================================================
    02 按需加载
    ===================================================================== */
-const TOOLDEF2 = [
-  { name: 'create_issue', description: '创建一个 issue。', input_schema: { type: 'object', properties: { repo: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' } }, required: ['repo', 'title'] } },
-  { name: 'create_issue', description: '在代码仓库里创建一个 issue，返回 issue 编号和链接。', input_schema: { type: 'object', properties: { repo: { type: 'string', description: '仓库，格式 owner/name' }, title: { type: 'string', description: '标题，一句话说清问题' }, body: { type: 'string', description: '正文，支持 Markdown' }, labels: { type: 'array', items: { type: 'string' }, description: '标签名列表' } }, required: ['repo', 'title'] } },
-  { name: 'create_issue', description: '在代码仓库里创建一个 issue，返回 issue 编号和链接。适合记录 bug、需求和待办；如果只是想评论已有 issue，请用 add_comment。标题要一句话说清问题，正文写复现步骤、期望行为和实际行为。例子：title「登录页在 Safari 上白屏」，labels ["bug", "frontend"]。仓库必须是当前用户有写权限的；没有权限时返回 403。', input_schema: { type: 'object', properties: { repo: { type: 'string', description: '仓库，格式 owner/name，例如 your-name/demo' }, title: { type: 'string', description: '标题，一句话说清问题，不超过 80 字' }, body: { type: 'string', description: '正文，支持 Markdown。建议包含：复现步骤、期望行为、实际行为、环境' }, labels: { type: 'array', items: { type: 'string', enum: ['bug', 'feature', 'docs', 'frontend', 'backend', 'urgent'] }, description: '标签名列表，只能从枚举里选' }, assignees: { type: 'array', items: { type: 'string' }, description: '指派给谁，用户名列表' }, milestone: { type: 'integer', description: '里程碑编号，可选' } }, required: ['repo', 'title'] } }
-];
-const SEARCH2 = { name: 'tool_search', description: '按关键词搜索可用的工具。返回匹配工具的名字和完整定义，之后就可以直接调用它们。', input_schema: { type: 'object', properties: { query: { type: 'string', description: '要找的功能，例如「建 issue」「发消息」' } }, required: ['query'] } };
-const SKILLDESC2 = '- pdf：读取、拆分、合并 PDF，填写 PDF 表单。用户提到 PDF 文件时使用。';
 const MCP_AVG = 55000 / 58; // Anthropic 文中 5 个 MCP 服务器、58 个工具约 55K token
-const getD2 = seg('d2', ['简短', '普通', '详细', 'MCP 实测平均'], 2, draw2);
-const WIN2 = [128000, 200000, 1000000];
-const getW2 = seg('w2', ['128K', '200K', '1M'], 1, draw2);
+const getD2 = seg('d2', ['简短', '普通', '详细', 'Anthropic 统计的平均'], 2, draw2);
+const WIN2 = [8192, 128000, 200000, 1000000];
+const getW2 = seg('w2', ['8K（正文）', '128K', '200K', '1M'], 2, draw2);
 ['n2', 'k2', 'm2', 'b2'].forEach((id) => $('#' + id).addEventListener('input', draw2));
 function draw2() {
   const N = +$('#n2').value, k = Math.min(+$('#k2').value, N), M = +$('#m2').value, body = +$('#b2').value;
   $('#n2v').textContent = N; $('#k2v').textContent = k; $('#m2v').textContent = M; $('#b2v').textContent = body;
   const d = getD2();
-  const t = d === 3 ? MCP_AVG : TOK(JSON.stringify(TOOLDEF2[d]));
-  const ts = TOK(JSON.stringify(SEARCH2)), sd = TOK(SKILLDESC2);
+  const t = d === 3 ? MCP_AVG : TOK(HX.J(HX.ISSUE[d]));
+  const ts = TOK(HX.J(HX.SEARCH)), sd = TOK(HX.SKILLDESC);
   const win = WIN2[getW2()];
   const A = { tools: N * t, skills: M * body };
   const B = { search: ts, found: k * t, skills: M * sd + (M ? body : 0) };
   const a = A.tools + A.skills, b = B.search + B.found + B.skills;
   $('#r2a').textContent = fmt(a); $('#r2b').textContent = fmt(b);
   $('#r2c').textContent = a ? pct(1 - b / a) : '–'; $('#r2d').textContent = pct(a / win, 1);
-  const W = 800, H = 200, L = 92, Rr = 12, sc = (v) => Math.min(v / win, 1) * (W - L - Rr);
-  let s = `<text x="${L - 10}" y="58" text-anchor="end" font-size="14" fill="${css('--fg')}">全部预加载</text><text x="${L - 10}" y="138" text-anchor="end" font-size="14" fill="${css('--fg')}">按需加载</text>`;
-  s += `<rect x="${L}" y="36" width="${W - L - Rr}" height="34" rx="3" fill="${css('--bg')}"/><rect x="${L}" y="116" width="${W - L - Rr}" height="34" rx="3" fill="${css('--bg')}"/>`;
-  const bar = (y, parts) => { let x = L; parts.forEach(([v, c]) => { const w = sc(v); if (w > 0) s += `<rect x="${x}" y="${y}" width="${Math.min(w, W - Rr - x)}" height="34" fill="${c}"/>`; x += w; }); };
-  bar(36, [[A.tools, css('--warn')], [A.skills, css('--accent')]]);
-  bar(116, [[B.search, css('--muted')], [B.found, css('--warn')], [B.skills, css('--accent')]]);
-  if (a > win) s += `<text x="${W - Rr - 6}" y="58" text-anchor="end" font-size="13" fill="#fff">超出窗口</text>`;
-  s += `<text x="${L}" y="${H - 14}" font-size="12" fill="${css('--muted')}">0</text><text x="${W - Rr}" y="${H - 14}" text-anchor="end" font-size="12" fill="${css('--muted')}">${win >= 1e6 ? '1M' : win / 1000 + 'K'}（整个窗口）</text>`;
-  s += `<text x="${L}" y="24" font-size="12" fill="${css('--muted')}"><tspan fill="${css('--warn')}">■</tspan> 工具定义  <tspan fill="${css('--accent')}">■</tspan> skill  <tspan fill="${css('--muted')}">■</tspan> 搜索工具</text>`;
-  $('#fig2').innerHTML = s;
-  $('#note2').textContent = `每个工具定义 ${fmt(t)} token${d === 3 ? '（Anthropic 2025 年 11 月文章里的实测：5 个 MCP 服务器、58 个工具约 55K token）' : '（' + TOKNAME + '对 JSON 计数）'}，搜索工具 ${ts} token，每条 skill 描述 ${sd} token。按需加载的代价是多一次搜索调用，以及模型可能找不到它需要的工具。`;
+  const el = $('#fig2'), W = wide(el), H = 178, L = 86, Rr = 8, sc = (v) => Math.min(v / win, 1) * (W - L - Rr);
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = `<text x="${L - 8}" y="62" text-anchor="end" font-size="14" fill="${css('--fg')}">全部预加载</text><text x="${L - 8}" y="122" text-anchor="end" font-size="14" fill="${css('--fg')}">按需加载</text>`;
+  [40, 100].forEach((y) => s += `<rect x="${L}" y="${y}" width="${W - L - Rr}" height="34" rx="3" fill="${css('--bg')}"/>`);
+  const bar = (y, parts) => { let x = L; parts.forEach(([v, c]) => { const w = v ? Math.max(sc(v), 1.5) : 0; if (w > 0 && x < W - Rr) s += `<rect x="${x}" y="${y}" width="${Math.min(w, W - Rr - x)}" height="34" fill="${c}"/>`; x += w; }); return x; };
+  const xa = bar(40, [[A.tools, css('--warn')], [A.skills, css('--accent')]]);
+  const xe = bar(100, [[B.search, css('--muted')], [B.found, css('--warn')], [B.skills, css('--accent')]]);
+  if (a > win) s += `<text x="${W - Rr - 8}" y="62" text-anchor="end" font-size="14" fill="${css('--bg')}">放不下</text>`; else if (xa < W - 80) s += `<text x="${xa + 8}" y="62" font-size="14" fill="${css('--warn')}">${fmt(a)}</text>`;
+  if (xe < W - 80) s += `<text x="${xe + 8}" y="122" font-size="14" fill="${css('--ok')}">${fmt(b)}</text>`;
+  s += `<text x="${L}" y="${H - 22}" font-size="13" fill="${css('--muted')}">0</text><text x="${W - Rr}" y="${H - 22}" text-anchor="end" font-size="13" fill="${css('--muted')}">整个窗口 ${win >= 1e6 ? '1M' : win === 8192 ? '8K' : win / 1000 + 'K'}</text>`;
+  s += `<text x="${L}" y="24" font-size="13" fill="${css('--muted')}"><tspan fill="${css('--warn')}">■</tspan> 工具定义　<tspan fill="${css('--accent')}">■</tspan> skill　<tspan fill="${css('--muted')}">■</tspan> 搜索工具</text>`;
+  el.innerHTML = s;
+  tex($('#eq2'), `\\begin{aligned}\\text{预加载} &= ${N} \\times ${texn(t)} + ${M} \\times ${texn(body)} \\\\ &= ${texn(a)} \\\\ \\text{按需} &= ${ts} + ${k} \\times ${texn(t)} \\\\ &\\quad + ${M} \\times ${sd}${M ? ` + ${texn(body)}` : ''} \\\\ &= ${texn(b)}\\end{aligned}`);
+  $('#note2').textContent = `每个工具定义 ${fmt(t)} token${d === 3 ? '（Anthropic 2025 年 11 月的文章：5 个服务、58 个工具约 55K token，相除得到的平均）' : '（' + TOKNAME + '对 JSON 计数）'}，搜索工具 ${ts} token，每条 skill 描述 ${sd} token；按需加载里假设用到 1 个 skill。代价是多一次搜索调用，而且模型可能搜不到它需要的工具。`;
 }
 
 /* =====================================================================
    03 三种编辑格式
    ===================================================================== */
-const ORIG3 = `def total(items):
-    s = 0
-    for it in items:
-        s += it["price"] * it["qty"]
-    return s
-
-
-def discount(items, off):
-    return total(items) * (1 - off)
-
-
-def with_tax(items, rate=0.06):
-    return total(items) * (1 + rate)
-
-
-def price_with_tax(p, rate=0.06):
-    return p * (1 + rate)
-
-
-def fmt(x):
-    return f"{x:.2f} 元"
-`;
-const EXPECT3 = ORIG3.replace('    return total(items) * (1 + rate)', '    return round(total(items) * (1 + rate), 2)');
-const DEF3 = {
-  a: EXPECT3,
-  b: JSON.stringify({ path: 'prices.py', old_str: '    return total(items) * (1 + rate)', new_str: '    return round(total(items) * (1 + rate), 2)' }, null, 1),
-  c: `*** Begin Patch
-*** Update File: prices.py
-@@ def with_tax(items, rate=0.06):
--    return total(items) * (1 + rate)
-+    return round(total(items) * (1 + rate), 2)
-*** End Patch`
-};
-const ERRS3 = [
-  ['缩进多一格', (o) => ({ b: o.b.replace('"old_str": "    return total', '"old_str": "     return total'), c: o.c.replace('-    return total', '-     return total') })],
-  ['原文抄错', (o) => ({ b: o.b.replace('total(items) * (1 + rate)"', 'total(items)*(1 + rate)"'), c: o.c.replace('-    return total(items) * (1 + rate)', '-    return total(items)*(1 + rate)') })],
-  ['只抄一小段，不唯一', (o) => ({ b: JSON.stringify({ path: 'prices.py', old_str: '* (1 + rate)', new_str: '* (1 + rate), 2)' }, null, 1) })],
-  ['整份重写时偷懒', (o) => ({ a: ORIG3.split('\n\n\ndef with_tax')[0].split('\n')[0] + '\n    # ...（前面的代码不变）\n\n\ndef with_tax(items, rate=0.06):\n    return round(total(items) * (1 + rate), 2)\n\n\n# ...（其余不变）\n' })]
-];
+const ORIG3 = HX.APP, EXPECT3 = HX.APP_NEW;
+const DEF3 = { a: HX.FMT.whole, b: HX.FMT.str, c: HX.FMT.patch };
+const ERRS3 = HX.ERRS.map(([n, e]) => [n, { ...(e.whole ? { a: e.whole } : {}), ...(e.str ? { b: e.str } : {}), ...(e.patch ? { c: e.patch } : {}) }]);
 let err3 = -1;
 $('#err3').innerHTML = ERRS3.map(([l], i) => `<button class="btn" type="button" aria-pressed="false" data-i="${i}">${l}</button>`).join('') + '<button class="btn" type="button" data-i="-1">恢复正确输出</button>';
 function load3() {
-  let o = { ...DEF3 }; if (err3 >= 0) o = { ...o, ...ERRS3[err3][1](o) };
+  let o = { ...DEF3 }; if (err3 >= 0) o = { ...o, ...ERRS3[err3][1] };
   $('#t3a').value = o.a; $('#t3b').value = o.b; $('#t3c').value = o.c;
   [...$('#err3').children].forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === err3 && err3 >= 0));
   draw3();
 }
 $('#err3').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; err3 = +b.dataset.i; load3(); });
 ['t3a', 't3b', 't3c'].forEach((id) => $('#' + id).addEventListener('input', draw3));
-function applyWhole(src) { return { ok: true, out: src, msg: '直接用模型给的全文覆盖原文件' }; }
-function applyStrReplace(src, file) {
-  let j; try { j = JSON.parse(src); } catch (e) { return { ok: false, msg: 'JSON 解析失败：' + e.message }; }
-  if (typeof j.old_str !== 'string' || typeof j.new_str !== 'string') return { ok: false, msg: '缺少 old_str 或 new_str' };
-  if (!j.old_str) return { ok: false, msg: 'old_str 不能为空' };
-  const c = file.split(j.old_str).length - 1;
-  if (c === 0) return { ok: false, msg: 'old_str 在文件里找不到（0 处），拒绝修改' };
-  if (c > 1) return { ok: false, msg: `old_str 在文件里出现了 ${c} 处，不知道改哪一处，拒绝修改` };
-  return { ok: true, out: file.replace(j.old_str, j.new_str), msg: '找到唯一一处，已替换' };
-}
-/* apply_patch：按 Codex CLI 的做法，用上下文行定位，逐级放宽匹配 */
-function seek(lines, pat, start) {
-  const norms = [[(s) => s, '精确匹配'], [(s) => s.replace(/\s+$/, ''), '忽略行尾空格后匹配'], [(s) => s.trim(), '忽略首尾空格后匹配']];
-  for (const [f, name] of norms) {
-    for (let i = start; i + pat.length <= lines.length; i++) {
-      let ok = true; for (let j = 0; j < pat.length; j++) if (f(lines[i + j]) !== f(pat[j])) { ok = false; break; }
-      if (ok) return { i, name };
-    }
-  }
-  return null;
-}
-function applyPatch(src, file) {
-  const L = src.replace(/\r/g, '').split('\n'); while (L.length && L[L.length - 1] === '') L.pop();
-  if (L[0] !== '*** Begin Patch') return { ok: false, msg: '第一行必须是 *** Begin Patch' };
-  if (L[L.length - 1] !== '*** End Patch') return { ok: false, msg: '最后一行必须是 *** End Patch' };
-  if (!/^\*\*\* Update File: /.test(L[1] || '')) return { ok: false, msg: '第二行应为 *** Update File: <路径>' };
-  let lines = file.split('\n'); const hunks = []; let cur = null;
-  for (let k = 2; k < L.length - 1; k++) {
-    const l = L[k];
-    if (l.startsWith('@@')) { cur = { anchor: l.slice(2).trim(), old: [], neu: [] }; hunks.push(cur); continue; }
-    if (!cur) { cur = { anchor: '', old: [], neu: [] }; hunks.push(cur); }
-    const c = l[0], body = l.slice(1);
-    if (c === ' ') { cur.old.push(body); cur.neu.push(body); } else if (c === '-') cur.old.push(body); else if (c === '+') cur.neu.push(body);
-    else if (l === '') { cur.old.push(''); cur.neu.push(''); }
-    else return { ok: false, msg: `第 ${k + 1} 行既不是 @@，也不以空格、- 或 + 开头` };
-  }
-  let pos = 0, how = [];
-  for (const h of hunks) {
-    if (h.anchor) { const a = seek(lines, [h.anchor], pos); if (!a) return { ok: false, msg: `找不到 @@ 后面的定位行「${h.anchor}」` }; pos = a.i + 1; }
-    const m = seek(lines, h.old, pos);
-    if (!m) return { ok: false, msg: '按上下文找不到要替换的那几行（试过精确、忽略行尾空格、忽略首尾空格）' };
-    lines.splice(m.i, h.old.length, ...h.neu); pos = m.i + h.neu.length; how.push(m.name);
-  }
-  return { ok: true, out: lines.join('\n'), msg: '已打上补丁：' + how.join('、') };
-}
 function lineDiff(a, b) {
   const A = a.split('\n'), B = b.split('\n'), n = A.length, m = B.length;
   const dp = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
@@ -573,10 +696,10 @@ function lineDiff(a, b) {
   return out;
 }
 const getV3 = seg('v3', ['整份重写', 'str_replace', 'apply_patch'], 2, draw3);
-function funcs(s) { return (s.match(/^def \w+/gm) || []).length; }
+const funcs = HX.funcs;
 function draw3() {
   const srcs = [$('#t3a').value, $('#t3b').value, $('#t3c').value];
-  const R = [applyWhole(srcs[0]), applyStrReplace(srcs[1], ORIG3), applyPatch(srcs[2], ORIG3)];
+  const R = [HX.applyWhole(srcs[0]), HX.applyStr(srcs[1], ORIG3), HX.applyPatch(srcs[2], ORIG3)];
   const names = ['整份重写', 'str_replace', 'apply_patch'];
   ['s3a', 's3b', 's3c'].forEach((id, i) => {
     const r = R[i], el = $('#' + id); let extra = '';
@@ -598,65 +721,69 @@ function draw3() {
 /* =====================================================================
    04 拼请求与前缀缓存
    ===================================================================== */
-const SYS4 = '你是一个编程助手，在用户的项目目录里工作。规则：1. 先读代码再改；2. 每次修改后运行测试；3. 删除文件、推送代码前必须征得同意；4. 回答简短，用中文；5. 不确定时先问。项目约定：Python 3.12，测试用 pytest，代码风格遵循 PEP 8，提交信息用英文。';
-const MEM4 = '# 记忆\n- 这个项目是一个小型网店后端，入口 app.py\n- 用户偏好：先给方案再动手；改动要小\n- 上次做到：订单导出接口写完了，还差分页\n';
-const TOOLS4 = [
-  ...TOOLS0,
-  { name: 'read_file', description: '读取一个文件的内容，可指定起止行。', input_schema: { type: 'object', properties: { path: { type: 'string' }, start: { type: 'integer' }, end: { type: 'integer' } }, required: ['path'] } },
-  { name: 'write_file', description: '新建或覆盖一个文件。', input_schema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } },
-  { name: 'web_fetch', description: '抓取一个网页，返回正文文字。', input_schema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] } },
-  { name: 'todo', description: '更新任务清单：添加、勾掉或删除条目。', input_schema: { type: 'object', properties: { op: { type: 'string', enum: ['add', 'done', 'remove'] }, item: { type: 'string' } }, required: ['op', 'item'] } }
-];
-function turnText(i) {
-  const files = ['orders.py', 'export.py', 'models.py', 'tests/test_orders.py', 'app.py'];
-  const f = files[i % files.length];
-  return `\n[user] ${i === 0 ? '给订单导出接口加上分页，每页 50 条。' : '继续。'}\n[assistant] 先看一下 ${f}。→ read_file({"path":"${f}"})\n[tool_result] ` + Array.from({ length: 12 }, (_, k) => `${k + 1 + i * 3}: ` + ['def export_orders(db, page=1, size=50):', '    q = db.query(Order).order_by(Order.id)', '    rows = q.offset((page - 1) * size).limit(size).all()', '    return [r.to_dict() for r in rows]'][k % 4]).join('\n');
+let RUN4 = null;   // 正文那次运行，在 all() 里算（分词器加载后重算）
+const TOOLS4 = [...HX.TOOLS,
+  HX.fn('read_file', '读取一个文件的内容，可指定起止行。', { path: HX.S(), start: { type: 'integer' }, end: { type: 'integer' } }, ['path']),
+  HX.fn('write_file', '新建或覆盖一个文件。', { path: HX.S(), content: HX.S() }, ['path', 'content']),
+  HX.fn('web_fetch', '抓取一个网页，返回正文文字。', { url: HX.S() }, ['url']),
+  HX.fn('todo', '更新任务清单：添加、勾掉或删除条目。', { op: { type: 'string', enum: ['add', 'done', 'remove'] }, item: HX.S() }, ['op', 'item'])];
+const MEM4 = '[progress.md]\n- 这个项目是一个小网店的后端，入口 app.js\n- 用户偏好：先给方案再动手；改动要小；不要删日志\n- 上次做到：端口已经改成 9090，测试通过\n';
+/* 更长的会话：端口改完之后，用户让它给订单导出接口加分页，每一轮读一个文件 */
+function turnItems(i) {
+  const f = ['orders.js', 'export.js', 'models.js', 'test/orders.test.js', 'app.js'][i % 5];
+  const code = ['function exportOrders(db, page = 1, size = 50) {', '  const q = db.orders.orderBy("id");', '  return q.skip((page - 1) * size).take(size);', '}'];
+  return [['user', HX.wrapUser((i ? '' : MEM4 + '\n') + (i === 0 ? '给订单导出接口加上分页，每页 50 条。' : '继续。'))],
+    ['call', HX.HEAD + HX.wrapCall({ think: `先看一下 ${f}。`, tool: 'read_file', args: { path: f } })],
+    ['result', HX.wrapTool(Array.from({ length: 12 }, (_, k) => `${k + 1 + i * 3}: ${code[k % 4]}`).join('\n'))]];
 }
-function buildReq(h, o, turn) {
-  const ts = turn ? '2026-10-19 14:03:41' : '2026-10-19 14:02:07';
-  let tools = TOOLS4;
-  if (o.c) { const rot = (h + turn) % tools.length; tools = [...tools.slice(rot), ...tools.slice(0, rot)]; }
-  const blocks = [];
-  blocks.push(['sys', (o.a ? `当前时间：${ts}\n` : '') + SYS4]);
-  if (!o.b) blocks.push(['tools', JSON.stringify(tools)]);
-  blocks.push(['mem', MEM4]);
-  let hist = ''; for (let i = 0; i < h + turn; i++) hist += turnText(i);
-  blocks.push(['hist', hist]);
-  if (o.b) blocks.push(['tools', JSON.stringify(tools)]);
-  blocks.push(['new', '\n[user] 继续。']);
-  return blocks;
+/* 返回这一次请求的各块。turn 用来让时间戳和工具顺序每次不同 */
+function buildReq(items, tools, o, turn) {
+  let ts = tools; if (o.c) { const r = turn % ts.length; ts = [...ts.slice(r), ...ts.slice(0, r)]; }
+  const b = [['sys', '<|im_start|>system\n' + (o.a ? `当前时间：${HX.TS[turn % 2]}\n` : '') + HX.SYS + (o.b ? '' : '\n\n')]];
+  if (!o.b) b.push(['tools', HX.toolBlock(ts)]);
+  b.push(['sys', '<|im_end|>\n'], ...items.map(([k, t]) => [k === 'new' ? 'new' : 'hist', t]));
+  if (o.b) b.push(['tools', '<|im_start|>system\n' + HX.toolBlock(ts) + '<|im_end|>\n']);
+  b.push(['new', HX.HEAD]);
+  return b;
 }
+const getS4 = seg('seg4', ['正文那次运行', '更长的会话'], 0, () => {
+  const long = getS4() === 1, r = $('#h4'); r.min = long ? 1 : 2; r.max = long ? 40 : 8; r.value = long ? 12 : 7; $('#h4l').textContent = long ? '已进行轮数' : '第几次请求'; draw4();
+});
 ['h4', 'o4a', 'o4b', 'o4c'].forEach((id) => $('#' + id).addEventListener('input', draw4));
-const COL4 = () => ({ sys: css('--muted'), tools: css('--warn'), mem: css('--ok'), hist: css('--accent'), new: css('--fg') });
-const NAME4 = { sys: '系统提示', tools: '工具定义', mem: '记忆文件', hist: '历史', new: '新消息' };
+const COL4 = () => ({ sys: css('--muted'), tools: css('--fg'), hist: css('--accent') });
+const NAME4 = { sys: '系统提示', tools: '工具定义', hist: '历史' };
+const show4 = (t) => t.replace(/\n/g, '↵').replace(/ /g, '␣');
 function draw4() {
-  const h = +$('#h4').value; $('#h4v').textContent = h;
+  const h = +$('#h4').value, long = getS4() === 1; $('#h4v').textContent = h;
   const o = { a: $('#o4a').checked, b: $('#o4b').checked, c: $('#o4c').checked };
-  const prev = buildReq(h, o, 0), cur = buildReq(h, o, 1);
-  const P = prev.map((b) => b[1]).join(''), C = cur.map((b) => b[1]).join('');
-  let lcp, total;
-  const ep = ENC(P), ec = ENC(C);
-  if (ep && ec) { total = ec.length; lcp = 0; while (lcp < ep.length && lcp < ec.length && ep[lcp] === ec[lcp]) lcp++; }
-  else { total = TOK(C); let c = 0; while (c < P.length && c < C.length && P[c] === C[c]) c++; lcp = TOK(C.slice(0, c)); }
-  const miss = total - lcp, cost = (lcp * 0.1 + miss * 1.25) / total;
-  $('#r4a').textContent = fmt(total); $('#r4b').textContent = fmt(lcp); $('#r4c').textContent = fmt(miss); $('#r4d').textContent = pct(cost);
-  const col = COL4(), W = 800, H = 220, L = 70, Rr = 10, sc = (W - L - Rr) / Math.max(total, 1);
+  let pi, ci, tools, t0;
+  if (long) { pi = []; for (let i = 0; i < h; i++) pi.push(...turnItems(i)); ci = [...pi, ...turnItems(h)]; tools = TOOLS4; t0 = h; }
+  else { pi = RUN4.calls[h - 2].items; ci = RUN4.calls[h - 1].items; tools = HX.TOOLS; t0 = h - 1; }
+  const prev = buildReq(pi, tools, o, t0), cur = buildReq(ci, tools, o, t0 + 1);
+  const ep = HX.reqIds(prev), ec = HX.reqIds(cur), lcp = HX.lcp(ep, ec), total = ec.length, miss = total - lcp, cost = (lcp * 0.05 + miss * 1.25) / total;
+  $('#r4a').textContent = fmt(total); $('#r4b').textContent = fmt(lcp); $('#r4c').textContent = fmt(miss); $('#r4d').textContent = pct(cost, 1);
+  const el = $('#fig4'), col = COL4(), W = wide(el), H = 176, L = 58, Rr = 8, sc = (W - L - Rr) / Math.max(total, ep.length);
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let s = '';
   const row = (blocks, y, label) => {
-    s += `<text x="${L - 10}" y="${y + 22}" text-anchor="end" font-size="14" fill="${css('--fg')}">${label}</text>`;
-    let x = L; blocks.forEach(([k, t]) => { const w = TOK(t) * sc; s += `<rect x="${x}" y="${y}" width="${Math.max(w - 1, 0.5)}" height="34" fill="${col[k]}" opacity=".85"/>`; x += w; });
+    s += `<text x="${L - 8}" y="${y + 22}" text-anchor="end" font-size="14" fill="${css('--fg')}">${label}</text>`;
+    let x = L; blocks.forEach(([k, t]) => { const w = TOK(t) * sc; s += `<rect x="${x}" y="${y}" width="${Math.max(w - (w > 4 ? 1 : 0), 0.5)}" height="32" fill="${col[k] || col.hist}" opacity=".8"/>`; x += w; });
   };
-  row(prev, 26, '上一轮'); row(cur, 96, '这一轮');
-  const xc = L + lcp * sc;
-  s += `<rect x="${L}" y="138" width="${Math.max(xc - L, 0)}" height="10" rx="2" fill="${css('--ok')}"/><rect x="${xc}" y="138" width="${Math.max(W - Rr - xc, 0)}" height="10" rx="2" fill="${css('--warn')}"/>`;
-  s += `<line x1="${xc}" x2="${xc}" y1="20" y2="152" stroke="${css('--fg')}" stroke-dasharray="3 3"/>`;
-  s += `<text x="${L}" y="172" font-size="12" fill="${css('--ok')}">命中缓存（0.1×）</text><text x="${W - Rr}" y="172" text-anchor="end" font-size="12" fill="${css('--warn')}">重新计算并写入缓存（1.25×）</text>`;
-  s += `<text x="${L}" y="${H - 12}" font-size="12" fill="${css('--muted')}">每段的长度按 token 计；虚线左边，两轮请求逐个 token 完全一样</text>`;
-  $('#fig4').innerHTML = s;
+  row(prev, 14, '上一次'); row(cur, 58, '这一次');
+  const xc = L + lcp * sc, xt = L + total * sc;
+  s += `<rect x="${L}" y="100" width="${Math.max(xc - L, 0)}" height="12" rx="2" fill="${css('--ok')}"/><rect x="${xc}" y="100" width="${Math.max(xt - xc, 1)}" height="12" rx="2" fill="${css('--warn')}"/>`;
+  s += `<line x1="${xc}" x2="${xc}" y1="6" y2="116" stroke="${css('--fg')}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  s += `<text x="${L}" y="138" font-size="13" fill="${css('--ok')}">命中缓存 0.05 倍</text><text x="${W - Rr}" y="138" text-anchor="end" font-size="13" fill="${css('--warn')}">重算并存起来 1.25 倍</text>`;
+  s += `<text x="${L}" y="164" font-size="13" fill="${css('--muted')}">虚线左边，两次请求逐个 token 完全一样</text>`;
+  el.innerHTML = s;
   $('#leg4').innerHTML = Object.keys(NAME4).map((k) => `<span><i style="background:${col[k]}"></i>${NAME4[k]}</span>`).join('');
+  tex($('#eq4'), `\\frac{${texn(lcp)} \\times 0.05 + ${texn(miss)} \\times 1.25}{${texn(total)}} = ${(cost * 100).toFixed(1)}\\%`);
+  const from = Math.max(0, lcp - 5), row2 = (id, xs, name) => { const a = HX.pieces(xs.slice(from, lcp)), b = HX.pieces(xs.slice(lcp, lcp + 8)); $(id).innerHTML = `<span class="lb">${name}，第 ${fmt(from + 1)} 个 token 起</span>` + a.map((t) => `<i>${esc(show4(t))}</i>`).join('') + (b.length ? b.map((t) => `<i class="d">${esc(show4(t))}</i>`).join('') : '<span>到这里结束</span>'); };
+  row2('#tk4a', ep, '上一次'); row2('#tk4b', ec, '这一次');
 }
 
-function all() { draw0(); draw1(); draw2(); draw3(); draw4(); }
+function all() { RUN4 = HX.simulate({ loop: 1, exec: 1, errfb: 1, ctx: 1, perm: 1, mem: 1, night: 0 }); draw0(); draw1(); draw2(); draw3(); draw4(); }
+let lastW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 4) { lastW = innerWidth; draw0(); draw2(); draw4(); } });
 load3();
 all();
 if (window.TK && window.TK.o200k) onTK();
