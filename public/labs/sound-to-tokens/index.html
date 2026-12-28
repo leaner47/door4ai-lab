@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>听声音实验室：一段声音怎样变成一张图</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+canvas{display:block;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;align-items:start}
+@media (max-width:820px){.row2{grid-template-columns:1fr}}
+.ro.acc b{color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:150px;max-width:44vw}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.2em}
+input[type=number],textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;box-sizing:border-box}
+input[type=number]{width:96px}
+textarea{width:100%;min-height:110px;line-height:1.7;resize:vertical}
+.btn[disabled],.seg button[disabled]{opacity:.45;cursor:default}
+.btn.rec{border-color:var(--warn);color:var(--warn)}
+.msg{font-size:14px;color:var(--warn);margin:0 0 10px;min-height:0}
+.cap{font-size:14px;color:var(--muted);text-align:center;margin:0 0 6px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">采样 · 混叠 · 点积找频率 · 频谱图 · mel · 声音 token</div>
+  <h1>听声音实验室：一段声音怎样变成一张图</h1>
+  <p class="lede">从 8 个数开始，用点积把藏在声音里的振动一条条问出来，再放大到真实规模，看自己的声音长什么样。声音都是页面里现算的，想用麦克风也可以，录音只留在这个页面里。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>量得太稀，高音会变成低音</h2>
+  <p>电脑记录声音，是每隔一小段时间量一次。下面画的是 1 ms 里的一条单一频率的音，灰色虚线是它真正的样子，蓝点是量到的数。</p>
+  <p>蓝色实线是「只看这些点，你会以为是哪条波」：在最高能分清的频率（采样率的一半）以内，只有一条余弦能穿过所有的点。先不动，看默认的 5,000 Hz：采样率 8,000 Hz，1 ms 量 8 次，蓝线只起伏了 3 次。再把采样率换成 16,000 Hz，两条线就重合了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="f1">真正的频率</label><input id="f1" type="range" min="500" max="15000" step="500" value="5000"><b id="f1v"></b></div>
+      <div class="ctrl"><label>采样率</label><div class="seg" id="fs1"><button data-v="8000" aria-pressed="true">8,000 Hz</button><button data-v="16000" aria-pressed="false">16,000 Hz</button><button data-v="48000" aria-pressed="false">48,000 Hz</button></div></div>
+      <button class="btn" id="p1a">听真正的音</button><button class="btn" id="p1b">听量完之后的音</button>
+    </div>
+    <svg id="g1" viewBox="0 0 480 190" role="img" aria-label="一条音和它的采样点，以及从采样点看到的波"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>1 ms 量几次</span></div>
+      <div class="ro"><b id="r1b">–</b><span>最高能分清（采样率的一半）</span></div>
+      <div class="ro"><b id="r1c">–</b><span>相邻两次之间，指针转多少度</span></div>
+      <div class="ro acc"><b id="r1d">–</b><span>从点里看到的频率</span></div>
+    </div>
+    <p class="note">把频率从低往高拖：一过采样率的一半，看到的频率就掉头往下走，真正的音越高，听到的越低。拖到正好等于采样率时，每次都量在同一个位置，看上去根本没在动。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>拿一条余弦去问：里面有没有你</h2>
+  <p>这是文章里那 8 个采样点（采样率 8,000 Hz，一共 1 ms），由两条波加起来。假装不知道它是怎么来的，拿一条转 \(k\) 圈的余弦（橙）去和声音（蓝）逐点相乘（绿），再加起来：</p>
+  <div class="eq">\[ a_k = \sum_{n=0}^{7} x_n \cos\!\left(360^\circ \times \frac{k\,n}{8}\right) \]</div>
+  <p>默认拿转 1 圈的去问，八个乘积没有一个是负的，加起来是 8。点「2 圈」，正负抵消，得 0。另一张图是五条都问一遍的结果，点柱子也能换余弦。然后改两条波的圈数和幅度，看这五根柱子能不能每次都把它们认出来。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>第一条波</label><div class="seg" id="k2a"></div><label for="A2a">幅度</label><input id="A2a" type="range" min="0" max="3" step="0.5" value="2"><b id="A2av"></b></div>
+      <div class="ctrl"><label>第二条波</label><div class="seg" id="k2b"></div><label for="A2b">幅度</label><input id="A2b" type="range" min="0" max="3" step="0.5" value="1"><b id="A2bv"></b></div>
+      <div class="ctrl"><label>拿去问的余弦</label><div class="seg q" id="k2p"></div></div>
+      <button class="btn" id="p2">听一听</button><button class="btn" id="re2">恢复文章里的数</button>
+    </div>
+    <div class="row2">
+      <svg id="g2a" viewBox="0 0 480 372" role="img" aria-label="声音、余弦、逐点相乘三排柱子"></svg>
+      <svg id="g2b" viewBox="0 0 480 372" role="img" aria-label="五条余弦各问一遍的点积"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r2a">–</b><span>点积</span></div>
+      <div class="ro"><b id="r2b">–</b><span>这条余弦和自己的点积</span></div>
+      <div class="ro ok"><b id="r2c">–</b><span>两个相除，就是幅度</span></div>
+    </div>
+    <p class="note">两条波圈数不同时，互不打扰：改其中一条的幅度，另一条的柱子一动不动。两条选成一样的圈数，它们就合成了一条，幅度相加。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>起点挪一挪：数变了样，长度不变</h2>
+  <p>还是那段声音，晚几个采样点再开始录，8 个数里至少有 6 个会变。只拿余弦去问，点积也跟着变，甚至会变成 0。</p>
+  <p>所以再拿一条同样圈数的正弦去问一次。两个点积配成一对，画成一支箭头：横坐标是和余弦的点积 \(a\)，纵坐标是和正弦的点积 \(b\)。拖「晚几个点」，看箭头转、长度不动：</p>
+  <div class="eq">\[ A = \sqrt{a^2 + b^2} \]</div>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="sh3">晚几个点开始录</label><input id="sh3" type="range" min="0" max="7" step="1" value="2"><b id="sh3v"></b></div>
+      <div class="ctrl"><label>拿去问的圈数</label><div class="seg q" id="k3"><button data-v="1" aria-pressed="true">1 圈</button><button data-v="2" aria-pressed="false">2 圈</button><button data-v="3" aria-pressed="false">3 圈</button></div></div>
+    </div>
+    <div class="row2">
+      <svg id="g3a" viewBox="0 0 480 300" role="img" aria-label="挪了起点之后的 8 个采样点"></svg>
+      <svg id="g3b" viewBox="0 0 480 300" role="img" aria-label="两个点积组成的箭头"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>和余弦的点积 \(a\)</span></div>
+      <div class="ro"><b id="r3b">–</b><span>和正弦的点积 \(b\)</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>箭头长度 \(A\)</span></div>
+    </div>
+    <p class="note">转 1 圈的箭头，每晚一个点转 45°；转 3 圈的，每晚一个点转 135°。方向各转各的，长度一直是 8 和 4。转 2 圈那条，声音里本来就没有，箭头缩成一个点。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>频谱图：看看声音长什么样</h2>
+  <p>现在是真实规模：采样率 16,000 Hz，切成一小段一小段，每段都用上面的办法问一遍，答案竖着排成一列。横轴是时间，纵轴是频率，绿色越浓，这一刻这种快慢的振动越强。上色之前先把强度平方，再取以 10 为底的对数；比最响处低 5 以上的，都画成最浅的底色。（Whisper 的界限是 8，这里用 5，图上的浓淡更分明。）</p>
+  <p>先看默认的「三样连着来」：「啊」是一道道横线，「嘶」是高处一大片，拍手是一条竖线。再对比「啊。」和「啊？」：字一样，横线一个往下弯，一个往上翘。然后换窗长。选「两音两咔」最容易看出取舍：1,000 Hz 和 1,160 Hz 两个音一直响，中间隔 30 ms 有两声「咔」。</p>
+  <p>也可以录 3 s 自己的声音。录音只在这个页面里处理，不上传，关掉页面就没了；不想录，上面的合成声音也够做完所有实验。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>声音</label><div class="seg" id="snd4"></div></div>
+      <button class="btn rec" id="rec">录 3 s</button><button class="btn" id="p4">播放</button>
+      <div class="ctrl"><label>一段多长</label><div class="seg" id="win4"><button data-v="5" aria-pressed="false">5 ms</button><button data-v="10" aria-pressed="false">10 ms</button><button data-v="25" aria-pressed="true">25 ms</button><button data-v="50" aria-pressed="false">50 ms</button><button data-v="100" aria-pressed="false">100 ms</button><button data-v="200" aria-pressed="false">200 ms</button></div></div>
+      <div class="ctrl"><label>纵轴到</label><div class="seg" id="top4"><button data-v="2000" aria-pressed="false">2,000 Hz</button><button data-v="8000" aria-pressed="true">8,000 Hz</button></div></div>
+      <div class="ctrl"><label for="t4">看哪一刻</label><input id="t4" type="range" min="0" max="1000" step="1" value="250"><b id="t4v"></b></div>
+    </div>
+    <p class="msg" id="msg4" role="status"></p>
+    <canvas id="c4" role="img" aria-label="波形和频谱图"></canvas>
+    <svg id="g4" viewBox="0 0 480 130" role="img" aria-label="选中那一刻的频谱"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>一段有几个采样点</span></div>
+      <div class="ro"><b id="r4b">–</b><span>相邻两条余弦差多少</span></div>
+      <div class="ro"><b id="r4c">–</b><span>每次往后挪</span></div>
+      <div class="ro ok"><b id="r4d">–</b><span>橙线那一刻最强的频率</span></div>
+    </div>
+    <p class="note">选「两音两咔」，纵轴到 2,000 Hz：5 ms 时两声「咔」分得很开，两个音糊成一条宽带；100 ms 时两个音细成两条线，两声「咔」糊成一片；25 ms 两边都还看得出。横线挤在一起看不清时，把纵轴换成 2,000 Hz。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>mel：把格子让给低音</h2>
+  <p>一列有 201 个数，每 40 Hz 一个。接下来要并成几十个频带。一张图平均切，每个频带一样宽；另一张按 mel 切，用的是 Whisper 官方那张表的刻度：1,000 Hz 以下等距，以上越来越宽。两张图的频带一样多。比一比纵轴上 1,000 Hz 的位置：mel 那张高得多。</p>
+  <p>默认是「啊？」。看低处：mel 那张里，一道道往上翘的横线分得开；平均切的那张挤成了一团。再把频带数往下减，看哪一张先糊掉。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>声音</label><div class="seg" id="snd5"></div></div>
+      <div class="ctrl"><label>频带数</label><div class="seg" id="n5"><button data-v="20" aria-pressed="false">20</button><button data-v="40" aria-pressed="false">40</button><button data-v="80" aria-pressed="true">80</button><button data-v="128" aria-pressed="false">128</button></div></div>
+      <button class="btn" id="p5">播放</button>
+    </div>
+    <div class="row2">
+      <div><p class="cap">平均切</p><canvas id="c5a" role="img" aria-label="平均切频带的频谱图"></canvas></div>
+      <div><p class="cap">按 mel 切</p><canvas id="c5b" role="img" aria-label="按 mel 切频带的频谱图"></canvas></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>平均切：1,000 Hz 以下几个频带</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>按 mel 切：1,000 Hz 以下几个频带</span></div>
+      <div class="ro"><b id="r5c">–</b><span>按 mel 切：最低两个频带相隔</span></div>
+      <div class="ro"><b id="r5d">–</b><span>按 mel 切：最高两个频带相隔</span></div>
+    </div>
+    <p class="note">Whisper 用 80 个（large-v3 用 128 个）。选「嘶」：平均切时它最浓的一片在图的中上部，按 mel 切时被压到了顶上，高音的细节就是这样被并掉的。128 个时，最低的频带相隔只有 23 Hz，比 40 Hz 一格还密，挨着的两行常常是从同一个数算出来的，低处再多切也不会更清楚。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>一段话要多少 token</h2>
+  <p>输入时长，算出一路上各有多少个。再把这段时间里说的话填进去，用 GPT-4o 的分词器数出文字 token。默认是文章里的那 30 s、120 个字（按每秒 4 个字示意）。图里画的是其中 1 s，数量按真实比例。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="sec6">时长</label><input id="sec6" type="number" min="1" max="36000" step="1" value="30"><span>s</span></div>
+      <div class="ctrl"><label>模型</label><div class="seg" id="m6"><button data-v="50" aria-pressed="true">Whisper</button><button data-v="25" aria-pressed="false">Qwen2-Audio</button><button data-v="12.5" aria-pressed="false">Voxtral</button><button data-v="32" aria-pressed="false">Gemini API</button></div></div>
+    </div>
+    <textarea id="txt6" aria-label="这段时间里说的话"></textarea>
+    <svg id="g6" viewBox="0 0 480 190" role="img" aria-label="1 s 里的帧、声音 token 和文字 token"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>采样点（16,000 Hz）</span></div>
+      <div class="ro"><b id="r6b">–</b><span>帧（每 10 ms 一帧）</span></div>
+      <div class="ro acc"><b id="r6c">–</b><span>声音 token</span></div>
+      <div class="ro"><b id="r6d">–</b><span>文字 token</span></div>
+      <div class="ro warn"><b id="r6e">–</b><span>几个声音 token 对一个文字 token</span></div>
+    </div>
+    <p class="note" id="n6"></p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/*CORE*/
+/* 《模型是怎么听的》一讲的计算核心：实验页（由 toy.py 内联进 index.html）与 node 核对脚本共用同一份代码。
+   声音全部是合成的（固定种子），采样率 16,000 Hz；频谱图的切法、mel 频带、取对数的办法与 Whisper 官方代码一致。 */
+const SND = (() => {
+  const SR = 16000, TAU = 2 * Math.PI;
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  /* ———— 8 个采样点的小例子 ———— */
+  const cosK = (k, N = 8) => Array.from({ length: N }, (_, n) => Math.cos(TAU * k * n / N));
+  const sinK = (k, N = 8) => Array.from({ length: N }, (_, n) => Math.sin(TAU * k * n / N));
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const mix = (waves, shift = 0, N = 8) => Array.from({ length: N }, (_, n) => waves.reduce((s, w) => s + w.A * Math.cos(TAU * w.k * (n + shift) / N), 0));
+  /* 频率 f 的音用采样率 fs 去量，从点里看到的频率：和最近的 fs 整数倍差多少 */
+  const alias = (f, fs) => Math.abs(f - Math.round(f / fs) * fs);
+
+  /* ———— 合成声音 ———— */
+  const FORM = [[800, 90, 1], [1200, 110, 0.7], [2600, 160, 0.22], [3600, 220, 0.1]];   // 口腔放大的几处：中心 Hz、宽 Hz、倍数
+  const gain = (f) => 0.004 + FORM.reduce((s, [F, B, g]) => s + g / (1 + ((f - F) / B) ** 2), 0);
+  const fade = (i, n, m) => Math.min(1, i / m, (n - 1 - i) / m);
+  function vowel(sec, f0a, f0b) {                      // 声带每秒开合 f0 次：f0 的整数倍全都有，再按口腔放大
+    const n = Math.round(sec * SR), x = new Float64Array(n), H = Math.floor(7600 / Math.max(f0a, f0b)); let ph = 0;
+    for (let i = 0; i < n; i++) { const f0 = f0a + (f0b - f0a) * i / n; for (let h = 1; h <= H; h++) x[i] += gain(h * f0) / Math.sqrt(h) * Math.cos(h * ph); x[i] *= fade(i, n, 320); ph += TAU * f0 / SR; }
+    return norm(x, 0.8);
+  }
+  function hiss(sec, seed = 3) {                       // 「嘶」：随机数过一个中心 5,500 Hz 的带通滤波器
+    const n = Math.round(sec * SR), R = rng(seed), x = new Float64Array(n), w = TAU * 5500 / SR, al = Math.sin(w) / 2.4, a0 = 1 + al, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, b = al / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < n; i++) { const u = R() * 2 - 1, y = b * (u - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = u; y2 = y1; y1 = y; x[i] = y * fade(i, n, 640); }
+    return norm(x, 0.4);
+  }
+  function clap(sec, seed = 5) {                       // 拍手：一瞬间的随机数，很快衰减
+    const n = Math.round(sec * SR), R = rng(seed), x = new Float64Array(n);
+    for (let i = 0; i < n; i++) x[i] = (R() * 2 - 1) * Math.exp(-i / (0.004 * SR));
+    return norm(x, 0.8);
+  }
+  function norm(x, peak) { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < x.length; i++) x[i] *= peak / m; return x; }
+  function place(sec, parts) { const x = new Float64Array(Math.round(sec * SR)); for (const [t, y] of parts) { const o = Math.round(t * SR); for (let i = 0; i < y.length && o + i < x.length; i++) x[o + i] += y[i]; } return x; }
+  const F1 = 1000, F2 = 1160, CK = [0.185, 0.215];
+  const SOUNDS = {
+    all: () => place(1, [[0.08, vowel(0.34, 125, 125)], [0.5, hiss(0.26)], [0.86, clap(0.08)]]),
+    a: () => place(0.8, [[0.1, vowel(0.6, 125, 125)]]),
+    down: () => place(0.8, [[0.1, vowel(0.6, 170, 110)]]),
+    up: () => place(0.8, [[0.1, vowel(0.6, 110, 190)]]),
+    s: () => place(0.8, [[0.1, hiss(0.6)]]),
+    clap: () => place(0.8, [[0.2, clap(0.1)], [0.5, clap(0.1, 9)]]),
+    pair: () => { const n = 0.4 * SR, x = new Float64Array(n); for (let i = 0; i < n; i++) x[i] = 0.2 * (Math.cos(TAU * F1 * i / SR) + Math.cos(TAU * F2 * i / SR)) * fade(i, n, 960); for (const t of CK) x[Math.round(t * SR)] += 0.6; return x; },
+  };
+
+  /* ———— 快速傅里叶变换：长度能拆成 2 和 5 的乘积时，把大的拆成小的算，结果和逐条做点积完全一样 ———— */
+  const TW = {};
+  function fft(re, im) {
+    const n = re.length; if (n === 1) return [re, im];
+    const p = n % 2 === 0 ? 2 : n % 5 === 0 ? 5 : n, m = n / p, sub = [];
+    for (let r = 0; r < p; r++) { const a = new Float64Array(m), b = new Float64Array(m); for (let i = 0; i < m; i++) { a[i] = re[i * p + r]; b[i] = im[i * p + r]; } sub.push(m === 1 ? [a, b] : fft(a, b)); }
+    const T = TW[n] || (TW[n] = [Float64Array.from({ length: n }, (_, i) => Math.cos(TAU * i / n)), Float64Array.from({ length: n }, (_, i) => -Math.sin(TAU * i / n))]);
+    const A = new Float64Array(n), B = new Float64Array(n);
+    for (let k = 0; k < n; k++) { let s = 0, t = 0; for (let r = 0; r < p; r++) { const c = T[0][(r * k) % n], d = T[1][(r * k) % n], u = sub[r][0][k % m], v = sub[r][1][k % m]; s += u * c - v * d; t += u * d + v * c; } A[k] = s; B[k] = t; }
+    return [A, B];
+  }
+  /* 切窗：每段 win 个采样点，每次往后挪 hop 个；第 i 段的正中间在 i·hop，两头不够的补 0；每段先乘 Hann 窗把两头压低 */
+  function stft(x, win, hop) {
+    const F = Math.floor(x.length / hop), K = win / 2 + 1, P = new Float64Array(F * K), w = Float64Array.from({ length: win }, (_, i) => 0.5 - 0.5 * Math.cos(TAU * i / win));
+    for (let f = 0; f < F; f++) {
+      const re = new Float64Array(win), im = new Float64Array(win), o = f * hop - win / 2;
+      for (let i = 0; i < win; i++) { const j = o + i; if (j >= 0 && j < x.length) re[i] = x[j] * w[i]; }
+      const [a, b] = fft(re, im); for (let k = 0; k < K; k++) P[f * K + k] = a[k] * a[k] + b[k] * b[k];
+    }
+    return { F, K, P, df: SR / win, dt: hop / SR };
+  }
+  /* ———— 频带：mel 用 Whisper 官方那张表的刻度（1,000 Hz 以下等距，以上按对数） ———— */
+  const LS = Math.log(6.4) / 27, toMel = (f) => (f < 1000 ? f * 3 / 200 : 15 + Math.log(f / 1000) / LS), toHz = (m) => (m < 15 ? m * 200 / 3 : 1000 * Math.exp((m - 15) * LS));
+  function bank(n, kind, K = 201) {
+    const M = kind === 'mel' ? toMel(SR / 2) : SR / 2, pts = Array.from({ length: n + 2 }, (_, i) => (kind === 'mel' ? toHz(M * i / (n + 1)) : M * i / (n + 1))), df = SR / 2 / (K - 1), W = [];
+    for (let b = 0; b < n; b++) { const [l, c, r] = pts.slice(b, b + 3), row = new Float64Array(K); for (let k = 0; k < K; k++) { const f = k * df; row[k] = Math.max(0, Math.min((f - l) / (c - l), (r - f) / (r - c))) * 2 / (r - l); } W.push(row); }
+    return { W, centers: pts.slice(1, -1), pts };
+  }
+  function apply(S, B) { const n = B.W.length, P = new Float64Array(S.F * n); for (let f = 0; f < S.F; f++) for (let b = 0; b < n; b++) { let s = 0; const w = B.W[b]; for (let k = 0; k < S.K; k++) if (w[k]) s += w[k] * S.P[f * S.K + k]; P[f * n + b] = s; } return { F: S.F, K: n, P, dt: S.dt }; }
+  /* 取对数：比最响处低 dec 个数量级以下的一律当作低 dec 个数量级，再换成 0–1。Whisper 用 8；页面上色用 5，对比更清楚 */
+  function level(S, dec = 8) { const L = new Float64Array(S.P.length); let m = -10; for (let i = 0; i < L.length; i++) { L[i] = Math.log10(Math.max(S.P[i], 1e-10)); if (L[i] > m) m = L[i]; } const lo = Math.max(m - dec, -10), sp = Math.max(m - lo, 1e-9); for (let i = 0; i < L.length; i++) L[i] = Math.max(0, (L[i] - lo) / sp); return L; }
+  /* 把 fs 采样的一串点还原成 out 采样率的波形：每个点放一条 sinc 曲线再加起来（两边各取 24 个点） */
+  function rebuild(pts, fs, out, sec) { const n = Math.round(sec * out), y = new Float32Array(n), R = 24; for (let i = 0; i < n; i++) { const t = i / out * fs, c = Math.floor(t); let s = 0; for (let j = Math.max(0, c - R + 1); j <= Math.min(pts.length - 1, c + R); j++) { const u = t - j, w = 0.5 + 0.5 * Math.cos(Math.PI * u / (R + 0.5)); s += pts[j] * w * (Math.abs(u) < 1e-9 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u)); } y[i] = s; } return y; }
+  /* token 账：秒数 → 采样点、帧、位置 */
+  const counts = (sec) => ({ samples: Math.round(sec * SR), frames: Math.round(sec * 100), pos: Math.round(sec * 50) });
+  return { SR, rng, cosK, sinK, dot, mix, alias, SOUNDS, fft, stft, bank, apply, level, rebuild, counts, toMel, toHz, F1, F2, CK };
+})();
+/*ENDCORE*/
+const TOY = /*TOY*/{"waves": [{"A": 2, "k": 1}, {"A": 1, "k": 3}], "x": [3.0, 0.707107, 0.0, -0.707107, -3.0, -0.707107, 0.0, 0.707107], "dots": [0.0, 8.0, 0.0, 4.0, 0.0], "speech": "今天下午三点在上海的会议室开会，先过一遍上个月的数据，再讨论新版本什么时候上线。小王负责准备投影，小李把客户的意见整理成一页纸。会后请大家把自己的任务写进表格，周五之前发给我。路上可能堵车，请提前半小时出门，到了楼下给我打电话，我下来接你们。请记得带门禁卡和电脑。", "ntk": 98, "nch": 120}/*END*/;
+const $ = (s) => document.querySelector(s), css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const TAU = 2 * Math.PI, fmt = (v) => Number(v).toLocaleString('en-US'), r0 = (v) => (Math.abs(v) < 5e-7 ? 0 : v);
+const num = (v, d = 2) => String(+r0(v).toFixed(d)).replace('-', '−');
+/* 分段按钮：点一下就改 aria-pressed 并回调 */
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; pick(id, b.dataset.v); cb(b.dataset.v); }); }
+function pick(id, v) { $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+const val = (id) => $(id).querySelector('[aria-pressed=true]').dataset.v;
+const fill = (id, items, on) => { $(id).innerHTML = items.map(([v, t, dis]) => `<button data-v="${v}" aria-pressed="${String(v) === String(on)}"${dis ? ' disabled' : ''}>${t}</button>`).join(''); };
+/* SVG 小工具：和文章里的图同一套画法 */
+const T = (x, y, s, c = 'fg', a = 'start', z = 16, w) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${c})">${s}</text>`;
+const Ln = (x1, y1, x2, y2, c = 'line', w = 1.5, d = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${c});stroke-width:${w}${d ? ';stroke-dasharray:' + d : ''}"/>`;
+const Pl = (pts, c, w = 2.5, d = '', o = 1) => `<polyline points="${pts.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w};opacity:${o}${d ? ';stroke-dasharray:' + d : ''}"/>`;
+const Dt = (x, y, c, r = 5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${c})"/>`;
+const Rc = (x, y, w, h, c, rx = 3, o = 1) => `<rect x="${x.toFixed(2)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(2)}" height="${Math.max(h, 0).toFixed(1)}" rx="${rx}" style="fill:var(--${c});opacity:${o}"/>`;
+function Ar(x1, y1, x2, y2, c, w = 3) { const g = Math.atan2(y2 - y1, x2 - x1), L = 12, a = .42, bx = x2 - L * Math.cos(g), by = y2 - L * Math.sin(g), p = (s) => `${(x2 - L * Math.cos(g + s)).toFixed(1)} ${(y2 - L * Math.sin(g + s)).toFixed(1)}`; return Ln(x1, y1, bx, by, c, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${p(-a)} L${p(a)} z" style="fill:var(--${c})"/>`; }
+function bars8(vals, x0, y0, u, c, sx, w = 22) { let s = Ln(x0 - 6, y0, x0 + 7 * sx + w + 6, y0); vals.forEach((v, i) => { v = r0(v); const h = Math.abs(v) * u; s += Rc(x0 + i * sx, v > 0 ? y0 - h : y0, w, h, c, 2) + T(x0 + i * sx + w / 2, v >= 0 ? y0 - h - 5 : y0 + h + 15, num(v, 3), c, 'middle', 14); }); return s; }
+
+/* 横长的图：电脑上画宽一点，手机上画窄一点，字号看起来差不多 */
+function wide(id, h) { const el = $(id), w = (el.parentElement.clientWidth || 800) > 620 ? 860 : 440; el.setAttribute('viewBox', `0 0 ${w} ${h}`); return w; }
+
+/* ———— 播放：第一次点按钮时才建 AudioContext ———— */
+let AC = null, playing = null;
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function play(y, sr, vol = 0.5) { try { const a = audio(), b = a.createBuffer(1, y.length, sr); b.getChannelData(0).set(y); if (playing) { try { playing.stop(); } catch (e) {} } const s = a.createBufferSource(), g = a.createGain(); g.gain.value = vol; s.buffer = b; s.connect(g).connect(a.destination); s.start(); playing = s; window.__lastPlay = { n: y.length, sr }; } catch (e) {} }
+const tone = (f, sr, sec) => Float32Array.from({ length: Math.round(sr * sec) }, (_, i, n = sr * sec) => Math.cos(TAU * f * i / sr) * Math.min(1, i / 400, (n - i) / 400));
+
+/* ———— 01 混叠 ———— */
+function draw1() {
+  const f = +$('#f1').value, fs = +val('#fs1'), N = fs / 1000, k = f / 1000, g = SND.alias(f, fs), VW = wide('#g1', 220), ox = 24, W = VW - 48, cy = 100, u = 76;
+  $('#f1v').textContent = fmt(f) + ' Hz';
+  const curve = (q) => Array.from({ length: 721 }, (_, i) => [ox + W * i / 720, cy - u * Math.cos(TAU * q * i / 720)]);
+  let s = Ln(ox - 8, cy, ox + W + 8, cy) + (g === f ? '' : Pl(curve(k), 'muted', 1.6, '5 4')) + Pl(curve(g / 1000), 'accent', 2.5);
+  for (let n = 0; n <= N; n++) s += Dt(ox + W * n / N, cy - u * Math.cos(TAU * f * n / fs), 'accent', N > 20 ? 3 : 5);
+  s += T(ox, 210, '0', 'muted', 'middle', 14) + T(ox + W, 210, '1 ms', 'muted', 'end', 14) + (g === f ? T(VW / 2, 210, '两条线重合', 'accent', 'middle', 15) : T(VW / 2 - 8, 210, '虚线：真正的音', 'muted', 'end', 15) + T(VW / 2 + 8, 210, '实线：看到的音', 'accent', 'start', 15));
+  $('#g1').innerHTML = s;
+  $('#r1a').textContent = N; $('#r1b').textContent = fmt(fs / 2) + ' Hz'; $('#r1c').textContent = num(360 * f / fs, 1) + '°'; $('#r1d').textContent = fmt(g) + ' Hz';
+}
+$('#f1').addEventListener('input', draw1); seg('#fs1', draw1);
+$('#p1a').addEventListener('click', () => play(tone(+$('#f1').value, 48000, 0.8), 48000, 0.2));
+$('#p1b').addEventListener('click', () => { const f = +$('#f1').value, fs = +val('#fs1'); play(SND.rebuild(tone(f, fs, 0.8), fs, 48000, 0.8), 48000, 0.2); });
+
+/* ———— 02 拿余弦去问 ———— */
+const K5 = [0, 1, 2, 3, 4].map((k) => [k, k + ' 圈']);
+fill('#k2a', K5, 1); fill('#k2b', K5, 3); fill('#k2p', K5, 1);
+const waves2 = () => [{ A: +$('#A2a').value, k: +val('#k2a') }, { A: +$('#A2b').value, k: +val('#k2b') }];
+function draw2() {
+  const w = waves2(), x = SND.mix(w), p = +val('#k2p'), c = SND.cosK(p), pr = x.map((v, i) => v * c[i]), tot = SND.dot(x, c), self = SND.dot(c, c);
+  $('#A2av').textContent = num(w[0].A, 1); $('#A2bv').textContent = num(w[1].A, 1);
+  const big = Math.max(3, ...x.map(Math.abs)), u = 42 / big;
+  $('#g2a').innerHTML = T(6, 78, '声音', 'accent') + `<text x="6" y="98" font-size="16" font-style="italic" style="fill:var(--accent)">x</text>` + bars8(x, 66, 78, u, 'accent', 51) + T(6, 188, '转', 'warn') + T(6, 208, p + ' 圈', 'warn') + bars8(c, 66, 196, 22, 'warn', 51) + T(6, 312, '相乘', 'ok') + bars8(pr, 66, 306, u, 'ok', 51);
+  const d = [0, 1, 2, 3, 4].map((k) => r0(SND.dot(x, SND.cosK(k)))), mx = Math.max(12, ...d.map(Math.abs)); let s = '';
+  const neg = Math.min(0, ...d) < 0, y0 = 300, h = 230 / mx; s += Ln(30, y0, 456, y0);
+  d.forEach((v, k) => { const xx = 50 + k * 82, on = k === p; s += `<g data-k="${k}" style="cursor:pointer">` + Rc(xx - 12, 20, 70, 340, 'fg', 0, 0) + Rc(xx, y0 - Math.max(v, 0) * h, 46, Math.max(Math.abs(v) * h, 2), Math.abs(v) > 1e-6 ? 'ok' : 'line', 3) + (on ? Rc(xx - 4, y0 + 34, 54, 3, 'warn', 1) : '') + T(xx + 23, y0 - Math.max(v, 0) * h - 10, num(v), Math.abs(v) > 1e-6 ? 'ok' : 'muted', 'middle', 18, 600) + T(xx + 23, y0 + 24, k + ' 圈', on ? 'warn' : 'fg', 'middle') + T(xx + 23, y0 + 56, fmt(k * 1000) + ' Hz', 'muted', 'middle', 14) + '</g>'; });
+  $('#g2b').innerHTML = s;
+  $('#r2a').textContent = num(tot); $('#r2b').textContent = num(self); $('#r2c').textContent = `${num(tot)} ÷ ${num(self)} = ${num(tot / self)}`;
+}
+['#A2a', '#A2b'].forEach((i) => $(i).addEventListener('input', draw2)); ['#k2a', '#k2b', '#k2p'].forEach((i) => seg(i, draw2));
+$('#g2b').addEventListener('click', (e) => { const g = e.target.closest('[data-k]'); if (g) { pick('#k2p', g.dataset.k); draw2(); } });
+$('#re2').addEventListener('click', () => { pick('#k2a', TOY.waves[0].k); pick('#k2b', TOY.waves[1].k); $('#A2a').value = TOY.waves[0].A; $('#A2b').value = TOY.waves[1].A; pick('#k2p', 1); draw2(); });
+$('#p2').addEventListener('click', () => { const w = waves2(), n = 38400; play(Float32Array.from({ length: n }, (_, i) => w.reduce((s, q) => s + (q.k ? q.A * Math.cos(TAU * q.k * 1000 * i / 48000) : 0), 0) / 6 * Math.min(1, i / 400, (n - i) / 400)), 48000, 0.5); });
+
+/* ———— 03 起点 ———— */
+function draw3() {
+  const s0 = +$('#sh3').value, k = +val('#k3'), x = SND.mix(TOY.waves, s0), a = r0(SND.dot(x, SND.cosK(k))), b = r0(SND.dot(x, SND.sinK(k))), A = Math.hypot(a, b);
+  $('#sh3v').textContent = s0;
+  $('#g3a').innerHTML = T(6, 60, '原来', 'muted') + bars8(SND.mix(TOY.waves), 66, 76, 14, 'line', 51).replaceAll('fill:var(--line)">', 'fill:var(--muted)">') + T(6, 200, '晚 ' + s0, 'accent') + T(6, 220, '个点', 'accent') + bars8(x, 66, 214, 14, 'accent', 51);
+  const cx = 240, cy = 150, u = 14.5; let s = Ln(cx - 150, cy, cx + 150, cy) + Ln(cx, cy - 138, cx, cy + 138);
+  const R = [0, 8, 0, 4][k] * u; if (R) { s += `<circle cx="${cx}" cy="${cy}" r="${R}" style="fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4"/>`; for (let j = 0; j < 8; j++) { const y = SND.mix(TOY.waves, j); s += Dt(cx + SND.dot(y, SND.cosK(k)) * u, cy - SND.dot(y, SND.sinK(k)) * u, 'line', 4); } }
+  s += T(cx + 154, cy + 5, '和余弦', 'muted', 'start', 15) + T(cx + 8, 18, '和正弦', 'muted', 'start', 15);
+  s += A > 1e-6 ? Ar(cx, cy, cx + a * u, cy - b * u, 'ok', 3.5) : Dt(cx, cy, 'ok', 5);
+  s += T(16, 280, `(${num(a)}, ${num(b)})`, 'ok', 'start', 18, 600);
+  $('#g3b').innerHTML = s;
+  $('#r3a').textContent = num(a); $('#r3b').textContent = num(b); $('#r3c').textContent = num(A);
+}
+$('#sh3').addEventListener('input', draw3); seg('#k3', draw3);
+
+/* ———— 04、05 共用：声音、频谱、上色 ———— */
+const NAMES = [['all', '三样连着来'], ['a', '啊——'], ['down', '啊。'], ['up', '啊？'], ['s', '嘶'], ['clap', '拍手'], ['pair', '两音两咔']];
+let mic = null; const sndCache = {}, specCache = {};
+const sound = (id) => (id === 'mic' ? mic : sndCache[id] || (sndCache[id] = SND.SOUNDS[id]()));
+const HOP = { 5: 2, 10: 4, 25: 10, 50: 10, 100: 20, 200: 20 };
+function spec(id, win) { const key = id + win; return specCache[key] || (specCache[key] = SND.stft(sound(id), win * 16, HOP[win] * 16)); }
+const menus = () => { const it = [...NAMES, ['mic', '我的录音', !mic]]; [['#snd4', cur4], ['#snd5', cur5]].forEach(([id, c]) => fill(id, it, c)); };
+let cur4 = 'all', cur5 = 'up';
+const rgb = (v) => { const d = document.createElement('canvas').getContext('2d'); d.fillStyle = css(v); d.fillRect(0, 0, 1, 1); return d.getImageData(0, 0, 1, 1).data; };
+/* 频谱上色：每个像素行取它覆盖的那几个频率里最强的，免得细线在缩小时丢掉；颜色 = 绿，浓淡 = 强度 */
+function heat(ctx, L, F, K, x, y, w, h, dpr) {
+  const H = Math.max(1, Math.round(h * dpr)), im = document.createElement('canvas'); im.width = F; im.height = H; const c = im.getContext('2d'), D = c.createImageData(F, H), [r, g, b] = rgb('--ok');
+  for (let j = 0; j < H; j++) { const k0 = Math.min(K - 1, Math.floor((H - 1 - j) * K / H)), k1 = Math.max(k0 + 1, Math.min(K, Math.floor((H - j) * K / H))); for (let f = 0; f < F; f++) { let m = 0; for (let k = k0; k < k1; k++) { const v = L[f * K + k]; if (v > m) m = v; } const o = (j * F + f) * 4; D.data[o] = r; D.data[o + 1] = g; D.data[o + 2] = b; D.data[o + 3] = 30 + 225 * m; } }
+  c.putImageData(D, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, x, y, w, h);
+}
+function setup(cv, ratio, lo, hi) { const w = cv.clientWidth || 300, h = Math.round(Math.min(hi, Math.max(lo, w * ratio))), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.height = 'auto'; const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.font = `13px ${css('--sans')}`; return [c, w, h, d]; }
+const cutTop = (S, top) => { const K = Math.round(top / S.df) + 1; if (K >= S.K) return S; const P = new Float64Array(S.F * K); for (let f = 0; f < S.F; f++) for (let k = 0; k < K; k++) P[f * K + k] = S.P[f * S.K + k]; return { ...S, K, P }; };
+
+/* ———— 04 频谱图 ———— */
+let box4 = null;
+function draw4() {
+  const win = +val('#win4'), top = +val('#top4'), x = sound(cur4), full = spec(cur4, win), S = cutTop(full, top), L = SND.level(S, 5), sec = x.length / SND.SR;
+  const [c, w, h, d] = setup($('#c4'), 0.42, 270, 460), x0 = 46, wv = Math.max(44, h * .16), y0 = wv + 12, ph = h - y0 - 22, pw = w - x0 - 6;
+  c.strokeStyle = css('--accent'); c.lineWidth = 1; c.beginPath(); let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v));
+  for (let i = 0; i < pw; i++) { let lo = 1, hi = -1; const a = Math.floor(i / pw * x.length), b = Math.max(a + 1, Math.floor((i + 1) / pw * x.length)); for (let j = a; j < b; j++) { lo = Math.min(lo, x[j]); hi = Math.max(hi, x[j]); } const m = wv / 2 + 2, q = wv / 2 / (pk || 1); c.moveTo(x0 + i + .5, m - hi * q - .5); c.lineTo(x0 + i + .5, m - lo * q + .5); } c.stroke();
+  heat(c, L, S.F, S.K, x0, y0, pw, ph, d);
+  c.fillStyle = css('--muted'); c.textAlign = 'right'; c.textBaseline = 'middle'; for (let q = 0; q <= 4; q++) c.fillText(fmt(top * q / 4), x0 - 6, y0 + ph - ph * q / 4 + (q === 4 ? 5 : q === 0 ? -5 : 0));
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('0', x0, h - 4); c.textAlign = 'right'; c.fillText(num(sec, 1) + ' s', x0 + pw, h - 4); c.textAlign = 'center'; c.fillText('Hz', 20, y0 - 8);
+  const f = Math.min(S.F - 1, Math.floor(+$('#t4').value / 1000 * S.F)), tx = x0 + (f + .5) / S.F * pw; c.strokeStyle = css('--warn'); c.lineWidth = 1.5; c.beginPath(); c.moveTo(tx, y0); c.lineTo(tx, y0 + ph); c.stroke(); box4 = { x0, pw, w };
+  const row = Array.from({ length: S.K }, (_, k) => L[f * S.K + k]); let best = 0; row.forEach((v, k) => { if (v > row[best]) best = k; });
+  const VW = wide('#g4', 134), g0 = 34, gw = VW - 44, gy = 108, gh = 90, pts = row.map((v, k) => [g0 + gw * k / (S.K - 1), gy - gh * v]);
+  let s = Ln(g0, gy, g0 + gw, gy) + `<polygon points="${g0},${gy} ${pts.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' ')} ${g0 + gw},${gy}" style="fill:var(--ok);opacity:.3"/>` + Pl(pts, 'ok', 1.6);
+  [0, .25, .5, .75, 1].forEach((q) => { s += T(g0 + gw * q, 126, fmt(top * q), 'muted', q === 1 ? 'end' : 'middle', 14); }); s += T(6, 60, '强', 'ok') + T(g0 + gw * .625, 126, 'Hz', 'muted', 'middle', 14);
+  $('#g4').innerHTML = s;
+  $('#t4v').textContent = num((f * S.dt), 2) + ' s'; $('#r4a').textContent = fmt(win * 16); $('#r4b').textContent = num(1000 / win, 1) + ' Hz'; $('#r4c').textContent = HOP[win] + ' ms'; $('#r4d').textContent = row[best] > 0 ? fmt(num(best * S.df, 0)) + ' Hz' : '没有声音';
+}
+seg('#snd4', (v) => { cur4 = v; draw4(); }); seg('#win4', draw4); seg('#top4', draw4); $('#t4').addEventListener('input', draw4);
+{ const cv = $('#c4'); let down = false; const go = (e) => { if (!box4) return; const r = cv.getBoundingClientRect(), q = ((e.clientX - r.left) * box4.w / r.width - box4.x0) / box4.pw; $('#t4').value = Math.max(0, Math.min(1000, q * 1000)); draw4(); }; cv.addEventListener('pointerdown', (e) => { down = true; go(e); }); addEventListener('pointerup', () => { down = false; }); cv.addEventListener('pointermove', (e) => { if (down) go(e); }); }
+const playId = (id) => { const x = sound(id); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); play(Float32Array.from(x, (v) => v * 0.8 / (m || 1)), SND.SR, 0.6); };
+$('#p4').addEventListener('click', () => playId(cur4));
+
+/* 录音：只在本页内存里处理，不上传；拿不到麦克风时提示一句，其余照常 */
+$('#rec').addEventListener('click', async () => {
+  const b = $('#rec'), say = (t) => { $('#msg4').textContent = t; }; let st = null; say('');
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) throw new Error('none');
+    b.disabled = true; b.textContent = '等待授权';
+    st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const mr = new MediaRecorder(st), parts = []; mr.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    const done = new Promise((ok) => { mr.onstop = ok; }); mr.start(); const t0 = performance.now(); const tick = setInterval(() => { b.textContent = '录音中 ' + Math.max(0, 3 - (performance.now() - t0) / 1000).toFixed(1) + ' s'; }, 100);
+    await new Promise((ok) => setTimeout(ok, 3100)); clearInterval(tick); mr.stop(); await done; st.getTracks().forEach((t) => t.stop()); st = null; b.textContent = '计算中';
+    const buf = await audio().decodeAudioData(await new Blob(parts, { type: mr.mimeType }).arrayBuffer()), oc = new OfflineAudioContext(1, 3 * SND.SR, SND.SR), s = oc.createBufferSource(); s.buffer = buf; s.connect(oc.destination); s.start();
+    mic = Float64Array.from((await oc.startRendering()).getChannelData(0)); Object.keys(specCache).forEach((k) => { if (k.startsWith('mic')) delete specCache[k]; }); cur4 = 'mic'; menus(); draw4(); if (cur5 === 'mic') draw5();
+    let m = 0; for (const v of mic) m = Math.max(m, Math.abs(v)); if (m < 1e-3) say('几乎没有录到声音，检查一下麦克风是不是静音了。');
+  } catch (e) { say(e && e.name === 'NotAllowedError' ? '没有得到麦克风的授权。用上面的合成声音也能做完所有实验。' : '这里用不了麦克风。用上面的合成声音也能做完所有实验。'); } finally { if (st) st.getTracks().forEach((t) => t.stop()); b.disabled = false; b.textContent = mic ? '再录 3 s' : '录 3 s'; }
+});
+
+/* ———— 05 mel ———— */
+function draw5() {
+  const n = +val('#n5'), S = spec(cur5, 25);
+  const one = (id, kind) => { const B = SND.bank(n, kind), M = SND.apply(S, B), L = SND.level(M, 5), [c, w, h, d] = setup($(id), 0.62, 220, 360), x0 = 46, pw = w - x0 - 4, ph = h - 30; heat(c, L, M.F, n, x0, 10, pw, ph, d);
+    c.fillStyle = css('--muted'); c.strokeStyle = css('--muted'); c.textBaseline = 'middle'; c.textAlign = 'right'; for (const f of [500, 1000, 2000, 4000, 8000]) { if (f === 500 && kind !== 'mel') continue; const i = f === 8000 ? n : B.centers.filter((q) => q < f).length, y = 10 + ph - ph * i / n; c.fillText(fmt(f), x0 - 8, y); c.beginPath(); c.moveTo(x0 - 5, y); c.lineTo(x0, y); c.stroke(); }
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('0', x0, h - 4); c.textAlign = 'right'; c.fillText(num(sound(cur5).length / SND.SR, 1) + ' s', x0 + pw, h - 4); return B.centers; };
+  const a = one('#c5a', 'eq'), b = one('#c5b', 'mel'), low = (q) => q.filter((f) => f < 1000).length;
+  $('#r5a').textContent = low(a); $('#r5b').textContent = low(b); $('#r5c').textContent = num(b[1] - b[0], 0) + ' Hz'; $('#r5d').textContent = num(b[n - 1] - b[n - 2], 0) + ' Hz';
+}
+seg('#snd5', (v) => { cur5 = v; draw5(); }); seg('#n5', draw5); $('#p5').addEventListener('click', () => playId(cur5));
+
+/* ———— 06 token 计算器 ———— */
+$('#txt6').value = TOY.speech;
+function draw6() {
+  const sec = Math.max(1, Math.min(36000, Math.round(+$('#sec6').value) || 1)), rate = +val('#m6'), txt = $('#txt6').value, real = !!(window.TK && TK.o200k), c = SND.counts(sec);
+  const nt = real ? TK.o200k.encode(txt).length : txt === TOY.speech ? TOY.ntk : Math.round([...txt].length * .8), at = sec * rate, VW = wide('#g6', 180), x0 = 10, W = VW - 20;
+  const ticks = (r, y, h, col, gap) => { let s = ''; for (let i = 0; i / r < 1 - 1e-9; i++) s += Rc(x0 + W * i / r + gap / 2, y, Math.min(W / r, W * (1 - i / r)) - gap, h, col, 1); return s; };
+  $('#g6').innerHTML = T(x0, 20, '100 帧', 'ok') + ticks(100, 28, 20, 'ok', 1) + T(x0, 80, `${num(rate, 1)} 个声音 token`, 'accent') + ticks(rate, 88, 20, 'accent', 2) + T(x0, 140, nt ? `约 ${num(nt / sec, 1)} 个文字 token` : '还没填文字', 'fg') + (nt / sec > 150 || !nt ? '' : ticks(nt / sec, 148, 20, 'muted', 3)) + T(x0 + W, 20, '1 s', 'muted', 'end', 14);
+  $('#r6a').textContent = fmt(c.samples); $('#r6b').textContent = fmt(c.frames); $('#r6c').textContent = fmt(Math.round(at)); $('#r6d').textContent = fmt(nt) + (real || txt === TOY.speech ? '' : '（估）'); $('#r6e').textContent = nt ? num(at / nt, 1) : '–';
+  $('#n6').textContent = rate === 50 ? `Whisper 每次固定吃 30 s，不够的补上静音。${fmt(sec)} s 的声音要分 ${fmt(Math.ceil(sec / 30))} 次，实际要算 ${fmt(Math.ceil(sec / 30) * 1500)} 个声音 token。` : rate === 32 ? '每秒 32 个是 Gemini API 文档给的计费数。' : `前面和 Whisper 一样每秒 50 个，再把相邻的 ${50 / rate} 个并成一个，每秒剩 ${num(rate, 1)} 个。`;
+}
+['#sec6', '#txt6'].forEach((i) => $(i).addEventListener('input', draw6)); seg('#m6', draw6); addEventListener('load', draw6); addEventListener('tk-ready', draw6);
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+menus(); all();
+let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { draw1(); draw4(); draw5(); draw6(); }); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
