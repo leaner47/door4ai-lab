@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>网络实验室</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -38,6 +38,12 @@ code{font-family:var(--mono);font-size:.82em;background:var(--accent-soft);paddi
 .ctrl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
 .ctrl label{color:var(--muted);white-space:nowrap}
 .ctrl output{font-variant-numeric:tabular-nums;min-width:3em}
+.eq{margin:14px 0 4px;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.16em}
+@media (max-width:480px){.eq .katex-display>.katex{font-size:1.04em}}
+.lab svg{margin-top:12px}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -60,7 +66,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
 th{font-weight:500;color:var(--muted);font-size:12px}
 td code{white-space:nowrap}
 .tw{overflow-x:auto}
-.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.key{margin-top:64px}
 .term{background:#0d1117;color:#d6dde6;font-family:var(--mono);font-size:12.5px;line-height:1.6;border-radius:6px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;word-break:break-word;min-height:3.4em}
 .term .p{color:#7ee787} .term .r{color:#ff7b72} .term .y{color:#e3b341} .term .c{color:#79c0ff} .term .m{color:#8b949e}
 
@@ -68,7 +74,7 @@ td code{white-space:nowrap}
 .analogy{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px}
 .an{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--paper)}
 .an b{display:block;font-size:16px}
-.an .eq{font-size:13px;color:var(--accent);margin:2px 0 4px}
+.an .is{font-size:13px;color:var(--accent);margin:2px 0 4px}
 .an p{font-size:14px;margin:0;color:var(--muted);line-height:1.6}
 
 /* 01 路径 */
@@ -84,6 +90,7 @@ td code{white-space:nowrap}
 .bits{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-family:var(--mono);font-size:13px}
 .oct{display:flex;flex-direction:column;align-items:center;gap:2px}
 .oct .d{font-size:16px;font-weight:600}
+.oct .s{font-family:var(--sans);font-size:13px;color:var(--muted);min-height:1.6em}
 .oct .b{display:flex}
 .oct .b i{font-style:normal;width:1.15em;text-align:center;border:1px solid var(--line);margin-left:-1px;background:var(--bg)}
 .oct .b i.pf{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);position:relative;z-index:1}
@@ -106,38 +113,13 @@ td code{white-space:nowrap}
 .dots span.on{background:var(--accent)}
 .desc{margin:10px 0 0;font-size:15px}
 
+/* 图的宽度上限和文章里的图一样 */
+.fw{max-width:760px;margin-inline:auto}
+#natTbl td:first-child,#natTbl th{white-space:nowrap}
+
 /* 04 路由图 */
-#rSvg .edge{stroke:var(--line);stroke-width:2}
-#rSvg .edge.intl{stroke-dasharray:5 4}
-#rSvg .edge.path{stroke:var(--accent);stroke-width:3.5}
-#rSvg .edge.cut{stroke:var(--warn);stroke-width:2;stroke-dasharray:2 4;opacity:.8}
-#rSvg .hit{stroke:transparent;stroke-width:16;cursor:pointer}
-#rSvg .node circle{fill:var(--paper);stroke:var(--fg);stroke-width:1.5;cursor:pointer}
-#rSvg .node.path circle{fill:var(--accent);stroke:var(--accent)}
-#rSvg .node.dst circle{fill:var(--ok);stroke:var(--ok)}
-#rSvg .node.sel circle{stroke:var(--warn);stroke-width:3}
-#rSvg .node text{font-size:12px;fill:var(--fg);text-anchor:middle;pointer-events:none}
-#rSvg .wt{font-size:10px;fill:var(--muted);text-anchor:middle;pointer-events:none}
-#rSvg .x{fill:var(--warn);font-size:14px;font-weight:700;text-anchor:middle;pointer-events:none}
-
-/* 05 污染 */
-#pSvg .lane{stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
-#pSvg .lane.off{opacity:.35}
-#pSvg .lh{font-size:12px;fill:var(--fg);text-anchor:middle;font-weight:600}
-#pSvg .lh.off{fill:var(--muted);font-weight:400}
-#pSvg .ev{stroke-width:2;fill:none}
-#pSvg .ev.q{stroke:var(--accent)} #pSvg .ev.ok{stroke:var(--ok)} #pSvg .ev.bad{stroke:var(--warn);stroke-width:2.5}
-#pSvg .ev.late{stroke:var(--muted);stroke-dasharray:4 4} #pSvg .ev.enc{stroke:var(--accent);stroke-dasharray:7 3}
-#pSvg .el{font-size:11px;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
-#pSvg .el.q{fill:var(--accent)} #pSvg .el.ok{fill:var(--ok)} #pSvg .el.bad{fill:var(--warn)} #pSvg .el.late{fill:var(--muted)} #pSvg .el.enc{fill:var(--accent)}
-#pSvg .tk{font-size:10px;fill:var(--muted)}
-#pSvg .blk{fill:var(--warn);font-size:16px;font-weight:700;text-anchor:middle}
-
-/* 06 加载 */
-.bar{display:flex;height:30px;border-radius:4px;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
-.bar div{display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden;min-width:0;transition:flex-grow .25s}
-.blbl{font-size:13px;color:var(--muted);margin-top:12px;display:flex;justify-content:space-between;gap:10px}
-.blbl b{color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+#rSvg .hit{stroke:transparent;stroke-width:18;cursor:pointer}
+#rSvg .node{cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
@@ -145,66 +127,79 @@ td code{white-space:nowrap}
 <body>
 <div class="wrap">
 <header class="lab-intro">
-  <div class="eyebrow">ip · nat · dns · routing · dns 污染 · rtt</div>
+  <div class="eyebrow">包 · ip · 端口 · nat · dns · routing · tcp / tls · dns 污染 · rtt</div>
   <h1>网络实验室：我们是怎么连上互联网的</h1>
-  <p class="lede">在浏览器里敲下一个网址，到网页出现，中间经过了你家路由器、运营商、国际出口、海底光缆和好几台 DNS 服务器。下面六个实验把这条路拆开来看：延迟按真实城市坐标和光在光纤里的速度算，路由用的是真实的最短路径算法。</p>
+  <p class="lede">在上海的一台电脑上打开放在洛杉矶一台服务器上的网页 blog.example.com，中间经过了家里的路由器、运营商、国际出口、海底光缆和好几台 DNS 服务器。下面的实验把这条路拆开来看，默认值就是这一次访问：延迟按真实城市坐标和光在光纤里的速度算，路由用的是真实的最短路径算法。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>先记住四个比方</h2>
   <p>互联网上的东西几乎都可以套进「寄快递」这个比方：</p>
   <div class="analogy">
-    <div class="an"><b>IP 地址</b><div class="eq">= 门牌号</div><p>每台联网设备的地址，形如 <code>104.21.5.8</code>。网络只认这个号码，不认名字。</p></div>
-    <div class="an"><b>域名</b><div class="eq">= 店名</div><p><code>lab.door4ai.com</code> 是给人记的名字，背后对应一个或几个 IP。</p></div>
-    <div class="an"><b>DNS</b><div class="eq">= 查号台</div><p>把名字翻译成 IP。每次打开网站，第一件事就是问它。</p></div>
-    <div class="an"><b>路由</b><div class="eq">= 快递分拣</div><p>数据被切成很多小包，每个路口的路由器看一眼目的地址，决定下一站交给谁。</p></div>
+    <div class="an"><b>IP 地址</b><div class="is">= 门牌号</div><p>每台联网设备的地址，形如 <code>198.51.100.25</code>。网络只认这个号码，不认名字。</p></div>
+    <div class="an"><b>域名</b><div class="is">= 店名</div><p><code>blog.example.com</code> 是给人记的名字，背后对应一个或几个 IP。</p></div>
+    <div class="an"><b>DNS</b><div class="is">= 查号台</div><p>把名字翻译成 IP。每次打开网站，第一件事就是问它。</p></div>
+    <div class="an"><b>路由</b><div class="is">= 快递分拣</div><p>数据被切成很多小包，每个路口的路由器看一眼目的地址，决定下一站交给谁。</p></div>
   </div>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>从你的手机到服务器，要走多远</h2>
-  <p>选一个出发地和一台服务器。下面这串方块就是一个数据包要经过的环节，读数按两座城市的真实坐标算出直线距离，再除以光在光纤里的速度（约 204 km/ms，是真空光速的三分之二）。</p>
+  <h2><span class="n">01</span>从你的电脑到服务器，要走多远</h2>
+  <p>先算一个包跑一趟要多久。分三步：</p>
+  <ol>
+    <li>按两座城市的真实坐标，算出沿地球表面的直线距离 \(d\)，单位 km。</li>
+    <li>光在光纤里 1&nbsp;ms 走 204&nbsp;km，是真空光速的三分之二多一点。\(d\) 除以 204，就是单程的时间。</li>
+    <li>光缆不走直线，实际长度乘上一个<b>绕远系数</b> \(f\)；再乘 2，得到一去一回的时间，叫 <b>RTT</b>。</li>
+  </ol>
+  <p>默认是上海到洛杉矶。先看下面这串方块：一个包要依次经过这些环节。点「发一个包看看」，蓝色是去，绿色是回。</p>
   <div class="lab" id="lab1">
     <div class="ctrls">
       <div class="ctrl"><label>你在</label><div class="seg" id="tSrc"></div></div>
       <div class="ctrl"><label>服务器在</label><div class="seg" id="tDst"></div></div>
-      <div class="ctrl"><label for="tF">线路绕远系数</label><input type="range" id="tF" min="1" max="2.5" step="0.1" value="1.5"><output id="tFo"></output></div>
+      <div class="ctrl"><label for="tF">绕远系数</label><input type="range" id="tF" min="1" max="2.5" step="0.1" value="1.5"><output id="tFo"></output></div>
     </div>
     <div class="hops" id="hops"></div>
     <div class="ctrl" style="margin-top:12px"><button class="btn pri" id="tSend">发一个包看看</button></div>
+    <div class="eq" id="tEq"></div>
+    <div class="fw"><svg id="tSvg" role="img" aria-label="单程、往返、含绕远的往返时间"></svg></div>
     <div class="readout" id="tRo"></div>
-    <p class="note">光缆不会走地图上的直线，要沿海岸线、绕过山脉、在城市之间中转，所以实际长度通常是直线的 1.3 到 2 倍。<b>RTT</b>（往返时间）是一个包去、再回来一趟的时间，<code>ping</code> 显示的就是它。从上海到洛杉矶，就算线路是笔直的，光走一个来回也要 100 ms 以上，这是物理上限，花钱也买不到更快。</p>
+    <p class="note">把绕远系数拖到 1，就是一根笔直的光缆，得到的往返时间是物理下限，花钱也买不到更快。再把服务器换到香港、东京，看下限跟着距离按比例变短。命令 <code>ping</code> 显示的就是 RTT。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>IP 地址：门牌号不够用了怎么办</h2>
-  <p>现在最常用的 IPv4 地址是 32 位二进制数，平时写成 4 段十进制，每段 0–255。32 位一共只能编出 2<sup>32</sup> ≈ 43 亿个地址，而全世界的手机、电脑、摄像头远不止这么多。解决办法是：<b>一部分地址只在家里、公司里用（内网地址），出门时共用一个公网地址</b>。</p>
+  <p>IPv4 地址是 32 位二进制数，每 8 位写成一个十进制数，一共 4 段。8 位里的每个位置从左到右代表 128、64、32、16、8、4、2、1，是 1 的位置才加上。默认的 <code>198.51.100.25</code> 是洛杉矶那台服务器，每段下面写出了它是怎么加出来的。换几个地址试试，看它属于哪一段。</p>
   <div class="lab" id="lab2">
-    <div class="ctrl"><label for="ipIn">输入一个 IP</label><input type="text" id="ipIn" value="192.168.1.23" spellcheck="false" autocomplete="off" inputmode="decimal"></div>
+    <div class="ctrl"><label for="ipIn">输入一个 IP</label><input type="text" id="ipIn" value="198.51.100.25" spellcheck="false" autocomplete="off" inputmode="decimal"></div>
     <div class="quick" id="ipQuick"></div>
     <div class="bits" id="ipBits"></div>
     <div class="readout" id="ipRo"></div>
-    <p class="note">蓝色的位是这个地址段固定不变的「前缀」，剩下的位可以自由编号。<code>192.168.x.x</code>、<code>10.x.x.x</code>、<code>172.16–31.x.x</code> 是全世界通用的内网段：你家和邻居家可以同时有一台 <code>192.168.1.23</code>，互不冲突，因为它们从不直接出现在公网上。</p>
-
-    <div class="nat">
-      <p style="margin-top:0"><b>NAT（地址转换）</b>：你家路由器只从运营商那里拿到一个公网 IP（下面用示例地址 <code>203.0.113.7</code>）。家里每台设备出门时，路由器把发件人改成这个公网 IP，并换一个端口号记在表里；回信到达时再按表转回去。点几下试试：</p>
-      <div class="ctrls" style="margin-bottom:0">
-        <div class="ctrl"><label>谁上网</label><button class="btn" data-dev="0">手机</button><button class="btn" data-dev="1">电脑</button><button class="btn" data-dev="2">平板</button></div>
-        <div class="ctrl"><button class="btn pri" id="natBack">一个回包到达</button><button class="btn" id="natIn">外面有人主动连进来</button><button class="btn" id="natReset">清空</button></div>
-      </div>
-      <div class="tw"><table id="natTbl"></table></div>
-      <div class="term" id="natTerm" aria-live="polite"></div>
-    </div>
+    <p class="note">蓝色的位是这个地址段固定不变的前缀，剩下的位可以自由编号。前缀固定了 \(p\) 位，这一段就有 \(2^{32-p}\) 个地址。<code>192.168.x.x</code>、<code>10.x.x.x</code>、<code>172.16–31.x.x</code> 是全世界通用的内网段：你家和邻居家可以同时有一台 <code>192.168.1.10</code>，互不冲突，因为它们从不直接出现在公网上。</p>
   </div>
-  <div class="aside"><b>这就是为什么家里的电脑「从外面连不进来」</b>NAT 表里只有家里设备主动发出去的连接。外面有人主动敲门时，表里查不到这是给谁的，包就被丢掉。这顺带起到了一点防护作用，但也是远程访问家里服务器要额外折腾（端口转发、内网穿透）的原因。新一代的 IPv6 有 2<sup>128</sup> 个地址，每台设备都能分到公网地址，就不需要 NAT 了。</div>
+  <p>32 位一共只能编出 \(2^{32} = 4{,}294{,}967{,}296\) 个地址，约 43&nbsp;亿，不够全世界的设备用。所以家里的设备共用一个公网地址出门，由路由器改写，这叫 <b>NAT</b>。下面已经有一行记录：电脑从 <code>192.168.1.10:52001</code> 连到了洛杉矶的服务器。看两张运单，橙色的是路由器改过的那一栏。</p>
+  <p>接着点「手机」：它碰巧也用了 52001 号端口，路由器给它换了另一个号码。再点「一个回包到达」，看路由器怎么凭这个号码查表。</p>
+  <div class="lab nat" id="lab2b">
+    <div class="ctrls" style="margin-bottom:0">
+      <div class="ctrl"><label>谁上网</label><button class="btn" data-dev="0">电脑</button><button class="btn" data-dev="1">手机</button><button class="btn" data-dev="2">平板</button></div>
+      <div class="ctrl"><button class="btn pri" id="natBack">一个回包到达</button><button class="btn" id="natIn">外面有人主动连进来</button><button class="btn" id="natReset">清空</button></div>
+    </div>
+    <div class="fw"><svg id="natSvg" viewBox="0 0 480 136" role="img" aria-label="运单改写前后"></svg></div>
+    <div class="term" id="natTerm" aria-live="polite"></div>
+    <div class="tw"><table id="natTbl"></table></div>
+  </div>
+  <div class="aside"><b>这就是为什么家里的电脑「从外面连不进来」</b>NAT 表里只有家里设备主动发出去的连接。外面有人主动敲门时，表里查不到这是给谁的，包就被丢掉。这顺带起到了一点防护作用，但也是远程访问家里的电脑要额外折腾的原因。IPv6 有 \(2^{128}\) 个地址，每台设备都能分到公网地址，就不必为了省地址而做 NAT 了。</div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>DNS：把名字翻译成 IP</h2>
-  <p>电脑不知道 <code>lab.door4ai.com</code> 在哪，要先查。查询是逐级问路：先看自己有没有记着，没有就问<b>递归解析器</b>（通常是运营商的 DNS，或你手动设的 8.8.8.8、114.114.114.114）。解析器从<b>根服务器</b>问起，一级一级问到这个域名的<b>权威服务器</b>，也就是真正管这个域名的那台。</p>
+  <p>电脑不知道 <code>blog.example.com</code> 在哪，要先查。它把问题交给<b>递归解析器</b>（通常是运营商的 DNS）。解析器从<b>根服务器</b>问起，根让它去问 <code>.com</code>，<code>.com</code> 让它去问 <code>example.com</code> 的<b>权威服务器</b>，那台说的就是最终答案。</p>
+  <p>点「下一步」，一次走一问一答：图里蓝箭头是问，绿箭头是答，左边的数是这一趟花的时间。走完之后，换成另外三种情况，看哪些箭头不见了。</p>
   <div class="lab" id="lab3">
-    <div class="ctrl"><label>场景</label><div class="seg" id="dMode"><button aria-pressed="true" data-m="0">第一次访问</button><button aria-pressed="false" data-m="1">再访问一次</button></div></div>
+    <div class="ctrls">
+      <div class="ctrl"><label>查谁</label><div class="seg" id="dHost"><button aria-pressed="true" data-h="0">blog.example.com</button><button aria-pressed="false" data-h="1">lab.door4ai.com</button></div></div>
+      <div class="ctrl"><label>情况</label><div class="seg" id="dMode"><button aria-pressed="true" data-m="0">第一次访问</button><button aria-pressed="false" data-m="1">再访问一次</button><button aria-pressed="false" data-m="2">过期，别人刚查过</button><button aria-pressed="false" data-m="3">过期，没人查过</button></div></div>
+    </div>
     <div class="dns" id="dNodes"></div>
     <div class="stepper">
       <button class="btn" id="dPrev">← 上一步</button><button class="btn pri" id="dNext">下一步 →</button>
@@ -212,18 +207,22 @@ td code{white-space:nowrap}
     </div>
     <div class="t desc" id="dT" style="font-weight:700"></div>
     <p class="desc" id="dD"></p>
+    <div class="fw"><svg id="dSvg" role="img" aria-label="DNS 逐级查询时序图"></svg></div>
     <div class="term" id="dTerm"></div>
     <div class="readout" id="dRo"></div>
-    <p class="note">各步耗时取的是典型值。答案里的 <b>TTL</b>（这里是 300 s）是「这个答案可以记多久」，过期前所有人都直接用缓存，所以第二次访问几乎不花时间。也因为有缓存，改了 DNS 记录后，旧答案要过一会儿才会在各地消失。</p>
+    <p class="note">10、20、30&nbsp;ms 是示意的典型值；问洛杉矶那台权威服务器的 153&nbsp;ms 是实验 01 算出来的。答案里的 <b>TTL</b>（300&nbsp;s）是「这个答案可以记多久」，过期前直接用缓存。也因为有缓存，改了 DNS 记录后，旧答案要过一会儿才会在各地消失。</p>
   </div>
-  <div class="aside"><b>这个网站的 DNS 就在 Cloudflare</b>door4ai.com 的权威服务器是 Cloudflare 的两台服务器。实验里返回的是 Cloudflare 的地址（104.21 和 172.67 开头的段），而不是真正存网页的机器：打开了「代理」（橙色云朵）的记录，访问者先连到 Cloudflare 离他较近的机房，再由 Cloudflare 转给源站，源站的真实地址对外是隐藏的。</div>
+  <div class="aside"><b>这个网站的 DNS 就在 Cloudflare</b>把「查谁」切到 <code>lab.door4ai.com</code>：它的权威服务器是 Cloudflare 的两台，在离解析器不远的机房就有，所以最后一趟只要约 15&nbsp;ms。返回的也是 Cloudflare 的地址（104.21 和 172.67 开头），而不是真正存网页的机器：打开了「代理」（橙色云朵）的记录，访问者先连到 Cloudflare 离他较近的机房，再由 Cloudflare 转给源站，源站的真实地址对外是隐藏的。</div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>路由：每个路口只管下一站</h2>
-  <p>没有哪台路由器知道完整的路线。每台路由器只有一张<b>路由表</b>：「去某个目的地，交给哪个邻居」。数据包每到一站，那里的路由器查一次表，交给下一站，直到到达终点。下面这张图里的节点放在真实城市，连线的延迟按两城距离计算（绕远系数 1.5）。</p>
+  <p>没有哪台路由器知道完整的路线。每台路由器只有一张<b>路由表</b>：「去某个目的地，交给哪个邻居」。包每到一站，那里的路由器查一次表，交给下一站，直到终点。</p>
+  <p>下面的节点是真实的城市，线上的数字是单程延迟（ms），按「距离 × 1.5 ÷ 204」算；从你家到最近的机房取 1.0&nbsp;ms。粗蓝线是包现在走的路。默认从上海直接过太平洋，往返 155.4&nbsp;ms。</p>
+  <p>先点「上海—洛杉矶」那条线把它剪断，看路由改走东京；再剪断「东京—洛杉矶」，看它绕到哪里去。</p>
   <div class="lab" id="lab4">
     <div class="ctrls">
+      <div class="ctrl"><label>你家在</label><div class="seg" id="rHome"></div></div>
       <div class="ctrl"><label>目的地</label><div class="seg" id="rDst"></div></div>
       <div class="ctrl"><button class="btn" id="rReset">恢复所有线路</button></div>
     </div>
@@ -232,13 +231,15 @@ td code{white-space:nowrap}
     <div class="term" id="rTerm"></div>
     <div id="rTbl"></div>
     <div class="readout" id="rRo"></div>
-    <p class="note"><b>点任意一条线把它「挖断」</b>，看路由自动绕路；<b>点一个节点</b>，看它的路由表。上面终端里是 <code>traceroute</code> 的样子：它故意发出 TTL（最多跳几站）为 1、2、3…… 的包，每一站把 TTL 减 1，减到 0 时会回一封「超时」信，于是能一站一站地把路线问出来。真实互联网上，不同运营商之间用 <b>BGP</b> 协议互相告诉对方「哪些地址从我这里能到」，原理和这里一样：每个节点只知道邻居，合在一起就能到达全世界。</p>
+    <p class="note"><b>点任意一条线把它剪断</b>，看路由自动绕路；<b>点一个城市</b>，看它的路由表。终端里是 <code>traceroute</code> 的样子：它故意发出 TTL（最多还能过几台路由器）为 1、2、3…… 的包，每一站把 TTL 减 1，减到 0 时会回一封「超时」信，于是能一站一站地把路线问出来。真实互联网上，不同运营商之间用 <b>BGP</b> 协议互相通报「哪些地址从我这里能到」。这里按延迟最短选路，是简化：运营商之间常常先看商业合作关系，再看远近。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>DNS 污染：抢答的假答案</h2>
-  <p>传统 DNS 查询是<b>明文</b>的 UDP 包，一路上的设备都能看到你查的是哪个域名。中国大陆的国际出入口处部署着<b>防火长城</b>（GFW）的设备，它们旁听经过的 DNS 查询，一旦发现查的是被封锁的域名，就立刻伪造一个回复发给你，里面是一个错误的 IP。它离你比真正的 DNS 服务器近，所以<b>假答案先到</b>；电脑只认第一个到达的答案，后到的真答案会被丢弃。这就是 DNS 污染。</p>
+  <p>传统 DNS 查询是<b>明文</b>的 UDP 包，一路上的设备都能看到你查的是哪个域名。中国大陆的国际出入口处部署着<b>防火长城</b>（GFW）的设备，它们旁听经过的 DNS 查询，一旦发现查的是被封锁的域名，就立刻伪造一个回复发给你，里面是一个错误的 IP。</p>
+  <p>原来的查询照样会走到真正的 DNS 服务器，真答案也照样会回来。问题出在先后：去境外必须先经过出口，所以出口离你永远更近，<b>假答案先到</b>；电脑只认第一个对得上的回复，后到的真答案会被丢弃。这就是 DNS 污染。</p>
+  <p>下面从上往下是时间，延迟取自实验 04 的图：你家在上海，查询经广州出境，假设 <code>8.8.8.8</code> 落在香港。默认的情况是查被封锁的域名、问 <code>8.8.8.8</code>：看橙线从出口折返，第 19.8&nbsp;ms 到；绿色的真答案第 22.8&nbsp;ms 才到。然后换成另外三种查法，再换成没被封锁的域名对照。</p>
   <div class="lab" id="lab5">
     <div class="ctrls">
       <div class="ctrl"><label>查询的域名</label><div class="seg" id="pDom"></div></div>
@@ -249,25 +250,40 @@ td code{white-space:nowrap}
     <div class="readout" id="pRo"></div>
     <p class="note" id="pNote"></p>
   </div>
-  <div class="aside"><b>污染、劫持、封锁的区别</b><b style="display:inline;font-weight:600">DNS 污染</b>发生在路上：你问的服务器没问题，是中间设备抢答，所以把 DNS 换成 8.8.8.8 也躲不过。<b style="display:inline;font-weight:600">DNS 劫持</b>是你用的 DNS 服务器自己给出假答案，比如有的运营商把输错的网址导到广告页。而 DNS 只是第一步：就算拿到了正确的 IP，连接仍可能被<b style="display:inline;font-weight:600">封 IP</b>，或者在 HTTPS 握手时被识别出明文的域名（SNI）而阻断。所以只修好 DNS，通常还打不开被封锁的网站。</div>
+  <div class="aside"><b>污染、劫持、封锁的区别</b><b style="display:inline;font-weight:600">DNS 污染</b>发生在路上：你问的服务器没问题，是中间设备抢答，所以把 DNS 换成 8.8.8.8 也躲不过。<b style="display:inline;font-weight:600">DNS 劫持</b>是你用的 DNS 服务器自己给出假答案，比如有的运营商会把查不到的域名导到广告页。而 DNS 只是第一步：就算拿到了正确的 IP，连接仍可能被<b style="display:inline;font-weight:600">封 IP</b>，或者在 HTTPS 握手时被识别出明文的域名（SNI）而阻断。所以只修好 DNS，通常还打不开被封锁的网站。</div>
 </section>
 
 <section id="s6">
   <h2><span class="n">06</span>打开一个网页，要来回几趟</h2>
-  <p>拿到 IP 之后还没完。浏览器要先和服务器建立连接（TCP 握手），再协商加密（TLS 握手），然后才发出真正的请求。每一步都至少要一个来回，所以<b>离服务器越远，这几个来回就越贵</b>。拖一拖：</p>
+  <p>拿到 IP 之后还没完。浏览器要先和服务器确认听得到（TCP 握手），再商量加密（TLS 握手），然后才发出真正的请求。每一步都至少要一个来回，所以总时间可以写成：</p>
+  <div class="eq">\[ T = T_{\text{DNS}} + k \cdot \text{RTT} + T_{\text{处理}} \]</div>
+  <p>\(k\) 是要跑几趟，由协议决定；RTT 是一趟多久，由距离决定。默认就是这一次访问：RTT 155&nbsp;ms、TLS 1.3、没有 DNS 缓存。上面一组是直接连洛杉矶的服务器，下面一组是连附近的 CDN 机房（RTT 20&nbsp;ms，网页在机房里已有缓存，处理 5&nbsp;ms），两组用同一把尺子画。拖 RTT，再换协议，看哪些条变长、哪些条消失。</p>
   <div class="lab" id="lab6">
     <div class="ctrls">
-      <div class="ctrl"><label for="lRtt">到服务器的 RTT</label><input type="range" id="lRtt" min="5" max="300" step="5" value="180"><output id="lRtto"></output></div>
+      <div class="ctrl"><label for="lRtt">到服务器的 RTT</label><input type="range" id="lRtt" min="5" max="300" step="5" value="155"><output id="lRtto"></output></div>
       <div class="ctrl"><label>协议</label><div class="seg" id="lProto"></div></div>
-      <div class="ctrl"><label>DNS</label><div class="seg" id="lDns"><button aria-pressed="false" data-v="0">没缓存</button><button aria-pressed="true" data-v="1">已缓存</button></div></div>
+      <div class="ctrl"><label>DNS</label><div class="seg" id="lDns"><button aria-pressed="true" data-v="0">没缓存</button><button aria-pressed="false" data-v="1">已缓存</button></div></div>
     </div>
-    <div class="blbl"><span>直接连源站</span><b id="lT1"></b></div>
-    <div class="bar" id="lBar1"></div>
-    <div class="blbl"><span>连附近的 CDN 机房（RTT 20 ms，静态内容在机房里已有缓存）</span><b id="lT2"></b></div>
-    <div class="bar" id="lBar2"></div>
-    <div class="legend" id="lLeg"></div>
+    <div class="fw"><svg id="lSvg" role="img" aria-label="直接连源站与连 CDN 的耗时瀑布图"></svg></div>
+    <div class="eq" id="lEq"></div>
     <div class="readout" id="lRo"></div>
-    <p class="note">这是一个小页面的第一次请求，不算下载大文件的时间。看两件事：一是 RTT 从 20 拖到 200 时总时间接近翻 10 倍，因为来回次数是固定的；二是新协议（TLS 1.3、HTTP/3）的主要改进就是<b>少跑几趟</b>。CDN（比如本站用的 Cloudflare）的思路是把内容放到离你近的机房，让每一趟都变短。</p>
+    <p class="note">DNS 切到「已缓存」后，把 RTT 从 20 拖到 200：总时间从 100&nbsp;ms 涨到 640&nbsp;ms，因为来回次数是固定的，每一趟都变贵了。新协议的主要改进就是<b>少跑几趟</b>，CDN（比如本站用的 Cloudflare）的思路是把内容放到离你近的机房，让每一趟都变短。这里的网页很小，一趟就能送完；大网页看下一个实验。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">07</span>网页切成几个包，分几趟送完</h2>
+  <p>一个包最多 1500&nbsp;B，去掉 IP 头和 TCP 头各 20&nbsp;B，能装 1460&nbsp;B 内容。网页有 \(S\) 个字节，就要切成 \(S \div 1460\) 个包，除不尽就多一个。</p>
+  <p>服务器一开始不知道线路能承受多少，所以先试探：第 1 趟最多发 10 个，收到确认后每趟翻倍，10、20、40、80……这叫慢启动。每多一趟，就多等一个 RTT（155&nbsp;ms）。默认的 12,000&nbsp;B 是 9 个包，一趟送完。慢慢往右拖，看什么时候冒出第 2 趟。</p>
+  <div class="lab" id="lab7">
+    <div class="ctrls">
+      <div class="ctrl"><label for="kSize">网页大小</label><input type="range" id="kSize" min="1000" max="300000" step="1000" value="12000"><output id="kSizeo" style="min-width:5.5em"></output></div>
+      <div class="ctrl"><button class="btn" data-k="12000">12,000&nbsp;B</button><button class="btn" data-k="100000">100,000&nbsp;B</button><button class="btn" data-k="300000">300,000&nbsp;B</button></div>
+    </div>
+    <div class="eq" id="kEq"></div>
+    <div class="fw"><svg id="kSvg" role="img" aria-label="每一趟送几个包"></svg></div>
+    <div class="readout" id="kRo"></div>
+    <p class="note">一个绿块是一个包。从 100,000&nbsp;B 到 300,000&nbsp;B，大小变成 3 倍，趟数只从 3 变成 5，因为每趟能送的数量在翻倍。这里假设没有丢包；一旦丢包，服务器会放慢，趟数会更多。</p>
   </div>
 </section>
 
@@ -276,6 +292,7 @@ td code{white-space:nowrap}
   <div class="tw"><table>
     <thead><tr><th>名词</th><th>一句话</th></tr></thead>
     <tbody>
+      <tr><td>包</td><td>数据切成的小块，最多 1500&nbsp;B，每个都带着自己的发件和收件地址</td></tr>
       <tr><td>IP 地址</td><td>设备在网络上的门牌号；IPv4 是 32 位，IPv6 是 128 位</td></tr>
       <tr><td>内网 / 公网 IP</td><td>内网地址只在局域网里有效；公网地址全世界唯一，能被直接访问</td></tr>
       <tr><td>NAT</td><td>路由器把多台设备的内网地址换成同一个公网地址出门，按表把回包送回</td></tr>
@@ -287,6 +304,8 @@ td code{white-space:nowrap}
       <tr><td>路由 / 路由表</td><td>每台路由器按目的地址决定下一跳</td></tr>
       <tr><td>BGP</td><td>运营商之间互相通告「哪些地址从我这能到」的协议</td></tr>
       <tr><td>RTT</td><td>一个包往返一次的时间，<code>ping</code> 显示的数字</td></tr>
+      <tr><td>TCP 握手</td><td>两边确认彼此听得到，花 1 个来回</td></tr>
+      <tr><td>TLS 握手</td><td>核对证书、商量加密的钥匙，TLS 1.3 花 1 个来回</td></tr>
       <tr><td>CDN</td><td>把内容复制到各地机房，让用户就近访问</td></tr>
       <tr><td>DNS 劫持</td><td>你用的 DNS 服务器自己返回假答案</td></tr>
       <tr><td>DNS 污染</td><td>路上的设备抢先伪造回复，假答案比真答案先到</td></tr>
@@ -308,15 +327,35 @@ td code{white-space:nowrap}
 </section>
 </div>
 
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 (()=>{
+/* 默认值与延迟全部来自 labs-src/internet-basics/toy.py（重跑脚本会改写下面这个常量），和文章里的数字一致 */
+const TOY=/*TOY*/{"fiber": 204, "f": 1.5, "geo": {"合肥": [31.82, 117.23], "南京": [32.06, 118.8], "上海": [31.23, 121.47], "北京": [39.9, 116.4], "广州": [23.13, 113.26], "香港": [22.32, 114.17], "东京": [35.68, 139.69], "新加坡": [1.35, 103.82], "洛杉矶": [34.05, -118.24]}, "edges": [["家", "上海"], ["合肥", "南京"], ["南京", "上海"], ["南京", "北京"], ["上海", "广州"], ["北京", "广州"], ["北京", "东京"], ["上海", "东京"], ["广州", "香港"], ["香港", "东京"], ["香港", "新加坡"], ["东京", "洛杉矶"], ["上海", "洛杉矶"], ["新加坡", "洛杉矶"]], "homeMs": 1.0, "host": "blog.example.com", "pc": "192.168.1.10", "pcPort": 52001, "pub": "203.0.113.7", "pubPort": 40001, "resolver": "203.0.113.53", "auth": "198.51.100.53", "srv": "198.51.100.25", "ttl": 300, "dns": {"res": 10, "root": 20, "com": 30, "auth": 153}, "dnsCdn": {"res": 10, "root": 20, "com": 30, "auth": 15}, "dnsT": 213, "dnsCdnT": 75, "rtt": 155, "srvMs": 40, "cdnRtt": 20, "cdnMs": 5, "page": 12000, "mss": 1460, "iw": 10, "res1": 5.0, "proc": 1.0, "expect": {"total": 718, "cdn": 140, "p0": "155.4", "p1": "157.4", "p2": "267.4", "fake": "19.8", "real": "22.8", "fakeRes": "27.8"}}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(x,d=1)=>(+x).toFixed(d);
-const FIBER=204; // 光纤中的光速：约 204 km/ms（折射率约 1.47）
+const kx=(el,t)=>{el.innerHTML=katex.renderToString(t,{displayMode:true,throwOnError:false})};
+const big=n=>Math.round(n).toLocaleString('en-US'), bigT=n=>big(n).replace(/,/g,'{,}');
+const FIBER=TOY.fiber; // 光纤中的光速 204 km/ms（折射率约 1.468）
+
+/* ---------- 画图小工具：和文章里的分镜图同一套画法，颜色只用 CSS 变量 ---------- */
+const tx=(x,y,s,col='fg',size=14,anchor='start',o={})=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}"${o.w?` font-weight="${o.w}"`:''} style="fill:var(--${col})${o.halo?';paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round':''}">${esc(s)}</text>`;
+const ln=(x1,y1,x2,y2,col='line',w=1.5,dash='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${col});stroke-width:${w}${dash?`;stroke-dasharray:${dash}`:''}"/>`;
+const ar=(x1,y1,x2,y2,col,w=2.2,dash='')=>{const a=Math.atan2(y2-y1,x2-x1),L=10,k=.42,p=t=>`${(x2-L*Math.cos(t)).toFixed(1)} ${(y2-L*Math.sin(t)).toFixed(1)}`;
+  return ln(x1,y1,x2-L*.8*Math.cos(a),y2-L*.8*Math.sin(a),col,w,dash)+`<path d="M${x2} ${y2} L${p(a-k)} L${p(a+k)} z" style="fill:var(--${col})"/>`};
+const bx=(x,y,w,h,col,sw=1.6,rx=6,fill='',dash='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" style="fill:${fill?`var(--${fill});fill-opacity:.15`:'none'};stroke:var(--${col});stroke-width:${sw}${dash?`;stroke-dasharray:${dash}`:''}"/>`;
+const rc=(x,y,w,h,col,rx=4)=>`<rect x="${x}" y="${y}" width="${Math.max(w,1)}" height="${h}" rx="${rx}" style="fill:var(--${col})"/>`;
+const along=(x1,y1,x2,y2,s,col,size=14,off=6,f=.5)=>{if(x2<x1){[x1,y1,x2,y2]=[x2,y2,x1,y1];f=1-f}const a=Math.atan2(y2-y1,x2-x1),mx=x1+(x2-x1)*f+off*Math.sin(a),my=y1+(y2-y1)*f-off*Math.cos(a);
+  return `<text transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${(a*180/Math.PI).toFixed(1)})" font-size="${size}" text-anchor="middle" style="fill:var(--${col})">${esc(s)}</text>`};
+
+/* 画布高度变了就触发一次 resize，让页尾的「图形尺寸上限」按新的宽高比重算 */
+const vb=(el,w,h)=>{const v=`0 0 ${w} ${Math.round(h)}`;if(el.getAttribute('viewBox')!==v){el.setAttribute('viewBox',v);dispatchEvent(new Event('resize'))}};
 
 /* ---------- 地理 ---------- */
-const GEO={'合肥':[31.82,117.23],'南京':[32.06,118.80],'上海':[31.23,121.47],'北京':[39.90,116.40],'广州':[23.13,113.26],'香港':[22.32,114.17],'东京':[35.68,139.69],'新加坡':[1.35,103.82],'洛杉矶':[34.05,-118.24],'弗吉尼亚':[39.04,-77.49],'纽约':[40.71,-74.01]};
+const GEO=Object.assign({'弗吉尼亚':[39.04,-77.49],'纽约':[40.71,-74.01]},TOY.geo);
 function hav(a,b){const [la1,lo1]=GEO[a],[la2,lo2]=GEO[b],r=Math.PI/180,R=6371;
   const dl=(la2-la1)*r,dn=(lo2-lo1)*r,h=Math.sin(dl/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dn/2)**2;
   return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
@@ -328,19 +367,20 @@ function seg(el,items,cur,on){
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));on(b.dataset.v)};
 }
+const press=(sel,b)=>$$(sel+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));
 function ro(el,items){el.innerHTML=items.map(([v,l,c])=>`<div class="ro ${c||''}"><b>${v}</b><span>${l}</span></div>`).join('')}
 
 /* ========== 01 路径与距离 ========== */
-let tSrc='北京',tDst='洛杉矶',tTimer=null;
+let tSrc='上海',tDst='洛杉矶',tTimer=null;
 function hopList(){
-  const H=[['手机 / 电脑','内网地址 192.168.1.23'],['Wi‑Fi 路由器','NAT：换成公网 IP'],['光猫 / 调制解调器','光信号 ↔ 电信号'],['运营商城域网',tSrc+' 本地'],['运营商骨干网','跨城市长途']];
+  const H=[['手机 / 电脑','内网地址 '+TOY.pc],['Wi‑Fi 路由器','NAT：换成公网 IP'],['光猫 / 调制解调器','光信号 ↔ 电信号'],['运营商城域网',tSrc+'本地'],['运营商骨干网','跨城市长途']];
   const cross=MAINLAND.has(tSrc)!==MAINLAND.has(tDst);
   const ocean=REGION[tSrc]!==REGION[tDst];
   if(cross&&MAINLAND.has(tSrc))H.push(['国际出口','出境关口（防火长城在这里）',1]);
   if(ocean)H.push(['海底光缆','跨海 / 跨洋']);
   if(cross&&MAINLAND.has(tDst))H.push(['国际入口','入境关口（防火长城在这里）',1]);
   if(tSrc!==tDst&&!(tSrc==='合肥'&&tDst==='上海'))H.push(['对方骨干网 / 交换中心',tDst]);
-  H.push(['机房网络',tDst+' 的数据中心'],['服务器','真正存网页的机器']);
+  H.push(['机房网络',tDst+'的数据中心'],['服务器','真正存网页的机器']);
   return H;
 }
 function tRender(){
@@ -348,16 +388,20 @@ function tRender(){
   const f=+$('#tF').value;$('#tFo').textContent='×'+fmt(f);
   const H=hopList();
   $('#hops').innerHTML=H.map(([b,s,g])=>`<div class="hop${g?' gate':''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  const d=tSrc===tDst?20:hav(tSrc,tDst);
-  const one=d/FIBER,rtt=2*one*f;
+  const d=tSrc===tDst?20:Math.round(hav(tSrc,tDst));
+  const one=d/FIBER,rtt=2*one*f,two=2*Math.round(one*10)/10,p=x=>fmt(x,x<10?1:0); // two：按文章的写法，用四舍五入后的单程乘 2
+  kx($('#tEq'),`\\begin{aligned}\\text{单程}&=\\frac{${bigT(d)}}{204}\\approx${fmt(one)}\\ \\text{ms}\\\\[10pt]\\text{RTT}&=2\\times\\frac{${bigT(d)}\\times${fmt(f)}}{204}\\approx${p(rtt)}\\ \\text{ms}\\end{aligned}`);
+  const mx=Math.max(2*one*2.5,.1),x0=150,sc=230/mx;
+  vb($('#tSvg'),480,122);
+  $('#tSvg').innerHTML=[['单程，走直线',one,'line','muted'],['往返，走直线',two,'accent','accent'],[`往返，绕远 ${fmt(f)} 倍`,rtt,'accent','accent']].map(([n,v,c,t],i)=>tx(x0-10,i*40+23,n,'fg',15,'end')+rc(x0,i*40+4,v*sc,26,c)+tx(x0+v*sc+8,i*40+23,`${i===2?p(v):fmt(v)} ms`,t,15)).join('');
   ro($('#tRo'),[
-    [Math.round(d).toLocaleString()+' km','直线距离'],
+    [big(d)+' km',tSrc===tDst?'同城，按 20 km 算':'直线距离'],
     [fmt(one)+' ms','光走直线的单程时间（下限）'],
-    [fmt(rtt,0)+' ms','估计 RTT（往返，含绕远）','acc'],
-    [Math.floor(1000/rtt)+' 次','1 s 内最多能来回几趟']
+    [p(rtt)+' ms','估计 RTT（往返，含绕远）','acc'],
+    [big(Math.floor(1000/rtt))+' 次','1 s 内最多能来回几趟']
   ]);
 }
-seg($('#tSrc'),['北京','合肥','纽约'],tSrc,v=>{tSrc=v;tRender()});
+seg($('#tSrc'),['上海','北京','合肥','纽约'],tSrc,v=>{tSrc=v;tRender()});
 seg($('#tDst'),['上海','香港','东京','洛杉矶','弗吉尼亚'],tDst,v=>{tDst=v;tRender()});
 $('#tF').oninput=tRender;
 $('#tSend').onclick=()=>{
@@ -369,229 +413,296 @@ tRender();
 
 /* ========== 02 IP 与 NAT ========== */
 const RANGES=[
-  [[10,0,0,0],8,'私有（内网）','公司、大型局域网常用',false],
-  [[172,16,0,0],12,'私有（内网）','172.16–172.31，常见于 Docker',false],
-  [[192,168,0,0],16,'私有（内网）','家用路由器最常见',false],
-  [[100,64,0,0],10,'运营商级 NAT','运营商内部共享地址，你家路由器拿到它说明还隔着一层 NAT',false],
-  [[127,0,0,0],8,'本机回环','永远指向自己这台电脑',false],
-  [[169,254,0,0],16,'链路本地','没拿到地址时自动分配的',false],
-  [[224,0,0,0],4,'组播','一对多广播用',false],
-  [[240,0,0,0],4,'保留','不用于普通设备',false],
-  [[0,0,0,0],8,'保留','表示「本网络」或「任意地址」',false]
+  [[10,0,0,0],8,'私有（内网）','公司、大型局域网常用'],
+  [[172,16,0,0],12,'私有（内网）','172.16–172.31，常见于 Docker'],
+  [[192,168,0,0],16,'私有（内网）','家用路由器最常见'],
+  [[100,64,0,0],10,'运营商级 NAT','运营商内部共享地址，你家路由器拿到它说明还隔着一层 NAT'],
+  [[127,0,0,0],8,'本机回环','永远指向自己这台电脑'],
+  [[169,254,0,0],16,'链路本地','没拿到地址时自动分配的'],
+  [[192,0,2,0],24,'文档示例','专门留给教材和文档举例'],
+  [[198,51,100,0],24,'文档示例','专门留给教材和文档举例，这一讲拿它当洛杉矶的服务器'],
+  [[203,0,113,0],24,'文档示例','专门留给教材和文档举例，这一讲拿它当你家的公网地址'],
+  [[198,18,0,0],15,'测试专用','留给网络设备做性能测试'],
+  [[224,0,0,0],4,'组播','一对多广播用'],
+  [[240,0,0,0],4,'保留','不用于普通设备'],
+  [[0,0,0,0],8,'保留','表示「本网络」或「任意地址」']
 ];
 const toN=a=>((a[0]<<24)>>>0)+(a[1]<<16)+(a[2]<<8)+a[3];
 function ipRender(){
   const s=$('#ipIn').value.trim(),m=s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if(!m||m.slice(1).some(x=>+x>255)){$('#ipBits').innerHTML='';ro($('#ipRo'),[['格式不对','每段 0–255，共 4 段，用点隔开','warn']]);return}
   const a=m.slice(1).map(Number),n=toN(a);
-  let hit=null;for(const r of RANGES){const mask=r[1]===0?0:(0xffffffff<<(32-r[1]))>>>0;if(((n&mask)>>>0)===((toN(r[0])&mask)>>>0)){hit=r;break}}
+  let hit=null;for(const r of RANGES){const mask=(0xffffffff<<(32-r[1]))>>>0;if(((n&mask)>>>0)===((toN(r[0])&mask)>>>0)){hit=r;break}}
   const pf=hit?hit[1]:0;
-  $('#ipBits').innerHTML=a.map((v,k)=>`<div class="oct"><span class="d">${v}</span><span class="b">${v.toString(2).padStart(8,'0').split('').map((b,j)=>`<i class="${k*8+j<pf?'pf':''}">${b}</i>`).join('')}</span></div>`).join('');
+  $('#ipBits').innerHTML=a.map((v,k)=>{const b=v.toString(2).padStart(8,'0').split(''),sum=b.map((c,j)=>c==='1'?128>>j:0).filter(Boolean).join(' + ')||'0';
+    return `<div class="oct"><span class="d">${v}</span><span class="b">${b.map((c,j)=>`<i class="${k*8+j<pf?'pf':''}">${c}</i>`).join('')}</span><span class="s">${sum}</span></div>`}).join('');
   const t=hit?hit[2]:'公网',why=hit?hit[3]:'全世界唯一，由运营商或机构分配';
-  ro($('#ipRo'),[[t,why,hit?'':'ok'],[hit?'不能':'能','从互联网上直接访问它',hit?'warn':'ok'],[hit?(2**(32-pf)).toLocaleString():'—','这个地址段一共有几个地址']]);
+  ro($('#ipRo'),[[t,why,hit?'':'ok'],[hit?'不能':'能','从互联网上直接访问它',hit?'warn':'ok'],[hit?big(2**(32-pf)):'—',hit?`这个地址段（/${pf}）一共有几个地址`:'这个地址段一共有几个地址']]);
 }
 $('#ipIn').oninput=ipRender;
-$('#ipQuick').innerHTML=['192.168.1.23','10.0.0.5','172.17.0.2','100.64.12.3','127.0.0.1','8.8.8.8','104.21.5.8'].map(v=>`<button class="btn" data-ip="${v}">${v}</button>`).join('');
+$('#ipQuick').innerHTML=[TOY.srv,TOY.pc,TOY.pub,'10.0.0.5','172.17.0.2','100.64.12.3','127.0.0.1','8.8.8.8','104.21.5.8'].map(v=>`<button class="btn" data-ip="${v}">${v}</button>`).join('');
 $('#ipQuick').onclick=e=>{const b=e.target.closest('button');if(b){$('#ipIn').value=b.dataset.ip;ipRender()}};
 ipRender();
 
-const DEV=[['手机','192.168.1.23','lab.door4ai.com'],['电脑','192.168.1.10','github.com'],['平板','192.168.1.31','www.baidu.com']];
-const PUB='203.0.113.7';let nat=[],nextPort=40001;
-const P='<span class="p">路由器</span> ';
+const DEV=[['电脑',TOY.pc,TOY.srv],['手机','192.168.1.23','lab.door4ai.com'],['平板','192.168.1.31','www.baidu.com']];
+const PUB=TOY.pub;let nat=[],nextPort=TOY.pubPort,used=[0,0,0],turn=0;
+const P='<span class="p">路由器</span> ',HINT='<span class="m"># 点上面的设备，让它访问一个网站</span>';
+function packet(y,title,src,dst,sc,dc,hot){
+  let s=tx(8,y+14,title,'fg',15,'start',{w:600});
+  [['发件人',src,sc],['收件人',dst,dc]].forEach(([l,v,c],i)=>{const x=8+i*234,h=hot===i;
+    s+=bx(x,y+22,230,34,h?c:'line',h?2.4:1.4,4,h?c:'')+tx(x+10,y+44,l,'muted',14)+tx(x+220,y+44,v,c,v.length>22?13:15,'end',h?{w:600}:{})});
+  return s;
+}
+const natDraw=(a,b)=>{$('#natSvg').innerHTML=(a?packet(2,...a):'')+(b?packet(74,...b):'')};
 function natRender(){
   $('#natTbl').innerHTML='<thead><tr><th>设备</th><th>内网 IP:端口</th><th>→ 换成</th><th>去往</th></tr></thead><tbody>'+
     (nat.length?nat.map(r=>`<tr><td>${r.d}</td><td><code>${r.ip}:${r.lp}</code></td><td><code>${PUB}:${r.pp}</code></td><td><code>${r.to}:443</code></td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--muted)">NAT 表是空的：还没有设备主动连出去</td></tr>')+'</tbody>';
   $('#natBack').disabled=!nat.length;
 }
-$$('[data-dev]').forEach(b=>b.onclick=()=>{
-  const [d,ip,to]=DEV[+b.dataset.dev],lp=50000+Math.floor(Math.random()*11000),pp=nextPort++;
+function natOut(k){
+  const [d,ip,to]=DEV[k],lp=TOY.pcPort+2*used[k]++,pp=nextPort++;
   nat.push({d,ip,lp,pp,to});if(nat.length>6)nat.shift();natRender();
-  $('#natTerm').innerHTML=`${P}收到 ${ip}:${lp} → ${to}:443\n${P}改写发件人为 <span class="c">${PUB}:${pp}</span>，记进 NAT 表，发出`;
-});
-$('#natBack').onclick=()=>{if(!nat.length)return;const r=nat[Math.floor(Math.random()*nat.length)];
-  $('#natTerm').innerHTML=`${P}收到 ${r.to}:443 → ${PUB}:${r.pp}\n${P}查表：端口 ${r.pp} 属于 ${r.d}\n${P}改写收件人为 <span class="p">${r.ip}:${r.lp}</span>，转进家里 ✓`};
-$('#natIn').onclick=()=>{$('#natTerm').innerHTML=`${P}收到 198.51.100.9:61000 → ${PUB}:8080\n${P}查表：端口 8080 <span class="r">没有记录</span>\n${P}<span class="r">不知道该给谁，丢弃 ✕</span>`};
-$('#natReset').onclick=()=>{nat=[];nextPort=40001;natRender();$('#natTerm').innerHTML='<span class="m"># 点上面的设备，让它访问一个网站</span>'};
-natRender();$('#natTerm').innerHTML='<span class="m"># 点上面的设备，让它访问一个网站</span>';
+  natDraw([`${d}发出的包，到达家里的路由器`,`${ip}:${lp}`,`${to}:443`,'accent','ok',-1],['路由器改写发件人，再发出去',`${PUB}:${pp}`,`${to}:443`,'warn','ok',0]);
+  $('#natTerm').innerHTML=`${P}收到 ${ip}:${lp} → ${to}:443\n${P}改写发件人为 <span class="y">${PUB}:${pp}</span>，记进 NAT 表，发出`;
+}
+$$('[data-dev]').forEach(b=>b.onclick=()=>natOut(+b.dataset.dev));
+$('#natBack').onclick=()=>{if(!nat.length)return;const r=nat[turn++%nat.length];
+  natDraw(['服务器的回信，寄到路由器',`${r.to}:443`,`${PUB}:${r.pp}`,'ok','warn',-1],[`查表：${r.pp} 号是${r.d}，改写收件人`,`${r.to}:443`,`${r.ip}:${r.lp}`,'ok','accent',1]);
+  $('#natTerm').innerHTML=`${P}收到 ${r.to}:443 → ${PUB}:${r.pp}\n${P}查表：端口 ${r.pp} 属于 ${r.d}\n${P}改写收件人为 <span class="c">${r.ip}:${r.lp}</span>，转进家里 ✓`};
+$('#natIn').onclick=()=>{natDraw(['陌生机器主动发来的包','192.0.2.66:61000',`${PUB}:8080`,'fg','warn',-1],null);
+  $('#natSvg').innerHTML+=bx(8,96,464,34,'warn',2,4,'warn')+tx(240,118,'✕ 表里没有 8080 号，不知道给谁，丢弃','warn',15,'middle',{w:600});
+  $('#natTerm').innerHTML=`${P}收到 192.0.2.66:61000 → ${PUB}:8080\n${P}查表：端口 8080 <span class="r">没有记录</span>\n${P}<span class="r">不知道该给谁，丢弃 ✕</span>`};
+$('#natReset').onclick=()=>{nat=[];nextPort=TOY.pubPort;used=[0,0,0];turn=0;natRender();natDraw(null,null);$('#natSvg').innerHTML=tx(240,72,'还没有包','muted',15,'middle');$('#natTerm').innerHTML=HINT};
+natOut(0);
 
 /* ========== 03 DNS 逐级查询 ========== */
-const DN=[['br','浏览器缓存','浏览器自己记的'],['os','操作系统','系统缓存 + hosts 文件'],['rs','递归解析器','运营商 DNS / 8.8.8.8'],['root','根服务器','全球 13 组，a 到 m'],['tld','.com 服务器','a.gtld-servers.net 等'],['auth','door4ai.com 权威','*.ns.cloudflare.com']];
-const ANS='lab.door4ai.com.   300  IN  A  104.21.x.x\nlab.door4ai.com.   300  IN  A  172.67.x.x';
-const S1=[
-  {t:'浏览器先翻自己的记录',d:'浏览器会把最近查过的域名记一小会儿。第一次访问，没有。',n:{br:'miss'},c:'<span class="m"># 浏览器缓存：没有 lab.door4ai.com</span>',ms:0,q:0},
-  {t:'问操作系统',d:'系统也有一份缓存，还会看 hosts 文件（可以手动把某个域名写死到某个 IP）。还是没有，于是把问题交给网络设置里的 DNS 服务器，也就是递归解析器。',n:{br:'miss',os:'miss',rs:'ask'},c:'<span class="m"># 系统缓存、hosts：没有 → 发 UDP 查询到解析器的 53 端口</span>',ms:10,q:1},
-  {t:'解析器问根服务器',d:'解析器也没有缓存，只能从头问。根服务器不知道 lab.door4ai.com 在哪，但知道 .com 归谁管，于是把 .com 服务器的名单告诉解析器。（实际上 .com 的名单解析器早就缓存了，这一步常常省掉。）',n:{rs:'ask',root:'ans'},c:'<span class="y">解析器 → 根</span>  lab.door4ai.com 的 A 记录？\n<span class="c">根 → 解析器</span>  不归我管。com. 由 a.gtld-servers.net … m.gtld-servers.net 负责',ms:20,q:1},
-  {t:'解析器问 .com 服务器',d:'.com 服务器也不知道具体 IP，但它记着 door4ai.com 这个域名注册时登记的权威服务器：Cloudflare 的两台。',n:{rs:'ask',tld:'ans'},c:'<span class="y">解析器 → .com</span>  lab.door4ai.com 的 A 记录？\n<span class="c">.com → 解析器</span>  door4ai.com 由 *.ns.cloudflare.com（两台）负责',ms:30,q:1},
-  {t:'解析器问 Cloudflare 权威服务器',d:'终于问到了管这个域名的服务器。它给出最终答案：两个 IP，都属于 Cloudflare；并说明这个答案可以缓存 300 s。',n:{rs:'ask',auth:'ans'},c:'<span class="y">解析器 → 权威</span>  lab.door4ai.com 的 A 记录？\n<span class="c">权威 → 解析器</span>\n;; ANSWER SECTION:\n'+ANS,ms:15,q:1},
-  {t:'答案一路传回，各自记一份',d:'解析器把答案缓存 300 s，再回给你的电脑；操作系统和浏览器也各记一份。接下来浏览器就拿着这个 IP 去连接，走的就是实验 01 那条路。',n:{br:'ans',os:'ans',rs:'ans'},c:'<span class="p">$</span> dig lab.door4ai.com\n;; ANSWER SECTION:\n'+ANS+'\n;; Query time: 75 msec',ms:0,q:0}
+const HOSTS=[
+  {h:TOY.host,zone:'example.com',ms:TOY.dns,ns:TOY.auth,nsT:TOY.auth,who:'洛杉矶的权威服务器',ref:`example.com 由 ${TOY.auth} 负责，去问它`,short:`去问 ${TOY.auth}`,
+   ans:`${TOY.host}.   300  IN  A  ${TOY.srv}`,ip:TOY.srv,fin:`它在 ${TOY.srv}，记 300 s`,extra:'它在洛杉矶，来回要 153 ms，是最贵的一趟。'},
+  {h:'lab.door4ai.com',zone:'door4ai.com',ms:TOY.dnsCdn,ns:'*.ns.cloudflare.com',nsT:'*.ns.cloudflare.com（两台）',who:'Cloudflare 的权威服务器',ref:'door4ai.com 由 *.ns.cloudflare.com（两台）负责，去问它们',short:'去问 Cloudflare',
+   ans:'lab.door4ai.com.   300  IN  A  104.21.x.x\nlab.door4ai.com.   300  IN  A  172.67.x.x',ip:'104.21.x.x',fin:'104.21.x.x，记 300 s',extra:'给出两个 IP，都属于 Cloudflare。它在很多城市都有机房，所以这一趟很短。'}
 ];
-const S2=[
-  {t:'浏览器缓存命中',d:'300 s之内再打开，浏览器直接用记着的答案，一个包都不用发。过期了也没关系：解析器那里很可能还有缓存（别人刚查过），只需要你和解析器之间来回一趟。',n:{br:'ans'},c:'<span class="m"># 浏览器缓存：lab.door4ai.com → 104.21.x.x（还剩 287 s）</span>',ms:0,q:0}
-];
-let dm=0,dk=0;
+let dh=0,dm=0,dk=0;
+function steps(){
+  const H=HOSTS[dh],m=H.ms,h=H.h;
+  const local=[{t:'浏览器先翻自己的记录',d:dm?'上次的答案已经过了 300 s，作废了。':'浏览器会把最近查过的域名记一小会儿。第一次访问，没有。',n:{br:'miss'},c:`<span class="m"># 浏览器缓存：${dm?'已过期':'没有'} ${h}</span>`,ms:0,q:0,row:-1},
+    {t:'问操作系统，再把问题交给解析器',d:'系统也有一份缓存，还会看 hosts 文件（可以手动把某个域名写死到某个 IP）。还是没有，于是向网络设置里的 DNS 服务器，也就是递归解析器，发出一个 UDP 包，再等它的回信。',n:{br:'miss',os:'miss',rs:'ask'},c:`<span class="m"># 系统缓存、hosts：没有 → 发 UDP 查询到 ${TOY.resolver}:53</span>`,ms:m.res,q:1,row:0}];
+  const root={t:'解析器问根服务器',d:`解析器也没有缓存，只能从头问。根服务器不知道 ${h} 在哪，但知道 .com 归谁管，于是把 .com 服务器的名单告诉解析器。（这份名单的 TTL 是 172,800 s，也就是 2 天，所以真实的解析器多半早就记着，这一步常常省掉。）`,n:{rs:'ask',root:'ans'},c:`<span class="y">解析器 → 根</span>  ${h} 的 A 记录？\n<span class="c">根 → 解析器</span>  不归我管。com. 由 a.gtld-servers.net … m.gtld-servers.net 负责`,ms:m.root,q:1,row:1};
+  const com={t:'解析器问 .com 服务器',d:`.com 服务器也不知道具体 IP，但它记着 ${H.zone} 这个域名注册时登记的权威服务器。`,n:{rs:'ask',tld:'ans'},c:`<span class="y">解析器 → .com</span>  ${h} 的 A 记录？\n<span class="c">.com → 解析器</span>  ${H.ref}`,ms:m.com,q:1,row:2};
+  const auth={t:'解析器问'+H.who,d:(dm===3?`解析器忘了最终答案，但还记得 ${H.zone} 归谁管（那份名单能记 2 天），所以跳过根和 .com，直接来问。`:'终于问到了管这个域名的服务器，它给出最终答案，并说明这个答案可以缓存 300 s。')+H.extra,n:{rs:'ask',auth:'ans'},c:`<span class="y">解析器 → 权威</span>  ${h} 的 A 记录？\n<span class="c">权威 → 解析器</span>\n;; ANSWER SECTION:\n${H.ans}`,ms:m.auth,q:1,row:3};
+  const tot=dm===2?m.res:dm===3?m.res+m.auth:m.res+m.root+m.com+m.auth;
+  const back={t:'答案传回电脑，各自记一份',d:(dm===2?'别人刚问过同一个域名，解析器还记着，直接回答，不用再往外问。':'解析器把答案缓存 300 s，再回给你的电脑（这一段的时间已经算在第一趟的 10 ms 里）。')+'操作系统和浏览器也各记一份。接下来浏览器就拿着这个 IP 去连接，走的就是实验 01 那条路。',n:{br:'ans',os:'ans',rs:'ans'},c:`<span class="p">$</span> dig ${h}\n;; ANSWER SECTION:\n${H.ans}\n;; Query time: ${tot} msec`,ms:0,q:0,row:4};
+  if(dm===1)return[{t:'浏览器缓存命中',d:'300 s 之内再打开，浏览器直接用记着的答案，一个包都不用发。',n:{br:'ans'},c:`<span class="m"># 浏览器缓存：${h} → ${H.ip}（还剩 287 s）</span>`,ms:0,q:0,row:-1}];
+  if(dm===2)return[...local,back];
+  if(dm===3)return[...local,auth,back];
+  return[...local,root,com,auth,back];
+}
+const LX={pc:46,res:172,root:272,com:362,auth:440},LN={pc:'电脑',res:'解析器',root:'根',com:'.com',auth:'权威'},LC={pc:'accent',res:'fg',root:'ok',com:'ok',auth:'ok'};
+function dDraw(S){
+  const H=HOSTS[dh],m=H.ms,cur=S[dk].row,rows=S.map(s=>s.row).filter(r=>r>=0),seen=new Set(S.slice(0,dk+1).map(s=>s.row));
+  let y=70,s='';const ask=(yy,a,b,l,c,on,cy)=>{const x1=LX[a],x2=LX[b],g=x2>x1?1:-1;return `<g style="opacity:${on===2?.22:on?1:.4}">`+ar(x1+4*g,yy,x2-4*g,yy,c)+(l?tx((x1+x2)/2,yy-7,l,c,14,'middle',{halo:1}):'')+'</g>'};
+  if(!rows.length)s=tx(240,86,'浏览器自己就记着，一个包都不用发','ok',16,'middle',{w:600});
+  for(const r of rows){const vis=seen.has(r),on=r===cur||dk===S.length-1;
+    if(r===0){s+=vis?ask(y,'pc','res',H.h+'？','accent',on):ask(y,'pc','res','','accent',2);y+=42}
+    else if(r===4){y+=12;s+=!vis?ask(y,'res','pc','','ok',2):ask(y,'res','pc',H.ip,'ok',on)+tx(109,y+22,m.res+' ms','fg',15,'middle',{w:600,halo:1})+tx(186,y+22,'一共 '+S.reduce((a,x)=>a+x.ms,0)+' ms','fg',16,'start',{w:600,halo:1});y+=30}
+    else{const k=['','root','com','auth'][r],l=['','去问 .com',H.short,H.fin][r];
+      s+=!vis?ask(y,'res',k,'','accent',2)+ask(y+28,k,'res','','ok',2):ask(y,'res',k,'','accent',on)+ask(y+28,k,'res',l,'ok',on)+tx(LX.res-12,y+20,m[k]+' ms',on?'fg':'muted',15,'end',{w:600,halo:1});y+=66}}
+  const Hh=rows.length?y+6:120;let g='';
+  for(const k in LX)g+=ln(LX[k],40,LX[k],Hh-6,'line',1.5,'4 4')+bx(LX[k]-32,8,64,30,LC[k],1.8)+tx(LX[k],28,LN[k],LC[k],15,'middle',{w:600});
+  vb($('#dSvg'),480,Hh);$('#dSvg').innerHTML=g+s;
+}
 function dRender(){
-  const S=dm?S2:S1,s=S[dk];
+  const S=steps(),s=S[dk],H=HOSTS[dh];
+  const DN=[['br','浏览器缓存','浏览器自己记的'],['os','操作系统','系统缓存 + hosts 文件'],['rs','递归解析器',TOY.resolver],['root','根服务器','13 个名字，a 到 m'],['tld','.com 服务器','a.gtld-servers.net 等'],['auth',H.zone+' 权威',H.ns]];
   $('#dNodes').innerHTML=DN.map(([k,b,t])=>`<div class="dn ${s.n[k]||''}"><b>${b}</b><span>${t}</span></div>`).join('');
   $('#dK').textContent=(dk+1)+' / '+S.length;
   $('#dDots').innerHTML=S.map((_,i)=>`<span class="${i<=dk?'on':''}"></span>`).join('');
   $('#dT').textContent=s.t;$('#dD').textContent=s.d;$('#dTerm').innerHTML=s.c;
   $('#dPrev').disabled=dk===0;$('#dNext').disabled=dk===S.length-1;
   const done=S.slice(0,dk+1),ms=done.reduce((a,x)=>a+x.ms,0),q=done.reduce((a,x)=>a+x.q,0);
-  ro($('#dRo'),[[q+' 次','到目前为止的网络来回'],[ms+' ms','到目前为止的耗时（典型值）','acc']]);
+  dDraw(S);
+  ro($('#dRo'),[[q+' 次','到目前为止的网络来回'],[ms+' ms','到目前为止的耗时','acc']]);
 }
-$('#dMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#dMode button').forEach(x=>x.setAttribute('aria-pressed',x===b));dm=+b.dataset.m;dk=0;dRender()};
+$('#dMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;press('#dMode',b);dm=+b.dataset.m;dk=0;dRender()};
+$('#dHost').onclick=e=>{const b=e.target.closest('button');if(!b)return;press('#dHost',b);dh=+b.dataset.h;dk=0;dRender()};
 $('#dPrev').onclick=()=>{if(dk>0){dk--;dRender()}};
-$('#dNext').onclick=()=>{const S=dm?S2:S1;if(dk<S.length-1){dk++;dRender()}};
-dRender();
+$('#dNext').onclick=()=>{if(dk<steps().length-1){dk++;dRender()}};
 
 /* ========== 04 路由 ========== */
-const NODES={'家':[.04,.46],'合肥':[.15,.46],'南京':[.27,.46],'北京':[.40,.1],'上海':[.49,.56],'广州':[.40,.9],'东京':[.64,.28],'香港':[.60,.84],'新加坡':[.78,.94],'洛杉矶':[.95,.5]};
-const NODES_N={'家':[.5,0],'合肥':[.5,.1],'南京':[.5,.2],'北京':[.12,.3],'上海':[.45,.5],'广州':[.9,.46],'东京':[.15,.66],'香港':[.85,.64],'新加坡':[.88,.84],'洛杉矶':[.42,.98]};
-const EDGES=[['家','合肥'],['合肥','南京'],['南京','上海'],['南京','北京'],['上海','广州'],['北京','广州'],['北京','东京'],['上海','东京'],['广州','香港'],['香港','东京'],['香港','新加坡'],['东京','洛杉矶'],['上海','洛杉矶'],['新加坡','洛杉矶']];
-const W8=EDGES.map(([a,b])=>a==='家'?1:Math.max(.3,Math.round(hav(a,b)*1.5/FIBER*10)/10));
+const NW={'北京':[220,38],'南京':[150,104],'合肥':[50,104],'上海':[290,164],'广州':[200,292],'香港':[320,304],'新加坡':[440,314],'东京':[400,84],'洛杉矶':[604,168]};
+const NN={'北京':[122,38],'南京':[84,108],'合肥':[30,108],'上海':[165,168],'广州':[96,292],'香港':[186,306],'新加坡':[262,332],'东京':[250,76],'洛杉矶':[312,194]};
+const HW={'上海':[110,196],'北京':[90,38],'合肥':[50,196]},HN={'上海':[32,196],'北京':[30,38],'合肥':[30,196]};
+const LBL={'北京':[0,-15],'东京':[0,-15],'洛杉矶':[0,-16],'合肥':[0,-15],'上海':[13,24,'start']};
+/* 每条线上延迟数字的位置：[沿线比例, dx, dy] */
+const EP={'家-上海':[.3,0,-8],'家-北京':[.5,0,-8],'家-合肥':[.5,16,5],'合肥-南京':[.5,0,-6],'南京-上海':[.68,10,-6],'南京-北京':[.5,-14,-4],'上海-广州':[.5,16,8],'北京-广州':[.8,-16,4],'北京-东京':[.5,0,-7],'上海-东京':[.5,-12,-6],'广州-香港':[.5,0,-7],'香港-东京':[.33,18,4],'香港-新加坡':[.5,0,-7],'东京-洛杉矶':[.5,12,-6],'上海-洛杉矶':[.62,0,-7],'新加坡-洛杉矶':[.5,24,4]};
+const CITY=TOY.edges.filter(e=>e[0]!=='家');
+let rHome='上海',cut=new Set(),rDst='洛杉矶',rSel=null;
+const EDGES=()=>[['家',rHome],...CITY];
+const wOf=([a,b])=>a==='家'?TOY.homeMs:Math.max(.3,Math.round(hav(a,b)*TOY.f/FIBER*10)/10);
 const intl=([a,b])=>MAINLAND.has(a)!==MAINLAND.has(b)||(!MAINLAND.has(a)&&!MAINLAND.has(b));
-let cut=new Set(),rDst='洛杉矶',rSel=null;
-function dijkstra(src,cutSet=cut){
-  const dist={},prev={},left=new Set(Object.keys(NODES));for(const n of left)dist[n]=Infinity;dist[src]=0;
+const NAMES=['家','合肥','南京','北京','上海','广州','东京','香港','新加坡','洛杉矶'];
+function dijkstra(src,cutSet=cut,E=EDGES()){
+  const dist={},prev={},left=new Set(NAMES);for(const n of left)dist[n]=Infinity;dist[src]=0;
   while(left.size){let u=null;for(const n of left)if(u===null||dist[n]<dist[u])u=n;if(dist[u]===Infinity)break;left.delete(u);
-    EDGES.forEach((e,i)=>{if(cutSet.has(i))return;const v=e[0]===u?e[1]:e[1]===u?e[0]:null;if(!v||!left.has(v))return;
-      const nd=dist[u]+W8[i];if(nd<dist[v]-1e-9){dist[v]=nd;prev[v]=u}})}
+    E.forEach((e,i)=>{if(cutSet.has(i))return;const v=e[0]===u?e[1]:e[1]===u?e[0]:null;if(!v||!left.has(v))return;
+      const nd=dist[u]+wOf(e);if(nd<dist[v]-1e-9){dist[v]=nd;prev[v]=u}})}
   return{dist,prev};
 }
 function pathTo(prev,src,dst){const p=[dst];while(p[0]!==src){const q=prev[p[0]];if(!q)return null;p.unshift(q)}return p}
-const eIdx=(a,b)=>EDGES.findIndex(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
+const nm=n=>n==='家'?'你家':n;
 function rRender(){
-  const svg=$('#rSvg'),cw=svg.parentNode.clientWidth||600,narrow=cw<520;
-  const W=narrow?340:640,H=narrow?600:330,px=16,py=narrow?22:24;
-  const pos=n=>{if(narrow){const [x,y]=NODES_N[n];return[px+18+x*(W-2*px-36),py+y*(H-2*py-20)]}const [x,y]=NODES[n];return[px+x*(W-2*px),py+y*(H-2*py-14)]};
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const svg=$('#rSvg'),cw=svg.parentNode.clientWidth||600,narrow=cw<520,E=EDGES();
+  const W=narrow?340:640,H=narrow?364:346,pos=n=>n==='家'?(narrow?HN:HW)[rHome]:(narrow?NN:NW)[n];
+  vb(svg,W,H);
+  const eIdx=(a,b)=>E.findIndex(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
   const {dist,prev}=dijkstra('家'),path=pathTo(prev,'家',rDst);
   const onPath=new Set();if(path)for(let i=1;i<path.length;i++)onPath.add(eIdx(path[i-1],path[i]));
-  let s='';
-  EDGES.forEach((e,i)=>{const [x1,y1]=pos(e[0]),[x2,y2]=pos(e[1]),c=['edge',intl(e)?'intl':'',cut.has(i)?'cut':'',onPath.has(i)?'path':''].join(' ');
-    s+=`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-    const mx=(x1+x2)/2,my=(y1+y2)/2;
-    s+=cut.has(i)?`<text class="x" x="${mx}" y="${my+5}">✕</text>`:`<text class="wt" x="${mx}" y="${my-5}">${fmt(W8[i])}</text>`;
-    s+=`<line class="hit" data-e="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>${e[0]}–${e[1]}：${fmt(W8[i])} ms，点击${cut.has(i)?'恢复':'挖断'}</title></line>`});
-  for(const n in NODES){const [x,y]=pos(n),c=['node',path&&path.includes(n)?'path':'',n===rDst?'dst':'',n===rSel?'sel':''].join(' ');
-    s+=`<g class="${c}" data-n="${n}"><circle cx="${x}" cy="${y}" r="9"/>${narrow?`<text x="${NODES_N[n][0]>.7?x-14:x+14}" y="${y+4}" style="text-anchor:${NODES_N[n][0]>.7?'end':'start'}">${n==='家'?'你家':n}</text>`:`<text x="${x}" y="${y+24}">${n==='家'?'你家':n}</text>`}</g>`}
-  svg.innerHTML=s;
+  let s='',lab='',hit='';
+  E.forEach((e,i)=>{const [x1,y1]=pos(e[0]),[x2,y2]=pos(e[1]),c=cut.has(i),on=onPath.has(i),[t,dx,dy]=EP[e.join('-')]||[.5,0,-7];
+    s+=ln(x1,y1,x2,y2,c?'warn':on?'accent':'line',on?3.6:2,c?'2 5':intl(e)?'6 4':'');
+    lab+=c?tx((x1+x2)/2,(y1+y2)/2+6,'✕','warn',18,'middle',{w:700,halo:1}):tx((x1+(x2-x1)*t+dx).toFixed(1),(y1+(y2-y1)*t+dy).toFixed(1),fmt(wOf(e)),on?'accent':'muted',narrow?13:14,'middle',{halo:1});
+    hit+=`<line class="hit" data-e="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>${nm(e[0])}–${e[1]}：${fmt(wOf(e))} ms，点击${c?'恢复':'剪断'}</title></line>`});
+  let nd='';for(const n of NAMES){const [x,y]=pos(n),on=path&&path.includes(n),col=n===rDst?'ok':on?'accent':'muted',[dx,dy,an]=LBL[n]||[0,25];
+    nd+=`<g class="node" data-n="${n}"><circle cx="${x}" cy="${y}" r="${narrow?8:9}" style="fill:var(--${on||n===rDst?col:'paper'});stroke:var(--${n===rSel?'warn':col});stroke-width:${n===rSel?4:1.6}"/>${tx(x+dx,y+dy,nm(n),on||n===rDst?'fg':'muted',narrow?14:15,an||'middle',{halo:1})}</g>`}
+  svg.innerHTML=s+lab+hit+nd;
   // traceroute
-  let t=`<span class="p">$</span> traceroute ${rDst}-server\n`;
+  const target=rDst==='洛杉矶'?TOY.host:rDst+'-server';
+  let t=`<span class="p">$</span> traceroute ${target}\n`,cum=0;
   if(!path)t+='<span class="r"> 1  * * *\n 2  * * *\n不可达：所有线路都断了</span>';
-  else{let cum=0;path.slice(1).forEach((n,i)=>{cum+=W8[eIdx(path[i],n)];t+=` ${String(i+1).padStart(2)}  ${(n+(i===path.length-2?'（目的地）':' 路由器')).padEnd(12,'　')}  <span class="c">${fmt(2*cum)} ms</span>\n`})}
-  $('#rTerm').innerHTML=t.trimEnd();
+  else{const row=(k,ms,n)=>` ${k}  <span class="c">${ms==='<1'?'    &lt;1':fmt(ms).padStart(6)} ms</span>   ${n}`;t+=row(1,'<1','你家路由器')+'\n';
+    path.slice(1).forEach((n,i)=>{cum+=wOf(E[eIdx(path[i],n)]);t+=row(i+2,2*cum,n+'路由器')+'\n'});
+    t+=row(path.length+1,2*cum,(rDst==='洛杉矶'?TOY.srv:target)+'（目的地）')}
+  $('#rTerm').innerHTML=t;
   // 路由表
   if(rSel){
     const r=dijkstra(rSel);
-    const rows=['香港','东京','新加坡','洛杉矶','家'].filter(d=>d!==rSel).map(d=>{const p=pathTo(r.prev,rSel,d);return`<tr><td>${d==='家'?'你家':d}</td><td>${p?(p[1]==='家'?'你家':p[1]):'<span style="color:var(--warn)">不可达</span>'}</td><td>${p?fmt(r.dist[d])+' ms':'—'}</td></tr>`}).join('');
-    $('#rTbl').innerHTML=`<div class="tw"><table><thead><tr><th>${rSel==='家'?'你家路由器':rSel+' 路由器'}的路由表 · 目的地</th><th>下一跳</th><th>单程延迟</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows=['香港','东京','新加坡','洛杉矶','家'].filter(d=>d!==rSel).map(d=>{const p=pathTo(r.prev,rSel,d);return`<tr><td>${nm(d)}</td><td>${p?nm(p[1]):'<span style="color:var(--warn)">不可达</span>'}</td><td>${p?fmt(r.dist[d])+' ms':'—'}</td></tr>`}).join('');
+    $('#rTbl').innerHTML=`<div class="tw"><table><thead><tr><th>${rSel==='家'?'你家路由器':rSel+'路由器'}的路由表 · 目的地</th><th>下一跳</th><th>单程延迟</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }else $('#rTbl').innerHTML='';
-  ro($('#rRo'),path?[[path.length-1+' 跳','经过几台路由器'],[fmt(2*dist[rDst])+' ms','往返 RTT','acc'],[cut.size+' 条','被挖断的线路',cut.size?'warn':'']]:[['不可达','没有任何一条路','warn'],[cut.size+' 条','被挖断的线路','warn']]);
+  ro($('#rRo'),path?[[path.length+' 台','经过几台路由器'],[fmt(2*dist[rDst])+' ms','往返 RTT','acc'],[cut.size+' 条','被剪断的线路',cut.size?'warn':'']]:[['不可达','没有任何一条路','warn'],[cut.size+' 条','被剪断的线路','warn']]);
 }
+seg($('#rHome'),['上海','北京','合肥'],rHome,v=>{rHome=v;rRender()});
 seg($('#rDst'),['香港','东京','新加坡','洛杉矶'],rDst,v=>{rDst=v;rRender()});
-$('#rSvg').addEventListener('click',e=>{const h=e.target.closest('[data-e]');if(h){const i=+h.dataset.e;cut.has(i)?cut.delete(i):cut.add(i);rRender();return}
-  const g=e.target.closest('[data-n]');if(g){rSel=rSel===g.dataset.n?null:g.dataset.n;rRender()}});
+$('#rSvg').addEventListener('click',e=>{const g=e.target.closest('[data-n]');if(g){rSel=rSel===g.dataset.n?null:g.dataset.n;rRender();return}
+  const h=e.target.closest('[data-e]');if(h){const i=+h.dataset.e;cut.has(i)?cut.delete(i):cut.add(i);rRender()}});
 $('#rReset').onclick=()=>{cut.clear();rRender()};
 
-/* ========== 05 DNS 污染 ========== */
-const base=dijkstra('家',new Set());
-const D=n=>base.dist[n];
-// 去香港的路径上第一条出境线路的起点 = 国际出口
-const hkPath=pathTo(base.prev,'家','香港');
-const EXIT=hkPath.find((n,i)=>i<hkPath.length-1&&MAINLAND.has(n)&&!MAINLAND.has(hkPath[i+1]));
-const dNJ=D('南京'),dEX=D(EXIT),dHK=D('香港');
-const dNJEX=dijkstra('南京',new Set()).dist[EXIT],dEXHK=dHK-dEX;
+/* ========== 05 DNS 污染（时间取自 04 的图：你家在上海，线路都没断） ========== */
+const E0=[['家','上海'],...CITY],r10=x=>Math.round(x*10)/10;
+const base=dijkstra('家',new Set(),E0),hkPath=pathTo(base.prev,'家','香港');
+const EXIT=hkPath.find((n,i)=>i<hkPath.length-1&&MAINLAND.has(n)&&!MAINLAND.has(hkPath[i+1])); // 去香港路上最后一座内地城市 = 国际出口
+const dEX=r10(base.dist[EXIT]),dHK=r10(base.dist['香港']),dRS=TOY.res1,dRSEX=r10(dijkstra('上海',new Set(),E0).dist[EXIT]),dEXHK=r10(dHK-dEX),PR=TOY.proc;
 const DOMS=['lab.door4ai.com','www.google.com'],RES=['运营商 / 114 DNS','8.8.8.8（UDP）','加密 DNS（DoH）','代理软件（fake-ip）'];
 let pDom=DOMS[1],pRes=RES[1];
+/* 事件：[起点泳道, 终点泳道, 开始 ms, 结束 ms, 文字, 颜色, 虚线, 文字离线的距离（负数 = 写在线下方）] */
 function scenario(){
   const blocked=pDom===DOMS[1],L=['你的电脑','国内 DNS','国际出口（GFW）','境外 DNS'];
-  let ev=[],res,seen,note,term,off=[];
+  let ev=[],res,seen,note,term,off=[],x=null;
   const real=blocked?'142.250.x.x（Google 的真实地址）':'104.21.x.x';
   if(pRes===RES[0]){
-    if(!blocked){ev=[[0,1,0,dNJ,'查询','q'],[1,0,dNJ+.5,2*dNJ+.5,'答案（解析器有缓存）','ok']];off=[2,3];res=['正确 IP','ok'];
-      term=`<span class="p">$</span> dig @114.114.114.114 ${pDom}\n${pDom}.  300  IN  A  ${real}`;note='没被封锁的域名，国内解析器直接从缓存给出正确答案，最快。';}
-    else{const t1=dNJ+.5,t2=t1+dNJEX;
-      ev=[[0,1,0,dNJ,'查询','q'],[1,2,t1,t2,'解析器向境外权威服务器查询','q'],[2,3,t2,t2+dEXHK,'','q'],[2,1,t2,t2+dNJEX,'伪造回复','bad'],[1,0,t2+dNJEX+.5,t2+dNJEX+.5+dNJ,'假 IP','bad'],[3,1,t2+dEXHK+.5,t2+dEXHK+.5+dEXHK+dNJEX,'真回复晚到，被丢弃','late']];
+    if(!blocked){ev=[[0,1,0,dRS,'查询','accent'],[1,0,dRS,2*dRS,'答案','ok']];off=[2,3];res=['正确 IP','ok'];
+      term=`<span class="p">$</span> dig @114.114.114.114 ${pDom}\n${pDom}.  300  IN  A  ${real}`;note='没被封锁的域名，国内解析器直接从缓存给出正确答案，不出境，最快。'}
+    else{const t1=dRS,t2=t1+dRSEX,t3=t2+dRSEX;
+      ev=[[0,1,0,dRS,'查询','accent'],[1,2,t1,t2,'替你去问','accent'],[2,3,t2,t2+dEXHK,'','accent'],[2,1,t2,t3,'伪造回复','warn'],[1,0,t3,t3+dRS,'假 IP','warn'],[3,2,t2+dEXHK+PR,t2+2*dEXHK+PR,'','ok','5 4'],[2,1,t2+2*dEXHK+PR,t3+2*dEXHK+PR,'真回复，晚了','ok','5 4',-21]];
       res=['错误 IP','warn'];
       term=`<span class="p">$</span> dig @114.114.114.114 ${pDom}\n${pDom}.  <span class="r">…  IN  A  一个与 Google 无关的 IP</span>   <span class="m"># 解析器自己被污染了</span>`;
-      note='国内解析器替你去境外查，它的查询同样经过国际出口，同样被抢答。更糟的是解析器会把假答案缓存起来，之后所有人来问，它都直接给假的。实际上被封锁域名的假答案通常早就在缓存里了。';}
+      note='国内解析器替你去境外查，它的查询同样经过国际出口，同样被抢答。更糟的是解析器会把假答案缓存起来，之后所有人来问，它都直接给假的。2014 年的一项测量探测了国内约 15 万台开放的解析器，超过 99.85% 给出的是被污染的答案。'}
     seen='能';
   }else if(pRes===RES[1]){
-    off=[1];const q=[[0,2,0,dEX,'查询（明文）','q'],[2,3,dEX,dHK,'','q']];
-    if(!blocked){ev=[...q,[3,0,dHK+1,2*dHK+1,'真回复','ok']];res=['正确 IP','ok'];
-      term=`<span class="p">$</span> dig @8.8.8.8 ${pDom}\n${pDom}.  300  IN  A  ${real}`;note='没被封锁的域名，出口设备看了一眼就放行，真回复正常到达。';}
-    else{ev=[...q,[2,0,dEX,2*dEX,'伪造回复，先到','bad'],[3,0,dHK+1,2*dHK+1,'真回复晚到，被丢弃','late']];res=['错误 IP','warn'];
+    off=[1];const tb=dHK+PR,te=tb+dEXHK,q=[[0,2,0,dEX,'查询（明文）','accent'],[2,3,dEX,dHK,'','accent']];
+    if(!blocked){ev=[...q,[3,2,tb,te,'','ok'],[2,0,te,te+dEX,'真回复','ok']];res=['正确 IP','ok'];
+      term=`<span class="p">$</span> dig @8.8.8.8 ${pDom}\n${pDom}.  300  IN  A  ${real}`;note='没被封锁的域名，出口设备看了一眼，什么也不做，真回复正常到达。'}
+    else{ev=[...q,[2,0,dEX,2*dEX,'伪造回复，先到','warn'],[3,2,tb,te,'','ok','5 4'],[2,0,te,te+dEX,'真回复晚到，被丢弃','ok','5 4',-21]];res=['错误 IP','warn'];
       term=`<span class="p">$</span> dig @8.8.8.8 ${pDom}\n${pDom}.  <span class="r">…  IN  A  一个与 Google 无关的 IP</span>   <span class="m"># 抢答成功</span>`;
-      note=`查询换成发给境外的 8.8.8.8 也没用：查询包在 ${EXIT} 的国际出口被看到，伪造回复在第 ${fmt(2*dEX)} ms 到达，真回复要第 ${fmt(2*dHK+1)} ms 才到。这里假设 8.8.8.8 落在香港节点；它越远，假答案领先得越多。`;}
+      note=`查询换成发给境外的 8.8.8.8 也没用：查询包在${EXIT}的国际出口被看到，伪造回复在第 ${fmt(2*dEX)} ms 到达，真回复要第 ${fmt(2*dHK+PR)} ms 才到，晚了 ${fmt(2*dHK+PR-2*dEX)} ms。这里假设 8.8.8.8 落在香港节点；它越远，假答案领先得越多。`}
     seen='能';
   }else if(pRes===RES[2]){
-    off=[1];ev=[[0,2,0,dEX,'加密连接（看不到内容）','enc'],[2,9,dEX,dEX,'','x']];res=['没拿到','warn'];
+    off=[1];ev=[[0,2,0,dEX,'TCP 握手的第一个包','accent']];x=[2,dEX,'认出服务器 IP，丢掉'];res=['没拿到','warn'];
     term=`<span class="p">$</span> curl https://dns.google/resolve?name=${pDom}\n<span class="r">curl: (28) Connection timed out</span>   <span class="m"># 连不上 dns.google</span>`;
-    note='加密 DNS 让出口设备看不到你查的是什么域名，没法针对性地伪造回复。但 dns.google 这类知名的境外加密 DNS 服务器，地址本身就被封了，连接直接失败，查什么域名都一样。不太知名或自建的加密 DNS 能用一段时间，被发现后同样会被封。';seen='不能';
+    note='加密 DNS 让出口设备看不到你查的是什么域名，没法针对性地伪造回复；没有钥匙，也造不出能被解开的假回复。但知名的境外加密 DNS 服务器，地址本身可能就被封了：2020 年底从国内一台云主机上的测量里，8.8.8.8 和 1.1.1.1 的加密 DNS 每次都连接超时，查什么域名都一样。';seen='不能';
   }else{
     L[1]='本机代理软件';L[3]='境外代理节点';
-    const t0=.4;ev=[[0,1,0,.1,'','q'],[1,0,.1,.2,'假地址 198.18.0.5','ok'],[0,2,t0,t0+dEX,'加密隧道','enc'],[2,3,t0+dEX,t0+dHK,'','enc'],[3,0,t0+dHK+2,t0+2*dHK+2,'节点在境外查到真 IP，取回网页','enc']];
+    const t0=.4;ev=[[0,1,0,.1,'','accent'],[1,0,.1,.2,'','ok'],[0,2,t0,t0+dEX,'加密隧道','accent','7 3'],[2,3,t0+dEX,t0+dHK,'','accent','7 3'],[3,2,t0+dHK+2,t0+dHK+2+dEXHK,'','ok','7 3'],[2,0,t0+dHK+2+dEXHK,t0+2*dHK+2,'节点查到真 IP，取回网页','ok','7 3',-21]];
     res=['能访问','ok'];
     term=`<span class="p">$</span> dig ${pDom}\n${pDom}.  1  IN  A  198.18.0.5   <span class="m"># fake-ip：本机代理软件给的占位地址</span>`;
-    note='代理软件（如 FlClash）的 fake-ip 模式在本机立刻返回一个占位地址（198.18 开头），根本不发 DNS 查询出去。等浏览器去连这个地址时，代理软件把连接打包加密，交给境外节点，由节点自己查 DNS、自己连接，所以拿到的是真地址。代价是要有一个境外节点，而代理流量本身也可能被识别和干扰。';seen='不能';
+    note='代理软件的 fake-ip 模式在本机立刻返回一个占位地址（198.18 开头），根本不发 DNS 查询出去。等浏览器去连这个地址时，代理软件把连接打包加密，交给境外节点，由节点自己查 DNS、自己连接，所以拿到的是真地址。代价是要有一个境外节点，而代理流量本身也可能被识别和干扰。';seen='不能';
   }
-  return{L,ev,res,seen,note,term,off,blocked};
+  return{L,ev,res,seen,note,term,off,x};
 }
+const TWO={'国际出口（GFW）':['国际出口','（GFW）'],'本机代理软件':['本机','代理软件'],'境外代理节点':['境外','代理节点']};
 function pRender(){
   const sc=scenario(),svg=$('#pSvg'),cw=svg.parentNode.clientWidth||600,narrow=cw<520;
-  const W=narrow?360:640,top=narrow?54:40,H=narrow?400:330,lx=[0,1,2,3].map(i=>(W/8)*(2*i+1));
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const tmax=Math.max(...sc.ev.map(e=>e[3]))*1.08||1,y=t=>top+12+t/tmax*(H-top-30);
+  const W=narrow?360:640,top=narrow?46:32,H=narrow?400:340,lx=narrow?[48,132,226,318]:[78,238,408,566];
+  vb(svg,W,H);
+  const tmax=Math.max(...sc.ev.map(e=>e[3]))*1.05||1,y=t=>top+14+t/tmax*(H-top-34),C4=['accent','fg','warn','ok'];
   let s='';
-  sc.L.forEach((l,i)=>{const off=sc.off.includes(i);
-    const parts=narrow&&l.length>5?[l.replace(/（.*/,''),(l.match(/（.*/)||[''])[0]]:[l];
-    parts.forEach((p,k)=>s+=`<text class="lh${off?' off':''}" x="${lx[i]}" y="${16+k*15}">${esc(p)}</text>`);
-    s+=`<line class="lane${off?' off':''}" x1="${lx[i]}" y1="${top}" x2="${lx[i]}" y2="${H-10}"/>`});
-  // 刻度
+  sc.L.forEach((l,i)=>{const off=sc.off.includes(i),parts=narrow?(TWO[l]||[l]):[l];
+    parts.forEach((p,k)=>s+=tx(lx[i],16+k*17,p,off?'muted':C4[i],narrow?14:15,'middle',off?{}:{w:600}));
+    s+=`<g style="opacity:${off?.4:1}">`+ln(lx[i],top,lx[i],H-8,'line',1.5,'4 4')+'</g>'});
   const step=tmax>60?20:tmax>25?10:tmax>8?5:1;
-  for(let t=0;t<=tmax;t+=step)s+=`<text class="tk" x="2" y="${y(t)+3}">${t}</text>`;
-  s+=`<text class="tk" x="2" y="${top-2}">ms</text>`;
-  sc.ev.forEach(([a,b,t0,t1,lbl,k])=>{
-    if(k==='x'){s+=`<text class="blk" x="${lx[2]}" y="${y(t0)+6}">✕</text><text class="el bad" x="${lx[2]+12}" y="${y(t0)+22}">认出服务器 IP，阻断</text>`;return}
-    const x1=lx[a],x2=lx[b],y1=y(t0),y2=y(t1),ang=Math.atan2(y2-y1,x2-x1),hx=x2-8*Math.cos(ang-0.4),hy=y2-8*Math.sin(ang-0.4),hx2=x2-8*Math.cos(ang+0.4),hy2=y2-8*Math.sin(ang+0.4);
-    s+=`<path class="ev ${k}" d="M${x1},${y1}L${x2},${y2}M${hx},${hy}L${x2},${y2}L${hx2},${hy2}"/>`;
-    if(lbl){const mx=(x1+x2)/2,my=(y1+y2)/2,anchor=narrow?'middle':'middle';s+=`<text class="el ${k}" x="${mx}" y="${my-6}" text-anchor="${anchor}">${esc(lbl)}</text>`}
-  });
+  for(let t=0;t<=tmax;t+=step)s+=tx(2,(y(t)+4).toFixed(1),t+(t?'':' ms'),'muted',12);
+  sc.ev.forEach(([a,b,t0,t1,lbl,c,dash,off])=>{const x1=lx[a],x2=lx[b],y1=y(t0),y2=y(t1);
+    s+=ar(x1,+y1.toFixed(1),x2,+y2.toFixed(1),c,2.4,dash||'');
+    if(lbl)s+=along(x1,y1,x2,y2,lbl,c,narrow?14:15,off||7)});
+  if(sc.x){const [k,t,l]=sc.x;s+=tx(lx[k],(y(t)+8).toFixed(1),'✕','warn',22,'middle',{w:700,halo:1})+tx(lx[k],(y(t)-16).toFixed(1),l,'warn',narrow?14:15,narrow?'middle':'start',{w:600,halo:1})}
+  if(pRes===RES[3])s+=tx(lx[1]+10,(y(.2)+14).toFixed(1),'本机立刻给假地址 198.18.0.5','ok',narrow?13:14,'start',{halo:1});
   svg.innerHTML=s;
   $('#pTerm').innerHTML=sc.term;$('#pNote').textContent=sc.note;
-  const last=sc.ev.filter(e=>e[1]===0&&e[5]!=='late').pop();
+  const back=sc.ev.filter(e=>e[1]===0),last=pRes===RES[3]?back[back.length-1]:back[0];
   ro($('#pRo'),[[sc.res[0],'你的电脑最后拿到',sc.res[1]],[last?fmt(last[3])+' ms':'超时','用时'],[sc.seen,'路上的设备能否看到你查的域名',sc.seen==='能'?'warn':'ok']]);
 }
 seg($('#pDom'),DOMS,pDom,v=>{pDom=v;pRender()});
 seg($('#pRes'),RES,pRes,v=>{pRes=v;pRender()});
 
-/* ========== 06 页面加载 ========== */
-const PROTO=['TCP + TLS 1.2','TCP + TLS 1.3','HTTP/3（QUIC）'],COL={dns:'#8a6fd1',tcp:'#2f7fc1',tls:'#2a8a5c',req:'#c2541b',srv:'#8c8f94'};
-let lProto=PROTO[1],lDns=1;
-function phases(rtt,proto,dnsCached,srv){
-  const ph=[];if(!dnsCached)ph.push(['dns','DNS',30]);
-  if(proto===PROTO[2])ph.push(['tls','QUIC 握手（连接+加密）',rtt]);
-  else{ph.push(['tcp','TCP 握手',rtt]);ph.push(['tls','TLS 握手',proto===PROTO[0]?2*rtt:rtt])}
-  ph.push(['req','请求 → 响应',rtt]);ph.push(['srv','服务器处理',srv]);return ph}
-function bar(el,ph,max){el.innerHTML=ph.map(([k,l,ms])=>`<div style="flex-grow:${ms};background:${COL[k]}" title="${l} ${Math.round(ms)} ms">${ms/max>0.09?Math.round(ms):''}</div>`).join('')+`<div style="flex-grow:${Math.max(0,max-ph.reduce((a,x)=>a+x[2],0))};background:transparent"></div>`}
+/* ========== 06 打开一个网页 ========== */
+const PROTO=['TCP + TLS 1.2','TCP + TLS 1.3','HTTP/3（QUIC）'],K=[4,3,2];
+let lProto=PROTO[1],lDns=0;
+/* 没缓存时的 DNS：解析器 10 + 根 20 + .com 30 + 权威。权威和服务器在同一机房，比从你家出发少 2 ms（家到机房的来回） */
+const dnsMs=rtt=>TOY.dns.res+TOY.dns.root+TOY.dns.com+Math.max(1,rtt-2*TOY.homeMs);
+function phases(rtt,dns,srv){
+  const p=[['问 DNS',lDns?0:dns,'accent']];
+  if(lProto===PROTO[2])p.push(['QUIC 握手',rtt,'accent']);
+  else p.push(['TCP 握手',rtt,'accent'],['TLS 握手',lProto===PROTO[0]?2*rtt:rtt,'accent']);
+  p.push(['请求与回来',rtt,'accent'],['服务器处理',srv,'muted']);return p}
 function lRender(){
   const rtt=+$('#lRtt').value;$('#lRtto').textContent=rtt+' ms';
-  const a=phases(rtt,lProto,lDns,40),b=phases(20,lProto,lDns,5);
-  const ta=a.reduce((s,x)=>s+x[2],0),tb=b.reduce((s,x)=>s+x[2],0),max=Math.max(ta,tb);
-  bar($('#lBar1'),a,max);bar($('#lBar2'),b,max);
-  $('#lT1').textContent=Math.round(ta)+' ms';$('#lT2').textContent=Math.round(tb)+' ms';
-  const trips=(lProto===PROTO[0]?4:lProto===PROTO[1]?3:2);
-  $('#lLeg').innerHTML=[['dns','DNS'],['tcp','TCP 握手'],['tls',lProto===PROTO[2]?'QUIC 握手':'TLS 握手'],['req','请求 → 响应'],['srv','服务器处理']].filter(([k])=>a.some(p=>p[0]===k)).map(([k,l])=>`<span><i style="background:${COL[k]}"></i>${l}</span>`).join('');
-  ro($('#lRo'),[[trips+' 趟','连上并拿到第一个字节要跑的来回'],[Math.round(ta)+' ms','直接连源站'],[(ta/tb).toFixed(1)+' 倍','比连附近 CDN 慢多少','acc']]);
+  const a=phases(rtt,dnsMs(rtt),TOY.srvMs),b=phases(TOY.cdnRtt,TOY.dnsCdnT,TOY.cdnMs),sum=p=>p.reduce((s,x)=>s+x[1],0),ta=sum(a),tb=sum(b),max=Math.max(ta,tb);
+  const x0=100,w=366,sc=w/max;let y=0,s='';
+  [[`直接连${rtt===TOY.rtt?'洛杉矶的':''}服务器：${Math.round(ta)} ms`,a],[`连附近的 CDN 机房：${Math.round(tb)} ms`,b]].forEach(([t,ph])=>{
+    s+=tx(8,y+18,t,'fg',15,'start',{w:600});y+=26;let c=0;
+    for(const [n,ms,col] of ph){const end=x0+(c+ms)*sc,l=ms?String(Math.round(ms)):'0';
+      s+=tx(x0-10,y+17,n,'fg',14,'end')+(ms?rc((x0+c*sc).toFixed(1),y+2,+(ms*sc).toFixed(1),20,col,3):'')+(end<x0+w*.88?tx((end+6).toFixed(1),y+17,l,'muted',14):tx((x0+c*sc-6).toFixed(1),y+17,l,'muted',14,'end'));c+=ms;y+=27}
+    y+=14});
+  s+=ln(x0,y-6,x0+w,y-6,'line',1.5)+tx(x0,y+13,'0','muted',13,'middle')+tx(x0+w,y+13,Math.round(max)+' ms','muted',13,'end');
+  vb($('#lSvg'),480,y+20);$('#lSvg').innerHTML=s;
+  const k=K[PROTO.indexOf(lProto)],d=lDns?0:dnsMs(rtt);
+  kx($('#lEq'),`T=${d}+${k}\\times${rtt}+${TOY.srvMs}=${Math.round(ta)}\\ \\text{ms}`);
+  ro($('#lRo'),[[k+' 趟','拿到 IP 之后要跑的来回 k'],[Math.round(ta)+' ms','直接连服务器','acc'],[Math.round(tb)+' ms','连附近的 CDN'],[(ta/tb).toFixed(1)+' 倍','直连比 CDN 慢多少']]);
 }
 $('#lRtt').oninput=lRender;
 seg($('#lProto'),PROTO,lProto,v=>{lProto=v;lRender()});
-$('#lDns').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#lDns button').forEach(x=>x.setAttribute('aria-pressed',x===b));lDns=+b.dataset.v;lRender()};
+$('#lDns').onclick=e=>{const b=e.target.closest('button');if(!b)return;press('#lDns',b);lDns=+b.dataset.v;lRender()};
 
-rRender();pRender();lRender();
+/* ========== 07 切包与趟数 ========== */
+function kRender(){
+  const S=+$('#kSize').value,n=Math.ceil(S/TOY.mss),T=[];$('#kSizeo').textContent=big(S)+' B';
+  for(let left=n,w=TOY.iw;left>0;w*=2){const k=Math.min(left,w);T.push(k);left-=k}
+  kx($('#kEq'),`\\begin{aligned}&${bigT(S)}\\div1460\\approx${fmt(S/TOY.mss,2)}\\ \\to\\ ${n}\\ \\text{个包}\\\\&${T.length>1?n+'='+T.join('+'):n+'\\le10'}${T.length>4?'\\\\&':'\\ '}\\to\\ ${T.length}\\ \\text{趟}\\end{aligned}`);
+  const per=40,sq=9.2,rh=14;let y=6,s='';
+  T.forEach((k,i)=>{const lines=Math.ceil(k/per);
+    s+=tx(62,y+15,`第 ${i+1} 趟`,'fg',15,'end');
+    for(let j=0;j<k;j++)s+=rc((72+(j%per)*sq).toFixed(1),y+3+Math.floor(j/per)*rh,sq-2,12,'ok',1.5);
+    s+=tx((72+Math.min(k,per)*sq+6).toFixed(1),y+15,String(k),'ok',15);y+=lines*rh+16});
+  vb($('#kSvg'),480,y);$('#kSvg').innerHTML=s;
+  ro($('#kRo'),[[n+' 个','切成几个包'],[T.length+' 趟','送完要几个来回','acc'],[big((T.length-1)*TOY.rtt)+' ms','比一趟送完多等多久'],[big(TOY.dnsT+3*TOY.rtt+TOY.srvMs+(T.length-1)*TOY.rtt)+' ms','从回车到整个网页到手']]);
+}
+$('#kSize').oninput=kRender;
+$$('[data-k]').forEach(b=>b.onclick=()=>{$('#kSize').value=b.dataset.k;kRender()});
+
+dRender();rRender();pRender();lRender();kRender();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{rRender();pRender()},120)});
 })();
+
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
