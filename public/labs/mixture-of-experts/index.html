@@ -685,7 +685,7 @@ Object.values(sl3).forEach((id) => $('#' + id).addEventListener('input', draw3))
 
 /* ---------- 04 稠密 vs MoE ---------- */
 const unionExp = (E, k, B) => E * (1 - Math.pow((E - k) / E, B));
-let pre4 = 'mixtral', B4 = 1, q4 = 1; const BW4 = 3.35e12; // H100 SXM，和上一讲同一张卡
+let pre4 = 'mixtral', B4 = 1, q4 = 1; const BW4 = 3.35e12; // H100 SXM，和推理服务那一讲同一张卡
 seg('#p4', (v) => { pre4 = v; draw4(); }); seg('#b4', (v) => { B4 = +v; draw4(); }); seg('#q4', (v) => { q4 = +v; draw4(); });
 function read4(m, c, B) { // 每步要读的参数个数
   const base = c.rest + c.rout, U = unionExp(m.E, m.k, B);
