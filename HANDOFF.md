@@ -262,6 +262,7 @@ door4ai-lab/
   - 43 讲总检查时一并修掉的旧瑕疵：`attention-qkv`（手机上 7 条超宽公式、图 6 标签、实验 07 标题）、`positional-encoding`（图 3、图 4 与实验 02 的标签，实验 03 公式）、`inference-serving`（手机上 12 条超宽公式）、`diffusion-models`（图 4 标签）、`reasoning-models`（实验 04 图例、「8 秒」改「8 s」）。总检查剩下的报警都是误报：扩散讲的 ε̂ 是故意叠上去的帽子，推理模型讲的「\$8,450 对 \$30」是美元金额。
   - 新增 `src/rehype-katex-punct.mjs`（见第 3 节）。
   - 验收：`npm run build` 通过；十讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
+  - 线上核对（本人在 Chrome 登录后）：43 讲文章正文与 41 个实验页逐字对照本地构建，82 页完全一致；`git-github`、`cloudflare-basics` 两讲只差 Cloudflare 自动加的邮箱混淆（页面脚本会还原，读者看到的是正常邮箱）。41 个实验页在线上按 390 / 1440 宽各加载一遍，无横向滚动、无公式报错。
 
 - **2026-12-28 · Claude（重写旧讲，第 3 批：模型篇 20–45，7 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留；7 讲的 `public/videos/<slug>/` 与 `manim-src/<slug>/` 都已删除。`toy.py` 都只用标准库；layernorm、model-evaluation 另需 node（`lab_numbers.mjs` 直接跑实验页里的计算核心取读数）：
   - `gradient-descent`（20）：四次排队买奶茶的记录，一个参数 L = 2.5w² − 16w + 27（谷底 3.2），再到两个参数（谷底 (2, 2)）；学习率上限 2/a、小批量、窄谷、Momentum 与 Adam 手算，三种走法 234 / 44 / 40 步。17 图、5 个「停一下」、实验 00–06（新增 00、06）。
