@@ -1,0 +1,225 @@
+{
+ "files": {
+  "bug": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / 2;\n}\n",
+  "try": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / 3;\n}\n",
+  "fix": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n",
+  "comment": "// 平均分\nexport function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n",
+  "mine": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n\nexport function highest(list) {\n  return Math.max(...list);\n}\n",
+  "test": "import { average } from './score.js';\n\ncheck([4, 6], 5);\ncheck([3, 5, 4], 4);\n\nfunction check(list, want) {\n  const got = average(list);\n  const mark = got === want ? '✓' : '✗';\n  console.log(mark, list, '得到', got, '应该是', want);\n}\n"
+ },
+ "msg": {
+  "1": "初版：算平均分",
+  "2": "修复平均分：除以实际个数",
+  "3": "加 highest：最高分"
+ },
+ "t0": 1796004000,
+ "step": 1200,
+ "who": "your-name <you@example.com>",
+ "ids": {
+  "1": "9a78bb6547436979bdb09ad78211e0c27ff0c471",
+  "2": "19f9133d2b50affcbdc6fdc95995481c40f86909",
+  "3": "ed647ade718380e1800570c58d65b7d91e845710"
+ },
+ "prompt": "score.js 里的 average 算错了：average([3, 5, 4]) 得到 6，应该是 4。请找出原因并修好。只改 score.js，函数名不变，不要引入新的库。先读文件，告诉我你打算怎么改，我同意后再动手。改完运行 node test.js，两条都通过才算完成。",
+ "vague": "平均分不对，修一下",
+ "out": {
+  "test_bug": {
+   "cmd": "node test.js",
+   "out": "✓ [ 4, 6 ] 得到 5 应该是 5\n✗ [ 3, 5, 4 ] 得到 6 应该是 4"
+  },
+  "test_try": {
+   "cmd": "node test.js",
+   "out": "✗ [ 4, 6 ] 得到 3.3333333333333335 应该是 5\n✓ [ 3, 5, 4 ] 得到 4 应该是 4"
+  },
+  "diff_try": {
+   "cmd": "git diff",
+   "out": "diff --git a/score.js b/score.js\nindex 48058d8..29c91c3 100644\n--- a/score.js\n+++ b/score.js\n@@ -1,5 +1,5 @@\n export function average(list) {\n   let sum = 0;\n   for (const x of list) sum += x;\n-  return sum / 2;\n+  return sum / 3;\n }"
+  },
+  "test_fix": {
+   "cmd": "node test.js",
+   "out": "✓ [ 4, 6 ] 得到 5 应该是 5\n✓ [ 3, 5, 4 ] 得到 4 应该是 4"
+  },
+  "diff_fix": {
+   "cmd": "git diff",
+   "out": "diff --git a/score.js b/score.js\nindex 48058d8..a3e816f 100644\n--- a/score.js\n+++ b/score.js\n@@ -1,5 +1,5 @@\n export function average(list) {\n   let sum = 0;\n   for (const x of list) sum += x;\n-  return sum / 2;\n+  return sum / list.length;\n }"
+  },
+  "diff_comment": {
+   "cmd": "git diff",
+   "out": "diff --git a/score.js b/score.js\nindex 48058d8..564e49b 100644\n--- a/score.js\n+++ b/score.js\n@@ -1,5 +1,6 @@\n+// 平均分\n export function average(list) {\n   let sum = 0;\n   for (const x of list) sum += x;\n-  return sum / 2;\n+  return sum / list.length;\n }"
+  },
+  "commit2": {
+   "cmd": "git commit -am \"修复平均分：除以实际个数\"",
+   "out": "[main 19f9133] 修复平均分：除以实际个数\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+  },
+  "log2": {
+   "cmd": "git log --oneline",
+   "out": "19f9133 修复平均分：除以实际个数\n9a78bb6 初版：算平均分"
+  },
+  "empty": {
+   "cmd": "average([])",
+   "out": "NaN"
+  },
+  "fake": {
+   "cmd": "node test.js",
+   "out": "TypeError: list.average is not a function"
+  },
+  "b_test": {
+   "cmd": "node test.js",
+   "out": "✓ [ 4, 6 ] 得到 5 应该是 5\n✓ [ 3, 5, 4 ] 得到 4 应该是 4"
+  },
+  "b_diff": {
+   "cmd": "git diff",
+   "out": "diff --git a/score.js b/score.js\nindex a3e816f..a8d42ca 100644\n--- a/score.js\n+++ b/score.js\n@@ -1,5 +1,2 @@\n-export function average(list) {\n-  let sum = 0;\n-  for (const x of list) sum += x;\n-  return sum / list.length;\n-}\n+export const average = (list) =>\n+  list.reduce((a, b) => a + b) / list.length;"
+  },
+  "b_restore": {
+   "cmd": "git restore score.js",
+   "out": ""
+  },
+  "b_cat": {
+   "cmd": "cat score.js",
+   "out": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}"
+  },
+  "a_commit": {
+   "cmd": "git commit -am \"加 highest：最高分\"",
+   "out": "[main ed647ad] 加 highest：最高分\n 1 file changed, 4 insertions(+)"
+  },
+  "a_test": {
+   "cmd": "node test.js",
+   "out": "✓ [ 4, 6 ] 得到 5 应该是 5\n✓ [ 3, 5, 4 ] 得到 4 应该是 4"
+  },
+  "a_diff": {
+   "cmd": "git diff",
+   "out": "diff --git a/score.js b/score.js\nindex b9839c9..a8d42ca 100644\n--- a/score.js\n+++ b/score.js\n@@ -1,9 +1,2 @@\n-export function average(list) {\n-  let sum = 0;\n-  for (const x of list) sum += x;\n-  return sum / list.length;\n-}\n-\n-export function highest(list) {\n-  return Math.max(...list);\n-}\n+export const average = (list) =>\n+  list.reduce((a, b) => a + b) / list.length;"
+  },
+  "a_restore": {
+   "cmd": "git restore score.js",
+   "out": ""
+  },
+  "a_cat": {
+   "cmd": "cat score.js",
+   "out": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / list.length;\n}\n\nexport function highest(list) {\n  return Math.max(...list);\n}"
+  },
+  "cat_score": {
+   "cmd": "cat score.js",
+   "out": "export function average(list) {\n  let sum = 0;\n  for (const x of list) sum += x;\n  return sum / 2;\n}"
+  },
+  "cat_test": {
+   "cmd": "cat test.js",
+   "out": "import { average } from './score.js';\n\ncheck([4, 6], 5);\ncheck([3, 5, 4], 4);\n\nfunction check(list, want) {\n  const got = average(list);\n  const mark = got === want ? '✓' : '✗';\n  console.log(mark, list, '得到', got, '应该是', want);\n}"
+  }
+ },
+ "ai2": "export const average = (list) =>\n  list.reduce((a, b) => a + b) / list.length;\n",
+ "lcs": [
+  [
+   [
+    4,
+    3,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    3,
+    3,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    2,
+    2,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  [
+   [
+    4,
+    4,
+    3,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    3,
+    3,
+    3,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    2,
+    2,
+    2,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ]
+ ],
+ "asks": [
+  5,
+  3,
+  0
+ ]
+}
