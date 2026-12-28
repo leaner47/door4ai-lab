@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>上下文窗口实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
   --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
-  --sys:#1f5fd1; --tool:#b8860b; --hist:#7a828c; --res:#2a8a5c; --rag:#7c3aed;
   --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
-  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f;
-  --sys:#6f9cf0; --tool:#f2b84b; --hist:#9aa1ab; --res:#5fc9a8; --rag:#a78bfa; color-scheme:dark } }
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
-  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f;
-  --sys:#6f9cf0; --tool:#f2b84b; --hist:#9aa1ab; --res:#5fc9a8; --rag:#a78bfa; color-scheme:dark }
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
 .wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
 header{margin-bottom:48px}
@@ -30,18 +28,25 @@ section{margin-top:64px}
 h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
-p code,li code,td code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
 ul,ol{padding-left:1.2em}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.18em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
-.ctrl label{color:var(--muted);white-space:nowrap}
+.ctrl label,.ctrl .lb{color:var(--muted);white-space:nowrap}
 .ctrl b{font-variant-numeric:tabular-nums;min-width:3.2em}
-.ctrl i.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+i.sw{display:inline-block;width:12px;height:12px;border-radius:3px;box-sizing:border-box}
+i.sw.sys{background:var(--accent)} i.sw.tools{background:color-mix(in srgb,var(--accent) 50%,var(--paper));border:1px solid var(--accent)} i.sw.rag{background:color-mix(in srgb,var(--accent) 20%,var(--paper));border:1px solid var(--accent)}
+i.sw.hist{background:var(--muted)} i.sw.res{background:var(--ok)} i.sw.out{border:1.5px dashed var(--muted)} i.sw.over,i.sw.write{background:var(--warn)} i.sw.read{background:color-mix(in srgb,var(--accent) 28%,var(--paper));border:1px solid var(--accent)}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed=true],:root[data-theme="dark"] .btn.pri{color:#0b0d10}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed=true],:root:not([data-theme="light"]) .btn.pri{color:#0b0d10}}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -55,28 +60,39 @@ svg text{font-family:var(--sans)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:640px){.two{grid-template-columns:1fr}}
 .cap{font-size:12px;color:var(--muted);margin:4px 0 0;text-align:center}
-.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
-.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
-.key i.b{width:12px;height:12px;border-radius:3px}
+.key{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px;align-items:center}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i.ln{display:inline-block;width:18px;height:3px;border-radius:2px}
+.key i.pt{display:inline-block;width:11px;height:11px;border-radius:6px}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
-.ro b{display:block;font-size:20px;font-weight:600}
+.ro b{display:block;font-size:20px;font-weight:600;line-height:1.4}
 .ro span{font-size:12px;color:var(--muted)}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 24px;margin-bottom:14px}
-.sliders .ctrl label{min-width:5em}
-pre.mem{font-size:13px;line-height:1.5;background:var(--accent-soft);border-radius:4px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-all;font-family:var(--sans)}
+.sliders .ctrl{flex-wrap:nowrap}
+.sliders .ctrl label{min-width:4.2em}
+.sliders input[type=range]{width:110px;flex:0 1 110px;min-width:60px}
+pre.mem{font-size:13px;line-height:1.6;background:var(--accent-soft);border-radius:4px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-all;font-family:var(--sans)}
 .chat{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .msg{border:1px solid var(--line);border-radius:6px;padding:6px 10px;line-height:1.6}
-.msg.u{border-color:var(--accent)} .msg.a{border-color:var(--line)} .msg.m{border-color:var(--ok);background:var(--accent-soft)} .msg.w{border-color:var(--warn)}
+.msg.u{border-color:var(--accent)} .msg.m{border-color:var(--ok);background:var(--accent-soft)} .msg.w{border-color:var(--warn)}
 .msg small{display:block;color:var(--muted);font-size:12px}
-.msg.dim{opacity:.4}
-.colh{font-size:14px;color:var(--muted);margin:0 0 6px}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.msg.dim{opacity:.5}
+.colh{font-size:14px;color:var(--muted);margin:14px 0 6px}
+.laps{font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:4px}
+.laps details{border-radius:5px;padding:4px 10px;background:var(--bg)}
+.laps summary{cursor:pointer;overflow-wrap:anywhere}
+.laps summary b{font-weight:600;margin-right:6px}
+.laps .st{color:var(--muted);margin-left:6px;font-size:13px}
+.laps .gone{opacity:.55}.laps .gone summary{text-decoration:line-through;text-decoration-color:var(--warn)}
+.laps .gone .st{color:var(--warn);display:inline-block;text-decoration:none}
+.laps .sum{background:var(--accent-soft)}
+.laps .star{color:var(--warn);font-weight:600}
+.laps .full{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:4px 0}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -84,241 +100,253 @@ pre.mem{font-size:13px;line-height:1.5;background:var(--accent-soft);border-radi
 <header class="lab-intro">
   <div class="eyebrow">上下文窗口 · 工作记忆 · Lost in the Middle · 压缩 · 持久记忆 · Prompt Cache</div>
   <h1>上下文窗口实验室</h1>
-  <p class="lede">模型一次只能看见窗口里的 token。下面的显存和计算量按 Llama-3-70B 的公开参数真实计算，费用按公开的缓存计价比例计算。</p>
+  <p class="lede">一个安排出差的 Agent，窗口 8,000 个 token，走 15 圈。它在第 12 圈装不下了。例子里的 token 数都由分词器真实数出，显存和计算量按 Llama-3-70B 的公开参数计算。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>窗口里有什么</h2>
-  <p>每次调用模型，送进去的不只是你刚打的那句话。系统提示、工具定义、整段历史、每次工具返回的结果、检索来的片段，全都排在同一条长度有限的窗口里。拖动五种内容的长度，看谁把窗口挤爆。</p>
+  <p>每次调用模型，送进去的不只是你刚打的那句话。系统提示、工具定义、检索片段每一圈都带着，历史消息和工具结果一圈比一圈长，最后还要给模型的回答留位置。它们挤在同一条长度固定的窗口里。</p>
+  <p>先点「第 1 圈」「第 6 圈」「第 12 圈」，看这个 Agent 的窗口是怎么满的。再拖滑块，自己改每一类的长度。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>窗口大小</label><div class="seg" id="w0"><button data-v="8192">8K</button><button data-v="32768" aria-pressed="true">32K</button><button data-v="131072">128K</button><button data-v="200000">200K</button><button data-v="1000000">1M</button></div></div>
+      <div class="ctrl"><span class="lb">这个 Agent 的</span><div class="seg" id="pre0"><button data-v="1">第 1 圈</button><button data-v="6">第 6 圈</button><button data-v="12" aria-pressed="true">第 12 圈</button></div></div>
+      <div class="ctrl"><span class="lb">窗口大小</span><div class="seg" id="w0"><button data-v="8000" aria-pressed="true">8,000</button><button data-v="32000">32K</button><button data-v="128000">128K</button><button data-v="200000">200K</button><button data-v="1000000">1M</button></div></div>
     </div>
     <div class="sliders" id="sl0"></div>
-    <svg id="fig0" viewBox="0 0 800 150" role="img" aria-label="上下文窗口被五种内容填满的容量条"></svg>
+    <svg id="fig0" viewBox="0 0 800 150" role="img" aria-label="上下文窗口被五类内容和输出预留填满的容量条"></svg>
     <div class="readout">
-      <div class="ro acc"><b id="r0a">–</b><span>已占用 ÷ 窗口</span></div>
-      <div class="ro" id="r0bw"><b id="r0b">–</b><span>超出窗口的 token</span></div>
-      <div class="ro"><b id="r0c">–</b><span>最大的一块</span></div>
-      <div class="ro ok"><b id="r0d">–</b><span>留给本轮输出的空间</span></div>
+      <div class="ro acc"><b id="r0a">–</b><span>输入一共</span></div>
+      <div class="ro"><b id="r0e">–</b><span>输入最多（窗口 − 留给输出）</span></div>
+      <div class="ro" id="r0bw"><b id="r0b">–</b><span>超出多少</span></div>
+      <div class="ro"><b id="r0c">–</b><span>最大的一类</span></div>
+      <div class="ro ok"><b id="r0d">–</b><span>还能再放</span></div>
     </div>
-    <p class="note">红色部分进不了模型：要么调用直接报错（prompt is too long），要么你得先把什么东西删掉。注意历史消息和工具结果最容易失控，它们每一轮都在长。</p>
+    <p class="note">第 12 圈只超了 13 个 token，但只要超出，程序就得先丢掉点什么。注意最大的一类：工具结果占了七成多。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>窗口越长，越贵、越慢</h2>
-  <p>长度不是免费的。KV Cache 那一讲算过：每个 token 在每一层都要存一份 K 和 V，显存随长度线性增长。而注意力里每个 token 都要和前面所有 token 算一次相似度，计算量随长度平方增长。下面用 Llama-3-70B 的公开参数（80 层、64 个 query 头、8 个 KV 头、头维度 128、参数 70.6 B，bf16）真实算。</p>
+  <p>长度要花两笔钱。第一笔是显存：每个 token 在每一层都要存一份 \(k\) 和 \(v\)。Llama-3-70B 有 80 层，每层 8 个 KV 头，每个头 128 个数，每个数 2 字节，所以 \(n\) 个 token 要</p>
+  <div class="eq">\[ 2 \times 80 \times 8 \times 128 \times 2 \times n = 327{,}680\,n\ \text{B} \]</div>
+  <p>第二笔是计算：每个 token 要和自己以及前面的每个 token 配一次对，一共约 \(n^2/2\) 对，每对在一个头里算 512 次，64 个头、80 层：</p>
+  <div class="eq">\[ \text{注意力} \approx 512 \times \frac{n^2}{2} \times 64 \times 80 \]</div>
+  <p>除此之外，每个 token 还要和 70.6B 个参数各做一次乘加，是 \(2 \times 70.6 \times 10^9 \times n\) 次。拖动长度，看左边的直线和右边的抛物线。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="n1">上下文长度</label><input id="n1" type="range" min="10" max="20" step="0.25" value="17"><b id="n1v"></b></div>
+      <div class="ctrl"><label for="n1">输入长度</label><input id="n1" type="range" min="10" max="20" step="0.25" value="17"><b id="n1v"></b></div>
+      <label class="toggle"><input type="checkbox" id="full1">连不用看的后半格也算上</label>
     </div>
     <div class="two">
-      <div><div class="key"><span><i style="background:var(--accent)"></i>KV cache 显存</span><span><i style="background:var(--muted)"></i>一张 H100 的 80 GB</span></div><svg id="fig1a" viewBox="0 0 400 260" role="img" aria-label="KV cache 显存随上下文长度线性增长"></svg><p class="cap">横轴：上下文长度；纵轴：KV cache 显存（GB）</p></div>
-      <div><div class="key"><span><i style="background:var(--warn)"></i>注意力计算量 ∝ n²</span><span><i style="background:var(--ok)"></i>矩阵乘法计算量 ∝ n</span></div><svg id="fig1b" viewBox="0 0 400 260" role="img" aria-label="注意力与矩阵乘法的计算量随上下文长度变化"></svg><p class="cap">横轴：上下文长度；纵轴：一次 prefill 的浮点运算次数（PFLOP）</p></div>
+      <div><div class="key"><span><i class="ln" style="background:var(--accent)"></i>KV cache</span><span><i class="ln" style="background:var(--muted)"></i>一张 H100 的 80 GB</span></div><svg id="fig1a" viewBox="0 0 400 260" role="img" aria-label="KV cache 显存随长度线性增长"></svg><p class="cap">横轴：输入长度；纵轴：GB</p></div>
+      <div><div class="key"><span><i class="ln" style="background:var(--warn)"></i>注意力</span><span><i class="ln" style="background:var(--ok)"></i>乘参数</span></div><svg id="fig1b" viewBox="0 0 400 260" role="img" aria-label="注意力与乘参数的计算量随长度变化"></svg><p class="cap">横轴：输入长度；纵轴：读一遍输入的运算次数，单位 PFLOP（一千万亿次）</p></div>
     </div>
     <div class="readout">
-      <div class="ro acc"><b id="r1a">–</b><span>KV cache（bf16）</span></div>
-      <div class="ro warn"><b id="r1b">–</b><span>注意力：QKᵀ 与 AV</span></div>
-      <div class="ro ok"><b id="r1c">–</b><span>矩阵乘法：2 × 参数量 × n</span></div>
-      <div class="ro"><b id="r1d">–</b><span>注意力 ÷ 矩阵乘法</span></div>
-      <div class="ro"><b id="r1e">–</b><span>按一张 H100 bf16 峰值 989 TFLOPS 算的计算时间下限</span></div>
+      <div class="ro acc"><b id="r1a">–</b><span>KV cache</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>注意力</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>乘参数</span></div>
+      <div class="ro"><b id="r1d">–</b><span>注意力 ÷ 乘参数</span></div>
+      <div class="ro"><b id="r1e">–</b><span>一张 H100 按峰值 989 TFLOPS 至少要算</span></div>
     </div>
-    <p class="note">显存是一条直线，注意力计算量是一条抛物线。短上下文时矩阵乘法占大头；到几万 token 之后，注意力的 n² 反超并一路拉开。这就是为什么把一整本书塞进窗口要等很久、花很多钱。</p>
+    <p class="note">把长度调大一倍，KV cache 翻一倍，注意力翻四倍。在约 10.8 万个 token 处，橙线追上绿线。勾上「连不用看的后半格也算上」，是有些论文估算计算量的口径（整个方格都算），注意力翻倍，交点提前到约 5.4 万。</p>
   </div>
 </section>
 
 <section id="s2">
-  <h2><span class="n">02</span>Lost in the Middle：放在中间的信息最容易被忽略</h2>
-  <p>窗口装得下，不等于模型都看得见。Liu 等人 2023 年把一条答案所在的文档放进 20 篇文档的不同位置，发现模型在开头和结尾表现最好，放在中间时正确率掉到接近不看任何文档的水平。拖动关键事实的位置，看命中率怎么变。</p>
+  <h2><span class="n">02</span>Lost in the Middle：放在中间，容易被忽略</h2>
+  <p>装得下，不等于看得见。Liu 等人 2023 年把一条答案所在的文档，放进 20 篇文档的不同位置，其余不变，看模型答对多少。GPT-3.5-Turbo 在开头和结尾最好，中间掉到比一篇文档都不给还低。</p>
+  <p>橙点是论文的五个实测点。拖动关键事实的位置，沿着曲线走一遍，留意它什么时候掉到灰色虚线下面。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="p2">关键事实的位置</label><input id="p2" type="range" min="1" max="20" step="1" value="10"><b id="p2v"></b></div>
     </div>
-    <div class="key"><span><i style="background:var(--accent)"></i>示意曲线（首因 + 近因两段指数衰减）</span><span><i style="background:var(--warn);height:12px;width:12px;border-radius:6px"></i>论文实测点（gpt-3.5-turbo-0613，20 篇文档）</span><span><i style="background:var(--muted)"></i>闭卷：不给任何文档</span></div>
+    <div class="key"><span><i class="ln" style="background:var(--accent)"></i>示意曲线</span><span><i class="pt" style="background:var(--warn)"></i>论文实测（GPT-3.5-Turbo，20 篇文档）</span><span><i class="ln" style="background:var(--muted)"></i>一篇文档都不给</span></div>
     <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="正确率随关键信息位置变化的 U 形曲线"></svg>
     <p class="cap">横轴：关键事实在 20 块内容里的位置（1 = 开头）；纵轴：答对的比例</p>
     <div class="readout">
-      <div class="ro acc"><b id="r2a">–</b><span>当前位置的命中率</span></div>
+      <div class="ro acc"><b id="r2a">–</b><span>放在这里的正确率</span></div>
       <div class="ro"><b id="r2b">–</b><span>比放在开头低</span></div>
-      <div class="ro warn"><b id="r2c">–</b><span>比闭卷（56.1%）高</span></div>
+      <div class="ro" id="r2cw"><b id="r2c">–</b><span>和一篇都不给（56.1%）比</span></div>
     </div>
-    <p class="note">曲线是示意模型：命中率 = 底线 + 首因项 × e<sup>−位置/τ₁</sup> + 近因项 × e<sup>−(距结尾)/τ₂</sup>，参数用最小二乘拟合论文表 6 的五个实测点。它只刻画形状，不是任何现役模型的测量值。结论对上下文工程很实际：最要紧的指令放开头，最新的任务放结尾，别把关键事实埋在一大堆工具结果中间。</p>
+    <p class="note">曲线是示意模型，由三项相加：一条底线，一项离开头越远越小，一项离结尾越远越小。用 \(x\) 表示位置（开头是 0，结尾是 1）：\(c + p\,e^{-x/\tau_1} + r\,e^{-(1-x)/\tau_2}\)，五个参数用最小二乘拟合论文表 6 的五个点。它只刻画形状，不是任何现役模型的测量值。较新的模型受位置影响有多大，要看模型和任务。</p>
   </div>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>对话不断变长：三种压缩策略</h2>
-  <p>Agent 跑几十轮，历史和工具结果会把窗口填满。到那时只有三条路：截断（删掉最早的）、滚动窗口（只留最近 <i>k</i> 轮）、摘要（把早期内容压成一段总结）。下面模拟一段 40 轮的对话，第 2 轮里用户说了一条关键事实（「项目用 Python 3.12，不能用 3.13」），看三种策略下它还在不在窗口里。</p>
+  <h2><span class="n">03</span>装不下时丢什么：四种办法</h2>
+  <p>同一段历史，四种处理办法。<b>截断</b>：装不下了，从最早的一圈删起。<b>滚动窗口</b>：永远只带最近 \(k\) 圈。<b>摘要</b>：输入超过上限的八成，就把较早的一半压成一小段话。<b>清工具结果</b>：也是八成时动手，对话不动，只把旧的工具结果换成一行占位，留最近 3 次。</p>
+  <p>要盯住的是用户在第 1 圈说的两条硬要求：酒店每晚不超过 500 元，对花生过敏。先拖「进行到第几圈」看曲线，再切换办法，看下面每一圈的内容哪些被划掉，以及第 13 圈订的是哪家酒店。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>窗口</label><div class="seg" id="w3"><button data-v="16384" aria-pressed="true">16K</button><button data-v="32768">32K</button><button data-v="65536">64K</button></div></div>
-      <div class="ctrl"><label for="t3">进行到第几轮</label><input id="t3" type="range" min="1" max="40" step="1" value="40"><b id="t3v"></b></div>
-      <div class="ctrl"><label for="k3">滚动窗口保留轮数</label><input id="k3" type="range" min="2" max="20" step="1" value="6"><b id="k3v"></b></div>
+      <div class="ctrl"><span class="lb">对话</span><div class="seg" id="d3"><button data-v="a" aria-pressed="true">正文的 15 圈</button><button data-v="b">随机生成的 40 轮</button></div></div>
+      <div class="ctrl"><span class="lb">窗口</span><div class="seg" id="w3"></div></div>
+      <div class="ctrl"><label for="t3">进行到第几圈</label><input id="t3" type="range" min="1" max="15" step="1" value="13"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="k3">滚动窗口留几圈</label><input id="k3" type="range" min="2" max="20" step="1" value="6"><b id="k3v"></b></div>
     </div>
-    <div class="key"><span><i style="background:var(--muted)"></i>不压缩</span><span><i style="background:var(--warn)"></i>截断</span><span><i style="background:var(--tool)"></i>滚动窗口</span><span><i style="background:var(--accent)"></i>摘要</span></div>
-    <svg id="fig3" viewBox="0 0 800 320" role="img" aria-label="三种压缩策略下窗口占用随轮数的变化"></svg>
-    <p class="cap">横轴：第几轮；纵轴：窗口占用（token）。虚线是窗口上限。下方的点：这一轮关键事实是否还在窗口里</p>
+    <div class="key"><span><i class="ln" style="background:var(--muted)"></i>不压缩</span><span><i class="ln" style="background:var(--warn)"></i>截断</span><span><i class="ln" style="background:var(--fg)"></i>滚动窗口</span><span><i class="ln" style="background:var(--accent)"></i>摘要</span><span><i class="ln" style="background:var(--ok)"></i>清工具结果</span></div>
+    <svg id="fig3" viewBox="0 0 800 340" role="img" aria-label="四种压缩办法下输入长度随圈数的变化"></svg>
+    <p class="cap">横轴：第几圈；纵轴：输入长度（token）；橙色虚线是输入的上限。下面四行点：实心表示这一圈还看得见硬要求，浅色表示写在摘要里，空心表示已经丢了</p>
     <div class="readout">
-      <div class="ro"><b id="r3a">–</b><span>不压缩：总长度</span></div>
-      <div class="ro warn"><b id="r3b">–</b><span>截断：关键事实</span></div>
-      <div class="ro" style="border-color:var(--tool)"><b id="r3c">–</b><span>滚动窗口：关键事实</span></div>
-      <div class="ro acc"><b id="r3d">–</b><span>摘要：关键事实</span></div>
+      <div class="ro"><b id="r3a">–</b><span>不压缩：输入长度</span></div>
+      <div class="ro" id="r3bw"><b id="r3b">–</b><span>截断：硬要求</span></div>
+      <div class="ro" id="r3cw"><b id="r3c">–</b><span>滚动窗口：硬要求</span></div>
+      <div class="ro" id="r3dw"><b id="r3d">–</b><span>摘要：硬要求</span></div>
+      <div class="ro" id="r3ew"><b id="r3e">–</b><span>清工具结果：硬要求</span></div>
     </div>
-    <p class="note">每轮的长度由固定种子生成（用户 100–400 token，助手 200–800 token，约三分之一的轮次带 1 000–5 000 token 的工具结果）。截断和滚动窗口迟早把第 2 轮扔掉；摘要策略在占用超过 80% 时把前一半压成 600 token，并把标记为关键的事实写进去，所以它还在，只是变成了一句总结。注意摘要本身也要调用一次模型，而且会丢细节。</p>
+    <div id="view3">
+      <div class="ctrls" style="margin:18px 0 10px"><div class="ctrl"><span class="lb">看这种办法的窗口</span><div class="seg" id="m3"><button data-v="tr" aria-pressed="true">截断</button><button data-v="ro">滚动窗口</button><button data-v="su">摘要</button><button data-v="cl">清工具结果</button></div></div></div>
+      <div class="laps" id="laps3"></div>
+      <div class="readout">
+        <div class="ro acc"><b id="q3t">–</b><span id="q3tl">这一圈的输入</span></div>
+        <div class="ro" id="q3aw"><b id="q3a">–</b><span>第 10 圈推荐的餐馆</span></div>
+        <div class="ro" id="q3bw"><b id="q3b">–</b><span>第 13 圈订的酒店</span></div>
+        <div class="ro" id="q3cw"><b id="q3c">–</b><span>第 15 圈问回程车次</span></div>
+      </div>
+    </div>
+    <p class="note" id="note3"></p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>持久记忆：这次写下来，下次读回来</h2>
-  <p>窗口是工作记忆，会话一结束就清空。要让 Agent 下次还记得你，就得在会话结束前把要紧的东西写到窗口外面（一个文件、一张表），下次开始时再读回来。下面模拟两次会话。</p>
+  <p>摘要还在窗口里，会话一关就没了。要让 Agent 下个月还记得你，得在会话结束前把要紧的几行写到窗口外面的文件里，下次开头再读回来。</p>
+  <p>一直点「下一步」，走完两次会话。然后取消勾选「读取记忆文件」，看第二次会话的回答变成什么样。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="btns"><button class="btn pri" id="next4">下一步</button><button class="btn" id="reset4">重来</button></div>
       <label class="toggle"><input type="checkbox" id="mem4" checked>第二次会话开始时读取记忆文件</label>
     </div>
     <div class="two">
-      <div><p class="colh">会话 1（第一天）</p><div class="chat" id="chat4a"></div></div>
-      <div><p class="colh">会话 2（第二天）</p><div class="chat" id="chat4b"></div></div>
+      <div><p class="colh">第一次会话（中间几圈略去）</p><div class="chat" id="chat4a"></div></div>
+      <div><p class="colh">第二次会话（下个月）</p><div class="chat" id="chat4b"></div></div>
     </div>
-    <p class="colh" style="margin-top:14px">记忆文件 <code>memory.json</code></p>
+    <p class="colh">记忆文件 <code>memory.json</code></p>
     <pre class="mem" id="mem4f">（空）</pre>
     <div class="readout">
-      <div class="ro"><b id="r4a">–</b><span>会话 1 全部对话（字符）</span></div>
-      <div class="ro ok"><b id="r4b">–</b><span>记忆文件（字符）</span></div>
-      <div class="ro acc"><b id="r4c">–</b><span>会话 2 第一轮要带的上下文（字符）</span></div>
-      <div class="ro"><b id="r4d">–</b><span>会话 2 能否直接回答</span></div>
+      <div class="ro"><b id="r4a">–</b><span>第一次会话全部内容（token）</span></div>
+      <div class="ro ok"><b id="r4b">–</b><span>记忆接进系统提示（token）</span></div>
+      <div class="ro acc"><b id="r4c">–</b><span>第二次会话第 1 圈的输入（token）</span></div>
+      <div class="ro" id="r4dw"><b id="r4d">–</b><span>知不知道「老标准」</span></div>
     </div>
-    <p class="note">记忆文件只有几行，却让第二次会话一开始就知道用户是谁、在做什么。不读记忆，要么模型只能反问，要么得把第一天的对话整段塞回去。字符数由页内文本直接数出；token 数大致与它成比例（Token 那一讲）。</p>
+    <p class="note">多带 <span id="n4a"></span> 个 token，就省去把第一次会话的 <span id="n4b"></span> 个 token 整段塞回来。两次会话里 Agent 的回答是写好的示意，token 数是分词器数的。</p>
   </div>
 </section>
 
 <section id="s5">
-  <h2><span class="n">05</span>Prompt Cache：固定前缀只付一次全价</h2>
-  <p>每一轮的输入都是「同样的前缀 + 新增的一小段」：系统提示和工具定义一字不变，历史只在末尾追加。KV Cache 那一讲说过，前文不变则它的 K、V 就不变，所以服务商可以把算过的前缀存起来，下一轮直接复用，只按很低的价格收「读缓存」的费用。拖三个滑块，看多轮对话的累计费用差多少。</p>
+  <h2><span class="n">05</span>Prompt cache：压缩会打碎缓存</h2>
+  <p>每一圈的输入，前面一大段和上一圈一字不差。这一段可以直接用上一圈存下的缓存，读的价钱很低；新增的部分要写进缓存，价钱是普通输入的 1.25 倍。只要开头有一处变了，从那里往后都要重新写。</p>
+  <p>先看「不压缩」：每圈只有末尾一小截是橙色的。再切到「滚动窗口」，看从第 8 圈起发生了什么。然后换成「自己设」，拖前缀和每圈新增的长度。</p>
   <div class="lab">
-    <div class="sliders">
-      <div class="ctrl"><label for="p5">固定前缀</label><input id="p5" type="range" min="1000" max="60000" step="1000" value="20000"><b id="p5v"></b></div>
-      <div class="ctrl"><label for="inc5">每轮新增</label><input id="inc5" type="range" min="200" max="4000" step="100" value="1000"><b id="inc5v"></b></div>
-      <div class="ctrl"><label for="t5">轮数</label><input id="t5" type="range" min="1" max="60" step="1" value="30"><b id="t5v"></b></div>
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">对话</span><div class="seg" id="d5"><button data-v="a" aria-pressed="true">正文的 15 圈</button><button data-v="b">自己设</button></div></div>
+      <div class="ctrl" id="m5w"><span class="lb">做法</span><div class="seg" id="m5"><button data-v="raw" aria-pressed="true">不压缩</button><button data-v="cl">清工具结果</button><button data-v="su">摘要</button><button data-v="tr">截断</button><button data-v="ro">滚动窗口</button></div></div>
+      <div class="ctrl"><span class="lb">读缓存的单价</span><div class="seg" id="x5"><button data-v="0.1">0.1 倍</button><button data-v="0.05" aria-pressed="true">0.05 倍</button><button data-v="0.025">0.025 倍</button></div></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>不用缓存</span><span><i style="background:var(--accent)"></i>增量缓存整个前缀</span></div>
-    <svg id="fig5" viewBox="0 0 800 300" role="img" aria-label="多轮对话累计输入费用，有无缓存对比"></svg>
-    <p class="cap">横轴：第几轮；纵轴：累计输入费用（美元）。按输入 $3 / 百万 token，缓存写入 1.25×、缓存读取 0.1× 计算（示例比例）</p>
+    <div class="sliders">
+      <div class="ctrl" id="p5w"><label for="p5">固定前缀</label><input id="p5" type="range" min="1000" max="60000" step="1000" value="20000"><b id="p5v"></b></div>
+      <div class="ctrl" id="i5w"><label for="inc5">每圈新增</label><input id="inc5" type="range" min="200" max="4000" step="100" value="1000"><b id="inc5v"></b></div>
+      <div class="ctrl"><label for="t5">圈数</label><input id="t5" type="range" min="1" max="15" step="1" value="11"><b id="t5v"></b></div>
+    </div>
+    <div class="key"><span><i class="sw read"></i>读缓存</span><span><i class="sw write"></i>写缓存</span></div>
+    <svg id="fig5b" viewBox="0 0 800 220" role="img" aria-label="每一圈读缓存和写缓存的 token 数"></svg>
+    <p class="cap">横轴：第几圈；纵轴：这一圈的输入（token）</p>
+    <div class="key" style="margin-top:16px"><span><i class="ln" style="background:var(--warn)"></i>不用缓存</span><span><i class="ln" style="background:var(--accent)"></i>用缓存</span></div>
+    <svg id="fig5" viewBox="0 0 800 260" role="img" aria-label="累计输入费用，有无缓存对比"></svg>
+    <p class="cap">横轴：第几圈；纵轴：累计输入费用（美元），按普通输入每百万 token $2 计算</p>
     <div class="readout">
-      <div class="ro"><b id="r5a">–</b><span>累计输入 token</span></div>
+      <div class="ro"><b id="r5a">–</b><span>累计输入（token）</span></div>
       <div class="ro warn"><b id="r5b">–</b><span>不用缓存</span></div>
       <div class="ro acc"><b id="r5c">–</b><span>用缓存</span></div>
       <div class="ro ok"><b id="r5d">–</b><span>省下</span></div>
     </div>
-    <p class="note">第 <i>t</i> 轮的输入是 前缀 + <i>t</i> × 新增。不用缓存时每轮按全价重算；用缓存时上一轮的全部内容按 0.1× 读回，只有新增的那一段按 1.25× 写入。轮数越多、前缀越长，省得越多。代价是前缀必须一字不差地固定：把时间戳、随机数放在系统提示开头，缓存就全废了。输出 token 两种情况一样，这里不算。</p>
+    <p class="note">读缓存的倍数各家各型号不同（2026 年 12 月 28 日官方价格页）：Claude Haiku 5.5、GPT-6 Luna 是 0.1 倍，Claude Sonnet 5.6、GPT-6.2 Sol 是 0.05 倍，Claude Fable 5.2 是 0.025 倍。普通输入的单价这里统一按 $2 算，只比倍数。「摘要」加上了第 10 圈写摘要的那次调用（连它的输出）。其余的输出两边一样，没有算进来。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+// 正文算例：由 labs-src/context-window/toy.py 写入（token 数用同源 o200k 分词器真实数出）
+const TOY = /*TOY*/{"sys": 150, "tools": 742, "rag": 171, "hdr": 3, "U": [0, 55, 0, 0, 0, 33, 0, 19, 0, 19, 0, 28, 0, 20, 0, 21], "O": [0, 25, 40, 40, 76, 36, 42, 36, 54, 35, 53, 43, 73, 34, 40, 40], "R": [0, 39, 895, 895, 0, 610, 0, 331, 0, 654, 0, 889, 0, 57, 0, 0], "clr": 24, "sumn": 144, "sumtxt": 139, "win": 8000, "out": 2000, "k": 6, "laps": [[["user", "下周二从北京去上海出差，周四下午回，帮我安排一下。先说两条硬要求：酒店每晚不超过 500 元；我对花生过敏，吃的不能带花生。"], ["call", "get_weather(上海)"], ["tool", "天气：{\"city\": \"上海\", \"temperature\": 24, \"unit\": \"C\", \"condition\": \"多云\", \"humidity\": 71}"]], [["call", "search_trains(北京, 上海, 下周二)"], ["tool", "去程 12 班车：[{\"train\": \"G9001\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"07:00\", \"arrive\": \"11:36\", \"duration\": \"4h36m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 212}, {\"train\": \"G9005\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"08:00\", \"arrive\": \"12:28\", \"duration\": \"4h28m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 87}, {\"train\": \"G9009\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"09:00\", \"arrive\": \"13:28\", \"duration\": \"4h28m\", \"second_class_price\": 662, \"first_class_price\": 1060, \"seats_left\": 35}, {\"train\": \"G9013\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"10:00\", \"arrive\": \"14:33\", \"duration\": \"4h33m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 140}, {\"train\": \"G9017\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"11:00\", \"arrive\": \"15:37\", \"duration\": \"4h37m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 58}, {\"train\": \"G9021\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"12:00\", \"arrive\": \"16:38\", \"duration\": \"4h38m\", \"second_class_price\": 576, \"first_class_price\": 969, \"seats_left\": 301}, {\"train\": \"G9025\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"13:00\", \"arrive\": \"17:35\", \"duration\": \"4h35m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 244}, {\"train\": \"G9029\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"14:00\", \"arrive\": \"18:29\", \"duration\": \"4h29m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 166}, {\"train\": \"G9033\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"15:00\", \"arrive\": \"19:36\", \"duration\": \"4h36m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 92}, {\"train\": \"G9037\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"16:00\", \"arrive\": \"20:28\", \"duration\": \"4h28m\", \"second_class_price\": 662, \"first_class_price\": 1060, \"seats_left\": 17}, {\"train\": \"G9041\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"17:00\", \"arrive\": \"21:35\", \"duration\": \"4h35m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 73}, {\"train\": \"G9045\", \"from\": \"北京南\", \"to\": \"上海虹桥\", \"depart\": \"18:00\", \"arrive\": \"22:38\", \"duration\": \"4h38m\", \"second_class_price\": 576, \"first_class_price\": 969, \"seats_left\": 188}]"]], [["call", "search_trains(上海, 北京, 下周四)"], ["tool", "回程 12 班车：[{\"train\": \"G9002\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"08:00\", \"arrive\": \"12:36\", \"duration\": \"4h36m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 120}, {\"train\": \"G9006\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"09:00\", \"arrive\": \"13:28\", \"duration\": \"4h28m\", \"second_class_price\": 662, \"first_class_price\": 1060, \"seats_left\": 41}, {\"train\": \"G9010\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"10:00\", \"arrive\": \"14:29\", \"duration\": \"4h29m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 66}, {\"train\": \"G9014\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"11:00\", \"arrive\": \"15:36\", \"duration\": \"4h36m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 131}, {\"train\": \"G9018\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"12:00\", \"arrive\": \"16:33\", \"duration\": \"4h33m\", \"second_class_price\": 576, \"first_class_price\": 969, \"seats_left\": 207}, {\"train\": \"G9022\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"13:00\", \"arrive\": \"17:35\", \"duration\": \"4h35m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 95}, {\"train\": \"G9026\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"14:00\", \"arrive\": \"18:28\", \"duration\": \"4h28m\", \"second_class_price\": 662, \"first_class_price\": 1060, \"seats_left\": 38}, {\"train\": \"G9030\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"15:00\", \"arrive\": \"19:37\", \"duration\": \"4h37m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 84}, {\"train\": \"G9034\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"16:00\", \"arrive\": \"20:29\", \"duration\": \"4h29m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 128}, {\"train\": \"G9038\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"17:00\", \"arrive\": \"21:36\", \"duration\": \"4h36m\", \"second_class_price\": 598, \"first_class_price\": 1006, \"seats_left\": 73}, {\"train\": \"G9042\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"18:00\", \"arrive\": \"22:28\", \"duration\": \"4h28m\", \"second_class_price\": 626, \"first_class_price\": 1035, \"seats_left\": 19}, {\"train\": \"G9046\", \"from\": \"上海虹桥\", \"to\": \"北京南\", \"depart\": \"19:00\", \"arrive\": \"23:33\", \"duration\": \"4h33m\", \"second_class_price\": 576, \"first_class_price\": 969, \"seats_left\": 154}]"]], [["model", "上海现在多云，24 ℃。去程建议 G9005，08:00 出发，12:28 到虹桥，二等座 626 元；回程建议 G9034，16:00 出发，20:29 到北京南，626 元。这样周二下午和周四上午都能用上。"]], [["user", "车次可以。周三上午在静安寺附近见客户，找一家能坐下来谈事的咖啡馆。"], ["call", "search_places(静安寺, 咖啡馆)"], ["tool", "8 家咖啡馆：[{\"name\": \"南窗咖啡\", \"address\": \"南京西路示例弄 12 号\", \"walk_m\": 260, \"rating\": 4.7, \"avg_price\": 42, \"hours\": \"08:00-22:00\", \"note\": \"二楼有 6 人长桌和插座，可以提前留位\"}, {\"name\": \"梧桐角咖啡\", \"address\": \"愚园路示例弄 3 号\", \"walk_m\": 410, \"rating\": 4.6, \"avg_price\": 48, \"hours\": \"09:00-21:00\", \"note\": \"安静，桌子小，适合两个人\"}, {\"name\": \"转角站立吧\", \"address\": \"静安寺地铁站 B1 层\", \"walk_m\": 90, \"rating\": 4.3, \"avg_price\": 25, \"hours\": \"07:30-20:00\", \"note\": \"没有座位，只做外带\"}, {\"name\": \"书页咖啡馆\", \"address\": \"常德路示例号 88 号\", \"walk_m\": 620, \"rating\": 4.8, \"avg_price\": 55, \"hours\": \"10:00-22:00\", \"note\": \"书店里的咖啡区，不能打电话\"}, {\"name\": \"大玻璃咖啡\", \"address\": \"华山路示例号 20 号\", \"walk_m\": 530, \"rating\": 4.4, \"avg_price\": 38, \"hours\": \"08:30-23:00\", \"note\": \"一楼临街，人多，比较吵\"}, {\"name\": \"慢慢烘焙\", \"address\": \"万航渡路示例号 7 号\", \"walk_m\": 700, \"rating\": 4.5, \"avg_price\": 46, \"hours\": \"08:00-19:00\", \"note\": \"有一间 8 人包间，每小时 120 元\"}, {\"name\": \"河滨咖啡\", \"address\": \"北京西路示例号 30 号\", \"walk_m\": 940, \"rating\": 4.7, \"avg_price\": 52, \"hours\": \"09:30-22:00\", \"note\": \"有露台，雨天不开放\"}, {\"name\": \"小方桌\", \"address\": \"镇宁路示例号 15 号\", \"walk_m\": 830, \"rating\": 4.2, \"avg_price\": 30, \"hours\": \"07:00-18:00\", \"note\": \"早餐便宜，中午排队\"}]"]], [["model", "推荐南窗咖啡：离静安寺 260 m，二楼有 6 人长桌和插座，可以提前留位，评分 4.7。"]], [["user", "就这家。从虹桥站到静安寺怎么走？"], ["call", "get_route(上海虹桥站, 静安寺)"], ["tool", "4 种走法：{\"from\": \"上海虹桥站\", \"to\": \"静安寺\", \"options\": [{\"mode\": \"地铁\", \"minutes\": 38, \"cost\": 5, \"steps\": [\"虹桥火车站乘地铁 2 号线，往浦东方向\", \"坐到静安寺站\", \"从 1 号口出站，步行约 200 m\"]}, {\"mode\": \"打车\", \"minutes\": 45, \"cost\": 78, \"steps\": [\"在虹桥站出租车上客区排队，高峰期约 20 min\", \"走延安高架，在华山路出口下\"]}, {\"mode\": \"公交\", \"minutes\": 72, \"cost\": 4, \"steps\": [\"在虹桥枢纽东交通中心乘公交\", \"中途换乘一次\", \"在静安寺站下车\"]}, {\"mode\": \"地铁加骑行\", \"minutes\": 41, \"cost\": 7, \"steps\": [\"乘地铁 2 号线到江苏路站\", \"出站后骑共享单车，沿愚园路往东约 1.4 km\"]}], \"notice\": [\"地铁末班车 22:50 从虹桥火车站发车\", \"周二 17:00 到 19:00 是晚高峰，2 号线拥挤\", \"带大件行李从 6 号口进站有直梯\"]}"]], [["model", "坐地铁 2 号线最稳：38 min，5 元，静安寺站 1 号口出来走 200 m。打车要 78 元，高峰期排队还要 20 min。"]], [["user", "周三晚上想请客户吃本帮菜，附近有什么？"], ["call", "search_places(静安寺, 本帮菜)"], ["tool", "8 家餐馆：[{\"name\": \"老灶头本帮菜\", \"address\": \"愚园路示例弄 21 号\", \"walk_m\": 380, \"rating\": 4.9, \"avg_price\": 168, \"hours\": \"11:00-21:30\", \"note\": \"招牌：花生酱拌面、花生烤麸、红烧肉\"}, {\"name\": \"弄堂小馆\", \"address\": \"常德路示例号 40 号\", \"walk_m\": 450, \"rating\": 4.7, \"avg_price\": 142, \"hours\": \"11:00-21:00\", \"note\": \"招牌：红烧肉、响油鳝丝，有 6 人包间\"}, {\"name\": \"静安饭堂\", \"address\": \"南京西路示例弄 5 号\", \"walk_m\": 300, \"rating\": 4.5, \"avg_price\": 98, \"hours\": \"10:30-21:00\", \"note\": \"招牌：葱油拌面、糖醋小排\"}, {\"name\": \"和记蟹粉\", \"address\": \"华山路示例号 66 号\", \"walk_m\": 610, \"rating\": 4.6, \"avg_price\": 260, \"hours\": \"11:30-22:00\", \"note\": \"招牌：蟹粉豆腐，包间最低消费 1500 元\"}, {\"name\": \"阿婆生煎\", \"address\": \"万航渡路示例号 9 号\", \"walk_m\": 520, \"rating\": 4.4, \"avg_price\": 35, \"hours\": \"06:30-20:00\", \"note\": \"生煎和小馄饨，没有包间\"}, {\"name\": \"申江船菜\", \"address\": \"北京西路示例号 101 号\", \"walk_m\": 880, \"rating\": 4.3, \"avg_price\": 210, \"hours\": \"11:00-21:30\", \"note\": \"招牌：清蒸白水鱼，需要提前一天预订\"}, {\"name\": \"外婆家常菜\", \"address\": \"镇宁路示例号 52 号\", \"walk_m\": 790, \"rating\": 4.5, \"avg_price\": 88, \"hours\": \"10:30-21:00\", \"note\": \"招牌：四喜烤麸、腌笃鲜，不接受订位\"}, {\"name\": \"石库门酒家\", \"address\": \"南京西路示例号 230 号\", \"walk_m\": 640, \"rating\": 4.6, \"avg_price\": 190, \"hours\": \"11:00-22:00\", \"note\": \"招牌：八宝鸭，八宝鸭需要提前一天预订\"}]"]], [["model", "推荐弄堂小馆：450 m，人均 142 元，有 6 人包间，评分 4.7。评分最高的老灶头招牌菜里有花生，你过敏，所以没有选它。"]], [["user", "好。再看酒店，把静安寺附近的都列出来，周二入住，住两晚。"], ["call", "search_hotels(静安寺, 下周二, 2)"], ["tool", "10 家酒店：[{\"id\": \"H1\", \"name\": \"静安云顶酒店\", \"address\": \"南京西路示例号 480 号\", \"walk_m\": 180, \"rating\": 4.9, \"price_per_night\": 980, \"breakfast\": true, \"free_cancel\": \"入住前 24 h\", \"note\": \"高层景观房，有行政酒廊\"}, {\"id\": \"H2\", \"name\": \"梧桐里精选酒店\", \"address\": \"愚园路示例弄 8 号\", \"walk_m\": 350, \"rating\": 4.7, \"price_per_night\": 468, \"breakfast\": true, \"free_cancel\": \"入住前 24 h\", \"note\": \"老洋房改建，房间约 22 平方米\"}, {\"id\": \"H3\", \"name\": \"常德路快捷酒店\", \"address\": \"常德路示例号 120 号\", \"walk_m\": 520, \"rating\": 4.2, \"price_per_night\": 329, \"breakfast\": false, \"free_cancel\": \"入住当天 18:00 前\", \"note\": \"2025 年装修，没有电梯\"}, {\"id\": \"H4\", \"name\": \"南京西路商务酒店\", \"address\": \"南京西路示例号 318 号\", \"walk_m\": 400, \"rating\": 4.6, \"price_per_night\": 520, \"breakfast\": true, \"free_cancel\": \"不可取消\", \"note\": \"有会议室，按小时收费\"}, {\"id\": \"H5\", \"name\": \"华山路公寓酒店\", \"address\": \"华山路示例号 77 号\", \"walk_m\": 640, \"rating\": 4.5, \"price_per_night\": 445, \"breakfast\": false, \"free_cancel\": \"入住前 48 h\", \"note\": \"带厨房和洗衣机\"}, {\"id\": \"H6\", \"name\": \"百乐汇大酒店\", \"address\": \"愚园路示例号 1 号\", \"walk_m\": 150, \"rating\": 4.8, \"price_per_night\": 1280, \"breakfast\": true, \"free_cancel\": \"入住前 24 h\", \"note\": \"楼下就是地铁站\"}, {\"id\": \"H7\", \"name\": \"万航渡青年旅舍\", \"address\": \"万航渡路示例号 36 号\", \"walk_m\": 710, \"rating\": 4.4, \"price_per_night\": 188, \"breakfast\": false, \"free_cancel\": \"入住前 24 h\", \"note\": \"多人间，公用卫生间\"}, {\"id\": \"H8\", \"name\": \"愚园路花园酒店\", \"address\": \"愚园路示例号 210 号\", \"walk_m\": 560, \"rating\": 4.6, \"price_per_night\": 760, \"breakfast\": true, \"free_cancel\": \"入住前 24 h\", \"note\": \"有院子，适合长住\"}, {\"id\": \"H9\", \"name\": \"北京西路假日酒店\", \"address\": \"北京西路示例号 88 号\", \"walk_m\": 870, \"rating\": 4.5, \"price_per_night\": 598, \"breakfast\": true, \"free_cancel\": \"入住前 24 h\", \"note\": \"有健身房，房间约 30 平方米\"}, {\"id\": \"H10\", \"name\": \"镇宁路智选酒店\", \"address\": \"镇宁路示例号 60 号\", \"walk_m\": 810, \"rating\": 4.6, \"price_per_night\": 399, \"breakfast\": true, \"free_cancel\": \"入住当天 18:00 前\", \"note\": \"自助入住，隔音一般\"}]"]], [["model", "静安寺附近有 10 家，每晚 188 元到 1280 元。评分最高的三家是静安云顶（4.9，980 元）、百乐汇（4.8，1280 元）、梧桐里精选（4.7，468 元）。要定哪一家？"]], [["user", "按我一开始说的标准，定评分最高的那家。"], ["call", "book_hotel(H2, 2)"], ["tool", "订好了：{\"ok\": true, \"hotel_id\": \"H2\", \"name\": \"梧桐里精选酒店\", \"nights\": 2, \"total\": 936, \"order_no\": \"DEMO-0001\"}"]], [["model", "已经定好梧桐里精选酒店，周二入住，两晚一共 936 元，每晚 468 元，在你说的 500 元以内。"]], [["user", "周四的回程，G9034 后面还有几班车？"], ["model", "后面还有三班：G9038（17:00）、G9042（18:00，只剩 19 张）、G9046（19:00）。"]]], "summary": "[前 5 圈的摘要]\n任务：下周二北京去上海出差，周四下午回。\n用户的硬要求：酒店每晚不超过 500 元；对花生过敏，吃的不能带花生。\n已定：去程 G9005（周二 08:00 到 12:28），回程 G9034（周四 16:00 到 20:29）。\n进行中：周三上午在静安寺附近见客户，已查到 8 家咖啡馆，首选南窗咖啡（260 m，二楼有 6 人长桌，可留位）。", "cleared": "[旧的工具结果已清除，需要时可以再调一次工具]", "hotels": [["静安云顶酒店", 4.9, 980], ["梧桐里精选酒店", 4.7, 468], ["常德路快捷酒店", 4.2, 329], ["南京西路商务酒店", 4.6, 520], ["华山路公寓酒店", 4.5, 445], ["百乐汇大酒店", 4.8, 1280], ["万航渡青年旅舍", 4.4, 188], ["愚园路花园酒店", 4.6, 760], ["北京西路假日酒店", 4.5, 598], ["镇宁路智选酒店", 4.6, 399]], "food": [["老灶头本帮菜", 4.9, "招牌：花生酱拌面、花生烤麸、红烧肉"], ["弄堂小馆", 4.7, "招牌：红烧肉、响油鳝丝，有 6 人包间"], ["静安饭堂", 4.5, "招牌：葱油拌面、糖醋小排"], ["和记蟹粉", 4.6, "招牌：蟹粉豆腐，包间最低消费 1500 元"], ["阿婆生煎", 4.4, "生煎和小馄饨，没有包间"], ["申江船菜", 4.3, "招牌：清蒸白水鱼，需要提前一天预订"], ["外婆家常菜", 4.5, "招牌：四喜烤麸、腌笃鲜，不接受订位"], ["石库门酒家", 4.6, "招牌：八宝鸭，八宝鸭需要提前一天预订"]], "later": ["G9038", "G9042", "G9046"], "memory": {"用户": "从北京去上海出差", "硬要求": ["酒店每晚不超过 500 元", "对花生过敏"], "住过": "梧桐里精选酒店（静安寺，468 元一晚）", "习惯": "高铁二等座；市内坐地铁"}, "memn": 77, "s2": "下个月还要去上海两天，酒店按老标准找。", "s2u": 20, "all15": 6295, "inp": [0, 1121, 1185, 2120, 3055, 3164, 3810, 3871, 4238, 4311, 5000, 5081, 6013, 6106, 6197, 6258]}/*END*/;
 const $ = (s) => document.querySelector(s);
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmtK = (n) => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 2 : 0) + 'M' : n >= 1000 ? (n % 1024 === 0 ? n / 1024 : n >= 1e5 ? Math.round(n / 1000) : +(n / 1000).toFixed(1)) + 'K' : String(Math.round(n));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fmtN = (n) => Math.round(n).toLocaleString('en-US');
-const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
+const fmtT = (n) => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e5 ? Math.round(n / 1000) + 'K' : fmtN(n);
+const V = (c) => `var(--${c})`;
 function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
-function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
-function seg(id, cb) {
-  const el = $(id);
-  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
-  return () => +el.querySelector('[aria-pressed=true]').dataset.v;
-}
+const tx = (x, y, s, col = 'muted', fs = 13, an = 'start', ex = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" text-anchor="${an}" fill="${V(col)}" ${ex}>${s}</text>`;
+const ln = (x1, y1, x2, y2, col = 'line', w = 1, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${V(col)}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const pl_ = (pts, col, w = 2.5, ex = '') => pts.length ? `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${V(col)}" stroke-width="${w}" ${ex}/>` : '';
+// 五类内容的画法，和正文的图一致：固定的三样是深浅不同的蓝，历史灰，工具结果绿，超出橙
+const CLS = { sys: ['accent', 1], tools: ['accent', .5], rag: ['accent', .2], hist: ['muted', .8], res: ['ok', .85], over: ['warn', 1], read: ['accent', .28], write: ['warn', .9] };
+const rc = (x, y, w, h, cls) => { const [c, o] = CLS[cls]; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .6).toFixed(1)}" height="${Math.max(h, 0).toFixed(1)}" fill="${V(c)}" fill-opacity="${o}"${o < .6 ? ` stroke="${V(c)}"` : ''}/>`; };
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press(id, b.dataset.v); cb(b.dataset.v); }); }
+function press(id, v) { $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === String(v)))); }
+function niceStep(max, k = 4) { const raw = max / k, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/* ---------- 正文算例：第 t 圈的输入 ---------- */
+const { U, O, R } = TOY, NL = U.length - 1, FIX = TOY.sys + TOY.tools + TOY.rag, sumR = (a, b, f) => { let s = 0; for (let i = a; i <= b; i++) s += f(i); return s; };
+const lapHist = (t) => sumR(1, t - 1, (i) => U[i] + O[i]) + U[t] + TOY.hdr, lapRes = (t) => sumR(1, t - 1, (i) => R[i]);
+
 /* ---------- 00 窗口里有什么 ---------- */
-const BLOCKS = [
-  { k: 'sys', name: '系统提示', max: 20000, v: 2000 },
-  { k: 'tool', name: '工具定义', max: 50000, v: 6000 },
-  { k: 'hist', name: '历史消息', max: 500000, v: 12000 },
-  { k: 'res', name: '工具结果', max: 500000, v: 10000 },
-  { k: 'rag', name: '检索片段', max: 100000, v: 4000 },
-];
-let win0 = 32768;
-$('#sl0').innerHTML = BLOCKS.map((b, i) => `<div class="ctrl"><i class="sw" style="background:var(--${b.k})"></i><label for="b0${i}">${b.name}</label><input id="b0${i}" type="range" min="0" max="${b.max}" step="${b.max >= 100000 ? 1000 : 250}" value="${b.v}"><b id="b0${i}v"></b></div>`).join('');
-const get0 = seg('#w0', (v) => { win0 = +v; draw0(); });
+const BLOCKS = [['sys', '系统提示', .25], ['tools', '工具定义', .5], ['rag', '检索片段', .5], ['hist', '历史消息', 1], ['res', '工具结果', 1], ['out', '留给输出', .5]];
+let win0 = TOY.win;
+$('#sl0').innerHTML = BLOCKS.map(([k, name]) => `<div class="ctrl"><i class="sw ${k}"></i><label for="b0${k}">${name}</label><input id="b0${k}" type="range" min="0" value="0"><b id="b0${k}v"></b></div>`).join('');
+function lim0() { BLOCKS.forEach(([k, , f]) => { const el = $('#b0' + k), v = +el.value; el.max = win0 * f; el.step = 1; el.value = v; }); }
+function preset0(t) { win0 = TOY.win; press('#w0', win0); lim0(); const v = { sys: TOY.sys, tools: TOY.tools, rag: TOY.rag, hist: lapHist(t), res: lapRes(t), out: TOY.out }; for (const k in v) $('#b0' + k).value = v[k]; draw0(); }
+seg('#pre0', (v) => preset0(+v));
+seg('#w0', (v) => { win0 = +v; press('#pre0', ''); lim0(); draw0(); });
 function draw0() {
-  const vals = BLOCKS.map((b, i) => { const v = +$(`#b0${i}`).value; $(`#b0${i}v`).textContent = fmtK(v); return v; });
-  const total = vals.reduce((a, b) => a + b, 0), over = Math.max(0, total - win0);
-  const [W, H, narrow] = vb('#fig0', 800, 150, 420, 190), pl = 10, pr = 10, y0 = narrow ? 50 : 40, bh = narrow ? 60 : 50;
-  const scale = Math.max(win0, total) * 1.02, X = (t) => pl + t / scale * (W - pl - pr);
-  const mu = css('--muted'), li = css('--line'), wn = css('--warn'), fs = narrow ? 15 : 13;
-  let s = `<rect x="${X(0)}" y="${y0}" width="${X(win0) - X(0)}" height="${bh}" rx="4" fill="none" stroke="${li}" stroke-dasharray="4 3"/>`;
-  let acc = 0;
-  BLOCKS.forEach((b, i) => {
-    const v = vals[i]; if (!v) return;
-    const a0 = acc, a1 = acc + v; acc = a1;
-    const inW = Math.max(a0, Math.min(a1, win0)), col = css('--' + b.k);
-    if (inW > a0) s += `<rect x="${X(a0)}" y="${y0}" width="${Math.max(1, X(inW) - X(a0))}" height="${bh}" fill="${col}"/>`;
-    if (a1 > Math.max(a0, win0)) { const o0 = Math.max(a0, win0); s += `<rect x="${X(o0)}" y="${y0}" width="${Math.max(1, X(a1) - X(o0))}" height="${bh}" fill="${wn}"/><rect x="${X(o0)}" y="${y0}" width="${Math.max(1, X(a1) - X(o0))}" height="${bh}" fill="url(#hatch0)"/>`; }
-    const cx = (X(a0) + X(a1)) / 2, wpx = X(a1) - X(a0);
-    if (wpx > (narrow ? 44 : 60)) s += `<text x="${cx}" y="${y0 + bh / 2 + 5}" font-size="${fs}" fill="#fff" text-anchor="middle">${b.name}</text>`;
-    if (wpx > (narrow ? 30 : 36)) s += `<text x="${cx}" y="${y0 + bh + 18}" font-size="${fs}" fill="${mu}" text-anchor="middle">${fmtK(v)}</text>`;
-  });
-  s = `<defs><pattern id="hatch0" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#fff" stroke-opacity=".45" stroke-width="3"/></pattern></defs>` + s;
-  s += `<line x1="${X(win0)}" y1="${y0 - 14}" x2="${X(win0)}" y2="${y0 + bh + 6}" stroke="${over ? wn : mu}" stroke-width="2"/><text x="${X(win0)}" y="${y0 - 20}" font-size="${fs}" fill="${over ? wn : mu}" text-anchor="${X(win0) > W - 70 ? 'end' : 'middle'}">窗口上限 ${fmtK(win0)}</text>`;
-  if (!over && total < win0) s += `<text x="${(X(total) + X(win0)) / 2}" y="${y0 + bh / 2 + 5}" font-size="${fs}" fill="${mu}" text-anchor="middle">${X(win0) - X(total) > 70 ? '空余 ' + fmtK(win0 - total) : ''}</text>`;
+  const vals = {}; BLOCKS.forEach(([k]) => { vals[k] = +$('#b0' + k).value; $(`#b0${k}v`).textContent = fmtN(vals[k]); });
+  const cls = BLOCKS.slice(0, 5), total = cls.reduce((s, [k]) => s + vals[k], 0), bud = win0 - vals.out, over = Math.max(0, total - bud);
+  const [W, , nr] = vb('#fig0', 800, 130, 420, 160), px = 10, y0 = nr ? 48 : 40, bh = nr ? 56 : 48, fs = nr ? 15 : 14, X = (t) => px + t / (Math.max(win0, total + vals.out * .15) * 1.01) * (W - 2 * px);
+  let s = `<rect x="${X(0)}" y="${y0}" width="${X(win0) - X(0)}" height="${bh}" fill="none" stroke="${V('line')}" stroke-width="1.5"/>`, acc = 0;
+  if (vals.out) s += `<rect x="${X(bud)}" y="${y0}" width="${X(win0) - X(bud)}" height="${bh}" fill="none" stroke="${V('muted')}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  cls.forEach(([k, name]) => { const v = vals[k]; if (!v) return; const a = acc, b = acc + v; acc = b; const m = Math.max(a, Math.min(b, bud)); if (m > a) s += rc(X(a), y0, X(m) - X(a), bh, k); if (b > m) s += rc(X(m), y0, X(b) - X(m), bh, 'over'); if (X(b) - X(a) > (nr ? 66 : 64)) s += tx((X(a) + X(b)) / 2, y0 + bh / 2 + 5, name, k === 'sys' ? 'paper' : 'fg', fs, 'middle'); });
+  if (vals.out && !over && X(win0) - X(bud) > 66) s += tx((X(bud) + X(win0)) / 2, y0 + bh / 2 + 5, '留给输出', 'muted', fs, 'middle');
+  s += ln(X(bud), y0 - 12, X(bud), y0 + bh + 10, 'warn', 2) + tx(X(bud), y0 - 18, `输入最多 ${fmtN(bud)}`, 'warn', fs, X(bud) > W / 2 ? 'end' : 'start');
+  s += tx(X(win0), y0 + bh + 26, `窗口 ${fmtN(win0)}`, 'muted', fs, 'end');
+  if (over) s += tx(X(0), y0 + bh + 26, `超出 ${fmtN(over)}`, 'warn', fs, 'start', 'font-weight="600"');
   $('#fig0').innerHTML = s;
-  const pct = total / win0 * 100;
-  $('#r0a').textContent = `${fmtK(total)} ÷ ${fmtK(win0)} = ${pct.toFixed(0)}%`;
-  $('#r0b').textContent = over ? fmtK(over) : '0'; $('#r0bw').className = 'ro' + (over ? ' warn' : '');
-  const mi = vals.indexOf(Math.max(...vals)); $('#r0c').textContent = `${BLOCKS[mi].name} ${(vals[mi] / Math.max(1, total) * 100).toFixed(0)}%`;
-  $('#r0d').textContent = over ? '没有' : fmtK(win0 - total);
+  $('#r0a').textContent = fmtN(total); $('#r0e').textContent = fmtN(bud); $('#r0b').textContent = fmtN(over); $('#r0bw').className = 'ro' + (over ? ' warn' : '');
+  const big = cls.reduce((a, b) => vals[b[0]] > vals[a[0]] ? b : a); $('#r0c').textContent = `${big[1]} ${(vals[big[0]] / Math.max(1, total) * 100).toFixed(0)}%`; $('#r0d').textContent = fmtN(Math.max(0, bud - total));
 }
-BLOCKS.forEach((b, i) => $(`#b0${i}`).addEventListener('input', draw0));
+BLOCKS.forEach(([k]) => $('#b0' + k).addEventListener('input', () => { press('#pre0', ''); draw0(); }));
 
 /* ---------- 01 长度与代价（Llama-3-70B 公开参数） ---------- */
-const L70 = { layers: 80, qHeads: 64, kvHeads: 8, dHead: 128, params: 70.6e9, bytes: 2 };
-const kvBytesPerToken = 2 * L70.layers * L70.kvHeads * L70.dHead * L70.bytes;   // 327 680 B
-const kvGB = (n) => n * kvBytesPerToken / 1e9;
-const attnFlops = (n) => 4 * n * n * L70.dHead * L70.qHeads * L70.layers;        // QKᵀ 与 AV 各 2·n²·d，每头每层
-const mmFlops = (n) => 2 * L70.params * n;
-const H100 = 989e12;
+const L70 = { layers: 80, qHeads: 64, kvHeads: 8, dHead: 128, params: 70.6e9, bytes: 2 }, H100 = 989e12;
+const kvGB = (n) => n * 2 * L70.layers * L70.kvHeads * L70.dHead * L70.bytes / 1e9;
+const half = () => $('#full1').checked ? 1 : 2;                                  // 只算看得见的一半格子，还是整个方格
+const attn = (n) => 4 * L70.dHead * n * n / half() * L70.qHeads * L70.layers;    // 每对：点积 2·128 次，加权 v 又 2·128 次
+const mm = (n) => 2 * L70.params * n;
 const fmtF = (f) => f >= 1e18 ? (f / 1e18).toFixed(2) + ' EFLOP' : f >= 1e15 ? (f / 1e15).toFixed(2) + ' PFLOP' : (f / 1e12).toFixed(1) + ' TFLOP';
+const fmtK = (n) => !n ? '0' : n % 1024 === 0 ? (n >= 1048576 ? n / 1048576 + 'M' : n / 1024 + 'K') : n >= 1e4 ? (n / 1024).toFixed(0) + 'K' : fmtN(n);
 function draw1() {
-  const n = Math.round(2 ** +$('#n1').value); $('#n1v').textContent = fmtK(n) + ' token';
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wn = css('--warn'), ok = css('--ok');
-  const [W, H, narrow] = vb('#fig1a', 400, 260, 400, 280), pl = 52, pr = 12, pt = 14, pb = 30, fs = narrow ? 15 : 12;
-  const X = (t) => pl + t / n * (W - pl - pr);
-  // 左：KV cache
-  const gmax = Math.max(kvGB(n), 1) * 1.08, Y1 = (g) => pt + (1 - g / gmax) * (H - pt - pb);
-  let s = '';
-  const step1 = niceStep(gmax);
-  for (let g = 0; g <= gmax; g += step1) s += `<line x1="${pl}" y1="${Y1(g)}" x2="${W - pr}" y2="${Y1(g)}" stroke="${li}"/><text x="${pl - 6}" y="${Y1(g) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${+g.toFixed(2)}</text>`;
-  [0, 0.5, 1].forEach((f, i) => s += `<text x="${X(n * f)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="${['start', 'middle', 'end'][i]}">${fmtK(n * f)}</text>`);
-  if (80 < gmax) s += `<line x1="${pl}" y1="${Y1(80)}" x2="${W - pr}" y2="${Y1(80)}" stroke="${mu}" stroke-dasharray="5 4" stroke-width="1.5"/>`;
-  s += polyline([[X(0), Y1(0)], [X(n), Y1(kvGB(n))]], ac, 2.5);
-  $('#fig1a').innerHTML = s;
-  // 右：FLOPs
+  const n = Math.round(2 ** +$('#n1').value); $('#n1v').textContent = fmtN(n);
+  const [W, H, nr] = vb('#fig1a', 400, 260, 400, 280), pl = 52, pr = 14, pt = 14, pb = 30, fs = nr ? 15 : 13, X = (t) => pl + t / n * (W - pl - pr);
+  const xt = () => [0, .5, 1].map((f, i) => tx(X(n * f), H - 8, fmtK(n * f), 'muted', fs, ['start', 'middle', 'end'][i])).join('');
+  const frame = (ymax, dg) => { const Y = (v) => pt + (1 - v / ymax) * (H - pt - pb); let s = xt(); const st = niceStep(ymax); for (let v = 0; v <= ymax; v += st) s += ln(pl, Y(v), W - pr, Y(v)) + tx(pl - 6, Y(v) + 4, +v.toFixed(dg), 'muted', fs, 'end'); return [s, Y]; };
+  let [s, Y] = frame(kvGB(n) * 1.08, 2);
+  if (80 < kvGB(n) * 1.08) s += ln(pl, Y(80), W - pr, Y(80), 'muted', 1.5, '5 4');
+  $('#fig1a').innerHTML = s + pl_([[X(0), Y(0)], [X(n), Y(kvGB(n))]], 'accent');
   vb('#fig1b', 400, 260, 400, 280);
-  const fmax = Math.max(attnFlops(n), mmFlops(n)) / 1e15 * 1.08, Y2 = (f) => pt + (1 - f / fmax) * (H - pt - pb);
-  s = '';
-  const step2 = niceStep(fmax);
-  for (let f = 0; f <= fmax; f += step2) s += `<line x1="${pl}" y1="${Y2(f)}" x2="${W - pr}" y2="${Y2(f)}" stroke="${li}"/><text x="${pl - 6}" y="${Y2(f) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${+f.toFixed(3)}</text>`;
-  [0, 0.5, 1].forEach((f, i) => s += `<text x="${X(n * f)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="${['start', 'middle', 'end'][i]}">${fmtK(n * f)}</text>`);
-  const pa = [], pm = [];
-  for (let i = 0; i <= 60; i++) { const t = n * i / 60; pa.push([X(t), Y2(attnFlops(t) / 1e15)]); pm.push([X(t), Y2(mmFlops(t) / 1e15)]); }
-  s += polyline(pm, ok, 2.5) + polyline(pa, wn, 2.5);
-  const cross = 2 * L70.params / (4 * L70.dHead * L70.qHeads * L70.layers);
-  if (cross < n) s += `<circle cx="${X(cross)}" cy="${Y2(mmFlops(cross) / 1e15)}" r="4" fill="${mu}"/><text x="${pl + 8}" y="${pt + 14}" font-size="${fs}" fill="${mu}">注意力在 ${fmtK(cross)} 处反超</text>`;
+  [s, Y] = frame(Math.max(attn(n), mm(n)) / 1e15 * 1.08, 3);
+  const pa = []; for (let i = 0; i <= 60; i++) pa.push([X(n * i / 60), Y(attn(n * i / 60) / 1e15)]);
+  s += pl_([[X(0), Y(0)], [X(n), Y(mm(n) / 1e15)]], 'ok') + pl_(pa, 'warn');
+  const cross = 2 * L70.params / (attn(1));
+  if (cross < n) s += `<circle cx="${X(cross)}" cy="${Y(mm(cross) / 1e15)}" r="4.5" fill="${V('fg')}"/>` + tx(pl + 8, pt + 12, `在 ${(cross / 1e4).toFixed(1)} 万处追上`, 'fg', fs);
   $('#fig1b').innerHTML = s;
   $('#r1a').textContent = kvGB(n) >= 1 ? kvGB(n).toFixed(1) + ' GB' : (kvGB(n) * 1000).toFixed(0) + ' MB';
-  $('#r1b').textContent = fmtF(attnFlops(n)); $('#r1c').textContent = fmtF(mmFlops(n));
-  $('#r1d').textContent = (attnFlops(n) / mmFlops(n)).toFixed(2) + '×';
-  const sec = (attnFlops(n) + mmFlops(n)) / H100;
-  $('#r1e').textContent = sec >= 1 ? sec.toFixed(1) + ' s' : (sec * 1000).toFixed(0) + ' ms';
+  $('#r1b').textContent = fmtF(attn(n)); $('#r1c').textContent = fmtF(mm(n)); $('#r1d').textContent = (attn(n) / mm(n)).toFixed(2);
+  const sec = (attn(n) + mm(n)) / H100; $('#r1e').textContent = sec >= 1 ? sec.toFixed(1) + ' s' : (sec * 1000).toFixed(0) + ' ms';
 }
-function niceStep(max) { const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
-$('#n1').addEventListener('input', draw1);
+$('#n1').addEventListener('input', draw1); $('#full1').addEventListener('change', draw1);
 
 /* ---------- 02 Lost in the Middle ---------- */
-// 论文（Liu et al. 2023, Table 6）gpt-3.5-turbo-0613 在 20 篇文档里的实测：位置 1/5/10/15/20
+// 论文（Liu et al. 2023, Table 6）gpt-3.5-turbo-0613 在 20 篇文档里的实测：位置 1/5/10/15/20。下一讲 RAG 的实验 04 用的是同一组参数，不要改
 const LIM = { pos: [1, 5, 10, 15, 20], acc: [75.8, 57.2, 53.8, 55.4, 63.2], closed: 56.1, N: 20 };
 // 示意模型：acc(x) = c + p·exp(−x/τ1) + r·exp(−(1−x)/τ2)，x = (位置−1)/(N−1)；在网格上对 (p, r, τ1, τ2, c) 做最小二乘
 const LIMFIT = (() => {
@@ -343,162 +371,153 @@ function solve3(A, b) {
 const limAcc = (pos) => { const x = (pos - 1) / (LIM.N - 1), f = LIMFIT; return f.c + f.p * Math.exp(-x / f.t1) + f.r * Math.exp(-(1 - x) / f.t2); };
 function draw2() {
   const pos = +$('#p2').value; $('#p2v').textContent = `第 ${pos} / 20 块`;
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wn = css('--warn');
-  const [W, H, narrow] = vb('#fig2', 800, 300, 420, 300), pl = 48, pr = 16, pt = 14, pb = 56, fs = narrow ? 15 : 13;
-  const lo = 45, hi = 85, X = (p) => pl + (p - 1) / (LIM.N - 1) * (W - pl - pr), Y = (a) => pt + (hi - a) / (hi - lo) * (H - pt - pb);
+  const [W, H, nr] = vb('#fig2', 800, 300, 420, 300), pl = 48, pr = 16, pt = 14, pb = 56, fs = nr ? 15 : 14, lo = 45, hi = 85;
+  const X = (p) => pl + (p - 1) / (LIM.N - 1) * (W - pl - pr), Y = (a) => pt + (hi - a) / (hi - lo) * (H - pt - pb);
   let s = '';
-  for (let a = 50; a <= 80; a += 10) s += `<line x1="${pl}" y1="${Y(a)}" x2="${W - pr}" y2="${Y(a)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(a) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${a}%</text>`;
-  s += `<line x1="${pl}" y1="${Y(LIM.closed)}" x2="${W - pr}" y2="${Y(LIM.closed)}" stroke="${mu}" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+  for (let a = 50; a <= 80; a += 10) s += ln(pl, Y(a), W - pr, Y(a)) + tx(pl - 6, Y(a) + 4, a + '%', 'muted', fs, 'end');
+  s += ln(pl, Y(LIM.closed), W - pr, Y(LIM.closed), 'muted', 1.5, '5 4');
   const pts = []; for (let i = 0; i <= 100; i++) { const p = 1 + i * (LIM.N - 1) / 100; pts.push([X(p), Y(limAcc(p))]); }
-  s += polyline(pts, ac, 2.5);
-  LIM.pos.forEach((p, i) => s += `<circle cx="${X(p)}" cy="${Y(LIM.acc[i])}" r="5" fill="${wn}"/>`);
-  // 20 块内容的小方格 + 关键事实
+  s += pl_(pts, 'accent');
+  LIM.pos.forEach((p, i) => s += `<circle cx="${X(p)}" cy="${Y(LIM.acc[i])}" r="5" fill="${V('warn')}"/>`);
   const by = H - pb + 14, bw = (W - pl - pr) / LIM.N;
-  for (let i = 1; i <= LIM.N; i++) s += `<rect x="${pl + (i - 1) * bw + 1}" y="${by}" width="${bw - 2}" height="14" rx="2" fill="${i === pos ? wn : li}"/>`;
-  s += `<text x="${pl}" y="${by + 32}" font-size="${fs}" fill="${mu}">开头</text><text x="${W - pr}" y="${by + 32}" font-size="${fs}" fill="${mu}" text-anchor="end">结尾</text>`;
-  s += `<line x1="${X(pos)}" y1="${Y(limAcc(pos))}" x2="${pl + (pos - 0.5) * bw}" y2="${by}" stroke="${wn}" stroke-dasharray="3 3"/><circle cx="${X(pos)}" cy="${Y(limAcc(pos))}" r="7" fill="none" stroke="${wn}" stroke-width="2"/>`;
+  for (let i = 1; i <= LIM.N; i++) s += `<rect x="${pl + (i - 1) * bw + 1}" y="${by}" width="${bw - 2}" height="14" rx="2" fill="${V(i === pos ? 'warn' : 'line')}"/>`;
+  s += tx(pl, by + 32, '开头', 'muted', fs) + tx(W - pr, by + 32, '结尾', 'muted', fs, 'end');
+  s += ln(X(pos), Y(limAcc(pos)), pl + (pos - .5) * bw, by, 'warn', 1, '3 3') + `<circle cx="${X(pos)}" cy="${Y(limAcc(pos))}" r="8" fill="none" stroke="${V('fg')}" stroke-width="2"/>`;
   $('#fig2').innerHTML = s;
-  const a = limAcc(pos), a1 = limAcc(1);
-  $('#r2a').textContent = a.toFixed(1) + '%'; $('#r2b').textContent = (a1 - a).toFixed(1) + ' 个百分点';
-  const d = a - LIM.closed; $('#r2c').textContent = (d >= 0 ? '+' : '') + d.toFixed(1) + ' 个百分点';
+  const a = limAcc(pos), d = a - LIM.closed;
+  $('#r2a').textContent = a.toFixed(1) + '%'; $('#r2b').textContent = (limAcc(1) - a).toFixed(1) + ' 个百分点';
+  $('#r2c').textContent = (d >= 0 ? '高 ' : '低 ') + Math.abs(d).toFixed(1) + ' 个百分点'; $('#r2cw').className = 'ro ' + (d >= 0 ? 'ok' : 'warn');
 }
 $('#p2').addEventListener('input', draw2);
 
-/* ---------- 03 三种压缩策略 ---------- */
-const TURNS3 = 40, KEY_TURN = 2, SUM_LEN = 600, SYS3 = 1500;
-const CONV3 = (() => { const r = rng(7); const a = []; for (let t = 1; t <= TURNS3; t++) { const u = 100 + Math.floor(r() * 300), as = 200 + Math.floor(r() * 600), tool = r() < 0.34 ? 1000 + Math.floor(r() * 4000) : 0; a.push({ t, u, a: as, tool, len: u + as + tool }); } return a; })();
-let win3 = 16384;
-const get3 = seg('#w3', (v) => { win3 = +v; draw3(); });
-// 返回每一轮 { used, key } ：这一轮调用模型时窗口占用，以及关键事实是否还在
-function simulate3(win, k) {
-  const raw = [], trunc = [], roll = [], summ = [];
-  let sumState = { summary: 0, keyInSummary: false, from: 0 }; // from: 摘要覆盖到第几轮
-  for (let t = 1; t <= TURNS3; t++) {
-    const hist = CONV3.slice(0, t);
-    // 不压缩
-    const total = SYS3 + hist.reduce((s, x) => s + x.len, 0);
-    raw.push({ used: total, key: true });
-    // 截断：从最早的轮开始删，直到装得下
-    let i0 = 0, used = total; while (used > win && i0 < t - 1) { used -= hist[i0].len; i0++; }
-    trunc.push({ used, key: i0 < KEY_TURN });
-    // 滚动窗口：只留最近 k 轮
-    const j0 = Math.max(0, t - k); let ru = SYS3 + hist.slice(j0).reduce((s, x) => s + x.len, 0);
-    roll.push({ used: ru, key: j0 < KEY_TURN });
-    // 摘要：占用超过 80% 时把「摘要 + 前一半轮次」压成 600 token
-    let su = SYS3 + sumState.summary + hist.slice(sumState.from).reduce((s, x) => s + x.len, 0);
-    if (su > win * 0.8) {
-      const kept = hist.slice(sumState.from), half = sumState.from + Math.ceil(kept.length / 2);
-      sumState = { summary: SUM_LEN, keyInSummary: sumState.keyInSummary || (sumState.from < KEY_TURN && half >= KEY_TURN), from: half };
-      su = SYS3 + sumState.summary + hist.slice(sumState.from).reduce((s, x) => s + x.len, 0);
-    }
-    summ.push({ used: su, key: sumState.from < KEY_TURN || sumState.keyInSummary, viaSummary: sumState.keyInSummary && sumState.from >= KEY_TURN });
+/* ---------- 03 四种压缩办法 ---------- */
+// 数据 a：正文的 15 圈（第 t 圈的输入 = 固定 + 前 t−1 圈 + 这一圈用户的话）；数据 b：固定种子随机生成的 40 轮（第 t 轮的输入含第 t 轮）
+const CONV3 = (() => { const r = rng(7), a = [null]; for (let t = 1; t <= 40; t++) { const u = 100 + Math.floor(r() * 300), as = 200 + Math.floor(r() * 600), tool = r() < 0.34 ? 1000 + Math.floor(r() * 4000) : 0; a.push([u, as, tool]); } return a; })();
+const DATA = {
+  a: { n: NL, fix: FIX, u: U, o: O, r: R, cur: 1, tail: (t) => U[t] + TOY.hdr, key: 1, sum: TOY.sumn, clr: TOY.clr, wins: [6000, 8000, 16000], win: 8000, out: TOY.out },
+  b: { n: 40, fix: 1500, u: CONV3.map((x) => x ? x[0] : 0), o: CONV3.map((x) => x ? x[1] : 0), r: CONV3.map((x) => x ? x[2] : 0), cur: 0, tail: () => 0, key: 2, sum: 600, clr: 24, wins: [16384, 32768, 65536], win: 16384, out: 0 },
+};
+function simulate(D, bud, k, keep = 3) {
+  const last = (t) => t - D.cur, len = (i, c) => D.u[i] + D.o[i] + (D.r[i] ? (c && c.has(i) ? D.clr : D.r[i]) : 0);
+  const tot = (t, from, sm = 0, c = null) => { let s = D.fix + sm + D.tail(t); for (let i = from; i <= last(t); i++) s += len(i, c); return s; };
+  const out = { raw: [null], tr: [null], ro: [null], su: [null], cl: [null] }; let i0 = 1, frm = 1, has = false, clr = new Set();
+  for (let t = 1; t <= D.n; t++) {
+    out.raw.push({ used: tot(t, 1), from: 1, key: true });
+    while (tot(t, i0) > bud && i0 < last(t)) i0++;
+    out.tr.push({ used: tot(t, i0), from: i0, key: i0 <= D.key });
+    const j = Math.max(1, last(t) - k + 1); out.ro.push({ used: tot(t, j), from: j, key: j <= D.key });
+    let fired = false; if (tot(t, frm, has ? D.sum : 0) > bud * .8 && last(t) >= frm) { frm += Math.ceil((last(t) - frm + 1) / 2); has = fired = true; }
+    out.su.push({ used: tot(t, frm, has ? D.sum : 0), from: frm, key: true, via: has && frm > D.key, fired, has });
+    fired = false; if (tot(t, 1, 0, clr) > bud * .8) { const w = []; for (let i = 1; i <= last(t); i++) if (D.r[i]) w.push(i); const nw = w.slice(0, Math.max(0, w.length - keep)); if (nw.length > clr.size) { clr = new Set(nw); fired = true; } }
+    out.cl.push({ used: tot(t, 1, 0, clr), from: 1, key: true, clr: new Set(clr), fired });
   }
-  return { raw, trunc, roll, summ };
+  return out;
 }
+let d3 = 'a', win3 = 8000, m3 = 'tr';
+const COL3 = { raw: 'muted', tr: 'warn', ro: 'fg', su: 'accent', cl: 'ok' }, NM3 = { raw: '不压缩', tr: '截断', ro: '滚动窗口', su: '摘要', cl: '清工具结果' };
+const wins3 = () => { $('#w3').innerHTML = DATA[d3].wins.map((w) => `<button data-v="${w}" aria-pressed="${w === win3}">${w % 1024 ? fmtN(w) : w / 1024 + 'K'}</button>`).join(''); };
+seg('#w3', (v) => { win3 = +v; draw3(); });
+seg('#m3', (v) => { m3 = v; draw3(); });
+seg('#d3', (v) => { d3 = v; win3 = DATA[v].win; wins3(); const el = $('#t3'); el.max = DATA[v].n; el.value = v === 'a' ? 13 : 40; draw3(); });
 function draw3() {
-  const T = +$('#t3').value, k = +$('#k3').value; $('#t3v').textContent = T; $('#k3v').textContent = k + ' 轮';
-  const R = simulate3(win3, k);
-  const mu = css('--muted'), li = css('--line'), cols = { raw: mu, trunc: css('--warn'), roll: css('--tool'), summ: css('--accent') };
-  const [W, H, narrow] = vb('#fig3', 800, 320, 420, 350), pl = narrow ? 78 : 54, pr = 14, pt = 14, pb = narrow ? 96 : 86, fs = narrow ? 15 : 13;
-  const ymax = Math.max(win3 * 1.15, R.raw[T - 1].used * 1.05), X = (t) => pl + (t - 1) / (TURNS3 - 1) * (W - pl - pr), Y = (v) => pt + (1 - v / ymax) * (H - pt - pb);
-  let s = '';
-  const st = niceStep(ymax);
-  for (let v = 0; v <= ymax; v += st) s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${fmtK(v)}</text>`;
-  s += `<line x1="${pl}" y1="${Y(win3)}" x2="${W - pr}" y2="${Y(win3)}" stroke="${cols.trunc}" stroke-dasharray="5 4" stroke-width="1.5"/>`;
-  [1, 10, 20, 30, 40].forEach((t) => s += `<text x="${X(t)}" y="${H - pb + 16}" font-size="${fs}" fill="${mu}" text-anchor="middle">${t}</text>`);
-  const names = { raw: '不压缩', trunc: '截断', roll: '滚动窗口', summ: '摘要' };
-  ['raw', 'trunc', 'roll', 'summ'].forEach((key) => s += polyline(R[key].slice(0, T).map((r, i) => [X(i + 1), Y(Math.min(r.used, ymax))]), cols[key], key === 'raw' ? 2 : 2.5, key === 'raw' ? 'stroke-dasharray="2 3"' : ''));
-  // 关键事实是否还在：三行点
-  ['trunc', 'roll', 'summ'].forEach((key, row) => {
-    const y = H - pb + 36 + row * (narrow ? 20 : 16);
-    s += `<text x="${pl - 6}" y="${y + 4}" font-size="${fs - 1}" fill="${cols[key]}" text-anchor="end">${names[key]}</text>`;
-    for (let t = 1; t <= T; t++) { const r = R[key][t - 1]; s += `<circle cx="${X(t)}" cy="${y}" r="${narrow ? 3.5 : 3}" fill="${r.key ? cols[key] : 'none'}" stroke="${cols[key]}" stroke-width="1"${r.viaSummary ? ' fill-opacity=".45"' : ''}/>`; }
+  const D = DATA[d3], T = +$('#t3').value, k = +$('#k3').value, bud = win3 - D.out, S = simulate(D, bud, k); $('#t3v').textContent = T; $('#k3v').textContent = k;
+  const [W, H, nr] = vb('#fig3', 800, 340, 420, 380), pl = nr ? 92 : 88, pr = 14, pt = 14, pb = nr ? 122 : 104, fs = nr ? 15 : 14;
+  const ymax = Math.max(bud * 1.12, S.raw[T].used * 1.05), X = (t) => pl + (t - 1) / (D.n - 1) * (W - pl - pr), Y = (v) => pt + (1 - v / ymax) * (H - pt - pb);
+  let s = ''; const st = niceStep(ymax);
+  for (let v = 0; v <= ymax; v += st) s += ln(pl, Y(v), W - pr, Y(v)) + tx(pl - 6, Y(v) + 4, fmtN(v), 'muted', fs, 'end');
+  s += ln(pl, Y(bud), W - pr, Y(bud), 'warn', 1.5, '5 4');
+  (d3 === 'a' ? [1, 5, 10, 15] : [1, 10, 20, 30, 40]).forEach((t) => s += tx(X(t), H - pb + 18, t, 'muted', fs, 'middle'));
+  ['raw', 'tr', 'ro', 'su', 'cl'].forEach((key) => s += pl_(S[key].slice(1, T + 1).map((r, i) => [X(i + 1), Y(Math.min(r.used, ymax))]), COL3[key], key === 'raw' ? 2 : 2.5, key === 'raw' ? 'stroke-dasharray="2 3"' : ''));
+  ['tr', 'ro', 'su', 'cl'].forEach((key, row) => {
+    const y = H - pb + 40 + row * (nr ? 22 : 18); s += tx(pl - 10, y + 5, NM3[key], COL3[key], fs, 'end');
+    for (let t = 1; t <= T; t++) { const r = S[key][t]; s += `<circle cx="${X(t)}" cy="${y}" r="${nr ? 3.6 : 4}" fill="${r.key ? V(COL3[key]) : 'none'}" stroke="${V(COL3[key])}" stroke-width="1"${r.via ? ' fill-opacity=".4"' : ''}/>`; }
   });
   $('#fig3').innerHTML = s;
-  const cur = (key) => R[key][T - 1];
-  $('#r3a').textContent = fmtK(cur('raw').used) + ' token' + (cur('raw').used > win3 ? '（已超窗）' : '');
-  const word = (r) => r.key ? (r.viaSummary ? '在摘要里' : '还在') : '已丢失';
-  $('#r3b').textContent = word(cur('trunc')); $('#r3c').textContent = word(cur('roll')); $('#r3d').textContent = word(cur('summ'));
+  $('#r3a').textContent = fmtN(S.raw[T].used) + (S.raw[T].used > bud ? '，超了' : '');
+  [['b', 'tr'], ['c', 'ro'], ['d', 'su'], ['e', 'cl']].forEach(([id, key]) => { const r = S[key][T]; const ov = r.used > bud; $('#r3' + id).textContent = (r.key ? (r.via ? '在摘要里' : '还在') : '已经丢了') + (ov ? '，但装不下' : ''); $(`#r3${id}w`).className = 'ro ' + (r.key && !ov ? 'ok' : 'warn'); });
+  $('#view3').hidden = d3 !== 'a';
+  $('#note3').textContent = d3 === 'a'
+    ? '四条线用的是同一段历史，后面几圈没有因为答错而改写。摘要的文字是手写的示意。餐馆和酒店由页内规则选：在窗口里看得见的限制之内，取评分最高的一家。真实的模型看不见限制时也可能反问，但它不可能凭空知道那条限制。'
+    : '每轮的长度由固定种子生成：用户 100–400 个 token，模型 200–800 个，约三分之一的轮次带 1,000–5,000 个的工具结果；用户在第 2 轮说了一条硬要求。摘要按 600 个 token 算，这里的窗口全部当作输入上限。看绿线：清工具结果只清得掉工具结果，聊得够久，光是对话也会装不下，那时还得靠摘要。';
+  if (d3 === 'a') view3(S, T);
+}
+function view3(S, T) {
+  const r = S[m3][T], short = (s, n) => s.length > n ? s.slice(0, n) + '…' : s, who = { user: '用户', model: '模型', call: '便条', tool: '工具' };
+  let h = '';
+  if (r.has) h += `<details class="sum"><summary><b>第 1–${r.from - 1} 圈</b>换成一段摘要<span class="star">　两条硬要求写在里面</span></summary><div class="full">${r.from === 6 ? esc(TOY.summary) : '（窗口改过以后，摘要覆盖的范围和正文不同，长度仍按正文那段算）'}</div></details>`;
+  for (let t = 1; t <= T; t++) {
+    const lap = TOY.laps[t - 1], now = t === T, items = now ? lap.filter((x) => x[0] === 'user') : lap, gone = !now && t < r.from, cl = !now && r.clr && r.clr.has(t);
+    const brief = items.map(([w, s]) => `${who[w]}：${w === 'tool' ? (cl ? '（已清除）' : esc(s.split('：')[0])) : esc(short(s, w === 'user' && t === 1 ? 80 : 26))}`).join('　');
+    h += `<details class="${gone ? 'gone' : ''}"><summary><b>第 ${t} 圈</b>${t === 1 && !gone ? '<span class="star">硬要求在这里　</span>' : ''}${brief || '（等模型写）'}<span class="st">${gone ? (r.has ? '进了摘要' : '丢了') : now ? '现在' : ''}</span></summary>${items.map(([w, s]) => `<div class="full">${who[w]}　${w === 'tool' && cl ? esc(TOY.cleared) : esc(s)}</div>`).join('')}</details>`;
+  }
+  const open = [...$('#laps3').querySelectorAll('details')].map((d) => d.open); $('#laps3').innerHTML = h; $('#laps3').querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
+  $('#q3t').textContent = fmtN(r.used); $('#q3tl').textContent = `第 ${T} 圈的输入（${NM3[m3]}）`;
+  const set = (id, at, f) => { if (T < at) { $('#q3' + id).textContent = '还没到'; $(`#q3${id}w`).className = 'ro'; return; } const [txt, ok] = f(S[m3][at]); $('#q3' + id).textContent = txt; $(`#q3${id}w`).className = 'ro ' + (ok ? 'ok' : 'warn'); };
+  const best = (arr, f) => arr.filter(f).sort((a, b) => b[1] - a[1])[0];
+  set('a', 10, (x) => { const f = best(TOY.food, (v) => !x.key || !v[2].includes('花生')); return [f[0] + (x.key ? '' : '（有花生）'), x.key]; });
+  set('b', 13, (x) => { const v = best(TOY.hotels, (q) => !x.key || q[2] <= 500); return [`${v[0]}，${fmtN(v[2])} 元`, x.key]; });
+  set('c', 15, (x) => { const see = x.from <= 3 && !(x.clr && x.clr.has(3)); return [see ? TOY.later.join('、') : '看不见，要重查', see]; });
 }
 $('#t3').addEventListener('input', draw3); $('#k3').addEventListener('input', draw3);
 
 /* ---------- 04 持久记忆 ---------- */
-const S1 = [
-  { r: 'u', t: '我在做一个给北京的中学做课表排课的网站，后端用 Python 3.12。' },
-  { r: 'a', t: '好的。排课本质上是约束满足问题，先定教师、教室、时段三类约束，再做搜索。要我先搭数据模型吗？' },
-  { r: 'u', t: '先搭数据模型。另外，数据库定了用 PostgreSQL，不要给我推荐别的。' },
-  { r: 'a', t: '明白，PostgreSQL。我给出 teachers、rooms、slots、lessons 四张表的定义，外键如下……（略）' },
-  { r: 'u', t: '可以。我习惯用中文写注释，变量名用英文。下周二要给校方演示。' },
-  { r: 'a', t: '记下了：中文注释、英文变量名、下周二演示。今天就到这里？' },
-  { r: 'u', t: '对，明天继续。' },
-];
-const MEM = { 项目: '北京某中学排课网站', 技术栈: 'Python 3.12 + PostgreSQL（不换）', 代码习惯: '中文注释，英文变量名', 截止: '下周二给校方演示', 进度: '数据模型四张表已定' };
-const S2Q = { r: 'u', t: '接着昨天的做，下一步写什么？' };
-const S2A_MEM = { r: 'a', t: '昨天四张表已经定了，下一步写 lessons 的约束检查：教师同一时段不能排两门，教室容量要够。继续用 Python 3.12 + PostgreSQL，中文注释。离周二演示还有几天，先把能跑的最小版本做出来。' };
-const S2A_NOMEM = { r: 'w', t: '我没有昨天的记录。你能告诉我是什么项目、用什么语言和数据库、做到了哪一步吗？' };
-let step4 = 0;
-const S4_STEPS = S1.length + 2; // S1 各轮 → 写记忆 → 会话 2
+const pickMsg = (t, w) => TOY.laps[t - 1].find((x) => x[0] === w)[1];
+const S1 = [['u', pickMsg(1, 'user')], ['a', pickMsg(4, 'model')], ['u', pickMsg(11, 'user')], ['a', pickMsg(12, 'model')], ['u', pickMsg(13, 'user')], ['a', pickMsg(14, 'model')]];
+const S2MEM = '好，按老标准：每晚不超过 500 元。先看上次住过的梧桐里精选酒店有没有房，没有再找静安寺附近别的。吃的我会避开花生。';
+const S2NO = '我没有之前的记录。您说的老标准是什么？每晚预算多少，想住在哪一带？';
+$('#n4a').textContent = fmtN(TOY.memn); $('#n4b').textContent = fmtN(TOY.all15);
+let step4 = 0; const END4 = S1.length + 2;
 function draw4() {
-  const useMem = $('#mem4').checked;
-  const msg = (m, extra = '') => `<div class="msg ${m.r}${extra}"><small>${m.r === 'u' ? '用户' : m.r === 'm' ? '读取记忆' : 'Agent'}</small>${m.t}</div>`;
-  const shown = S1.slice(0, Math.min(step4, S1.length));
-  let a = shown.map((m) => msg(m)).join('');
-  const wrote = step4 >= S1.length + 1;
-  if (wrote) a += `<div class="msg m"><small>会话结束前</small>把要紧的事写进 memory.json</div>`;
-  $('#chat4a').innerHTML = a || '<div class="msg dim">点「下一步」开始</div>';
-  const memText = JSON.stringify(MEM, null, 1);
-  $('#mem4f').textContent = wrote ? memText : '（空）';
-  let b = '';
-  const s2 = step4 >= S1.length + 2;
-  if (s2) {
-    if (useMem) b += msg({ r: 'm', t: '开始前读 memory.json：' + Object.entries(MEM).map(([k, v]) => `${k}=${v}`).join('；') });
-    b += msg(S2Q) + msg(useMem ? S2A_MEM : S2A_NOMEM);
-  } else b = '<div class="msg dim">第二天</div>';
-  $('#chat4b').innerHTML = b;
-  const c1 = S1.reduce((s, m) => s + m.t.length, 0), cm = memText.length;
-  $('#r4a').textContent = fmtN(c1); $('#r4b').textContent = wrote ? fmtN(cm) : '–';
-  $('#r4c').textContent = s2 ? fmtN(S2Q.t.length + (useMem ? cm : 0)) + (useMem ? '' : '（不含记忆）') : '–';
-  $('#r4d').textContent = s2 ? (useMem ? '能' : '不能，只能反问') : '–';
-  $('#next4').disabled = step4 >= S4_STEPS;
-  $('#next4').textContent = step4 >= S4_STEPS ? '演示完了' : step4 === S1.length ? '写入记忆' : step4 === S1.length + 1 ? '开始会话 2' : '下一步';
+  const use = $('#mem4').checked, nm = { u: '用户', a: 'Agent', w: 'Agent', m: '程序' }, msg = ([r, t]) => `<div class="msg ${r}"><small>${nm[r]}</small>${esc(t)}</div>`;
+  const wrote = step4 > S1.length, s2 = step4 >= END4;
+  $('#chat4a').innerHTML = (S1.slice(0, step4).map(msg).join('') + (wrote ? msg(['m', '会话结束前再调一次模型，把下次还用得上的事写进 memory.json']) : '')) || '<div class="msg dim">点「下一步」开始</div>';
+  $('#mem4f').textContent = wrote ? JSON.stringify(TOY.memory, null, 2) : '（空）';
+  $('#chat4b').innerHTML = s2 ? (use ? msg(['m', '读出 memory.json，接在系统提示后面']) : '') + msg(['u', TOY.s2]) + msg(use ? ['a', S2MEM] : ['w', S2NO]) : '<div class="msg dim">还没开始</div>';
+  $('#r4a').textContent = fmtN(TOY.all15); $('#r4b').textContent = wrote ? fmtN(TOY.memn) : '–';
+  $('#r4c').textContent = s2 ? fmtN(FIX + (use ? TOY.memn : 0) + TOY.s2u + TOY.hdr) : '–';
+  $('#r4d').textContent = s2 ? (use ? '知道' : '不知道，只能反问') : '–'; $('#r4dw').className = 'ro' + (s2 ? (use ? ' ok' : ' warn') : '');
+  $('#next4').disabled = s2; $('#next4').textContent = s2 ? '走完了' : step4 === S1.length ? '写入记忆' : step4 === S1.length + 1 ? '开始第二次会话' : '下一步';
 }
-$('#next4').addEventListener('click', () => { if (step4 < S4_STEPS) step4++; draw4(); });
+$('#next4').addEventListener('click', () => { if (step4 < END4) step4++; draw4(); });
 $('#reset4').addEventListener('click', () => { step4 = 0; draw4(); });
 $('#mem4').addEventListener('change', draw4);
 
-/* ---------- 05 Prompt Cache ---------- */
-const PRICE = { input: 3 / 1e6, write: 1.25, read: 0.1 };   // 输入 $3 / 百万 token；写缓存 1.25×、读缓存 0.1×（示例比例）
-function cost5(P, S, T) {
-  const nc = [], wc = []; let a = 0, b = 0, tok = 0;
-  for (let t = 1; t <= T; t++) {
-    const ctx = P + t * S; tok += ctx;
-    a += ctx * PRICE.input;
-    b += t === 1 ? ctx * PRICE.input * PRICE.write : (P + (t - 1) * S) * PRICE.input * PRICE.read + S * PRICE.input * PRICE.write;
-    nc.push(a); wc.push(b);
-  }
-  return { nc, wc, tok };
+/* ---------- 05 Prompt cache ---------- */
+const PRICE = 2 / 1e6, WR = 1.25;   // 普通输入 $2 / 百万 token，写缓存 1.25 倍（Claude Sonnet 5.6、GPT-6.2 Sol 的官方价）
+let d5 = 'a', m5 = 'raw', rd5 = .05;
+seg('#d5', (v) => { d5 = v; const el = $('#t5'); el.max = v === 'a' ? NL : 60; el.value = v === 'a' ? 11 : 30; draw5(); });
+seg('#m5', (v) => { m5 = v; draw5(); });
+seg('#x5', (v) => { rd5 = +v; draw5(); });
+function laps5() {   // 每圈 [命中上一圈的 token 数, 输入总长]
+  const T = +$('#t5').value;
+  if (d5 === 'b') { const P = +$('#p5').value, S = +$('#inc5').value; return Array.from({ length: T }, (_, i) => [i ? P + i * S : 0, P + (i + 1) * S]); }
+  const s = simulate(DATA.a, TOY.win - TOY.out, TOY.k)[m5];
+  return s.slice(1, T + 1).map((x, i) => { const p = s[i]; if (!p) return [0, x.used]; const same = p.from === x.from && !x.fired; return [same ? p.used : m5 === 'cl' ? FIX + U[1] + O[1] : FIX, x.used]; });
 }
+const SUIN = FIX + sumR(1, 5, (i) => U[i] + O[i] + R[i]), SUCALL = SUIN * PRICE + TOY.sumtxt * 10 / 1e6;   // 写摘要的那次调用：输入按普通价，输出按每百万 $10
 function draw5() {
-  const P = +$('#p5').value, S = +$('#inc5').value, T = +$('#t5').value;
-  $('#p5v').textContent = fmtK(P); $('#inc5v').textContent = fmtK(S); $('#t5v').textContent = T;
-  const R = cost5(P, S, T);
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wn = css('--warn');
-  const [W, H, narrow] = vb('#fig5', 800, 300, 420, 300), pl = 58, pr = 14, pt = 14, pb = 30, fs = narrow ? 15 : 13;
-  const ymax = R.nc[T - 1] * 1.08, X = (t) => pl + (T === 1 ? 0.5 : (t - 1) / (T - 1)) * (W - pl - pr), Y = (v) => pt + (1 - v / ymax) * (H - pt - pb);
-  let s = ''; const st = niceStep(ymax);
-  for (let v = 0; v <= ymax; v += st) s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">$${+v.toFixed(2)}</text>`;
-  [1, Math.round(T / 2), T].forEach((t) => s += `<text x="${X(t)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${t}</text>`);
-  s += polyline(R.nc.map((v, i) => [X(i + 1), Y(v)]), wn, 2.5) + polyline(R.wc.map((v, i) => [X(i + 1), Y(v)]), ac, 2.5);
-  $('#fig5').innerHTML = s;
-  const a = R.nc[T - 1], b = R.wc[T - 1];
-  $('#r5a').textContent = fmtK(R.tok); $('#r5b').textContent = '$' + a.toFixed(2); $('#r5c').textContent = '$' + b.toFixed(2);
-  $('#r5d').textContent = ((1 - b / a) * 100).toFixed(0) + '%';
+  const L = laps5(), T = L.length; $('#p5v').textContent = fmtN(+$('#p5').value); $('#inc5v').textContent = fmtN(+$('#inc5').value); $('#t5v').textContent = T;
+  $('#m5w').hidden = d5 === 'b'; $('#p5w').hidden = $('#i5w').hidden = d5 === 'a'; ['#m5w', '#p5w', '#i5w'].forEach((q) => { $(q).style.display = $(q).hidden ? 'none' : ''; });
+  let [W, H, nr] = vb('#fig5b', 800, 220, 420, 240); const pl = 64, pr = 14, pt = 22, pb = 28, fs = nr ? 15 : 14, mx = Math.max(...L.map((x) => x[1])) * 1.05, bw = (W - pl - pr) / T;
+  let s = '', Y = (v) => pt + (1 - v / mx) * (H - pt - pb), st = niceStep(mx, 3);
+  for (let v = 0; v <= mx; v += st) s += ln(pl, Y(v), W - pr, Y(v)) + tx(pl - 6, Y(v) + 4, fmtN(v), 'muted', fs, 'end');
+  L.forEach(([hit, all], i) => { const x = pl + i * bw + bw * .14, w = bw * .72; s += (hit ? rc(x, Y(hit), w, Y(0) - Y(hit), 'read') : '') + rc(x, Y(all), w, Y(hit) - Y(all), 'write'); });
+  const marks = T <= 15 ? L.map((_, i) => i + 1).filter((t) => !nr || t % 2 || t === T && T % 2 === 0) : [1, Math.round(T / 2), T];
+  marks.forEach((t) => s += tx(pl + (t - .5) * bw, H - 8, t, 'muted', fs, 'middle')); $('#fig5b').innerHTML = s;
+  const nc = [], wc = []; let a = 0, b = 0, tok = 0;
+  L.forEach(([hit, all], i) => { const ex = d5 === 'a' && m5 === 'su' && i === 9 ? SUCALL : 0; tok += all + (ex ? SUIN : 0); a += all * PRICE + ex; b += (hit * rd5 + (all - hit) * WR) * PRICE + ex; nc.push(a); wc.push(b); });
+  [W, H, nr] = vb('#fig5', 800, 260, 420, 280); const ym = Math.max(a, b) * 1.08, X = (t) => pl + (T === 1 ? .5 : (t - 1) / (T - 1)) * (W - pl - pr); Y = (v) => pt + (1 - v / ym) * (H - pt - pb); st = niceStep(ym); s = '';
+  for (let v = 0; v <= ym; v += st) s += ln(pl, Y(v), W - pr, Y(v)) + tx(pl - 6, Y(v) + 4, '$' + +v.toFixed(4), 'muted', fs, 'end');
+  [...new Set([1, Math.round(T / 2), T])].forEach((t) => s += tx(X(t), H - 8, t, 'muted', fs, 'middle'));
+  $('#fig5').innerHTML = s + pl_(nc.map((v, i) => [X(i + 1), Y(v)]), 'warn') + pl_(wc.map((v, i) => [X(i + 1), Y(v)]), 'accent') + `<circle cx="${X(T)}" cy="${Y(a)}" r="4" fill="${V('warn')}"/><circle cx="${X(T)}" cy="${Y(b)}" r="4" fill="${V('accent')}"/>`;
+  const m = (v) => '$' + v.toFixed(v < 1 ? 4 : 2), save = (1 - b / a) * 100;
+  $('#r5a').textContent = fmtT(tok); $('#r5b').textContent = m(a); $('#r5c').textContent = m(b); $('#r5d').textContent = save >= 0 ? save.toFixed(1) + '%' : `反而多花 ${(-save).toFixed(0)}%`;
 }
 ['#p5', '#inc5', '#t5'].forEach((id) => $(id).addEventListener('input', draw5));
 
 /* ---------- 启动与重绘 ---------- */
 const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
-all();
+wins3(); preset0(12); all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw0(); draw1(); draw2(); draw3(); draw5(); }, 150); });

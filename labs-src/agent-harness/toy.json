@@ -1,0 +1,292 @@
+{
+ "calls": [
+  {
+   "in": 476,
+   "out": 28,
+   "resTok": 3381,
+   "tool": "grep",
+   "before": 476,
+   "freed": 0
+  },
+  {
+   "in": 3898,
+   "out": 54,
+   "resTok": 17,
+   "tool": "bash",
+   "before": 3898,
+   "freed": 0
+  },
+  {
+   "in": 3981,
+   "out": 57,
+   "resTok": 13,
+   "tool": "edit",
+   "before": 3981,
+   "freed": 0
+  },
+  {
+   "in": 4063,
+   "out": 24,
+   "resTok": 53,
+   "tool": "run_tests",
+   "before": 4063,
+   "freed": 0
+  },
+  {
+   "in": 790,
+   "out": 46,
+   "resTok": 3380,
+   "tool": "grep",
+   "before": 4153,
+   "freed": 3363
+  },
+  {
+   "in": 4229,
+   "out": 64,
+   "resTok": 13,
+   "tool": "edit",
+   "before": 4229,
+   "freed": 0
+  },
+  {
+   "in": 4318,
+   "out": 21,
+   "resTok": 53,
+   "tool": "run_tests",
+   "before": 4318,
+   "freed": 0
+  },
+  {
+   "in": 4405,
+   "out": 34,
+   "resTok": null,
+   "tool": null,
+   "before": 4405,
+   "freed": 0
+  }
+ ],
+ "runs": {
+  "full": {
+   "result": "answered",
+   "pass": true,
+   "calls": 8
+  },
+  "loop": {
+   "result": "stopped",
+   "pass": false,
+   "calls": 1
+  },
+  "exec": {
+   "result": "answered",
+   "pass": false,
+   "calls": 1
+  },
+  "errfb": {
+   "result": "crashed",
+   "pass": false,
+   "calls": 4
+  },
+  "ctx": {
+   "result": "overflow",
+   "pass": false,
+   "calls": 6
+  },
+  "perm": {
+   "result": "answered",
+   "pass": true,
+   "calls": 8
+  },
+  "mem": {
+   "result": "answered",
+   "pass": true,
+   "calls": 8
+  },
+  "night": {
+   "result": "answered",
+   "pass": true,
+   "calls": 8
+  },
+  "nomem": {
+   "result": "answered",
+   "pass": false,
+   "calls": 5
+  }
+ },
+ "prefix": {
+  "ok": [
+   {
+    "k": 2,
+    "total": 3898,
+    "hit": 476
+   },
+   {
+    "k": 3,
+    "total": 3981,
+    "hit": 3898
+   },
+   {
+    "k": 4,
+    "total": 4063,
+    "hit": 3981
+   },
+   {
+    "k": 5,
+    "total": 790,
+    "hit": 510
+   },
+   {
+    "k": 6,
+    "total": 4229,
+    "hit": 790
+   },
+   {
+    "k": 7,
+    "total": 4318,
+    "hit": 4229
+   },
+   {
+    "k": 8,
+    "total": 4405,
+    "hit": 4318
+   }
+  ],
+  "ts": [
+   {
+    "k": 2,
+    "total": 3914,
+    "hit": 17
+   },
+   {
+    "k": 3,
+    "total": 3997,
+    "hit": 17
+   },
+   {
+    "k": 4,
+    "total": 4079,
+    "hit": 17
+   },
+   {
+    "k": 5,
+    "total": 806,
+    "hit": 17
+   },
+   {
+    "k": 6,
+    "total": 4245,
+    "hit": 17
+   },
+   {
+    "k": 7,
+    "total": 4334,
+    "hit": 17
+   },
+   {
+    "k": 8,
+    "total": 4421,
+    "hit": 17
+   }
+  ],
+  "rot": [
+   {
+    "k": 2,
+    "total": 3898,
+    "hit": 112
+   },
+   {
+    "k": 3,
+    "total": 3981,
+    "hit": 112
+   },
+   {
+    "k": 4,
+    "total": 4063,
+    "hit": 112
+   },
+   {
+    "k": 5,
+    "total": 790,
+    "hit": 112
+   },
+   {
+    "k": 6,
+    "total": 4229,
+    "hit": 112
+   },
+   {
+    "k": 7,
+    "total": 4318,
+    "hit": 112
+   },
+   {
+    "k": 8,
+    "total": 4405,
+    "hit": 112
+   }
+  ],
+  "last": [
+   {
+    "k": 2,
+    "total": 3903,
+    "hit": 91
+   },
+   {
+    "k": 3,
+    "total": 3986,
+    "hit": 3513
+   },
+   {
+    "k": 4,
+    "total": 4068,
+    "hit": 3596
+   },
+   {
+    "k": 5,
+    "total": 795,
+    "hit": 127
+   },
+   {
+    "k": 6,
+    "total": 4234,
+    "hit": 405
+   },
+   {
+    "k": 7,
+    "total": 4323,
+    "hit": 3844
+   },
+   {
+    "k": 8,
+    "total": 4410,
+    "hit": 3933
+   }
+  ]
+ },
+ "tools": {
+  "four": 306,
+  "each": [
+   82,
+   68,
+   104,
+   52
+  ],
+  "issue": [
+   76,
+   145,
+   334
+  ],
+  "search": 94,
+  "skill": 25
+ },
+ "fmt": {
+  "whole": 233,
+  "str": 32,
+  "patch": 47
+ },
+ "sum": {
+  "qt": 3404,
+  "at": 45,
+  "ph": 19,
+  "res": 3381
+ }
+}

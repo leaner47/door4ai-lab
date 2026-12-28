@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Agent Loop 实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -29,7 +30,10 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code,.note code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;font-family:var(--mono)}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.18em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -54,7 +58,7 @@ svg text.mono{font-family:var(--mono)}
 @media (max-width:720px){.two{grid-template-columns:1fr}}
 .cap{font-size:12px;color:var(--muted);margin:4px 0 0;text-align:center}
 .key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
-.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.key i{display:inline-block;width:14px;height:12px;vertical-align:middle;margin-right:6px;border-radius:2px}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
@@ -63,8 +67,6 @@ svg text.mono{font-family:var(--mono)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--muted);font-size:12px}
@@ -79,411 +81,442 @@ td.num{text-align:right}
 .stage{font-size:15px;margin:8px 0 0;min-height:1.8em}
 .stage b{color:var(--accent)}
 /* 05：轨迹 */
-.trace{font-family:var(--mono);font-size:13.5px;line-height:1.6;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.trace .ln{display:block;padding:6px 12px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer;white-space:pre-wrap;word-break:break-word}
-.trace .ln:last-child{border-bottom:0}
-.trace .ln .k{font-weight:700;display:inline-block;min-width:9.4em}
-.trace .ln.q .k{color:var(--muted)} .trace .ln.t .k{color:var(--accent)} .trace .ln.a .k{color:#b8860b} .trace .ln.o .k{color:var(--ok)}
+.trace{align-self:start;font-family:var(--mono);font-size:13.5px;line-height:1.6;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.trace .ln{display:grid;grid-template-columns:9.4em minmax(0,1fr);padding:6px 12px;border:0;background:none;width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer;white-space:pre-wrap;word-break:break-word}
+.trace .ln .k{font-weight:700}
+.trace .ln.q .k{color:var(--fg)} .trace .ln.t .k,.trace .ln.a .k{color:var(--accent)} .trace .ln.t .v{font-style:italic} .trace .ln.o .k{color:var(--ok)} .trace .ln.f .k{color:var(--warn)}
 .trace .ln[aria-pressed=true]{background:var(--accent-soft)}
 .expl{font-size:15px;margin:10px 0 0;min-height:3.6em}
-.expl b{color:var(--accent)}
+.fw{max-width:760px;margin-inline:auto}
+.two>div,.g0>*{min-width:0}
+.g0{display:grid;grid-template-columns:1fr 1fr;gap:14px;grid-template-areas:"d c" "m m"}
+.a-d{grid-area:d} .a-m{grid-area:m} .a-c{grid-area:c;align-self:start}
+@media (max-width:720px){.g0{grid-template-columns:1fr;grid-template-areas:"d" "m" "c"}}
+.g0 pre.code{margin:0}
+.g0 .msgs{max-height:none}
+pre.code{font-family:var(--mono);font-size:12px;line-height:1.6;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 0;margin:12px 0 0;overflow-x:auto}
+pre.code span{display:block;padding:0 12px;white-space:pre;color:var(--muted);min-width:max-content}
+pre.code span.on{background:var(--accent-soft);color:var(--fg)}
+.msg .tk{float:right;font-size:11px;color:var(--warn);letter-spacing:0;text-transform:none}
+.msg.sys{border-color:var(--line);color:var(--muted)}
+.msg.user{border-color:var(--fg)}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <div class="wrap">
 <header class="lab-intro">
-  <div class="eyebrow">Agent Loop · ReAct · 上下文累积 · 终止条件 · Harness</div>
+  <div class="eyebrow">Agent Loop · 消息数组 · Prompt Cache · 终止条件 · ReAct</div>
   <h1>Agent Loop 实验室</h1>
-  <p class="lede">一个 Agent 就是模型 + 工具 + 一个 while 循环。下面把这个循环拆开，一圈一圈地看它在做什么、花了多少 token、在哪里停下来。</p>
+  <p class="lede">一个 Agent 就是模型 + 工具 + 一个 while 循环。下面把这个循环拆开，一圈一圈地看它在做什么、发出去多少 token、在哪里停下来。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>最小的 Agent Loop，一步一步播</h2>
-  <p>任务：比较两个城市现在哪个更热。工具只有一个 <code>get_temperature(city)</code>。左边是循环本身，右边是真实格式的消息数组：每转一圈，数组就长两条。这里的「模型」是页内规则模拟的（它的思考是写死的模板，不是真的大模型），温度来自页内的一张假数据表，不是实时天气。</p>
+  <p>任务：比较两个城市现在哪个更热。工具只有一个 <code>get_weather(city)</code>，一次查一个城市。</p>
+  <p>点「下一步」，看三个地方同时变：流程图里亮起来的那一格，代码里亮起来的那几行，下面消息数组新增的那一条（浅蓝底）。每次走到「模型写出回复」，都是把<b>整个数组</b>重新发一遍，最下面的读数会记下这一圈发了多少 token。</p>
+  <p>这里的「模型」是页面里的几条规则：还缺哪个城市就写便条查哪个，都有了就回答。天气来自页面里的一张示例表，不是实时天气。token 数和正文一样，是按 Qwen 那种对话模板写成一串、再用分词器真数出来的，换一家模型数字会不同。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="c0a">城市 A</label><select id="c0a"></select></div>
       <div class="ctrl"><label for="c0b">城市 B</label><select id="c0b"></select></div>
+      <label class="toggle"><input type="checkbox" id="th0">先写一句想法（ReAct）</label>
       <div class="btns"><button class="btn pri" id="next0">下一步</button><button class="btn" id="auto0">自动播放</button><button class="btn" id="reset0">重置</button></div>
     </div>
-    <div class="two">
-      <div>
-        <svg id="fig0" viewBox="0 0 420 300" role="img" aria-label="Agent Loop 流程图，高亮当前环节"></svg>
+    <div class="g0">
+      <div class="a-d">
+        <svg id="fig0" viewBox="0 0 480 322" role="img" aria-label="Agent Loop 流程图，高亮当前环节"></svg>
         <p class="stage" id="stage0"></p>
       </div>
-      <div><div class="msgs" id="msgs0"></div><p class="cap">messages 数组（每次调模型都把它整个发过去）</p></div>
+      <div class="a-m"><div class="msgs" id="msgs0"></div><p class="cap">messages 数组，右边橙色的数字是这一条的 token 数。最上面一行是每次请求都要带上的系统提示和工具清单</p></div>
+      <pre class="code a-c" id="code0"></pre>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r0a">0</b><span>循环转了几圈</span></div>
-      <div class="ro acc"><b id="r0b">1</b><span>消息条数</span></div>
-      <div class="ro"><b id="r0c">–</b><span>数组总字符数（JSON）</span></div>
+      <div class="ro"><b id="r0a">0</b><span>第几圈</span></div>
+      <div class="ro acc"><b id="r0b">1</b><span>数组里有几条</span></div>
+      <div class="ro warn"><b id="r0c">–</b><span>这一圈发出去的 token</span></div>
+      <div class="ro warn"><b id="r0d">–</b><span>到现在一共发出去的 token</span></div>
     </div>
-    <p class="note">注意看：模型从来不「执行」工具，它只是输出一条 <code>tool_use</code>；执行的是循环外面的程序（harness），再把 <code>tool_result</code> 追加回数组。模型什么时候不再输出 tool_use，循环就在什么时候退出。</p>
+    <p class="note">先走完北京和上海：三圈分别发出 193、258、323 个 token，一共 774。再勾上「先写一句想法」重走一遍，看总数多了多少。最后换两个城市，圈数不变，因为要查的次数没变。</p>
   </div>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>上下文每圈变长，发送总量二次方增长</h2>
-  <p>每次调模型都要把整个 messages 数组重新发一遍。设第一圈发 <i>c</i><sub>0</sub> 个 token，之后每圈多出一条工具结果（<i>k</i> 个）和一条模型输出（<i>m</i> 个），那么第 <i>i</i> 圈发送的长度是 <i>c</i><sub>0</sub> + (<i>i</i> − 1)(<i>k</i> + <i>m</i>)，<i>n</i> 圈的总发送量：</p>
-  <p class="formula">Σ = <i>n c</i><sub>0</sub> + (<i>k</i> + <i>m</i>) · <i>n</i>(<i>n</i> − 1)/2</p>
-  <p>有 prompt cache 时，前一圈已经发过的前缀只按折扣价计，只有新追加的 <i>k</i> + <i>m</i> 个 token 按原价。</p>
+  <h2><span class="n">01</span>每圈都从头发，总量按平方涨</h2>
+  <p>第 1 圈发 \(c_0\) 个 token（系统提示、工具清单和问题）。之后每转一圈，数组多出一张便条 \(m\) 个和一个工具结果 \(k\) 个，合起来 \(d = m + k\)。所以第 \(i\) 圈发 \(c_i = c_0 + (i-1)\,d\) 个，\(n\) 圈一共发：</p>
+  <div class="eq">\[ S_n = n\,c_0 + d\cdot\frac{n(n-1)}{2} \]</div>
+  <p>有 prompt cache 时，上一圈发过的开头按「读」的倍率 \(r\) 算，新增的部分按「写」的倍率 \(w\) 算，折合成原价 token 是：</p>
+  <div class="eq">\[ B_n = w\,c_n + r\,S_{n-1} \]</div>
+  <p>先拖「圈数」，看柱子一根比一根高、橙线越来越陡。再把「读」的倍率从 0.05 拖到 1，看黑线怎么贴到橙线上去。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="k1">每步工具结果长度 k</label><input id="k1" type="range" min="50" max="4000" step="50" value="400"><b id="k1v"></b></div>
-      <div class="ctrl"><label for="n1">步数 n</label><input id="n1" type="range" min="1" max="40" step="1" value="20"><b id="n1v"></b></div>
-      <div class="ctrl"><label for="r1">cache 命中部分的价格比例</label><input id="r1" type="range" min="0" max="1" step="0.05" value="0.1"><b id="r1v"></b></div>
+      <div class="ctrl"><label for="n1">圈数 <i>n</i></label><input id="n1" type="range" min="1" max="50" step="1" value="20"><b id="n1v"></b></div>
+      <div class="ctrl"><label for="k1">每圈工具结果 <i>k</i></label><input id="k1" type="range" min="0" max="6" step="1" value="0"><b id="k1v"></b></div>
+      <div class="ctrl"><label for="z1">第 1 圈 <i>c</i><sub>0</sub></label><input id="z1" type="range" min="0" max="4" step="1" value="0"><b id="z1v"></b></div>
+      <div class="ctrl"><label for="r1">读 cache 的倍率 <i>r</i></label><input id="r1" type="range" min="0" max="1" step="0.025" value="0.05"><b id="r1v"></b></div>
+      <div class="ctrl"><label>写 cache 的倍率 <i>w</i></label><div class="seg" id="w1"><button data-v="1" aria-pressed="false">1</button><button data-v="1.25" aria-pressed="true">1.25</button><button data-v="2" aria-pressed="false">2</button></div></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>无 cache</span><span><i style="background:var(--accent)"></i>有 cache（计价当量）</span></div>
     <div class="two">
-      <div><svg id="fig1a" viewBox="0 0 400 260" role="img" aria-label="每一步发送的上下文长度"></svg><p class="cap">每一步发送的上下文长度（token）</p></div>
-      <div><svg id="fig1b" viewBox="0 0 400 260" role="img" aria-label="累计发送 token"></svg><p class="cap">累计发送（无 cache）与计价当量（有 cache）</p></div>
+      <div><div class="key"><span><i style="background:var(--line)"></i>上一圈发过的</span><span><i style="background:var(--warn)"></i>这一圈新增的</span></div><svg id="fig1a" viewBox="0 0 480 280" role="img" aria-label="每一圈发送的 token"></svg><p class="cap">每一圈发出去多少 token</p></div>
+      <div><div class="key"><span><i style="background:var(--warn);height:3px"></i>没有 cache：<span class="kx" data-x="S_n"></span></span><span><i style="background:var(--fg);height:3px"></i>有 cache：<span class="kx" data-x="B_n"></span></span></div><svg id="fig1b" viewBox="0 0 480 280" role="img" aria-label="累计发送 token"></svg><p class="cap">到第几圈为止，一共要付多少个原价 token</p></div>
     </div>
+    <div class="eq" id="eq1"></div>
     <div class="readout">
-      <div class="ro"><b id="r1a">–</b><span>最后一步的上下文长度</span></div>
-      <div class="ro warn"><b id="r1b">–</b><span>无 cache：累计发送 token</span></div>
-      <div class="ro acc"><b id="r1c">–</b><span>有 cache：计价当量</span></div>
-      <div class="ro ok"><b id="r1d">–</b><span>cache 省下的比例</span></div>
+      <div class="ro"><b id="r1a">–</b><span>最后一圈的长度（token）</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>没有 cache：累计</span></div>
+      <div class="ro"><b id="r1c">–</b><span>有 cache：折合原价 token</span></div>
+      <div class="ro ok"><b id="r1d">–</b><span>省下的比例</span></div>
+      <div class="ro"><b id="r1e">–</b><span>输入费用（美元）：没有 / 有 cache</span></div>
     </div>
-    <p class="note">固定 <i>c</i><sub>0</sub> = 800、每步模型输出 <i>m</i> = 80。步数翻一倍，累计发送量约翻四倍。价格比例 0.1 只是占位：各家 API 对 cache 命中的折扣不同，按你用的那家改这个滑块。这里没有算 cache 写入的额外费用。</p>
+    <p class="note">默认值就是正文的例子：便条固定 21 个 token，结果 44 个。把 <i>k</i> 调到 2,000、<i>c</i><sub>0</sub> 调到 10,000、圈数调到 50，就是正文里那组真实规模。费用按每百万 token 2 美元算；它和 0.05、1.25 两个倍率，都是 Claude Sonnet 5.6 与 GPT-6.2 Sol 的价目（2026-12-28 查）。写入倍率选 1 是写入不加价，选 2 是 Claude 把保留时间从 5 min 延长到 1 h 的价。这里没算「开头太短就不缓存」的门槛。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>终止条件：循环在哪里停下</h2>
-  <p>循环有三种退出方式：模型给出最终回答（正常）、达到最大步数、花完 token 预算。拖「任务需要的工具调用数」看正常情况；勾上「模型卡住」，模型每一圈都还想再调一次工具，看两个兜底哪个先把它拦下来。每步追加的 token 数沿用 01 的设定（<i>c</i><sub>0</sub> = 800，每步 +480）。</p>
+  <p>正常情况下，模型不再写便条，循环就结束。勾着「模型卡住」时，最后要查的那个城市一直超时，模型每圈都写同一张便条，永远不会自己停。这时靠三道兜底：</p>
+  <ul>
+    <li><b>步数上限</b>：转满这么多圈就停。</li>
+    <li><b>预算</b>：累计发出去的 token 超过这条横线就停。</li>
+    <li><b>重复检测</b>：连续几圈写了同一张便条就停。</li>
+  </ul>
+  <p>默认就是正文那条轨迹，三道里最早触发的是重复检测。先取消「重复检测」，看轮到哪一道；再把预算拖大，看最后一道。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="need2">任务需要的工具调用数</label><input id="need2" type="range" min="1" max="40" step="1" value="6"><b id="need2v"></b></div>
-      <div class="ctrl"><label for="max2">最大步数</label><input id="max2" type="range" min="1" max="40" step="1" value="12"><b id="max2v"></b></div>
-      <div class="ctrl"><label for="bud2">token 预算（k）</label><input id="bud2" type="range" min="2" max="400" step="2" value="60"><b id="bud2v"></b></div>
-      <label class="toggle"><input type="checkbox" id="stuck2">模型卡住：每圈都还想调工具</label>
+      <label class="toggle"><input type="checkbox" id="stuck2" checked>模型卡住：最后一个城市一直超时</label>
+      <div class="ctrl"><label for="need2">任务要查几次</label><input id="need2" type="range" min="1" max="40" step="1" value="2"><b id="need2v"></b></div>
+      <div class="ctrl"><label for="max2">步数上限</label><input id="max2" type="range" min="1" max="40" step="1" value="10"><b id="max2v"></b></div>
+      <div class="ctrl"><label for="bud2">预算（token）</label><input id="bud2" type="range" min="500" max="60000" step="500" value="3000"><b id="bud2v"></b></div>
+      <label class="toggle"><input type="checkbox" id="repon2" checked>重复检测</label>
+      <div class="ctrl"><label for="rep2">连续几圈相同就停</label><input id="rep2" type="range" min="2" max="10" step="1" value="3"><b id="rep2v"></b></div>
     </div>
-    <svg id="fig2" viewBox="0 0 800 260" role="img" aria-label="循环每一步的累计 token 与三种终止条件"></svg>
-    <p class="cap">横轴：第几圈；纵轴：到这一圈为止累计发送的 token。三条竖线是三种退出条件各自会在哪一圈触发</p>
+    <div class="fw"><svg id="fig2" viewBox="0 0 480 310" role="img" aria-label="循环每一圈的累计 token 与各个终止条件"></svg></div>
+    <p class="cap">橙色柱子：到这一圈为止累计发出去的 token。灰色柱子：已经停了，没有真的发生</p>
     <div class="readout">
-      <div class="ro acc"><b id="r2a">–</b><span>循环停在第几圈</span></div>
-      <div class="ro" id="r2bw"><b id="r2b">–</b><span>停止原因</span></div>
-      <div class="ro"><b id="r2c">–</b><span>停下时累计发送 token</span></div>
-      <div class="ro warn"><b id="r2d">–</b><span>如果没有任何兜底</span></div>
+      <div class="ro warn"><b id="r2a">–</b><span>停在第几圈</span></div>
+      <div class="ro" id="r2bw"><b id="r2b">–</b><span>停下的原因</span></div>
+      <div class="ro warn"><b id="r2c">–</b><span>停下时累计发出去的 token</span></div>
+      <div class="ro"><b id="r2d">–</b><span>没有任何兜底的话</span></div>
     </div>
-    <p class="note">最大步数是按「圈」拦，预算是按「钱」拦。因为上下文是二次方增长的，预算这条线往往比你以为的来得早：把预算放到 300k、步数放到 40，看预算在第几圈比最大步数先触发。</p>
+    <p class="note">关掉重复检测，把步数上限和预算都拖到最大：停在第 40 圈，一共 58,420 个 token。把步数上限拖回 20，只有 16,210 个，圈数是一半，花费不到三成，因为越往后每圈越贵。再取消「模型卡住」，把「任务要查几次」拖到 12、步数上限拖到 10，看上限定小了会怎样：任务明明在正常推进，也被拦在半路。</p>
   </div>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>工具会失败：三种处理策略的成功率</h2>
-  <p>任务需要连续调 <i>N</i> 次工具，每次调用独立地以概率 <i>p</i> 失败（超时、报错、返回空）。三种策略：<b>直接放弃</b>（任何一次失败整个任务失败）；<b>把错误回给模型重试</b>（错误信息作为 tool_result 追加回去，模型再试，最多重试 <i>R</i> 次）；<b>换工具</b>（失败后改用一个备用工具，它自己的失败率是 <i>q</i>，只换一次）。下面是 20000 次蒙特卡洛模拟，细线是解析解。</p>
+  <h2><span class="n">03</span>工具会失败：重试值多少</h2>
+  <p>任务要连着查 \(n\) 次，每次成功的概率是 \(p\)，各次互不影响。比较三种做法：</p>
+  <ul>
+    <li><b>直接放弃</b>：任何一次失败，任务就失败。全部成功的概率是 \(p^n\)。</li>
+    <li><b>回给模型重试</b>：把错误当成结果追加进数组，模型再查一次，最多重试 \(R\) 次。一次查询连着失败 \(R+1\) 次才算彻底失败，全部成功的概率是 \({\bigl(1-(1-p)^{R+1}\bigr)^n}\)。</li>
+    <li><b>换工具</b>：失败后改用一个备用工具，它成功的概率是 \(q\)，只换一次。两个都失败才算彻底失败，全部成功的概率是 \({\bigl(1-(1-p)(1-q)\bigr)^n}\)。</li>
+  </ul>
+  <p>柱状图是真的模拟了 20,000 次任务数出来的，柱顶的横线是上面的公式。曲线图是公式随 \(n\) 的变化。先只拖 \(n\)，看橙线掉得多快；再把 \(R\) 从 1 拖到 0，看蓝线怎么落到橙线上。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="p3">单次失败概率 p</label><input id="p3" type="range" min="0" max="0.9" step="0.05" value="0.2"><b id="p3v"></b></div>
-      <div class="ctrl"><label for="n3">需要的工具调用数 N</label><input id="n3" type="range" min="1" max="12" step="1" value="4"><b id="n3v"></b></div>
-      <div class="ctrl"><label for="rr3">最多重试 R</label><input id="rr3" type="range" min="0" max="5" step="1" value="2"><b id="rr3v"></b></div>
-      <div class="ctrl"><label for="q3">备用工具失败概率 q</label><input id="q3" type="range" min="0" max="0.9" step="0.05" value="0.3"><b id="q3v"></b></div>
+      <div class="ctrl"><label for="p3">单次成功率 <i>p</i></label><input id="p3" type="range" min="0.1" max="1" step="0.01" value="0.9"><b id="p3v"></b></div>
+      <div class="ctrl"><label for="n3">要连着查几次 <i>n</i></label><input id="n3" type="range" min="1" max="20" step="1" value="10"><b id="n3v"></b></div>
+      <div class="ctrl"><label for="rr3">最多重试 <i>R</i></label><input id="rr3" type="range" min="0" max="5" step="1" value="1"><b id="rr3v"></b></div>
+      <div class="ctrl"><label for="q3">备用工具成功率 <i>q</i></label><input id="q3" type="range" min="0.1" max="1" step="0.01" value="0.7"><b id="q3v"></b></div>
     </div>
-    <svg id="fig3" viewBox="0 0 800 260" role="img" aria-label="三种失败处理策略的任务成功率"></svg>
+    <div class="two">
+      <div><svg id="fig3" viewBox="0 0 480 280" role="img" aria-label="三种失败处理做法的任务成功率"></svg><p class="cap">模拟 20,000 次，任务成功的比例</p></div>
+      <div><svg id="fig3b" viewBox="0 0 480 280" role="img" aria-label="三种做法的成功率随步数的变化"></svg><p class="cap">公式：成功率随 <i>n</i> 的变化，竖线是当前的 <i>n</i></p></div>
+    </div>
     <div class="readout">
-      <div class="ro warn"><b id="r3a">–</b><span>直接放弃：成功率</span></div>
-      <div class="ro acc"><b id="r3b">–</b><span>回填重试：成功率</span></div>
-      <div class="ro ok"><b id="r3c">–</b><span>换工具：成功率</span></div>
-      <div class="ro"><b id="r3d">–</b><span>平均工具调用次数（放弃 / 重试 / 换工具）</span></div>
+      <div class="ro warn"><b id="r3a">–</b><span>直接放弃</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>回给模型重试</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>换工具</span></div>
+      <div class="ro"><b id="r3d">–</b><span>平均调几次工具（放弃 / 重试 / 换）</span></div>
     </div>
-    <p class="note">解析解：放弃 (1 − <i>p</i>)<sup><i>N</i></sup>；重试 (1 − <i>p</i><sup><i>R</i>+1</sup>)<sup><i>N</i></sup>；换工具 (1 − <i>pq</i>)<sup><i>N</i></sup>。重试几乎总是最划算的兜底，代价是多花几圈、多发几次上下文。</p>
+    <p class="note">默认值和正文一样：10 步，公式给出 34.9% 和 90.4%，模拟的结果会有零点几个百分点的出入。看最后一个读数：重试平均每个任务只多调不到 1 次工具。「放弃」调得最少，是因为它在第一次失败时就不干了。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>Workflow 还是 Agent：步数的分布</h2>
-  <p>同一个任务「查 <i>N</i> 个城市的温度并比较」，两种做法。<b>Workflow</b>：代码写死步骤，不管问题里有没有现成信息，一律查 <i>N</i> 次再比较，永远 <i>N</i> + 1 步。<b>Agent</b>：模型自己决定下一步，题目里已经给了温度的城市它会跳过，但每次查完也可能多走一步（再确认一次、或者先调错了工具）。下面是规则模拟的 5000 个任务。</p>
+  <p>同一个任务：比较 \(N\) 个城市的气温。查一次算一步，最后写回答也算一步。</p>
+  <ul>
+    <li><b>Workflow</b>：代码写死，\(N\) 个城市各查一次再回答，永远是 \(N+1\) 步。</li>
+    <li><b>Agent</b>：模型自己决定。题目里已经写了气温的城市，它跳过不查（概率 \(f\)）；查过的城市，它可能不放心又查一遍（概率 \(g\)）。</li>
+  </ul>
+  <p>平均每个城市花 \((1-f)(1+g)\) 步，所以 agent 平均是 \(N(1-f)(1+g)+1\) 步。下图是按这个规则模拟 5,000 个任务的结果。先看默认的两个城市，再把 \(g\) 往右拖，看蓝色柱子的尾巴怎么越拖越长，而灰色那根一动不动。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="n4">城市数 N</label><input id="n4" type="range" min="2" max="8" step="1" value="4"><b id="n4v"></b></div>
-      <div class="ctrl"><label for="f4">题目里已给出温度的比例</label><input id="f4" type="range" min="0" max="1" step="0.05" value="0.3"><b id="f4v"></b></div>
-      <div class="ctrl"><label for="w4">Agent 每次查完多走一步的概率</label><input id="w4" type="range" min="0" max="0.6" step="0.05" value="0.2"><b id="w4v"></b></div>
+      <div class="ctrl"><label for="n4">城市数 <i>N</i></label><input id="n4" type="range" min="2" max="8" step="1" value="2"><b id="n4v"></b></div>
+      <div class="ctrl"><label for="f4">已给出气温的概率 <i>f</i></label><input id="f4" type="range" min="0" max="1" step="0.05" value="0.3"><b id="f4v"></b></div>
+      <div class="ctrl"><label for="w4">多查一遍的概率 <i>g</i></label><input id="w4" type="range" min="0" max="0.6" step="0.05" value="0.2"><b id="w4v"></b></div>
     </div>
-    <div class="key"><span><i style="background:var(--muted)"></i>Workflow</span><span><i style="background:var(--accent)"></i>Agent</span></div>
-    <svg id="fig4" viewBox="0 0 800 260" role="img" aria-label="两种做法的步数分布直方图"></svg>
-    <p class="cap">横轴：完成任务用了几步；纵轴：占比</p>
+    <div class="key"><span><i style="background:var(--muted)"></i>workflow</span><span><i style="background:var(--accent)"></i>agent</span></div>
+    <div class="fw"><svg id="fig4" viewBox="0 0 480 250" role="img" aria-label="两种做法的步数分布"></svg></div>
+    <p class="cap">横轴：完成任务用了几步；纵轴：占所有任务的比例</p>
     <div class="readout">
-      <div class="ro"><b id="r4a">–</b><span>Workflow：步数（固定）</span></div>
-      <div class="ro acc"><b id="r4b">–</b><span>Agent：平均步数</span></div>
-      <div class="ro acc"><b id="r4c">–</b><span>Agent：最少 / 95 分位 / 最多</span></div>
+      <div class="ro"><b id="r4a">–</b><span>workflow：固定步数</span></div>
+      <div class="ro acc"><b id="r4b">–</b><span>agent：平均步数（模拟 / 公式）</span></div>
+      <div class="ro acc"><b id="r4c">–</b><span>agent：最少 / 95% 的任务不超过 / 最多</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>agent 比 workflow 还慢的比例</span></div>
     </div>
-    <p class="note">Workflow 的步数、成本、延迟都是常数，可预测；Agent 平均可能更省，但有一条长尾。Anthropic 的建议是：能用 workflow 的就别用 agent，只有当下一步真的得看情况决定时才让模型来决定。</p>
+    <p class="note">agent 的平均步数可以更少，但它有一条长尾，事先说不准这一次要花多少。步骤本来就固定的任务，用 workflow；只有走哪条路真的要看情况时，才值得让模型来决定。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>读一条 ReAct 轨迹</h2>
-  <p>ReAct 的轨迹就是 Thought / Action / Observation 三种行交替。点任意一行，看它对应循环里的哪个环节、在消息数组里是什么角色。</p>
+  <p>ReAct 的轨迹由三种行轮流组成：Thought（想法）、Action（动作）、Observation（观察）。点任意一行，流程图会亮起它对应的环节，图下面写出它在消息数组里是哪一条。</p>
+  <p>从第一行往下点一遍，留意两件事：蓝色的行都是模型写的，绿色的行都是程序填的；每组三行，正好在图上转一圈。</p>
   <div class="lab">
     <div class="two">
       <div class="trace" id="trace5"></div>
       <div>
-        <svg id="fig5" viewBox="0 0 420 300" role="img" aria-label="Agent Loop 流程图，高亮被点的那一行对应的环节"></svg>
-        <p class="expl" id="expl5">点左边的一行。</p>
+        <svg id="fig5" viewBox="0 0 480 322" role="img" aria-label="Agent Loop 流程图，高亮被点的那一行对应的环节"></svg>
+        <p class="expl" id="expl5"></p>
       </div>
     </div>
-    <p class="note">Thought 和 Action 是同一次模型输出里的两部分（先想再做），Observation 是 harness 执行工具后追加的。一组 Thought → Action → Observation 就是循环的一圈；最后一个 Action 是 Finish，循环退出。</p>
+    <p class="note">Thought 和 Action 是同一次模型回复里的两部分，所以它们对应数组里的同一条消息。最后的 Finish 不是工具，它就是「没有便条」，循环在这里退出。</p>
   </div>
 </section>
 
 </div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
-/* ===== CORE：纯计算，浏览器与 node 共用 ===== */
-const TEMPS = { '北京': 22, '上海': 26, '合肥': 24, '纽约': 18, '广州': 30, '成都': 21 };   // 页内假数据，不是实时天气
+/* 数据由 labs-src/agent-loop/toy.py 写入（重跑脚本会更新），和正文是同一组数 */
+const TOY = /*TOY*/{"c0": 193, "k": 44, "m": 21, "sys": 176, "uwrap": 5, "hdr": 3, "rwrap": 10, "w": 1.25, "r": 0.05, "price": 2.0, "cities": {"北京": {"t": 19, "cond": "小雨", "h": 86, "call": 21, "res": 31}, "上海": {"t": 24, "cond": "多云", "h": 71, "call": 21, "res": 31}, "合肥": {"t": 22, "cond": "阴", "h": 64, "call": 22, "res": 31}, "纽约": {"t": 8, "cond": "晴", "h": 45, "call": 21, "res": 30}, "广州": {"t": 30, "cond": "雷阵雨", "h": 83, "call": 21, "res": 32}, "成都": {"t": 19, "cond": "多云", "h": 78, "call": 21, "res": 31}}, "pairs": {"北京上海": {"q": 9, "f": 20, "th": [12, 12, 9]}, "北京合肥": {"q": 10, "f": 22, "th": [12, 14, 9]}, "北京纽约": {"q": 9, "f": 20, "th": [12, 12, 9]}, "北京广州": {"q": 9, "f": 20, "th": [12, 12, 9]}, "北京成都": {"q": 9, "f": 11, "th": [12, 12, 9]}, "上海北京": {"q": 9, "f": 20, "th": [12, 12, 9]}, "上海合肥": {"q": 10, "f": 21, "th": [12, 14, 9]}, "上海纽约": {"q": 9, "f": 20, "th": [12, 12, 9]}, "上海广州": {"q": 9, "f": 20, "th": [12, 12, 9]}, "上海成都": {"q": 9, "f": 20, "th": [12, 12, 9]}, "合肥北京": {"q": 10, "f": 22, "th": [13, 13, 9]}, "合肥上海": {"q": 10, "f": 21, "th": [13, 13, 9]}, "合肥纽约": {"q": 10, "f": 22, "th": [13, 13, 9]}, "合肥广州": {"q": 10, "f": 21, "th": [13, 13, 9]}, "合肥成都": {"q": 10, "f": 22, "th": [13, 13, 9]}, "纽约北京": {"q": 9, "f": 20, "th": [12, 12, 9]}, "纽约上海": {"q": 9, "f": 20, "th": [12, 12, 9]}, "纽约合肥": {"q": 10, "f": 22, "th": [12, 14, 9]}, "纽约广州": {"q": 9, "f": 20, "th": [12, 12, 9]}, "纽约成都": {"q": 9, "f": 20, "th": [12, 12, 9]}, "广州北京": {"q": 9, "f": 20, "th": [12, 12, 9]}, "广州上海": {"q": 9, "f": 20, "th": [12, 12, 9]}, "广州合肥": {"q": 10, "f": 21, "th": [12, 14, 9]}, "广州纽约": {"q": 9, "f": 20, "th": [12, 12, 9]}, "广州成都": {"q": 9, "f": 20, "th": [12, 12, 9]}, "成都北京": {"q": 9, "f": 11, "th": [12, 12, 9]}, "成都上海": {"q": 9, "f": 20, "th": [12, 12, 9]}, "成都合肥": {"q": 10, "f": 22, "th": [12, 14, 9]}, "成都纽约": {"q": 9, "f": 20, "th": [12, 12, 9]}, "成都广州": {"q": 9, "f": 20, "th": [12, 12, 9]}}, "maxSteps": 10, "budget": 3000, "same": 3, "p": 0.9, "f4": 0.3, "w4": 0.2, "code": [["start", "messages = [{\"role\": \"user\", \"content\": \"北京和上海现在哪个更热？\"}]    # ①"], ["", ""], ["", "while True:"], ["model", "    out = client.messages.create(    # ②"], ["model", "        model=\"claude-sonnet-5-6\", max_tokens=1024,"], ["model", "        tools=TOOLS, messages=messages)"], ["model", "    messages.append({\"role\": \"assistant\", \"content\": out.content})    # ③"], ["check", "    if out.stop_reason != \"tool_use\":    # ④"], ["check", "        break"], ["exec", "    results = []"], ["exec", "    for block in out.content:    # ⑤"], ["exec", "        if block.type == \"tool_use\":"], ["exec", "            text = run_tool(block.name, block.input)"], ["exec", "            results.append({\"type\": \"tool_result\","], ["exec", "                            \"tool_use_id\": block.id, \"content\": text})"], ["append", "    messages.append({\"role\": \"user\", \"content\": results})    # ⑥"], ["", ""], ["done", "print(out.content[-1].text)"]]}/*END*/;
+/* ===== CORE：纯计算 ===== */
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// 00：规则模拟的「模型」把任务展开成一串事件；messages 是真实格式
-function planEvents(a, b) {
-  const ev = [], msgs = [{ role: 'user', content: `${a}和${b}现在哪个更热？差多少？` }];
-  const snap = () => JSON.parse(JSON.stringify(msgs));
-  ev.push({ stage: 'start', text: '用户的问题是数组里的第一条消息。把整个数组发给模型。', msgs: snap() });
-  let loops = 0;
-  for (const [i, city] of [a, b].entries()) {
-    const thought = i === 0 ? `要比较两个城市，先查 ${city} 的温度。` : `${a} 查到了，再查 ${city}。`;
-    msgs.push({ role: 'assistant', content: [{ type: 'text', text: thought }, { type: 'tool_use', id: `call_${i + 1}`, name: 'get_temperature', input: { city } }] });
-    ev.push({ stage: 'model', text: `<b>模型</b>读完整个数组，输出一段思考和一条 tool_use：get_temperature(${city})。`, msgs: snap() });
-    ev.push({ stage: 'check', text: '<b>判断</b>：输出里有 tool_use → 留在循环里。', msgs: snap(), yes: true });
-    ev.push({ stage: 'exec', text: `<b>harness 执行工具</b>：查表得到 ${TEMPS[city]} °C。模型本身不执行任何东西。`, msgs: snap() });
-    msgs.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: `call_${i + 1}`, content: `${TEMPS[city]} °C` }] });
-    loops++;
-    ev.push({ stage: 'append', text: `<b>追加</b> tool_result 到数组末尾，回到循环开头。第 ${loops} 圈结束，数组长了两条。`, msgs: snap(), loops });
-  }
-  const d = TEMPS[a] - TEMPS[b];
-  const final = d === 0 ? `两个城市一样热，都是 ${TEMPS[a]} °C。` : `${d > 0 ? a : b}更热：${d > 0 ? a : b} ${Math.max(TEMPS[a], TEMPS[b])} °C，${d > 0 ? b : a} ${Math.min(TEMPS[a], TEMPS[b])} °C，高 ${Math.abs(d)} °C。`;
-  msgs.push({ role: 'assistant', content: [{ type: 'text', text: final }], stop_reason: 'end_turn' });
-  ev.push({ stage: 'model', text: '<b>模型</b>再读一遍数组，两个温度都在里面了，直接写出回答，没有 tool_use。', msgs: snap(), loops });
-  ev.push({ stage: 'done', text: '<b>判断</b>：没有 tool_use → 退出循环，把最后一条消息交给用户。', msgs: snap(), loops });
+const temp = (c) => TOY.cities[c].t;
+const resultJson = (c) => { const v = TOY.cities[c]; return `{"city": "${c}", "temperature": ${v.t}, "unit": "C", "condition": "${v.cond}", "humidity": ${v.h}}`; };
+const thoughts = (a, b) => [`要比较两个城市，先查${a}的气温。`, `${a} ${temp(a)} ℃，还差${b}，再查${b}。`, '两个气温都齐了，可以回答。'];
+const answer = (a, b) => { const d = temp(a) - temp(b); if (!d) return `两个城市一样热，都是 ${temp(a)} ℃。`; const [hi, lo] = d > 0 ? [a, b] : [b, a]; return `${hi}更热：${hi} ${temp(hi)} ℃，${lo} ${temp(lo)} ℃，高 ${Math.abs(d)} ℃。`; };
+// 00：把任务展开成一串事件；数组是真实报文的格式，token 数由 toy.py 用分词器数好
+function planEvents(a, b, think) {
+  const P = TOY.pairs[a + b], th = thoughts(a, b), ev = [], msgs = []; let sent = 0, round = 0;
+  const now = () => TOY.sys + msgs.reduce((s, m) => s + m.tk, 0);
+  const push = (stage, text) => ev.push({ stage, text, msgs: msgs.slice(), round, cur: ev.length ? ev[ev.length - 1].cur : 0, sent });
+  msgs.push({ role: 'user', content: `${a}和${b}现在哪个更热？`, tk: P.q + TOY.uwrap + TOY.hdr });
+  push('start', '第 ① 行：数组里只有一条，用户的问题。');
+  const call = (reply, tk, text) => { const n = now(); round++; sent += n; msgs.push({ role: 'assistant', content: reply, tk }); push('model', `第 ${round} 圈。② 把整个数组发给模型，${n} 个 token；${text}`); ev[ev.length - 1].cur = n; };
+  [a, b].forEach((c, i) => {
+    const blocks = think ? [{ type: 'text', text: th[i] }] : [];
+    blocks.push({ type: 'tool_use', id: `toolu_0${i + 1}`, name: 'get_weather', input: { city: c } });
+    call(blocks, TOY.cities[c].call + (think ? P.th[i] : 0), `③ 模型${think ? '先写了一句想法，再写了' : '写了'}一张查${c}的便条，追加进数组。`);
+    push('check', '④ 回复里有便条，不退出，往下走。');
+    push('exec', `⑤ 程序执行 get_weather("${c}")，查到 ${temp(c)} ℃。模型没有参与这一步。`);
+    msgs.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: `toolu_0${i + 1}`, content: resultJson(c) }], tk: TOY.cities[c].res + TOY.rwrap + TOY.hdr });
+    push('append', `⑥ 结果追加进数组。第 ${round} 圈结束，回到 while True。`);
+  });
+  call([{ type: 'text', text: (think ? th[2] : '') + answer(a, b) }], P.f + (think ? P.th[2] : 0), '③ 两个气温都在里面了，模型直接写出回答，没有便条。');
+  push('done', '④ 没有便条，break，循环退出。程序把最后一条显示给用户。');
   return ev;
 }
-// 01：上下文长度与累计发送量
-function tokenSeries(c0, k, m, n, r) {
-  const ctx = [], cum = [], cumC = []; let s = 0, sc = 0;
-  for (let i = 1; i <= n; i++) {
-    const c = c0 + (i - 1) * (k + m); ctx.push(c); s += c;
-    sc += i === 1 ? c : r * ctx[i - 2] + (k + m);     // 前一圈的输入已是 cache 前缀，只有新追加的 k+m 按原价
-    cum.push(s); cumC.push(sc);
-  }
-  return { ctx, cum, cumC, total: s, totalC: sc, closed: n * c0 + (k + m) * n * (n - 1) / 2 };
+// 01：每圈发送量、累计、有 cache 时的折合量
+function tokenSeries(c0, d, n, r, w) {
+  const ctx = [], cum = [], bill = []; let s = 0, b = 0;
+  for (let i = 1; i <= n; i++) { const c = c0 + (i - 1) * d; b += i === 1 ? w * c0 : r * ctx[i - 2] + w * d; s += c; ctx.push(c); cum.push(s); bill.push(b); }
+  return { ctx, cum, bill, S: s, B: b };
 }
-// 02：三种终止条件各在第几圈触发
-function stopAnalysis(need, maxSteps, budget, stuck, c0 = 800, add = 480) {
-  const finalAt = stuck ? Infinity : need + 1;        // 第 need+1 圈模型给出最终回答
-  let cum = 0, budgetAt = Infinity; const cums = [];
-  for (let i = 1; i <= 60; i++) { cum += c0 + (i - 1) * add; cums.push(cum); if (budgetAt === Infinity && cum > budget) budgetAt = i; }
-  const stopAt = Math.min(finalAt, maxSteps, budgetAt);
-  const reason = stopAt === finalAt ? 'final' : stopAt === maxSteps ? 'max' : 'budget';
-  return { finalAt, budgetAt, stopAt, reason, cums, spent: cums[Math.min(stopAt, 60) - 1] };
+// 02：各个终止条件单独看，会在第几圈触发
+function stopAnalysis(need, maxSteps, budget, stuck, rep) {
+  const c0 = TOY.c0, d = TOY.k + TOY.m, cums = []; let cum = 0, budAt = Infinity;
+  for (let i = 1; i <= 80; i++) { cum += c0 + (i - 1) * d; cums.push(cum); if (budAt === Infinity && cum > budget) budAt = i; }
+  const at = { final: stuck ? Infinity : need + 1, budget: budAt, repeat: stuck && rep ? need + rep - 1 : Infinity, max: maxSteps };
+  const stopAt = Math.min(...Object.values(at)), reason = ['final', 'budget', 'repeat', 'max'].find((k) => at[k] === stopAt);
+  return { at, stopAt, reason, cums, spent: cums[stopAt - 1] };
 }
-// 03：失败处理，蒙特卡洛 + 解析解
-function failureSim(p, N, R, q, trials, seed) {
-  const r = rng(seed), out = { give: [0, 0], retry: [0, 0], swap: [0, 0] };   // [成功数, 工具调用总数]
+// 03：失败处理，模拟 + 公式
+const exact3 = (p, n, R, q) => ({ give: p ** n, retry: (1 - (1 - p) ** (R + 1)) ** n, swap: (1 - (1 - p) * (1 - q)) ** n });
+function failureSim(p, n, R, q, trials, seed) {
+  const r = rng(seed), out = { give: [0, 0], retry: [0, 0], swap: [0, 0] };
   for (let t = 0; t < trials; t++) {
     let ok = true, calls = 0;
-    for (let i = 0; i < N && ok; i++) { calls++; if (r() < p) ok = false; }
-    out.give[0] += ok; out.give[1] += calls;
-    ok = true; calls = 0;
-    for (let i = 0; i < N && ok; i++) { let tries = 0, done = false; while (!done && tries <= R) { tries++; calls++; done = r() >= p; } ok = done; }
-    out.retry[0] += ok; out.retry[1] += calls;
-    ok = true; calls = 0;
-    for (let i = 0; i < N && ok; i++) { calls++; if (r() < p) { calls++; if (r() < q) ok = false; } }
+    for (let i = 0; i < n && ok; i++) { calls++; ok = r() < p; }
+    out.give[0] += ok; out.give[1] += calls; ok = true; calls = 0;
+    for (let i = 0; i < n && ok; i++) { let done = false; for (let k = 0; k <= R && !done; k++) { calls++; done = r() < p; } ok = done; }
+    out.retry[0] += ok; out.retry[1] += calls; ok = true; calls = 0;
+    for (let i = 0; i < n && ok; i++) { calls++; if (r() >= p) { calls++; ok = r() < q; } }
     out.swap[0] += ok; out.swap[1] += calls;
   }
-  const exact = { give: (1 - p) ** N, retry: (1 - p ** (R + 1)) ** N, swap: (1 - p * q) ** N };
-  return { sim: { give: out.give[0] / trials, retry: out.retry[0] / trials, swap: out.swap[0] / trials }, calls: { give: out.give[1] / trials, retry: out.retry[1] / trials, swap: out.swap[1] / trials }, exact };
+  const f = (j) => Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v[j] / trials]));
+  return { sim: f(0), calls: f(1), exact: exact3(p, n, R, q) };
 }
-// 04：workflow 固定 N+1 步；agent 跳过已知城市，每次查完以概率 w 多走一步
-function stepsSim(N, f, w, trials, seed) {
-  const r = rng(seed), hist = new Map(); let sum = 0; const all = [];
-  for (let t = 0; t < trials; t++) {
-    let steps = 1;
-    for (let i = 0; i < N; i++) { if (r() < f) continue; steps++; if (r() < w) steps++; }
-    hist.set(steps, (hist.get(steps) || 0) + 1); sum += steps; all.push(steps);
-  }
+// 04：workflow 固定 N+1 步；agent 以概率 f 跳过一个城市，查过后以概率 g 再查一遍
+function stepsSim(N, f, g, trials, seed) {
+  const r = rng(seed), hist = new Map(), all = []; let sum = 0;
+  for (let t = 0; t < trials; t++) { let s = 1; for (let i = 0; i < N; i++) { if (r() < f) continue; s++; if (r() < g) s++; } hist.set(s, (hist.get(s) || 0) + 1); sum += s; all.push(s); }
   all.sort((a, b) => a - b);
-  return { hist, mean: sum / trials, min: all[0], max: all[all.length - 1], p95: all[Math.floor(0.95 * (trials - 1))], meanExact: N * (1 - f) * (1 + w) + 1, workflow: N + 1 };
+  return { hist, mean: sum / trials, exact: N * (1 - f) * (1 + g) + 1, min: all[0], max: all[trials - 1], p95: all[Math.ceil(0.95 * trials) - 1], workflow: N + 1, slower: all.filter((s) => s > N + 1).length / trials };
 }
 /* ===== /CORE ===== */
 
-const $ = (s) => document.querySelector(s);
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (n) => Math.round(n).toLocaleString('en-US');
-const pct = (v) => (v * 100).toFixed(1) + '%';
-function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H]; }
-function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
-function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
-function niceMax(v) { const e = 10 ** Math.floor(Math.log10(v || 1)); const m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e; }
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), pct = (v) => (v * 100).toFixed(1) + '%';
+const short = (v) => v >= 1e8 ? +(v / 1e8).toFixed(1) + ' 亿' : v >= 1e4 ? +(v / 1e4).toFixed(1) + ' 万' : fmt(v);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const tex = (s, display = false) => katex.renderToString(s, { displayMode: display, throwOnError: false });
+const T3 = (n) => fmt(n).replace(/,/g, '{,}');
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+$$('.kx').forEach((e) => (e.innerHTML = tex(e.dataset.x)));
+/* SVG 小工具：和正文配图（toy.py）同一套画法，颜色只用 CSS 变量，切换深浅色不用重画 */
+const V = (c) => `style="fill:var(--${c})"`;
+const tx = (x, y, s, col = 'fg', size = 15, anchor = 'start', bold = 0, it = 0) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${anchor}"${bold ? ' font-weight="600"' : ''}${it ? ' font-style="italic"' : ''} ${V(col)}>${esc(s)}</text>`;
+const ln = (x1, y1, x2, y2, col = 'line', w = 1.5, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const rc = (x, y, w, h, col, rx = 3, op = 1) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .5).toFixed(1)}" height="${Math.max(h, .5).toFixed(1)}" rx="${rx}" style="fill:var(--${col});fill-opacity:${op}"/>`;
+const pl = (pts, col, w = 2.5) => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${col});stroke-width:${w}"/>`;
+const dot = (x, y, col, r = 4.5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${V(col)}/>`;
+const hd = (x, y, a, col) => { const L = 10, k = .42; return `<path d="M${x} ${y} L${(x - L * Math.cos(a - k)).toFixed(1)} ${(y - L * Math.sin(a - k)).toFixed(1)} L${(x - L * Math.cos(a + k)).toFixed(1)} ${(y - L * Math.sin(a + k)).toFixed(1)} z" ${V(col)}/>`; };
+const ar = (x1, y1, x2, y2, col = 'muted', w = 2) => { const a = Math.atan2(y2 - y1, x2 - x1); return ln(x1, y1, x2 - 8 * Math.cos(a), y2 - 8 * Math.sin(a), col, w) + hd(x2, y2, a, col); };
+function niceMax(v) { const e = 10 ** Math.floor(Math.log10(v || 1)), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 4 ? 4 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * e; }
+const ticks = (n) => { const st = n <= 6 ? 1 : n <= 12 ? 2 : n <= 25 ? 5 : 10, a = []; for (let i = st; i <= n; i += st) a.push(i); if (a[0] !== 1) a.unshift(1); return a; };
 
-/* ---------- 循环流程图（00 与 05 共用） ---------- */
-function loopDiagram(id, active, opts = {}) {
-  const fg = css('--fg'), mu = css('--muted'), li = css('--line'), acc = css('--accent'), ok = css('--ok'), warn = css('--warn'), paper = css('--paper');
-  const nodes = { model: [110, 50, '模型：读整个数组，输出'], check: [110, 125, '输出里有 tool_use？'], exec: [110, 200, 'harness 执行工具'], append: [110, 275, '追加 tool_result'], done: [330, 125, '最终回答'] };
-  const box = (k, label, w = 190) => { const [x, y] = nodes[k]; const on = active === k; const col = k === 'done' ? ok : acc; return `<rect x="${x - w / 2}" y="${y - 18}" width="${w}" height="36" rx="6" fill="${on ? col : paper}" stroke="${on ? col : li}" stroke-width="${on ? 2 : 1.2}"/><text x="${x}" y="${y + 5}" font-size="13" text-anchor="middle" fill="${on ? '#fff' : fg}">${label}</text>`; };
-  const arrow = (x1, y1, x2, y2, col, label) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.6" marker-end="url(#ah)"/>${label ? `<text x="${(x1 + x2) / 2 + 6}" y="${(y1 + y2) / 2 + 4}" font-size="12" fill="${col}">${label}</text>` : ''}`;
-  let s = `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${mu}"/></marker></defs>`;
-  s += `<rect x="4" y="4" width="412" height="292" rx="10" fill="none" stroke="${li}" stroke-dasharray="4 4"/><text x="16" y="24" font-size="11" fill="${mu}" letter-spacing="1">HARNESS（模型外面的程序）</text>`;
-  s += arrow(110, 68, 110, 105, mu) + arrow(110, 143, 110, 180, mu, '是') + arrow(110, 218, 110, 255, mu);
-  s += `<path d="M15,275 L8,275 L8,50 L13,50" fill="none" stroke="${active === 'append' ? acc : mu}" stroke-width="1.6" marker-end="url(#ah)"/>`;
-  s += `<line x1="205" y1="125" x2="232" y2="125" stroke="${mu}" stroke-width="1.6" marker-end="url(#ah)"/><text x="212" y="118" font-size="12" fill="${mu}">否</text>`;
-  s += box('model', nodes.model[2]) + box('check', nodes.check[2]) + box('exec', nodes.exec[2]) + box('append', nodes.append[2]) + box('done', nodes.done[2], 110);
-  if (opts.loops != null) s += `<text x="330" y="275" font-size="12" fill="${mu}" text-anchor="middle">已转 ${opts.loops} 圈</text>`;
-  $(id).innerHTML = s;
+/* ---------- 循环流程图（00 与 05 共用，和正文图 1 同一张） ---------- */
+function loopDiagram(id, active) {
+  const X = 250, W = 200, ys = { model: 30, check: 122, exec: 200, append: 278 };
+  const nb = (k, s, col, x = X, w = W, y = ys[k]) => { const on = active === k; return `<rect x="${x - w / 2}" y="${y - 19}" width="${w}" height="38" rx="6" style="fill:${on ? `var(--${col})` : 'var(--paper)'};stroke:var(--${col});stroke-width:2"/><text x="${x}" y="${y + 5.5}" font-size="15" font-weight="600" text-anchor="middle" style="fill:${on ? 'var(--bg)' : col === 'muted' ? 'var(--fg)' : `var(--${col})`}">${s}</text>`; };
+  let b = `<rect x="10" y="57" width="460" height="257" rx="10" style="fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 5"/>` + tx(460, 304, '模型外面的程序', 'muted', 14, 'end');
+  b += ar(X, 49, X, 103) + tx(X + 10, 80, '③ 回复追加进数组', 'muted', 14) + ar(X, 141, X, 181) + tx(X + 10, 165, '有', 'muted', 14) + ar(X, 219, X, 259);
+  b += ln(X - W / 2, 278, 34, 278, 'muted', 2) + ln(34, 278, 34, 30, 'muted', 2) + ar(33, 30, X - W / 2, 30);
+  b += ar(34, 4, 34, 27) + tx(44, 17, '① 用户的问题', active === 'start' ? 'accent' : 'muted', 14, 'start', active === 'start');
+  b += tx(44, 172, '② 把整个', 'muted', 14) + tx(44, 192, '数组发给', 'muted', 14) + tx(44, 212, '模型', 'muted', 14) + ar(X + W / 2, 122, 384, 122, 'warn') + tx(366, 112, '没有', 'warn', 14, 'middle');
+  b += nb('model', '模型写出回复', 'accent') + nb('check', '④ 有便条吗？', 'muted') + nb('exec', '⑤ 程序执行工具', 'ok') + nb('append', '⑥ 结果追加进数组', 'muted') + nb('done', '退出', 'warn', 423, 78, 122);
+  $(id).innerHTML = b;
 }
 
 /* ---------- 00 最小循环 ---------- */
 const s0 = { ev: [], i: 0, timer: 0 };
-for (const id of ['#c0a', '#c0b']) $(id).innerHTML = Object.keys(TEMPS).map((c) => `<option>${c}</option>`).join('');
+for (const id of ['#c0a', '#c0b']) $(id).innerHTML = Object.keys(TOY.cities).map((c) => `<option>${c}</option>`).join('');
 $('#c0b').value = '上海';
-function reset0() { clearTimeout(s0.timer); s0.timer = 0; $('#auto0').textContent = '自动播放'; s0.ev = planEvents($('#c0a').value, $('#c0b').value); s0.i = 0; draw0(); }
+function stop0() { clearTimeout(s0.timer); s0.timer = 0; $('#auto0').textContent = '自动播放'; }
+function reset0() { stop0(); s0.ev = planEvents($('#c0a').value, $('#c0b').value, $('#th0').checked); s0.i = 0; $('#code0').innerHTML = TOY.code.map(([st, l]) => `<span data-s="${st}">${esc(l.replace('北京和上海', $('#c0a').value + '和' + $('#c0b').value)) || ' '}</span>`).join(''); draw0(); }
 function step0() { if (s0.i < s0.ev.length - 1) { s0.i++; draw0(); } }
 function auto0() {
-  if (s0.timer) { clearTimeout(s0.timer); s0.timer = 0; $('#auto0').textContent = '自动播放'; return; }
+  if (s0.timer) return stop0();
   if (s0.i >= s0.ev.length - 1) { s0.i = 0; draw0(); }
   $('#auto0').textContent = '暂停';
-  const tick = () => { step0(); if (s0.i < s0.ev.length - 1) s0.timer = setTimeout(tick, 1100); else { s0.timer = 0; $('#auto0').textContent = '自动播放'; } };
-  s0.timer = setTimeout(tick, 1100);
+  const tick = () => { step0(); if (s0.i < s0.ev.length - 1) s0.timer = setTimeout(tick, 1300); else stop0(); };
+  s0.timer = setTimeout(tick, 700);
 }
 function renderMsg(m, isNew) {
-  const role = m.role === 'user' && Array.isArray(m.content) ? 'tool' : m.role;
-  let body;
-  if (typeof m.content === 'string') body = esc(m.content);
-  else body = m.content.map((c) => c.type === 'text' ? `<span class="th">text: ${esc(c.text)}</span>` : c.type === 'tool_use' ? `<span class="tu">tool_use: ${c.name}(${esc(JSON.stringify(c.input))})</span>` : `<span class="tr">tool_result[${c.tool_use_id}]: ${esc(c.content)}</span>`).join('\n');
-  if (m.stop_reason) body += `\n<span class="th">stop_reason: ${m.stop_reason}</span>`;
-  return `<div class="msg ${role}${isNew ? ' new' : ''}"><span class="role">${m.role}${role === 'tool' ? ' (tool_result)' : ''}</span>${body}</div>`;
+  const tool = Array.isArray(m.content) && m.content[0].type === 'tool_result';
+  const body = typeof m.content === 'string' ? esc(m.content) : m.content.map((c) => c.type === 'text' ? `<span>${esc(c.text)}</span>` : c.type === 'tool_use' ? `<span class="tu">tool_use ${c.id}\n${c.name}(${esc(JSON.stringify(c.input))})</span>` : `<span class="tr">tool_result ${c.tool_use_id}\n${esc(c.content)}</span>`).join('\n');
+  const who = tool ? '工具的结果，程序填的' : m.role === 'user' ? '用户' : '模型';
+  return `<div class="msg ${tool ? 'tool' : m.role}${isNew ? ' new' : ''}"><span class="role">${m.role} · ${who}<span class="tk">${m.tk}</span></span>${body}</div>`;
 }
 function draw0() {
-  const e = s0.ev[s0.i], prev = s0.ev[s0.i - 1];
-  const loops = e.loops ?? (prev && prev.loops) ?? 0;
-  loopDiagram('#fig0', e.stage === 'start' ? 'model' : e.stage === 'done' ? 'done' : e.stage, { loops });
-  $('#stage0').innerHTML = `${s0.i + 1} / ${s0.ev.length} · ${e.text}`;
-  const n = e.msgs.length, prevN = prev ? prev.msgs.length : 0;
-  $('#msgs0').innerHTML = e.msgs.map((m, i) => renderMsg(m, i >= prevN && n > prevN)).join('');
-  const box = $('#msgs0'); box.scrollTop = box.scrollHeight;
-  $('#r0a').textContent = loops; $('#r0b').textContent = n; $('#r0c').textContent = fmt(JSON.stringify(e.msgs).length);
+  const e = s0.ev[s0.i], prevN = s0.i ? s0.ev[s0.i - 1].msgs.length : 0;
+  loopDiagram('#fig0', e.stage);
+  $$('#code0 span').forEach((l) => l.classList.toggle('on', l.dataset.s === e.stage));
+  $('#stage0').innerHTML = `<b>${s0.i + 1} / ${s0.ev.length}</b>　${esc(e.text)}`;
+  const box = $('#msgs0');
+  box.innerHTML = `<div class="msg sys"><span class="role">system + tools<span class="tk">${TOY.sys}</span></span>系统提示和工具清单</div>` + e.msgs.map((m, i) => renderMsg(m, i >= prevN)).join('');
+  box.scrollTop = box.scrollHeight;
+  $('#r0a').textContent = e.round || '–'; $('#r0b').textContent = e.msgs.length; $('#r0c').textContent = e.cur ? fmt(e.cur) : '–'; $('#r0d').textContent = fmt(e.sent);
   $('#next0').disabled = s0.i >= s0.ev.length - 1;
 }
-$('#next0').addEventListener('click', step0); $('#auto0').addEventListener('click', auto0); $('#reset0').addEventListener('click', reset0);
-$('#c0a').addEventListener('change', reset0); $('#c0b').addEventListener('change', reset0);
+$('#next0').addEventListener('click', () => { stop0(); step0(); }); $('#auto0').addEventListener('click', auto0); $('#reset0').addEventListener('click', reset0); $('#th0').addEventListener('change', reset0);
+/* 两个城市不能相同：选重了就把另一个换掉 */
+for (const [me, other] of [['#c0a', '#c0b'], ['#c0b', '#c0a']]) $(me).addEventListener('change', () => { if ($(me).value === $(other).value) $(other).value = Object.keys(TOY.cities).find((c) => c !== $(me).value); reset0(); });
 
-/* ---------- 01 token 累积 ---------- */
-const C0 = 800, M1 = 80;
+/* ---------- 01 发送总量 ---------- */
+const KS = [TOY.k, 100, 200, 400, 1000, 2000, 4000], CS = [TOY.c0, 1000, 3000, 10000, 30000]; let W1 = 1.25;
+$('#w1').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; W1 = +b.dataset.v; $$('#w1 button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw1(); });
+function frame(W, H, l, r, t, b, ymax, yf) { const Y = (v) => t + (1 - v / ymax) * (H - t - b); let s = ''; for (let g = 0; g <= 4; g++) { const v = ymax * g / 4; s += ln(l, Y(v), W - r, Y(v), 'line', 1) + tx(l - 7, Y(v) + 5, yf(v), 'muted', 13, 'end'); } return [s, Y]; }
 function draw1() {
-  const k = +$('#k1').value, n = +$('#n1').value, r = +$('#r1').value;
-  $('#k1v').textContent = k; $('#n1v').textContent = n; $('#r1v').textContent = r.toFixed(2);
-  const T = tokenSeries(C0, k, M1, n, r);
-  const mu = css('--muted'), li = css('--line'), warn = css('--warn'), acc = css('--accent');
-  const W = 400, H = 260, pl = 58, pr = 10, pt = 12, pb = 28, fs = 12;
-  // 左：每步上下文（阶梯）
-  let s = ''; const ymax = niceMax(T.ctx[n - 1] * 1.05), Y = (v) => pt + (1 - v / ymax) * (H - pt - pb), X = (i) => pl + (i - 1) / Math.max(n, 2) * (W - pl - pr), bw = (W - pl - pr) / Math.max(n, 2);
-  for (let g = 0; g <= 4; g++) { const v = ymax * g / 4; s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${fmt(v)}</text>`; }
-  T.ctx.forEach((c, i) => s += `<rect x="${X(i + 1) + 1}" y="${Y(c)}" width="${Math.max(1, bw - 2)}" height="${Y(0) - Y(c)}" fill="${warn}" fill-opacity="0.85"/>`);
-  [1, Math.ceil(n / 2), n].forEach((i) => s += `<text x="${X(i) + bw / 2}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${i}</text>`);
+  const k = KS[+$('#k1').value], c0 = CS[+$('#z1').value], n = +$('#n1').value, r = +$('#r1').value, d = k + TOY.m;
+  $('#k1v').textContent = fmt(k); $('#z1v').textContent = fmt(c0); $('#n1v').textContent = n; $('#r1v').textContent = +r.toFixed(3);
+  const Q = tokenSeries(c0, d, n, r, W1), W = 480, H = 280, L = 66, R = 12, t = 14, b = 30;
+  let [s, Y] = frame(W, H, L, R, t, b, niceMax(Q.ctx[n - 1]), short); const bw = (W - L - R) / Math.max(n, 3);
+  Q.ctx.forEach((c, i) => { const old = i ? Q.ctx[i - 1] : 0, x = L + i * bw + bw * .1, w = bw * .8; if (old) s += rc(x, Y(old), w, Y(0) - Y(old), 'line', 1); s += rc(x, Y(c), w, Y(old) - Y(c), 'warn', 1); });
+  ticks(n).forEach((i) => (s += tx(L + (i - .5) * bw, H - 9, String(i), 'muted', 13, 'middle')));
   $('#fig1a').innerHTML = s;
-  // 右：累计（面积 + 线）
-  s = ''; const ymax2 = niceMax(T.total * 1.05), Y2 = (v) => pt + (1 - v / ymax2) * (H - pt - pb), X2 = (i) => pl + (i - 1) / Math.max(n - 1, 1) * (W - pl - pr);
-  for (let g = 0; g <= 4; g++) { const v = ymax2 * g / 4; s += `<line x1="${pl}" y1="${Y2(v)}" x2="${W - pr}" y2="${Y2(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y2(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1000 ? Math.round(v / 1000) + 'k' : fmt(v)}</text>`; }
-  const ptsA = T.cum.map((v, i) => [X2(i + 1), Y2(v)]), ptsB = T.cumC.map((v, i) => [X2(i + 1), Y2(v)]);
-  if (n > 1) s += `<path d="M${ptsA[0][0]},${Y2(0)} ${ptsA.map((p) => 'L' + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')} L${ptsA[n - 1][0]},${Y2(0)} z" fill="${warn}" fill-opacity="0.15"/>`;
-  s += polyline(ptsA, warn, 2.5) + polyline(ptsB, acc, 2.5);
-  if (n === 1) s += `<circle cx="${ptsA[0][0]}" cy="${ptsA[0][1]}" r="4" fill="${warn}"/><circle cx="${ptsB[0][0]}" cy="${ptsB[0][1]}" r="4" fill="${acc}"/>`;
-  [1, Math.ceil(n / 2), n].forEach((i) => s += `<text x="${X2(i)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${i}</text>`);
+  [s, Y] = frame(W, H, L, R, t, b, niceMax(Math.max(Q.S, Q.B)), short); const X = (i) => L + (n > 1 ? (i - 1) / (n - 1) : .5) * (W - L - R);
+  if (n > 1) s += pl(Q.cum.map((v, i) => [X(i + 1), Y(v)]), 'warn') + pl(Q.bill.map((v, i) => [X(i + 1), Y(v)]), 'fg');
+  s += dot(X(n), Y(Q.S), 'warn') + dot(X(n), Y(Q.B), 'fg');
+  ticks(n).forEach((i) => (s += tx(X(i), H - 9, String(i), 'muted', 13, i === n && n > 1 ? 'end' : 'middle')));
   $('#fig1b').innerHTML = s;
-  $('#r1a').textContent = fmt(T.ctx[n - 1]); $('#r1b').textContent = fmt(T.total); $('#r1c').textContent = fmt(T.totalC); $('#r1d').textContent = pct(1 - T.totalC / T.total);
+  $('#eq1').innerHTML = tex(`\\begin{aligned} S_{${n}} &= ${n}\\times ${T3(c0)} + ${T3(d)}\\times ${T3(n * (n - 1) / 2)} \\\\ &= ${T3(Q.S)} \\\\ B_{${n}} &= ${W1}\\times ${T3(Q.ctx[n - 1])} + ${+r.toFixed(3)}\\times ${T3(Q.S - Q.ctx[n - 1])} \\\\ &\\approx ${T3(Q.B)} \\end{aligned}`, true);
+  $('#r1a').textContent = fmt(Q.ctx[n - 1]); $('#r1b').textContent = fmt(Q.S); $('#r1c').textContent = fmt(Q.B); $('#r1d').textContent = pct(1 - Q.B / Q.S);
+  const usd = (v) => { const u = v * TOY.price / 1e6; return u >= 1 ? u.toFixed(2) : u >= .1 ? u.toFixed(3) : u.toFixed(4); }; $('#r1e').textContent = `${usd(Q.S)} / ${usd(Q.B)}`;
 }
-['#k1', '#n1', '#r1'].forEach((id) => $(id).addEventListener('input', draw1));
+['#k1', '#z1', '#n1', '#r1'].forEach((id) => $(id).addEventListener('input', draw1));
 
 /* ---------- 02 终止条件 ---------- */
+const NAMES = ['北京', '上海', '合肥', '纽约', '广州', '成都', '武汉', '西安', '伦敦', '东京', '巴黎', '深圳'];
 function draw2() {
-  const need = +$('#need2').value, mx = +$('#max2').value, bud = +$('#bud2').value * 1000, stuck = $('#stuck2').checked;
-  $('#need2v').textContent = need; $('#max2v').textContent = mx; $('#bud2v').textContent = bud / 1000 + 'k';
-  const A = stopAnalysis(need, mx, bud, stuck);
-  const mu = css('--muted'), li = css('--line'), warn = css('--warn'), acc = css('--accent'), ok = css('--ok'), fg = css('--fg');
-  const [W, H] = vb('#fig2', 800, 260, 420, 300), pl = 54, pr = 14, pt = 30, pb = 30, fs = W < 600 ? 14 : 12;
-  const shown = Math.min(60, Math.max(mx, Math.min(A.finalAt, 60), Math.min(A.budgetAt, 60)) + 3);
-  const ymax = niceMax(Math.max(A.cums[shown - 1], bud) * 1.05), Y = (v) => pt + (1 - v / ymax) * (H - pt - pb), X = (i) => pl + (i - 0.5) / shown * (W - pl - pr);
-  let s = '';
-  for (let g = 0; g <= 4; g++) { const v = ymax * g / 4; s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'}</text>`; }
-  s += `<line x1="${pl}" y1="${Y(bud)}" x2="${W - pr}" y2="${Y(bud)}" stroke="${acc}" stroke-dasharray="5 4"/><text x="${W - pr}" y="${Y(bud) - 5}" font-size="${fs}" fill="${acc}" text-anchor="end">预算 ${bud / 1000}k</text>`;
-  const bw = (W - pl - pr) / shown;
-  A.cums.slice(0, shown).forEach((c, i) => { const n = i + 1, past = n > A.stopAt; s += `<rect x="${X(n) - bw * 0.4}" y="${Y(c)}" width="${bw * 0.8}" height="${Y(0) - Y(c)}" fill="${past ? li : warn}" fill-opacity="${past ? 0.6 : 0.85}"/>`; });
-  const vline = (at, col, label, dy) => { if (at === Infinity || at > shown) { s += `<text x="${W - pr}" y="${pt - 16 + dy}" font-size="${fs}" fill="${col}" text-anchor="end">${label}：不会触发</text>`; return; } s += `<line x1="${X(at)}" y1="${pt - 4}" x2="${X(at)}" y2="${Y(0)}" stroke="${col}" stroke-width="2"/><text x="${X(at) + 5}" y="${pt - 16 + dy}" font-size="${fs}" fill="${col}">${label}</text>`; };
-  vline(A.finalAt, ok, '模型给出回答', 0); vline(mx, warn, '最大步数', 12); vline(A.budgetAt, acc, '预算用完', 24);
-  s += `<circle cx="${X(A.stopAt)}" cy="${Y(A.cums[A.stopAt - 1])}" r="6" fill="${fg}"/>`;
-  [1, Math.ceil(shown / 2), shown].forEach((i) => s += `<text x="${X(i)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${i}</text>`);
+  const need = +$('#need2').value, mx = +$('#max2').value, bud = +$('#bud2').value, stuck = $('#stuck2').checked, ron = $('#repon2').checked, rep = +$('#rep2').value;
+  $('#need2v').textContent = need; $('#max2v').textContent = mx; $('#bud2v').textContent = fmt(bud); $('#rep2v').textContent = rep; $('#rep2').disabled = !ron;
+  const A = stopAnalysis(need, mx, bud, stuck, ron ? rep : 0), fin = Object.values(A.at).filter((v) => v <= 45);
+  const shown = Math.min(46, Math.max(4, ...fin) + 1), W = 480, H = 310, L = 62, R = 12, t = 96, b = shown <= 12 ? 66 : 30;
+  const ymax = niceMax(A.cums[shown - 1]); let [s, Y] = frame(W, H, L, R, t, b, ymax, short);
+  const bw = (W - L - R) / shown, X = (i) => L + (i - .5) * bw;
+  for (let i = 1; i <= shown; i++) s += rc(X(i) - bw * .36, Y(A.cums[i - 1]), bw * .72, Y(0) - Y(A.cums[i - 1]), i > A.stopAt ? 'line' : 'warn', 1);
+  if (bud <= ymax) s += ln(L, Y(bud), W - R, Y(bud), 'fg', 1.6, '6 4');
+  if (shown <= 12) { for (let i = 1; i <= shown; i++) { const fine = i < need || (!stuck && i === need), end = !stuck && i > need; s += tx(X(i), H - b + 19, String(i), 'muted', 13, 'middle') + tx(X(i), H - b + 38, end ? (i === need + 1 ? '回答' : '') : NAMES[Math.min(i, need) - 1], 'accent', shown > 9 ? 11 : 13, 'middle') + tx(X(i), H - b + 56, end ? '' : fine ? '✓' : '超时', fine ? 'ok' : 'muted', shown > 9 ? 11 : 13, 'middle'); } s += tx(L - 7, H - b + 19, '圈数', 'muted', 13, 'end') + tx(L - 7, H - b + 38, '便条查', 'muted', 13, 'end') + tx(L - 7, H - b + 56, '结果', 'muted', 13, 'end'); }
+  else ticks(shown).forEach((i) => (s += tx(X(i), H - 9, String(i), 'muted', 13, 'middle')));
+  /* 四种停法各占一行标签，标签不会互相压住 */
+  const rows = [['final', '模型写完了', 'accent'], ['repeat', `重复 ${rep} 次`, 'fg'], ['budget', `超预算 ${fmt(bud)}`, 'fg'], ['max', `${mx} 圈到头`, 'fg']].filter(([k]) => k !== 'repeat' || ron);
+  rows.forEach(([k, lab, col], j) => { const at = A.at[k], y = 16 + j * 20; if (at > shown) { s += tx(L, y, `${lab}：${at === Infinity ? '不会触发' : `要到第 ${at} 圈`}`, 'muted', 13); return; } const right = X(at) > W * .6; s += ln(X(at), y - 9, X(at), Y(A.cums[at - 1]) - 3, col, 2) + hd(X(at), Y(A.cums[at - 1]) - 2, Math.PI / 2, col) + tx(X(at) + (right ? -7 : 7), y, lab, col, 14, right ? 'end' : 'start', k === A.reason); });
   $('#fig2').innerHTML = s;
-  const names = { final: '模型给出最终回答', max: '达到最大步数', budget: 'token 预算用完' };
-  $('#r2a').textContent = A.stopAt; $('#r2b').textContent = names[A.reason]; $('#r2bw').className = 'ro ' + (A.reason === 'final' ? 'ok' : A.reason === 'max' ? 'warn' : 'acc');
-  $('#r2c').textContent = fmt(A.spent);
-  $('#r2d').textContent = stuck ? '永远转下去' : `第 ${A.finalAt} 圈正常停`;
+  const names = { final: '模型写完了', max: '步数用完', budget: '预算用完', repeat: '写了重复的便条' };
+  $('#r2a').textContent = A.stopAt; $('#r2b').textContent = names[A.reason]; $('#r2bw').className = 'ro ' + (A.reason === 'final' ? 'acc' : '');
+  $('#r2c').textContent = fmt(A.spent); $('#r2d').textContent = stuck ? '永远转下去' : `第 ${need + 1} 圈正常结束`;
 }
-['#need2', '#max2', '#bud2'].forEach((id) => $(id).addEventListener('input', draw2)); $('#stuck2').addEventListener('change', draw2);
+['#need2', '#max2', '#bud2', '#rep2'].forEach((id) => $(id).addEventListener('input', draw2)); ['#stuck2', '#repon2'].forEach((id) => $(id).addEventListener('change', draw2));
 
 /* ---------- 03 失败处理 ---------- */
 function draw3() {
-  const p = +$('#p3').value, N = +$('#n3').value, R = +$('#rr3').value, q = +$('#q3').value;
-  $('#p3v').textContent = p.toFixed(2); $('#n3v').textContent = N; $('#rr3v').textContent = R; $('#q3v').textContent = q.toFixed(2);
-  const F = failureSim(p, N, R, q, 20000, 7);
-  const mu = css('--muted'), li = css('--line'), fg = css('--fg'), cols = { give: css('--warn'), retry: css('--accent'), swap: css('--ok') };
-  const [W, H] = vb('#fig3', 800, 260, 420, 280), pl = 54, pr = 14, pt = 16, pb = 46, fs = W < 600 ? 14 : 13;
-  const Y = (v) => pt + (1 - v) * (H - pt - pb); let s = '';
-  [0, 0.25, 0.5, 0.75, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${v * 100}%</text>`);
-  const keys = ['give', 'retry', 'swap'], labels = ['直接放弃', '回给模型重试', '换工具'], bw = (W - pl - pr) / 3;
-  keys.forEach((k, i) => { const x = pl + i * bw + bw * 0.25, w = bw * 0.5, v = F.sim[k], e = F.exact[k];
-    s += `<rect x="${x}" y="${Y(v)}" width="${w}" height="${Y(0) - Y(v)}" fill="${cols[k]}" fill-opacity="0.85"/><line x1="${x - 8}" y1="${Y(e)}" x2="${x + w + 8}" y2="${Y(e)}" stroke="${fg}" stroke-width="1.5"/>`;
-    s += `<text x="${x + w / 2}" y="${Y(v) - 6}" font-size="${fs + 1}" fill="${fg}" text-anchor="middle">${pct(v)}</text><text x="${x + w / 2}" y="${H - 24}" font-size="${fs}" fill="${mu}" text-anchor="middle">${labels[i]}</text>`;
-    s += `<text x="${x + w / 2}" y="${H - 8}" font-size="${fs - 1}" fill="${mu}" text-anchor="middle">平均 ${F.calls[k].toFixed(2)} 次调用</text>`; });
+  const p = +$('#p3').value, n = +$('#n3').value, R = +$('#rr3').value, q = +$('#q3').value;
+  $('#p3v').textContent = p.toFixed(2); $('#n3v').textContent = n; $('#rr3v').textContent = R; $('#q3v').textContent = q.toFixed(2);
+  const F = failureSim(p, n, R, q, 20000, 7), W = 480, H = 280, L = 54, r = 12, keys = [['give', '直接放弃', 'warn'], ['retry', '回给模型重试', 'accent'], ['swap', '换工具', 'ok']];
+  let [s, Y] = frame(W, H, L, r, 26, 34, 1, (v) => v * 100 + '%'); const bw = (W - L - r) / 3;
+  keys.forEach(([k, lab, col], i) => { const x = L + i * bw + bw * .24, w = bw * .52, v = F.sim[k], e = F.exact[k]; s += rc(x, Y(v), w, Y(0) - Y(v), col) + ln(x - 9, Y(e), x + w + 9, Y(e), 'fg', 2) + tx(x + w / 2, Math.min(Y(v), Y(e)) - 8, pct(v), 'fg', 15, 'middle', 1) + tx(x + w / 2, H - 11, lab, col, 15, 'middle'); });
   $('#fig3').innerHTML = s;
-  $('#r3a').textContent = pct(F.sim.give); $('#r3b').textContent = pct(F.sim.retry); $('#r3c').textContent = pct(F.sim.swap);
-  $('#r3d').textContent = `${F.calls.give.toFixed(2)} / ${F.calls.retry.toFixed(2)} / ${F.calls.swap.toFixed(2)}`;
+  [s, Y] = frame(W, H, L, r, 26, 34, 1, (v) => v * 100 + '%'); const X = (i) => L + i / 20 * (W - L - r);
+  s += ln(X(n), Y(1), X(n), Y(0), 'muted', 1.5, '4 4'); const E = Array.from({ length: 21 }, (_, i) => exact3(p, i, R, q));
+  keys.forEach(([k, , col]) => (s += pl(E.map((e, i) => [X(i), Y(e[k])]), col) + dot(X(n), Y(E[n][k]), col)));
+  [0, 5, 10, 15, 20].forEach((i) => (s += tx(X(i), H - 11, String(i), 'muted', 13, i === 20 ? 'end' : 'middle')));
+  $('#fig3b').innerHTML = s;
+  const both = (k) => `${pct(F.sim[k])}`; $('#r3a').textContent = both('give'); $('#r3b').textContent = both('retry'); $('#r3c').textContent = both('swap');
+  $('#r3d').textContent = `${F.calls.give.toFixed(1)} / ${F.calls.retry.toFixed(1)} / ${F.calls.swap.toFixed(1)}`;
 }
 ['#p3', '#n3', '#rr3', '#q3'].forEach((id) => $(id).addEventListener('input', draw3));
 
-/* ---------- 04 workflow vs agent ---------- */
+/* ---------- 04 workflow 与 agent ---------- */
 function draw4() {
-  const N = +$('#n4').value, f = +$('#f4').value, w = +$('#w4').value;
-  $('#n4v').textContent = N; $('#f4v').textContent = f.toFixed(2); $('#w4v').textContent = w.toFixed(2);
-  const S = stepsSim(N, f, w, 5000, 11);
-  const mu = css('--muted'), li = css('--line'), acc = css('--accent');
-  const [W, H] = vb('#fig4', 800, 260, 420, 280), pl = 50, pr = 14, pt = 16, pb = 30, fs = W < 600 ? 14 : 12;
-  const xmax = Math.max(S.max, S.workflow) + 1, xmin = 1, bins = xmax - xmin + 1, bw = (W - pl - pr) / bins;
-  let top = 0; S.hist.forEach((c) => top = Math.max(top, c / 5000)); top = Math.max(top, 1);
-  const Y = (v) => pt + (1 - v / top) * (H - pt - pb), X = (k) => pl + (k - xmin) * bw; let s = '';
-  [0, 0.25, 0.5, 0.75, 1].forEach((v) => { if (v <= top) s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${v * 100}%</text>`; });
-  s += `<rect x="${X(S.workflow) + bw * 0.08}" y="${Y(1)}" width="${bw * 0.4}" height="${Y(0) - Y(1)}" fill="${mu}" fill-opacity="0.8"/>`;
-  S.hist.forEach((c, k) => s += `<rect x="${X(k) + bw * 0.52}" y="${Y(c / 5000)}" width="${bw * 0.4}" height="${Y(0) - Y(c / 5000)}" fill="${acc}" fill-opacity="0.85"/>`);
-  for (let k = xmin; k <= xmax; k++) s += `<text x="${X(k) + bw / 2}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${k}</text>`;
+  const N = +$('#n4').value, f = +$('#f4').value, g = +$('#w4').value;
+  $('#n4v').textContent = N; $('#f4v').textContent = f.toFixed(2); $('#w4v').textContent = g.toFixed(2);
+  const S = stepsSim(N, f, g, 5000, 11), W = 480, H = 250, L = 50, R = 10, hi = Math.max(2 * N + 1, S.workflow), bw = (W - L - R) / hi;
+  let [s, Y] = frame(W, H, L, R, 24, 30, 1, (v) => v * 100 + '%');
+  for (let k = 1; k <= hi; k++) {
+    const x = L + (k - 1) * bw, v = (S.hist.get(k) || 0) / 5000;
+    if (k === S.workflow) s += rc(x + bw * .06, Y(1), bw * .38, Y(0) - Y(1), 'muted', 2, .75) + (N <= 3 ? tx(x + bw * .25, Y(1) - 7, '100%', 'muted', 13, 'middle') : '');
+    if (v) s += rc(x + bw * .54, Y(v), bw * .38, Y(0) - Y(v), 'accent', 2) + (N <= 3 ? tx(x + bw * .73, Y(v) - 7, pct(v), 'accent', 13, 'middle') : '');
+    if (hi <= 9 || k % 2) s += tx(x + bw / 2, H - 10, String(k), 'muted', 13, 'middle');
+  }
   $('#fig4').innerHTML = s;
-  $('#r4a').textContent = S.workflow; $('#r4b').textContent = S.mean.toFixed(2); $('#r4c').textContent = `${S.min} / ${S.p95} / ${S.max}`;
+  $('#r4a').textContent = S.workflow; $('#r4b').textContent = `${S.mean.toFixed(2)} / ${S.exact.toFixed(2)}`; $('#r4c').textContent = `${S.min} / ${S.p95} / ${S.max}`; $('#r4d').textContent = pct(S.slower);
 }
 ['#n4', '#f4', '#w4'].forEach((id) => $(id).addEventListener('input', draw4));
 
 /* ---------- 05 ReAct 轨迹 ---------- */
+const TH = thoughts('北京', '上海');
 const TRACE = [
-  ['q', 'Question:', '北京和上海现在哪个更热？差多少？', 'model', '用户的问题，消息数组里的第一条（role = user）。循环从这里开始：把数组发给模型。'],
-  ['t', 'Thought 1:', '要比较两个城市，先查北京的温度。', 'model', '<b>模型输出</b>的前半段：写下推理（Reason）。ReAct 要求先想再做，这段文字留在消息数组里，下一圈模型还会读到它。'],
-  ['a', 'Action 1:', 'get_temperature[北京]', 'check', '<b>模型输出</b>的后半段：行动（Act）。在消息 API 里就是那条 tool_use；harness 看到它，判断「有 tool_use」，留在循环里。'],
-  ['o', 'Observation 1:', '22 °C', 'append', '<b>harness</b> 执行工具后得到的结果，以 tool_result（role = user）追加到数组末尾。模型没有参与这一行。第 1 圈结束。'],
-  ['t', 'Thought 2:', '北京查到了，再查上海。', 'model', '第 2 圈开始：模型重新读整个数组（包括 Observation 1），再写推理。'],
-  ['a', 'Action 2:', 'get_temperature[上海]', 'check', '第二条 tool_use，循环继续。'],
-  ['o', 'Observation 2:', '26 °C', 'append', '第二条 tool_result 追加进数组。第 2 圈结束。'],
-  ['t', 'Thought 3:', '上海 26 °C，北京 22 °C，上海更热 4 °C。', 'model', '第 3 圈：两个温度都在数组里了，模型推理出答案。'],
-  ['a', 'Action 3:', 'Finish[上海更热，高 4 °C]', 'done', 'Finish 不是工具，是「没有 tool_use」的信号（消息 API 里 stop_reason = end_turn）。harness 据此退出循环，把回答交给用户。'],
+  ['q', 'Question', '北京和上海现在哪个更热？', 'start', '数组第 1 条，用户写的。循环还没开始，第 ① 行把它放进数组。'],
+  ['t', 'Thought 1', TH[0], 'model', '第 1 圈，模型写的，数组第 2 条的前半部分。这句话留在数组里，下一圈模型还会读到。'],
+  ['a', 'Action 1', 'get_weather[北京]', 'check', '第 1 圈，模型写的，数组第 2 条的后半部分。在今天的 API 里就是一个 tool_use。程序看到有便条，不退出。'],
+  ['o', 'Observation 1', '19 ℃，小雨', 'append', '第 1 圈，程序执行工具后填的，数组第 3 条（tool_result）。模型没有参与这一行。'],
+  ['t', 'Thought 2', TH[1], 'model', '第 2 圈，模型从头读完整个数组，包括 Observation 1，再写想法。数组第 4 条的前半部分。'],
+  ['a', 'Action 2', 'get_weather[上海]', 'check', '第 2 圈，数组第 4 条的后半部分。又有便条，继续。'],
+  ['o', 'Observation 2', '24 ℃，多云', 'append', '第 2 圈，程序填的，数组第 5 条。'],
+  ['t', 'Thought 3', TH[2], 'model', '第 3 圈，两个气温都在数组里了。数组第 6 条的前半部分。'],
+  ['f', 'Action 3', 'Finish[上海更热，高 5 ℃]', 'done', '第 3 圈，数组第 6 条的后半部分。Finish 不是工具，它表示「没有便条」，对应 stop_reason 为 end_turn。循环退出。'],
 ];
-$('#trace5').innerHTML = TRACE.map((l, i) => `<button class="ln ${l[0]}" data-i="${i}" aria-pressed="false"><span class="k">${l[1]}</span>${esc(l[2])}</button>`).join('');
-let pick5 = -1;
-function draw5() {
-  loopDiagram('#fig5', pick5 >= 0 ? TRACE[pick5][3] : null);
-  document.querySelectorAll('#trace5 .ln').forEach((b, i) => b.setAttribute('aria-pressed', i === pick5));
-  $('#expl5').innerHTML = pick5 >= 0 ? TRACE[pick5][4] : '点左边的一行。';
-}
+$('#trace5').innerHTML = TRACE.map((l, i) => `<button class="ln ${l[0]}" data-i="${i}" aria-pressed="false"><span class="k">${l[1]}</span><span class="v">${esc(l[2])}</span></button>`).join('');
+let pick5 = 0;
+function draw5() { loopDiagram('#fig5', TRACE[pick5][3]); $$('#trace5 .ln').forEach((b, i) => b.setAttribute('aria-pressed', i === pick5)); $('#expl5').textContent = TRACE[pick5][4]; }
 $('#trace5').addEventListener('click', (e) => { const b = e.target.closest('.ln'); if (!b) return; pick5 = +b.dataset.i; draw5(); });
 
-/* ---------- 启动与重绘 ---------- */
-reset0();
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
-all();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
-new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw2(); draw3(); draw4(); }, 150); });
+/* ---------- 启动 ---------- */
+reset0(); draw1(); draw2(); draw3(); draw4(); draw5();
+
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
