@@ -6,9 +6,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>img{max-width:100%}[hidden]{display:none!important}</style>
 <title>KV Cache 压缩实验室</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
-/* Layout: a single reading column (68ch) with full-width lab panels that break out slightly; each lab = controls strip on top, drawing below, readout row at bottom. */
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
   --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
@@ -28,7 +27,7 @@
 
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
 .aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
-.aside b{display:block;margin-bottom:2px}
+.aside>b{display:block;margin-bottom:2px}
 .bits{display:inline-grid;grid-auto-flow:column;gap:3px;vertical-align:middle;margin:0 4px}
 .bits i{display:inline-block;width:14px;height:20px;border:1px solid var(--line);border-radius:2px;font-size:11px;text-align:center;line-height:20px;font-style:normal}
 .bits i.s{background:var(--warn-soft);border-color:var(--warn)}
@@ -47,11 +46,11 @@ p code,li code{font-family:var(--mono);font-size:.88em;background:var(--accent-s
 ul{padding-left:1.2em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
-.ctrl{display:flex;align-items:center;gap:10px;font-size:14px}
+.ctrl{display:flex;align-items:center;gap:6px 10px;font-size:14px;flex-wrap:wrap;min-width:0}
 .ctrl label{color:var(--muted);white-space:nowrap}
 .ctrl input[type=range]{width:160px;accent-color:var(--accent)}
 .ctrl .val{font-family:var(--mono);font-weight:600;min-width:3ch;font-variant-numeric:tabular-nums}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
 .seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -72,19 +71,34 @@ svg{display:block;width:100%;height:auto}
 .cv .cap{font-size:13px;color:var(--muted);margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
-th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-td.num{font-family:var(--mono);text-align:right}
+th{font-weight:500;color:var(--muted);font-size:12px;}
+td.num{font-family:var(--mono)}
 td.best{color:var(--ok);font-weight:600}
 td.worst{color:var(--warn);font-weight:600}
-select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--fg)}
+select{max-width:100%;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--fg)}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.18em}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sum{font-size:15px;margin-top:12px;line-height:1.9}
+.sum .eq{margin:8px 0}
+.cap3{font-size:15px;margin:18px 0 8px}
+.tw{overflow-x:auto}
+svg text{font-family:var(--sans)}
+td.n,#tb5 td{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.eqv{color:var(--ok);font-weight:600}
+.barbox{margin-top:20px}
+.barl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .bar{height:26px;background:var(--line);border-radius:3px;overflow:hidden;position:relative;margin-top:6px}
 .bar i{display:block;height:100%;background:var(--accent)}
 .bar i.over{background:var(--warn)}
-.bar .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.6}
-.bar .tl{position:absolute;top:-18px;font-size:11px;font-family:var(--mono);color:var(--muted);transform:translateX(-50%)}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);flex-wrap:wrap;margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
-.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.legend i.sq{border-radius:3px}
+.legend i.hollow{border:1.5px solid var(--accent);width:9px;height:9px}
+.key{margin-top:48px}
 @media (prefers-reduced-motion:no-preference){ .bar i{transition:width .25s} }
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
@@ -94,131 +108,161 @@ select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);
 <header class="lab-intro">
   <div class="eyebrow">KV cache · quantization · low-rank</div>
   <h1>KV Cache 压缩实验室</h1>
-  <p class="lede">五个可以动手的小实验，从"一组数怎么压成 4 bit"讲到"DeepSeek 为什么能把 KV 砍掉 90%"。每个实验都是真实计算，不是示意图：拖滑块，看数字怎么变。</p>
+  <p class="lede">从 4 个 token、16 个数开始：先看哪些数要存，再把它们压到 2 位、重算注意力，最后不展开就算出 MLA 的分数。拖滑块，看数字怎么变。</p>
 </header>
+
+<!-- ============ 0 ============ -->
+<section id="s0">
+  <h2><span class="n">00</span>哪些数要重算</h2>
+  <p>写一个新 token，最后那个 token 要去看前面所有的 token，所以要用到它们每一个的 \(k\) 和 \(v\)。把一个 token 的一对 \(k\)、\(v\) 叫一组。</p>
+  <p>下面的图，一行是写一个 token，一格是一组。先停在「不存」，把滑块一格一格往右拖：每写一个 token，前面算过的组都要再算一遍（橙色）。然后切到「存下来」，同样的格子变成空心，只读不算。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>算过的 \(k\)、\(v\)</label><div class="seg" id="seg0"><button aria-pressed="true" data-v="no">不存</button><button aria-pressed="false" data-v="yes">存下来</button></div></div>
+      <div class="ctrl"><label for="n0">正在写第几个 token</label><input type="range" id="n0" min="2" max="17" value="5"><span class="val" id="n0v">5</span></div>
+    </div>
+    <svg id="svg0" viewBox="0 0 800 300" role="img" aria-label="写每个 token 时要算和要读的 k、v"></svg>
+    <div class="legend"><span><i class="sq" style="background:var(--accent)"></i>新算</span><span><i class="sq" style="background:var(--warn)"></i>重算</span><span><i class="sq hollow"></i>已经存着，直接读</span></div>
+    <div class="readout">
+      <div class="ro"><b id="r0a">—</b><span>这一步要算几组</span></div>
+      <div class="ro warn"><b id="r0b">—</b><span>写到这里一共算了几组</span></div>
+      <div class="ro"><b id="r0c">—</b><span>cache 里有几个数（每组 4 个）</span></div>
+      <div class="ro ok"><b id="r0d">—</b><span>存下来能少算几倍</span></div>
+    </div>
+    <p class="note">注意看：「不存」的三角形面积越长越快，「存下来」每行永远只算 1 组。代价是 cache 里的数一直在涨，而且每一步都要从头读一遍。</p>
+  </div>
+</section>
 
 <!-- ============ 1 ============ -->
 <section id="s1">
-  <h2><span class="n">01</span>量化就是把数放到网格上</h2>
-  <p>一个 fp16 的数能表示 6 万多种取值；int4 只有 16 个档位。量化做的事是：看这组数的最小值和最大值，在两者之间均匀铺 2<sup>bits</sup> 条网格线，每个数吸附到最近的一条上。存的时候只存"第几条线"（整数 q），外加整组共享的 <code>scale</code>（网格间距）和 <code>zero</code>（起点）。</p>
-  <div class="aside"><b>为什么是"6 万多"和"16"？</b>
-  一个 bit 只能是 0 或 1，n 个 bit 能拼出 2<sup>n</sup> 种不同的组合。fp16 用 16 个 bit：
-  <span class="bits"><i class="s">±</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i></span>
-  1 位符号、5 位指数、10 位尾数，2<sup>16</sup> = 65 536 种组合（去掉 NaN、无穷等保留编码后约 6.3 万个有效数值）。它是"浮点"：指数位让小数点可以滑动，所以既能表示 0.0001 也能表示 60000。int4 只有 4 个 bit，2<sup>4</sup> = 16 种组合，而且是"定点"整数，只能表示 0～15（或 −8～7）这 16 个相邻的整数，没有小数、没有大范围。要让它承载原本 fp16 里的浮点值，就必须靠外部的 scale 和 zero 把这 16 个整数"映射"回真实范围。</div>
-  <div class="aside"><b>"2<sup>bits</sup> 条网格线"是什么意思？</b>
-  bits 就是你给每个数分配的位数。bits = 2 时有 2<sup>2</sup> = 4 条线，bits = 4 时有 16 条，bits = 8 时有 256 条。这些线在 [min, max] 之间等距排开，相邻两条线的间距就是 scale = (max − min) / (2<sup>bits</sup> − 1)。每个原值只能落到离它最近的一条线上，所以线越密，吸附过去时移动的距离（误差）越小；线越稀，误差越大。下面的图里，下排的灰色竖线就是这些网格线，拖 bits 滑块能直接看到它们变密变疏。</div>
-  <p>下面是一组 16 个真实采样值。上排是原值，下排是量化后的位置，竖线长度就是误差。试着把 bits 拉到 2，再打开"离群值"开关。</p>
+  <h2><span class="n">01</span>量化就是把数放到格线上</h2>
+  <p>量化分三步。第一步，找出这组数的最小值和最大值。第二步，在两者之间等距铺 \(2^b\) 条线，\(b\) 是每个数分到的位数。第三步，每个数挪到离它最近的线上，只存「第几条线」这个编号 \(n\)。整组再共用两个数：scale（相邻两条线的间距）和 zero（起点）。</p>
+  <div class="aside"><b>为什么是 \(2^b\) 条线？</b>
+  一个 bit（位）只能是 0 或 1，\(b\) 个 bit 能拼出 \(2^b\) 种组合，所以最多分得清 \(2^b\) 条线：2 位是 4 条，4 位是 16 条，8 位是 256 条。线与线之间的空比线少一个，所以
+  <div class="eq">\[\text{scale}=\frac{\text{max}-\text{min}}{2^{b}-1}\]</div>
+  </div>
+  <div class="aside"><b>压缩之前，一个数是怎么存的？</b>
+  原来的数用 16 位浮点格式，比如 fp16：<span class="bits"><i class="s">±</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="e">e</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i><i class="m">m</i></span>
+  1 位符号、5 位指数、10 位尾数，\(2^{16}=65{,}536\) 种组合，去掉留给无穷大和「不是数」的，还剩 63,488 种。指数决定小数点放在哪，所以 0.0001 和 60000 都能表示。只有 4 位的整数就只剩 0 到 15 这 16 个编号，没有小数，也没有大小，要靠 scale 和 zero 才能换算回原来的数。</div>
+  <p>下面就是正文的 16 个数，蓝色是 \(k\)，绿色是 \(v\)。上排实心点是原值，下排空心圆是挪到线上之后的值，橙色连线表示挪动过。先看 2 位，再把位数拖到 4，最后打开离群值。点任意一个点，下面会写出它的算式。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="b1">bits</label><input type="range" id="b1" min="1" max="8" value="4"><span class="val" id="b1v">4</span></div>
-      <label class="toggle"><input type="checkbox" id="out1"> 加入一个离群值 (×12)</label>
-      <button class="seg" id="reseed1" style="padding:0"><span style="padding:5px 11px;display:inline-block;font-size:13px">换一组数</span></button>
+      <div class="ctrl"><label for="b1">位数 \(b\)</label><input type="range" id="b1" min="1" max="8" value="2"><span class="val" id="b1v">2</span></div>
+      <label class="toggle"><input type="checkbox" id="out1"> 加入一个离群值（最大值的 4 倍）</label>
+      <button class="btn" id="reseed1">换一组随机数</button>
+      <button class="btn" id="reset1">回到正文的 16 个数</button>
     </div>
-    <svg id="svg1" viewBox="0 0 800 230" role="img" aria-label="量化前后的数值位置"></svg>
+    <svg id="svg1" viewBox="0 0 800 250" role="img" aria-label="量化前后的数值位置"></svg>
+    <div class="sum" id="sum1"></div>
     <div class="readout">
-      <div class="ro"><b id="r1levels">16</b><span>可用档位 2^bits</span></div>
-      <div class="ro"><b id="r1used">—</b><span>实际被用到的档位</span></div>
-      <div class="ro"><b id="r1scale">—</b><span>scale（网格间距）</span></div>
-      <div class="ro warn"><b id="r1mse">—</b><span>相对均方误差</span></div>
-      <div class="ro ok"><b id="r1ratio">4×</b><span>压缩比 vs fp16</span></div>
+      <div class="ro"><b id="r1levels">—</b><span>一共有几条线</span></div>
+      <div class="ro"><b id="r1used">—</b><span>实际用到几条</span></div>
+      <div class="ro"><b id="r1scale">—</b><span>scale（格线间距）</span></div>
+      <div class="ro warn"><b id="r1max">—</b><span>最大误差（不超过半个 scale）</span></div>
+      <div class="ro warn"><b id="r1mse">—</b><span>误差平方和 ÷ 原值平方和</span></div>
+      <div class="ro ok"><b id="r1ratio">—</b><span>压缩到几分之一（只算编号）</span></div>
+      <div class="ro ok"><b id="r1ratio2">—</b><span>连 scale、zero 一起算</span></div>
     </div>
-    <p class="note">开离群值后注意"实际被用到的档位"：一个 ×12 的数把网格撑宽，其余 15 个数挤在最左边两三格里，分辨率全被那一个数吃掉了。这就是 KV 量化的核心难题。</p>
+    <p class="note">打开离群值后，看「实际用到几条」和 scale：为了够到那一个大数，格线被撑宽，其余的数挤在左边几条线上。这是压 KV cache 最麻烦的地方，实验 03 讲怎么对付它。</p>
   </div>
 </section>
 
 <!-- ============ 2 ============ -->
 <section id="s2">
-  <h2><span class="n">02</span>注意力为什么扛得住这种误差</h2>
-  <p>注意力的计算是：query 和每个 token 的 K 做点积得到分数，softmax 之后变成权重，再用权重加权求和 V。softmax 是指数放大：分数最高的几个 token 拿走几乎全部权重，其余 token 的 K 偏一点，权重本来就接近 0，偏了还是接近 0。V 那一侧是加权平均，舍入误差正负抵消。</p>
-  <p>这里是 1 个 query 对 12 个 token 的真实 attention。深色是原始权重，浅色是量化 K/V 之后的权重。看右边"输出余弦相似度"在几 bit 时才开始明显下降。</p>
+  <h2><span class="n">02</span>用压过的 K、V 重算注意力</h2>
+  <p>一个数偏了 0.5，最后的结果会偏多少？把注意力从头算一遍就知道：\(q\) 和每个 \(k\) 做点积得到分数，softmax 变成份额，再按份额把 \(v\) 加起来。\(q\) 不进 cache，所以不压。</p>
+  <p>误差有两个去处。\(k\) 错了，会挪动份额，但份额加起来永远是 100%。\(v\) 错了，要先乘上份额再相加，正负还会抵消。用「压谁」这个开关，可以把两种影响分开看。</p>
+  <p>默认是正文的 4 个 token，16 个数共用一组格线。切到「12 个 token」，是用固定随机数造的一个例子：每个向量 16 个数，每个 token 自成一组，其中 t3 和 t8 的 \(k\) 故意做得和 \(q\) 方向接近。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="b2">bits</label><input type="range" id="b2" min="1" max="8" value="4"><span class="val" id="b2v">4</span></div>
-      <div class="ctrl"><label>量化对象</label>
-        <div class="seg" id="seg2">
-          <button aria-pressed="true" data-v="both">K 和 V</button>
-          <button aria-pressed="false" data-v="k">只 K</button>
-          <button aria-pressed="false" data-v="v">只 V</button>
-        </div>
-      </div>
+      <div class="ctrl"><label>数据</label><div class="seg" id="seg2d"><button aria-pressed="true" data-v="toy">正文的 4 个 token</button><button aria-pressed="false" data-v="rnd">12 个 token</button></div></div>
+      <div class="ctrl"><label for="b2">位数</label><input type="range" id="b2" min="1" max="8" value="2"><span class="val" id="b2v">2</span></div>
+      <div class="ctrl"><label>压谁</label><div class="seg" id="seg2"><button aria-pressed="true" data-v="both">K 和 V</button><button aria-pressed="false" data-v="k">只 K</button><button aria-pressed="false" data-v="v">只 V</button></div></div>
     </div>
-    <svg id="svg2" viewBox="0 0 800 220" role="img" aria-label="softmax 权重对比"></svg>
-    <div class="legend"><span><i style="background:var(--accent)"></i>原始权重</span><span><i style="background:var(--accent);opacity:.35"></i>量化后权重</span></div>
+    <svg id="svg2" viewBox="0 0 800 240" role="img" aria-label="压缩前后的注意力份额"></svg>
+    <div class="legend"><span><i class="sq" style="background:var(--accent)"></i>原来的份额</span><span><i class="sq" style="background:var(--accent);opacity:.4"></i>压过之后的份额</span></div>
+    <div class="sum" id="sum2"></div>
     <div class="readout">
-      <div class="ro ok"><b id="r2cos">—</b><span>输出向量余弦相似度</span></div>
-      <div class="ro"><b id="r2top">—</b><span>top-1 token 是否不变</span></div>
-      <div class="ro warn"><b id="r2kl">—</b><span>权重分布 KL 散度</span></div>
+      <div class="ro ok"><b id="r2cos">—</b><span>输出向量的余弦相似度</span></div>
+      <div class="ro"><b id="r2top">—</b><span>份额第一名</span></div>
+      <div class="ro warn"><b id="r2kl">—</b><span>两组份额的差距（KL 散度）</span></div>
     </div>
-    <p class="note">经验规律：int8 几乎无损，int4 相似度仍在 0.99 以上，int2 开始翻车。而且"只 V"通常比"只 K"更耐压：K 的误差经过点积和 softmax 被指数放大，V 的误差只是被平均。</p>
+    <p class="note">余弦相似度是 1，表示输出方向完全没变；KL 散度是 0，表示份额完全没变。两组数据都是：4 位时几乎看不出差别，1 位时明显走样。再切到 12 个 token、2 位，把「只 K」和「只 V」各看一遍：这个例子里份额集中在 t3 一个 token 上，没有别的 token 帮它抵消，所以偏差主要来自 V。真实模型的数里有离群值，比这两组更难压。</p>
   </div>
 </section>
 
 <!-- ============ 3 ============ -->
 <section id="s3">
-  <h2><span class="n">03</span>K 的离群值长在通道上，V 的不是</h2>
-  <div class="aside"><b>先把三个词说清楚</b>
-  <b style="display:inline">token</b>：输入序列里的一个单元（大致一个字或一个词），每个 token 在每一层都会产生一个 K 向量和一个 V 向量。<br>
-  <b style="display:inline">通道（channel）</b>：向量里的某一维。一个 K 向量有 128 维，就是 128 个通道；第 7 通道指的是"每个 token 的 K 向量的第 7 个数"。<br>
-  <b style="display:inline">离群值（outlier）</b>：和周围数相比大得离谱的值。实验 01 已经演示过，一个离群值会把整组的 scale 撑大，让其余的数失去分辨率。</div>
-  <p>把一层的 KV cache 画成矩阵：每行是一个 token，每列是一个通道。于是"K 的离群值长在通道上"的意思就是：K 矩阵里有几条<b>竖着</b>的亮线，某几个固定的通道，对所有 token 都偏大。原因有两个：RoPE 位置编码是把相邻两维当作一个二维平面做旋转，某些低频维度在旋转后数值系统性地偏大；另外，某些注意力头会把少数几个维度当"锚点"用，这些维度的 K 值天生就大。无论哪种原因，离群出现的位置由<b>通道</b>决定，和这个 token 是什么字无关。</p>
-  <p>V 不一样。V 不经过 RoPE，也不参与点积打分，它就是"要被取走的内容"。V 矩阵里的大值是零散的：某个 token 整行偏大（这个 token 携带的信息多），或者某个单独的位置偏大，但不会在某一列上整齐排开。所以 V 的离群值要说有规律的话，更接近<b>按 token</b>（按行）分布。</p>
-  <p>这决定了分组方式。量化时的一组共享一个 scale，分组的目标是<b>让离群值和正常值不在同一组里</b>。<b>按 token 分组</b>（每行一个 scale）时，K 的每一行都包含那几个大通道，每一行的 scale 都被撑大，没有一行逃得掉。<b>按通道分组</b>（每列一个 scale）时，大通道自成一组，它的 scale 大是它自己的事，其余列不受影响。对 V 则反过来：按行分组时，偏大的那几行自成一组，其余行正常；按列分组反而让每一列都混进几个大值。下面的实验可以把两种分组各试一遍，表格里会给出误差数字。</p>
+  <h2><span class="n">03</span>K 按通道分组，V 按 token 分组</h2>
+  <p>实验 01 里，一个大数就能毁掉一整组。办法是<b>让大数自己待在一组</b>。怎么分，要看大数长在哪。</p>
+  <p>先认清表的两个方向。一行是一个 token；一列是每个向量同一个位置上的数，叫一个<b>通道</b>。「按 token 分组」就是一行共用一个 scale，「按通道分组」就是一列共用一个 scale。</p>
+  <p>\(K\)：论文（KIVI、KVQuant）在真实模型里看到，有几个<b>固定的通道</b>对几乎所有 token 都特别大。按 token 分组，每一行都含有这几个大数，一行也逃不掉；按通道分组，大数自成一组。</p>
+  <p>\(V\)：没有这种固定的通道，大数是零散的。但 \(v\) 要按份额加起来，份额大的 token 必须准。按 token 分组，一个 token 的误差出不了自己那一行，不会连累别人。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>矩阵</label>
-        <div class="seg" id="seg3m"><button aria-pressed="true" data-v="K">K</button><button aria-pressed="false" data-v="V">V</button></div>
-      </div>
-      <div class="ctrl"><label>分组</label>
-        <div class="seg" id="seg3g"><button aria-pressed="true" data-v="token">按 token（每行）</button><button aria-pressed="false" data-v="channel">按通道（每列）</button></div>
-      </div>
-      <div class="ctrl"><label for="b3">bits</label><input type="range" id="b3" min="1" max="6" value="2"><span class="val" id="b3v">2</span></div>
+      <div class="ctrl"><label>矩阵</label><div class="seg" id="seg3m"><button aria-pressed="true" data-v="K">K</button><button aria-pressed="false" data-v="V">V</button></div></div>
+      <div class="ctrl"><label>分组</label><div class="seg" id="seg3g"><button aria-pressed="true" data-v="token">按 token（每行）</button><button aria-pressed="false" data-v="channel">按通道（每列）</button></div></div>
+      <div class="ctrl"><label for="b3">位数</label><input type="range" id="b3" min="1" max="6" value="2"><span class="val" id="b3v">2</span></div>
     </div>
+    <p class="cap3"><b>正文的小表。</b>一个框是一组；小字是原值，箭头后面是还原值，橙色越浓误差越大。</p>
+    <svg id="svg3" viewBox="0 0 480 220" role="img" aria-label="小表的分组与误差"></svg>
+    <div class="sum" id="sum3"></div>
+    <p class="cap3"><b>放大到 32 个 token × 48 个通道。</b>一个像素是一个数。这两张大表是照论文的描述造出来的（示意）：\(K\) 有 3 个大通道，\(V\) 有几个整体偏大的 token 和几个零散的大数。量化和误差是真算的。</p>
     <div class="canvases">
-      <div class="cv"><canvas id="cv3a" width="48" height="32"></canvas><div class="cap" id="cap3a">|原值| 热力图 · 32 token × 48 通道</div></div>
-      <div class="cv"><canvas id="cv3b" width="48" height="32"></canvas><div class="cap">量化误差 |x − x̂| 热力图（越亮误差越大）</div></div>
+      <div class="cv"><canvas id="cv3a" width="48" height="32"></canvas><div class="cap" id="cap3a"></div></div>
+      <div class="cv"><canvas id="cv3b" width="48" height="32"></canvas><div class="cap">误差的绝对值，橙色越浓误差越大</div></div>
     </div>
-    <table>
-      <thead><tr><th>矩阵</th><th>按 token 分组</th><th>按通道分组</th><th>更好的选择</th></tr></thead>
+    <div class="tw"><table>
+      <thead><tr><th>大表</th><th>按 token 分组</th><th>按通道分组</th><th>误差小的是</th></tr></thead>
       <tbody>
         <tr><td>K</td><td class="num" id="t3kt">—</td><td class="num" id="t3kc">—</td><td id="t3kb">—</td></tr>
         <tr><td>V</td><td class="num" id="t3vt">—</td><td class="num" id="t3vc">—</td><td id="t3vb">—</td></tr>
       </tbody>
-    </table>
-    <p class="note">表里是当前 bits 下的相对均方误差。KIVI 论文的结论就是这张表：K 按通道、V 按 token，int2 都能用。KVQuant 更进一步，把那几个极端值单独用 fp16 存成稀疏矩阵，剩下的再量化。</p>
+    </table></div>
+    <p class="note">相对均方误差 = 误差的平方和 ÷ 原值的平方和，越小越好。看 \(K\) 时先选「按 token」，误差图几乎整张都是橙的；换成「按通道」，橙色一下子淡了。\(V\) 两种分法差得不多，KIVI 也是这样看到的，按 token 的好处要到加权求和那一步才显出来，就像上面的小表。KIVI 用的就是 \(K\) 按通道、\(V\) 按 token，压到 2 位。KVQuant 的分组方向相同，还把最极端的约 1% 的数挑出来，单独按原精度存，剩下的再压。</p>
   </div>
 </section>
 
 <!-- ============ 4 ============ -->
 <section id="s4">
-  <h2><span class="n">04</span>算一算到底省了多少显存</h2>
-  <p>每个 token 在每一层都要存一份 K 和一份 V：<code>2 × 层数 × KV头数 × 头维度 × 每个数的字节数</code>。GQA（分组查询注意力）让多个 query 头共用一个 KV 头，所以 70B 模型只有 8 个 KV 头而不是 64 个，这本身已经是一次 8 倍压缩。MLA 走得更远：每层只存一个 512 维的潜向量加 64 维的位置信息。</p>
+  <h2><span class="n">04</span>算一算 KV cache 有多大</h2>
+  <p>每个 token 在每一层、每个 KV 头都存一个 \(k\) 和一个 \(v\)，所以</p>
+  <div class="eq">\[\begin{aligned}\text{每 token 的大小}=\;&2\times\text{层数}\\&\times\text{KV 头数}\\&\times\text{每头的数}\\&\times\text{每个数的字节}\end{aligned}\]</div>
+  <p>再乘上 token 的个数，就是整个 cache。有两种办法已经从结构上减少了数的个数：GQA 让几个查询头共用一组 \(k\)、\(v\)，70B 模型因此只有 8 个 KV 头，不是 64 个；MLA 每层只存一个 512 个数的潜向量，加上 64 个数的位置信息。</p>
   <div class="aside"><b>什么是并发请求？</b>
-  一张 GPU 很少只服务一个人。推理服务器会把同时到达的多个对话（比如 32 个用户各自在问问题）打包成一个 batch 一起算，这样权重只需从显存读一次就能给 32 个人用，吞吐量高得多。但 KV cache 是每个对话各自一份的：32 个并发请求就是 32 份独立的 KV cache，显存占用线性叠加。这也是为什么服务商关心 KV 压缩远胜过个人用户：对个人来说 KV 压 4 倍只是"能跑更长上下文"，对服务商来说是"同一张卡能同时服务 4 倍的用户"，直接等于成本。</div>
+  一张 GPU 很少只服务一个人。服务器会把同时到达的多个对话凑成一批一起算，参数只要读一遍，大家共用。但 KV cache 是每个对话各自一份：32 个对话就是 32 份，直接叠加。所以 KV cache 压小 4 倍，对个人是能读更长的书，对服务商是同一张卡能多放几倍的用户。</div>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="model4">模型</label>
         <select id="model4">
-          <option value="llama8b">Llama-3 8B（GQA, 32层×8头×128）</option>
-          <option value="llama70b" selected>Llama-3 70B（GQA, 80层×8头×128）</option>
-          <option value="mha70b">假想 70B 无 GQA（80层×64头×128）</option>
-          <option value="dsv3">DeepSeek-V3（MLA, 61层×576维）</option>
+          <option value="llama8b" selected>Llama-3.1 8B（GQA，32 层 × 8 头 × 128）</option>
+          <option value="llama70b">Llama-3.1 70B（GQA，80 层 × 8 头 × 128）</option>
+          <option value="mha70b">假想的 70B，不用 GQA（80 层 × 64 头 × 128）</option>
+          <option value="dsv2">DeepSeek-V2（MLA，60 层 × 576）</option>
+          <option value="dsv3">DeepSeek-V3（MLA，61 层 × 576）</option>
         </select>
       </div>
       <div class="ctrl"><label for="ctx4">上下文</label><input type="range" id="ctx4" min="10" max="20" value="17" step="0.25"><span class="val" id="ctx4v">128K</span></div>
-      <div class="ctrl"><label for="bits4">bits</label>
-        <select id="bits4"><option value="16">16 (bf16)</option><option value="8">8</option><option value="4">4</option><option value="2">2</option></select>
+      <div class="ctrl"><label for="bits4">位数</label>
+        <select id="bits4"><option value="16">16</option><option value="8">8</option><option value="4">4</option><option value="2">2</option></select>
       </div>
       <div class="ctrl"><label for="batch4">并发请求</label><input type="range" id="batch4" min="1" max="64" value="1"><span class="val" id="batch4v">1</span></div>
+      <div class="ctrl"><label for="gpu4">显卡</label>
+        <select id="gpu4"><option value="4090" selected>RTX 4090（24 GB，1008 GB/s）</option><option value="h100">H100（80 GB，3350 GB/s）</option></select>
+      </div>
     </div>
+    <div class="eq" id="eq4"></div>
     <div class="readout">
-      <div class="ro"><b id="r4tok">—</b><span>每 token 占用</span></div>
+      <div class="ro"><b id="r4tok">—</b><span>每个 token 占用</span></div>
       <div class="ro warn"><b id="r4tot">—</b><span>KV cache 总量</span></div>
-      <div class="ro"><b id="r4bw">—</b><span>每生成一个 token 要读的量</span></div>
-      <div class="ro ok"><b id="r4fit">—</b><span>一张 H100 (80 GB) 能放几份</span></div>
+      <div class="ro"><b id="r4bw">—</b><span>一个对话每写一个 token 要读</span></div>
+      <div class="ro"><b id="r4ms">—</b><span>读这一遍要多久</span></div>
+      <div class="ro ok"><b id="r4fit">—</b><span id="r4fitl">只放 KV cache，这张卡能放几份</span></div>
     </div>
-    <div style="margin-top:28px;position:relative">
-      <div class="bar" id="bar4"><i id="bar4i" style="width:0%"></i><span class="tick" style="left:100%"></span><span class="tl" style="left:100%">80 GB</span></div>
-      <p class="note">横条满格 = 一张 H100 的 80 GB（还没算模型权重本身）。把 70B 拉到 128K、16 bit，再切到 4 bit，再换成 MLA，感受三种压缩的量级。</p>
+    <div class="barbox">
+      <div class="barl"><span>0</span><span id="bar4c">24 GB</span></div>
+      <div class="bar" id="bar4"><i id="bar4i" style="width:0%"></i></div>
+      <p class="note">横条满格是整张卡的显存，还没有算模型参数（8B 模型的参数要占 16 GB）。先看 8B 在 128K 时占多少，把位数切到 4，再换成 70B 和 DeepSeek，比较三种办法各省多少。这里只算编号，没有算 scale 和 zero；上下文拖到超过 128K，是假设模型支持这么长。</p>
     </div>
   </div>
 </section>
@@ -226,195 +270,255 @@ select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);
 <!-- ============ 5 ============ -->
 <section id="s5">
   <h2><span class="n">05</span>MLA：不压每个数，而是少存数</h2>
-  <p>量化压的是每个数的位宽，上限大约 4～8 倍。MLA（Multi-head Latent Attention）换了个思路：K 和 V 本来就是从同一个隐状态 <code>h</code> 乘两个矩阵投影出来的，信息高度冗余。那就不存 K 和 V，只存一个低维潜向量 <code>c = W_down · h</code>；用的时候再 <code>K = W_uk · c</code>、<code>V = W_uv · c</code> 展开。展开矩阵 <code>W_uk</code> 可以提前乘进 query 侧（矩阵乘法结合律），所以解码时根本不用真的把 K 还原出来。</p>
-  <p>下面的方块面积按维度数画。拖 <code>d_c</code> 看潜向量多小时还划算；DeepSeek-V3 选的是 512。</p>
+  <p>一个 token 的 \(k\) 和 \(v\) 都是从同一个 \(x\) 算出来的，里面有重复。MLA 只存一个短向量 \(c\)，用的时候再展开：</p>
+  <div class="eq">\[c=W_D\,x\qquad k=W_{UK}\,c\qquad v=W_{UV}\,c\]</div>
+  <p>连展开都可以省。\(q\cdot k=q\cdot(W_{UK}\,c)\)，把矩阵挪到 \(q\) 那一边，先算一次 \(\tilde q=W_{UK}^{\top}q\)，再直接和每个 \(c\) 做点积，结果一样。</p>
+  <p>先用正文的 4 个 token 验证：拖动 \(q\)，看最后两列是不是永远相等。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="dc5">潜向量维度 d_c</label><input type="range" id="dc5" min="64" max="4096" step="64" value="512"><span class="val" id="dc5v">512</span></div>
+      <div class="ctrl"><label for="q51">\(q_1\)</label><input type="range" id="q51" min="-2" max="2" step="0.1" value="1"><span class="val" id="q51v">1</span></div>
+      <div class="ctrl"><label for="q52">\(q_2\)</label><input type="range" id="q52" min="-2" max="2" step="0.1" value="-0.6"><span class="val" id="q52v">−0.6</span></div>
+    </div>
+    <div class="eq" id="eq5"></div>
+    <div class="tw"><table>
+      <thead><tr><th>token</th><th>存的 \(c\)</th><th>展开的 \(k\)</th><th>先展开：\(q\cdot k\)</th><th>不展开：\(\tilde q\cdot c\)</th></tr></thead>
+      <tbody id="tb5"></tbody>
+    </table></div>
+  </div>
+  <p>再看真实的规模。下面的横条是每层每个 token 要存的数，蓝色是 \(k\)，绿色是 \(v\)，MLA 只有合在一起的一份。每个头 128 个数。拖 \(d_c\)（潜向量有几个数），看它多长时还划算；DeepSeek-V2 和 V3 选的都是 512。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="dc5">潜向量长度 \(d_c\)</label><input type="range" id="dc5" min="64" max="4096" step="64" value="512"><span class="val" id="dc5v">512</span></div>
       <div class="ctrl"><label for="heads5">注意力头数</label><input type="range" id="heads5" min="8" max="128" step="8" value="128"><span class="val" id="heads5v">128</span></div>
     </div>
-    <svg id="svg5" viewBox="0 0 800 260" role="img" aria-label="MLA 与标准注意力的 KV 维度对比"></svg>
+    <svg id="svg5" viewBox="0 0 800 220" role="img" aria-label="MLA 与多头、GQA 每层每个 token 存的数"></svg>
     <div class="readout">
-      <div class="ro"><b id="r5mha">—</b><span>MHA 每层每 token 存的数</span></div>
-      <div class="ro"><b id="r5gqa">—</b><span>GQA (8 KV头) 存的数</span></div>
-      <div class="ro ok"><b id="r5mla">—</b><span>MLA 存的数 (d_c + 64 rope)</span></div>
-      <div class="ro ok"><b id="r5x">—</b><span>MLA 相对 MHA 压缩比</span></div>
+      <div class="ro"><b id="r5mha">—</b><span>各头都存（MHA）</span></div>
+      <div class="ro"><b id="r5gqa">—</b><span>GQA（8 个 KV 头）</span></div>
+      <div class="ro ok"><b id="r5mla">—</b><span>MLA（\(d_c+64\)）</span></div>
+      <div class="ro ok"><b id="r5x">—</b><span>MHA 是 MLA 的几倍</span></div>
     </div>
-    <p class="note">MLA 和量化正交：先用 MLA 把"数的个数"砍掉几十倍，再对潜向量做 int4/int8 量化，两段收益相乘。代价是 MLA 必须在训练时就这样设计，没法给已训好的模型事后加上；量化可以。</p>
+    <p class="note">MLA 减少数的个数，量化减少每个数的位数，两样可以叠加，省下的倍数相乘。区别在于时机：量化可以直接用在训好的模型上；MLA 是模型结构，要在训练时就定下来，想给训好的模型换上，得改矩阵再补训一段。</p>
   </div>
 </section>
 
 <section class="key">
   <h2>把这五件事串起来</h2>
   <ul>
-    <li><b>量化</b> = 用 2<sup>bits</sup> 个档位近似一组数，每组额外存 scale 和 zero。</li>
-    <li><b>能用</b>是因为 softmax 只关心头部 token，V 侧误差被平均掉。</li>
-    <li><b>难点</b>是离群值撑大 scale；K 的离群值按通道分布，V 的按 token，所以 K 按通道分组、V 按 token 分组。</li>
-    <li><b>收益</b>：int4 直接把 KV cache 砍到 1/4，GQA 再砍 8 倍，MLA 在此之上还能砍几十倍。</li>
-    <li><b>边界</b>：量化是事后处理，MLA 要在训练时决定；两者可以叠加。</li>
+    <li><b>量化</b>：用 \(2^b\) 条格线近似一组数，每个数只存编号，每组另存 scale 和 zero。</li>
+    <li><b>扛得住</b>：\(k\) 的误差只会挪动份额，\(v\) 的误差按份额平均、正负抵消。4 位几乎没有损失。</li>
+    <li><b>难点</b>：离群值会撑开格线。\(K\) 的大数在固定的通道上，所以按通道分组；\(V\) 按 token 分组，误差出不了自己那一行。</li>
+    <li><b>省多少</b>：4 位让每个数变成四分之一；8 个 KV 头的 GQA 让 64 个头的模型少存 8 倍；128 个头时，MLA 的个数只有各头都存的 1/57。</li>
+    <li><b>什么时候用</b>：量化随时可以加；MLA 要在训练时定。两者可以叠加。</li>
   </ul>
 </section>
 </div>
-
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 (function(){
 'use strict';
+/* 正文算例，由 labs-src/kv-cache-quantization/toy.py 写入 */
+const TOY = /*TOY*/{"t": ["粮油", "店", "买了", "小米"], "x": [[0.0, 1.0], [0.4, 0.2], [0.2, 0.0], [0.5, 0.5]], "k": [[1.0, -1.0], [0.6, 0.2], [0.2, 0.2], [1.0, 0.0]], "v": [[0.0, 2.0], [0.4, 0.4], [0.2, 0.0], [0.5, 1.0]], "q": [1.0, -0.6], "out": 8.0, "k3": [[1.0, -1.0, 8.0], [0.6, 0.2, 7.7], [0.2, 0.2, 8.6], [1.0, 0.0, 8.1]], "v5": [[6.0, 9.0], [0.0, 2.0], [0.4, 0.4], [0.2, 0.0], [0.5, 1.0]], "v5t": ["我", "粮油", "店", "买了", "小米"], "wd": [[1, 1], [0, 1]], "wuk": [[1, 0], [1, -2]], "wuv": [[1, -1], [0, 2]]}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
 // ---------- helpers ----------
+const $=id=>document.getElementById(id);
 function rng(seed){ let a=seed>>>0; return function(){ a+=0x6D2B79F5; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 function normal(r){ const u=Math.max(r(),1e-9), v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
-function quant(arr,bits){
-  let mn=Infinity,mx=-Infinity; for(const x of arr){ if(x<mn)mn=x; if(x>mx)mx=x; }
+const rnd=x=>Math.floor(x+0.5+1e-9); // 四舍五入，正好一半往上，和正文一致
+function quant(arr,bits,range){
+  let mn=range?range[0]:Math.min(...arr), mx=range?range[1]:Math.max(...arr);
   const L=Math.pow(2,bits)-1; const scale=(mx-mn)/L||1e-9; const zero=mn;
-  const q=arr.map(x=>Math.round((x-zero)/scale)); const deq=q.map(k=>k*scale+zero);
+  const q=arr.map(x=>rnd((x-zero)/scale)); const deq=q.map(k=>k*scale+zero);
   return {q,deq,scale,zero,levels:L+1,mn,mx};
 }
 function relmse(a,b){ let e=0,s=0; for(let i=0;i<a.length;i++){ e+=(a[i]-b[i])**2; s+=a[i]**2; } return e/(s||1e-9); }
-function fmt(x,d){ return (+x).toFixed(d); }
-function svgEl(tag,attrs,parent){ const e=document.createElementNS('http://www.w3.org/2000/svg',tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function fmt(x,d){ const t=(+x).toFixed(d); return (Math.abs(+t)===0?(0).toFixed(d):t).replace('-','−'); }
+const g=(x,d=2)=>{ let t=(+x).toFixed(d); if(t.includes('.')) t=t.replace(/0+$/,'').replace(/\.$/,''); return (t==='-0'?'0':t).replace('-','−'); };
+const m=(x,d=2)=>g(x,d).replace('−','-'); // 公式里的减号
+const paren=(x,d)=>x<0?`(${m(x,d)})`:m(x,d);
+const tex=(s,display)=>katex.renderToString(s,{throwOnError:false,displayMode:!!display});
 function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function seg(id,cb){ const el=document.getElementById(id); el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); cb(b.dataset.v); })); return ()=>el.querySelector('[aria-pressed=true]').dataset.v; }
+function seg(id,cb){ const el=$(id); el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); cb(b.dataset.v); })); return ()=>el.querySelector('[aria-pressed=true]').dataset.v; }
+// SVG：颜色只用 CSS 变量，深浅色自动切换；窄屏换一套较小的画布，字才看得清
+const narrow=()=>document.documentElement.clientWidth<640;
+const st=(o)=>`style="${Object.entries(o).filter(([,v])=>v!=null).map(([k,v])=>k+':'+v).join(';')}"`;
+const LN=(x1,y1,x2,y2,c='line',w=1,op)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${st({stroke:`var(--${c})`,'stroke-width':w,opacity:op})}/>`;
+const RC=(x,y,w,h,c,rx=3,op)=>`<rect x="${x}" y="${y}" width="${Math.max(w,.8)}" height="${Math.max(h,.8)}" rx="${rx}" ${st({fill:`var(--${c})`,opacity:op})}/>`;
+const BX=(x,y,w,h,c,sw=1.6,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" ${st({fill:'none',stroke:`var(--${c})`,'stroke-width':sw})}/>`;
+const TX=(x,y,s,c='fg',size=14,anchor='start',w)=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}"${w?` font-weight="${w}"`:''} ${st({fill:`var(--${c})`})}>${String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`;
+function put(id,W,H,s){ const e=$(id); e.setAttribute('viewBox',`0 0 ${W} ${H}`); e.innerHTML=s; }
 
-// ---------- 1: quantizer ----------
-let seed1=7;
-function data1(){ const r=rng(seed1); const a=[]; for(let i=0;i<16;i++) a.push(normal(r)); return a; }
-let base1=data1();
-const b1=document.getElementById('b1'), out1=document.getElementById('out1');
-function draw1(){
-  const bits=+b1.value; document.getElementById('b1v').textContent=bits;
-  const arr=base1.slice(); if(out1.checked) arr[5]=Math.abs(arr[5])*12+6;
-  const Q=quant(arr,bits);
-  const svg=document.getElementById('svg1'); svg.innerHTML='';
-  const fg=css('--fg'),muted=css('--muted'),line=css('--line'),acc=css('--accent'),warn=css('--warn');
-  const pad=40, W=800, x0=pad, x1=W-pad; const lo=Q.mn, hi=Q.mx; const span=(hi-lo)||1;
-  const X=v=>x0+(v-lo)/span*(x1-x0);
-  const yA=70,yB=160;
-  // grid lines
-  const showGrid=Q.levels<=128;
-  if(showGrid){ for(let k=0;k<Q.levels;k++){ const x=X(Q.zero+k*Q.scale); svgEl('line',{x1:x,y1:yB-28,x2:x,y2:yB+28,stroke:line,'stroke-width':1},svg); } }
-  svgEl('line',{x1:x0,y1:yA,x2:x1,y2:yA,stroke:line},svg);
-  svgEl('line',{x1:x0,y1:yB,x2:x1,y2:yB,stroke:muted,'stroke-width':1.5},svg);
-  svgEl('text',{x:x0,y:yA-30,fill:muted,'font-size':12,'font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent='原值 (fp16)';
-  svgEl('text',{x:x0,y:yB+50,fill:muted,'font-size':12,'font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent=showGrid?'量化网格 · 每条竖线是一个档位':'量化网格 · '+Q.levels+' 个档位（太密，不画）';
-  svgEl('text',{x:x0,y:yB+70,fill:muted,'font-size':11,'font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent='min '+fmt(lo,2);
-  svgEl('text',{x:x1,y:yB+70,fill:muted,'font-size':11,'text-anchor':'end','font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent='max '+fmt(hi,2);
-  const used=new Set(Q.q);
-  arr.forEach((v,i)=>{ const xa=X(v), xb=X(Q.deq[i]); const isOut=out1.checked&&i===5;
-    svgEl('line',{x1:xa,y1:yA,x2:xb,y2:yB,stroke:Math.abs(v-Q.deq[i])>Q.scale*0.3?warn:muted,'stroke-width':1,opacity:.7},svg);
-    svgEl('circle',{cx:xa,cy:yA,r:5,fill:isOut?warn:acc},svg);
-    svgEl('circle',{cx:xb,cy:yB,r:5,fill:css('--paper'),stroke:isOut?warn:acc,'stroke-width':2},svg);
-  });
-  document.getElementById('r1levels').textContent=Q.levels;
-  document.getElementById('r1used').textContent=used.size;
-  document.getElementById('r1scale').textContent=fmt(Q.scale,3);
-  document.getElementById('r1mse').textContent=fmt(relmse(arr,Q.deq)*100,2)+'%';
-  document.getElementById('r1ratio').textContent=fmt(16/bits,1)+'×';
+// ---------- 0: 哪些要重算 ----------
+const n0=$('n0'); const get0=seg('seg0',draw0);
+function draw0(){
+  const n=+n0.value, cache=get0()==='yes'; $('n0v').textContent=n; const rows=n-1;
+  const nw=narrow(), W=nw?400:800, left=nw?70:110, top=26, c=Math.min((W-left-10)/rows,(300-top-8)/rows,46), H=top+rows*c+8;
+  let s='', x0=left+(nw?0:Math.max(0,(W-left-10-c*rows)/2));
+  const names=j=>j<4?TOY.t[j]:'t'+(j+1);
+  if(c>=(nw?36:30)) for(let j=0;j<rows;j++) s+=TX(x0+j*c+c/2,16,names(j),'muted',14,'middle');
+  for(let i=0;i<rows;i++){ const y=top+i*c; const step=Math.ceil(18/c);
+    if(i===rows-1||(i%step===0&&rows-1-i>=step)) s+=TX(x0-8,y+c/2+5,'第 '+(i+2)+' 个',i===rows-1?'fg':'muted',14,'end');
+    for(let j=0;j<=i;j++){ const p=Math.min(2,c*.08), x=x0+j*c+p, w=c-2*p, op=i===rows-1?null:.55;
+      if(j===i) s+=RC(x,y+p,w,w,'accent',3,op); else if(cache) s+=`<g ${st({opacity:op})}>`+BX(x+.8,y+p+.8,w-1.6,w-1.6,'accent',1.4)+'</g>'; else s+=RC(x,y+p,w,w,'warn',3,op); } }
+  put('svg0',W,H,s);
+  const tot=rows*(rows+1)/2; $('r0a').textContent=cache?1:rows; $('r0b').textContent=cache?rows:tot; $('r0b').parentElement.className='ro '+(cache?'':'warn');
+  $('r0c').textContent=cache?rows*4:'0'; $('r0d').textContent=fmt(tot/rows,1)+'×';
 }
-b1.addEventListener('input',draw1); out1.addEventListener('change',draw1);
-document.getElementById('reseed1').addEventListener('click',()=>{ seed1=(seed1*31+17)%1000+1; base1=data1(); draw1(); });
+n0.addEventListener('input',draw0);
 
-// ---------- 2: attention ----------
+// ---------- 1: 量化 ----------
+const LESSON=[...TOY.k.flat(),...TOY.v.flat()];
+const NAME1=[...TOY.t.flatMap(t=>[`「${t}」的 ${tex('k')} 的第 1 个数`,`「${t}」的 ${tex('k')} 的第 2 个数`]),...TOY.t.flatMap(t=>[`「${t}」的 ${tex('v')} 的第 1 个数`,`「${t}」的 ${tex('v')} 的第 2 个数`])];
+let seed1=7, base1=LESSON.slice(), isLesson=true, sel1=2;
+function data1(){ const r=rng(seed1); const a=[]; for(let i=0;i<16;i++) a.push(normal(r)); return a; }
+const b1=$('b1'), out1=$('out1');
+function swarm(xs,r){ const out=[]; xs.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).forEach(([x,i])=>{ let l=0; while(out.some(o=>o.l===l&&Math.abs(o.x-x)<2*r+.6)) l++; out.push({x,l,i}); }); return out.sort((a,b)=>a.i-b.i); }
+function draw1(){
+  const bits=+b1.value; $('b1v').textContent=bits;
+  const arr=base1.slice(); if(out1.checked) arr.push(4*Math.max(...arr.map(Math.abs)));
+  if(sel1>=arr.length) sel1=2;
+  const Q=quant(arr,bits); const nw=narrow(), W=nw?400:800, r=nw?4.6:6, x0=nw?22:40, x1=W-x0, f=nw?14:15;
+  const X=v=>x0+(v-Q.mn)/((Q.mx-Q.mn)||1)*(x1-x0);
+  const up=swarm(arr.map(X),r), dn=swarm(Q.deq.map(X),r); const mu=Math.max(...up.map(o=>o.l)), md=Math.max(...dn.map(o=>o.l));
+  const d=2*r+1, yA=34+(mu+1)*d, yB=yA+80, H=yB+(md+1)*d+52; let s='';
+  if(Q.levels<=64) for(let k=0;k<Q.levels;k++){ const x=X(Q.zero+k*Q.scale); s+=LN(x,yB-24,x,yB+4,'line',Q.levels>32?1:2); }
+  s+=LN(x0,yA,x1,yA,'muted',1.4)+LN(x0,yB,x1,yB,'muted',1.4);
+  s+=TX(x0-(nw?14:30),16,'原值','muted',f);
+  arr.forEach((v,i)=>{ const mv=Math.abs(v-Q.deq[i])>1e-9; s+=LN(X(v),yA,X(Q.deq[i]),yB,mv?'warn':'muted',i===sel1?2.6:1.2,i===sel1?1:.6); });
+  const col=i=>i>=16?'warn':(isLesson&&i>=8?'ok':'accent');
+  up.forEach(o=>{ const y=yA-r-1-o.l*d; if(o.i===sel1) s+=`<circle cx="${o.x}" cy="${y}" r="${r+3}" ${st({fill:'none',stroke:'var(--fg)','stroke-width':1.6})}/>`; s+=`<circle class="pick" data-i="${o.i}" cx="${o.x}" cy="${y}" r="${r}" ${st({fill:`var(--${col(o.i)})`,cursor:'pointer'})}/>`; });
+  dn.forEach(o=>{ const y=yB+r+1+o.l*d; s+=`<circle class="pick" data-i="${o.i}" cx="${o.x}" cy="${y}" r="${r-.6}" ${st({fill:'var(--paper)',stroke:`var(--${col(o.i)})`,'stroke-width':2,cursor:'pointer'})}/>`; });
+  const yT=yB+(md+1)*d+18;
+  s+=TX(x0-(nw?14:0),yT,'min '+g(Q.mn),'muted',f,nw?'start':'middle')+TX(x1+(nw?14:0),yT,'max '+g(Q.mx),'muted',f,nw?'end':'middle');
+  s+=TX(W/2,yT+22,Q.levels<=64?'竖线是格线，共 '+Q.levels+' 条':Q.levels+' 条格线，太密，不画','muted',f,'middle');
+  put('svg1',W,H,s);
+  $('svg1').querySelectorAll('.pick').forEach(c=>c.addEventListener('click',()=>{ sel1=+c.dataset.i; draw1(); }));
+  const a=arr[sel1], pos=(a-Q.zero)/Q.scale, who=sel1>=16?'离群值':(isLesson?NAME1[sel1]:'第 '+(sel1+1)+' 个数');
+  $('sum1').innerHTML=`<div>圈住的是${who}，${g(a,3)}：</div><div class="eq">`+tex(`\\begin{aligned}n&=\\operatorname{round}\\!\\left(\\frac{${m(a,3)}-${paren(Q.zero,3)}}{${m(Q.scale,3)}}\\right)\\\\&=\\operatorname{round}(${m(pos,2)})=${Q.q[sel1]}\\\\[4pt]\\hat a&=${Q.q[sel1]}\\times ${m(Q.scale,3)}+${paren(Q.zero,3)}=${m(Q.deq[sel1],3)}\\end{aligned}`,true)+`</div>`;
+  $('r1levels').textContent=Q.levels; $('r1used').textContent=new Set(Q.q).size; $('r1scale').textContent=g(Q.scale,3);
+  $('r1max').textContent=g(Math.max(...arr.map((v,i)=>Math.abs(v-Q.deq[i]))),3); $('r1mse').textContent=fmt(relmse(arr,Q.deq)*100,2)+'%';
+  $('r1ratio').textContent='1/'+g(16/bits,1); $('r1ratio2').textContent='1/'+g(arr.length*16/(arr.length*bits+32),1);
+}
+b1.addEventListener('input',draw1); out1.addEventListener('change',()=>{ sel1=out1.checked?sel1:Math.min(sel1,15); draw1(); });
+$('reseed1').addEventListener('click',()=>{ seed1=(seed1*31+17)%1000+1; base1=data1(); isLesson=false; draw1(); });
+$('reset1').addEventListener('click',()=>{ base1=LESSON.slice(); isLesson=true; sel1=2; draw1(); });
+
+// ---------- 2: 注意力 ----------
 const r2=rng(42); const D=16,N=12;
 const q2=Array.from({length:D},()=>normal(r2));
 const K2=Array.from({length:N},()=>Array.from({length:D},()=>normal(r2)));
 const V2=Array.from({length:N},()=>Array.from({length:D},()=>normal(r2)));
-// make a couple of keys clearly aligned with q so attention is peaked, like real heads
 for(let d=0;d<D;d++){ K2[3][d]=q2[d]*0.9+normal(r2)*0.3; K2[8][d]=q2[d]*0.6+normal(r2)*0.4; }
-function attn(K,V){ const s=K.map(k=>k.reduce((a,x,i)=>a+x*q2[i],0)/Math.sqrt(D)); const m=Math.max(...s); const e=s.map(x=>Math.exp(x-m)); const Z=e.reduce((a,b)=>a+b,0); const w=e.map(x=>x/Z); const o=new Array(D).fill(0); w.forEach((wi,t)=>{ for(let d=0;d<D;d++) o[d]+=wi*V[t][d]; }); return {w,o}; }
-function qrows(M,bits){ return M.map(row=>quant(row,bits).deq); }
+function attn(q,K,V){ const s=K.map(k=>k.reduce((a,x,i)=>a+x*q[i],0)/Math.sqrt(TOY.k[0].length===K[0].length||K[0].length===3?2:D)); const mx=Math.max(...s); const e=s.map(x=>Math.exp(x-mx)); const Z=e.reduce((a,b)=>a+b,0); const w=e.map(x=>x/Z); const o=new Array(V[0].length).fill(0); w.forEach((wi,t)=>{ for(let d=0;d<o.length;d++) o[d]+=wi*V[t][d]; }); return {w,o}; }
+const qrows=(M,bits,range)=>M.map(row=>quant(row,bits,range).deq);
 function cos(a,b){ let d=0,na=0,nb=0; for(let i=0;i<a.length;i++){ d+=a[i]*b[i]; na+=a[i]**2; nb+=b[i]**2; } return d/Math.sqrt(na*nb); }
-const b2=document.getElementById('b2'); const get2=seg('seg2',draw2);
+const b2=$('b2'); const get2=seg('seg2',draw2), get2d=seg('seg2d',draw2);
 function draw2(){
-  const bits=+b2.value; document.getElementById('b2v').textContent=bits; const mode=get2();
-  const base=attn(K2,V2);
-  const Kq=(mode==='v')?K2:qrows(K2,bits), Vq=(mode==='k')?V2:qrows(V2,bits);
-  const qd=attn(Kq,Vq);
-  const svg=document.getElementById('svg2'); svg.innerHTML='';
-  const muted=css('--muted'),line=css('--line'),acc=css('--accent');
-  const x0=50,x1=780,y0=20,y1=180; const H=y1-y0; const maxw=Math.max(...base.w,...qd.w)*1.1;
-  for(const f of [0,0.25,0.5,0.75,1]){ const y=y1-f*H; svgEl('line',{x1:x0,y1:y,x2:x1,y2:y,stroke:line},svg); svgEl('text',{x:x0-8,y:y+4,fill:muted,'font-size':11,'text-anchor':'end','font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent=fmt(f*maxw,2); }
-  const bw=(x1-x0)/N;
-  for(let t=0;t<N;t++){ const x=x0+t*bw+6; const w=bw-12;
-    svgEl('rect',{x:x,y:y1-base.w[t]/maxw*H,width:w/2-1,height:base.w[t]/maxw*H,fill:acc},svg);
-    svgEl('rect',{x:x+w/2+1,y:y1-qd.w[t]/maxw*H,width:w/2-1,height:qd.w[t]/maxw*H,fill:acc,opacity:.35},svg);
-    svgEl('text',{x:x+w/2,y:y1+18,fill:muted,'font-size':11,'text-anchor':'middle','font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent='t'+t;
-  }
-  svgEl('text',{x:x0,y:y1+40,fill:muted,'font-size':12},svg).textContent='横轴：12 个 token；纵轴：softmax 权重';
-  const c=cos(base.o,qd.o); const el=document.getElementById('r2cos'); el.textContent=fmt(c,4); el.parentElement.className='ro '+(c>0.98?'ok':'warn');
-  const top=base.w.indexOf(Math.max(...base.w))===qd.w.indexOf(Math.max(...qd.w)); document.getElementById('r2top').textContent=top?'不变 ✓':'变了 ✗';
-  let kl=0; for(let t=0;t<N;t++) kl+=base.w[t]*Math.log(base.w[t]/Math.max(qd.w[t],1e-12)); document.getElementById('r2kl').textContent=fmt(kl,4);
+  const bits=+b2.value; $('b2v').textContent=bits; const mode=get2(), toy=get2d()==='toy';
+  const q=toy?TOY.q:q2, K=toy?TOY.k:K2, V=toy?TOY.v:V2, range=toy?[Math.min(...LESSON),Math.max(...LESSON)]:null;
+  const base=attn(q,K,V), qd=attn(q,mode==='v'?K:qrows(K,bits,range),mode==='k'?V:qrows(V,bits,range));
+  const nw=narrow(), W=nw?400:800, H=nw?240:250, x0=nw?38:50, x1=W-8, y0=24, y1=H-34, n=K.length, f=nw?13:14;
+  const mx=Math.max(...base.w,...qd.w), stepv=mx>.5?.2:.1, top=Math.ceil(mx*1.06/stepv)*stepv, Y=v=>y1-v/top*(y1-y0); let s='';
+  for(let v=0;v<=top+1e-9;v+=stepv) s+=LN(x0,Y(v),x1,Y(v),'line',1)+TX(x0-6,Y(v)+5,Math.round(v*100)+'%','muted',f,'end');
+  const bw=(x1-x0)/n, pad=toy?bw*.14:bw*.1;
+  for(let t=0;t<n;t++){ const x=x0+t*bw+pad, w=(bw-2*pad)/2;
+    s+=RC(x,Y(base.w[t]),w-1,y1-Y(base.w[t]),'accent',2)+RC(x+w+1,Y(qd.w[t]),w-1,y1-Y(qd.w[t]),'accent',2,.4);
+    if(toy) s+=TX(x+w/2,Y(base.w[t])-6,(base.w[t]*100).toFixed(1),'fg',f,'middle')+TX(x+1.5*w,Y(qd.w[t])-6,(qd.w[t]*100).toFixed(1),'muted',f,'middle');
+    s+=TX(x+w,y1+20,toy?TOY.t[t]:'t'+t,'fg',toy?15:f,'middle'); }
+  put('svg2',W,H,s);
+  const c=cos(base.o,qd.o), el=$('r2cos'); el.textContent=fmt(c,4); el.parentElement.className='ro '+(c>0.98?'ok':'warn');
+  const i0=base.w.indexOf(Math.max(...base.w)), best=Math.max(...qd.w), ties=qd.w.filter(v=>best-v<1e-9).length, i1=qd.w.indexOf(best);
+  $('r2top').textContent=ties>1?`${ties} 个并列`:(i1===i0?'没变':'变了');
+  let kl=0; for(let t=0;t<n;t++) kl+=base.w[t]*Math.log(base.w[t]/Math.max(qd.w[t],1e-12)); $('r2kl').textContent=fmt(kl,4);
+  const xp=a=>`(${(0.5+a[0]).toFixed(2)},\\ ${(0.5+a[1]).toFixed(2)})`;
+  $('sum2').innerHTML=toy?`<div class="eq">${tex(`\\begin{aligned}\\text{原来：}\\ x'&=${xp(base.o)}\\\\ \\text{压过：}\\ x'&=${xp(qd.o)}\\end{aligned}`,true)}</div>`:'';
 }
 b2.addEventListener('input',draw2);
 
-// ---------- 3: K/V heatmap ----------
+// ---------- 3: 分组 ----------
 const T3=32,C3=48; const r3=rng(2024);
 const K3=[],V3=[];
 for(let t=0;t<T3;t++){ const kr=[],vr=[]; for(let c=0;c<C3;c++){ let k=normal(r3)*0.5; if(c===7||c===29) k=normal(r3)*0.5+6*(c===7?1:-1); if(c===40) k=normal(r3)*0.5+3; kr.push(k); vr.push(normal(r3)*0.5); } V3.push(vr); K3.push(kr); }
-// V: per-token scale variation + a few isolated outliers
 for(let t=0;t<T3;t++){ const s=(t%9===0)?3.5:1; for(let c=0;c<C3;c++) V3[t][c]*=s; }
 V3[5][12]+=5; V3[20][33]-=5; V3[27][3]+=4;
 function quantMatrix(M,group,bits){ const T=M.length,C=M[0].length; const out=M.map(r=>r.slice());
   if(group==='token'){ for(let t=0;t<T;t++) out[t]=quant(M[t],bits).deq; }
-  else { for(let c=0;c<C;c++){ const col=M.map(r=>r[c]); const d=quant(col,bits).deq; for(let t=0;t<T;t++) out[t][c]=d[t]; } }
+  else { for(let c=0;c<C;c++){ const d=quant(M.map(r=>r[c]),bits).deq; for(let t=0;t<T;t++) out[t][c]=d[t]; } }
   return out; }
 function err(M,Mq){ let e=0,s=0; for(let t=0;t<M.length;t++) for(let c=0;c<M[0].length;c++){ e+=(M[t][c]-Mq[t][c])**2; s+=M[t][c]**2; } return e/s; }
-function hexToRgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function hexToRgb(h){ h=h.replace('#',''); if(h.length===3) h=[...h].map(c=>c+c).join(''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
 function paint(cv,M,maxv,hot){ const ctx=cv.getContext('2d'); const img=ctx.createImageData(C3,T3); const c0=hexToRgb(css('--heat0')), c1=hexToRgb(hot?css('--warn'):css('--heat1'));
   for(let t=0;t<T3;t++) for(let c=0;c<C3;c++){ const v=Math.min(Math.abs(M[t][c])/maxv,1); const i=(t*C3+c)*4; for(let k=0;k<3;k++) img.data[i+k]=Math.round(c0[k]+(c1[k]-c0[k])*v); img.data[i+3]=255; } ctx.putImageData(img,0,0); }
-const b3=document.getElementById('b3'); const get3m=seg('seg3m',draw3), get3g=seg('seg3g',draw3);
+const b3=$('b3'); const get3m=seg('seg3m',draw3), get3g=seg('seg3g',draw3);
 function draw3(){
-  const bits=+b3.value; document.getElementById('b3v').textContent=bits; const which=get3m(), group=get3g();
+  const bits=+b3.value; $('b3v').textContent=bits; const which=get3m(), group=get3g();
+  // 小表
+  const S=which==='K'?TOY.k3:TOY.v5, names=which==='K'?TOY.t:TOY.v5t, H_=quantMatrix(S,group,bits), kc=which==='K'?'accent':'ok';
+  const R=S.length, C=S[0].length, nw=narrow(), W=nw?400:800, cw=(which==='K'?96:120)*(nw?1:1.3), ch=nw?42:44, x0=nw?72:(800-C*cw)/2+20, y0=26; let s='';
+  for(let c=0;c<C;c++) s+=TX(x0+c*cw+cw/2,17,'通道 '+(c+1),'muted',14,'middle');
+  for(let r=0;r<R;r++){ s+=TX(x0-10,y0+r*ch+ch/2+5,names[r],'fg',15,'end'); for(let c=0;c<C;c++){ const x=x0+c*cw,y=y0+r*ch,e=Math.abs(H_[r][c]-S[r][c]);
+    if(e<5e-3) s+=TX(x+cw/2,y+ch/2+5.5,g(S[r][c]),'fg',16,'middle');
+    else s+=RC(x+6,y+5,cw-12,ch-10,'warn',3,Math.min(.12+e*.5,.62).toFixed(2))+TX(x+cw/2-6,y+ch/2+5,g(S[r][c]),'fg',13,'end')+TX(x+cw/2-1,y+ch/2+5.5,'→ '+g(H_[r][c]),'fg',15,'start',600); } }
+  if(group==='token') for(let r=0;r<R;r++) s+=BX(x0+2,y0+r*ch+2,C*cw-4,ch-4,kc,2,7); else for(let c=0;c<C;c++) s+=BX(x0+c*cw+2,y0+2,cw-4,R*ch-4,kc,2,7);
+  put('svg3',W,y0+R*ch+6,s);
+  const base=attn(TOY.q,TOY.k,TOY.v);
+  if(which==='K'){ const a=attn([...TOY.q,0],H_,TOY.v); $('sum3').innerHTML=`用还原的 K 重算份额（${tex('q=(1.0,\\ -0.6,\\ 0)')}，仍除以 ${tex('\\sqrt 2')}，和正文一样）：`+TOY.t.map((t,i)=>`${t} <b>${(a.w[i]*100).toFixed(1)}%</b>（原来 ${(base.w[i]*100).toFixed(1)}%）`).join('，')+'。'; }
+  else { const o=[0,1].map(j=>base.w.reduce((z,w,i)=>z+w*H_[i+1][j],0)); $('sum3').innerHTML=`用还原的 V 加起来（「我」的份额当作 0，另外四个用原来的份额）：${tex(`\\Delta x=(${o[0].toFixed(2)},\\ ${o[1].toFixed(2)})`)}，原来是 ${tex(`(${base.o[0].toFixed(2)},\\ ${base.o[1].toFixed(2)})`)}。`; }
+  // 大表
   const M=which==='K'?K3:V3; const Mq=quantMatrix(M,group,bits);
-  paint(document.getElementById('cv3a'),M,6.5,false);
-  const E=M.map((r,t)=>r.map((x,c)=>x-Mq[t][c])); paint(document.getElementById('cv3b'),E,1.5,true);
-  document.getElementById('cap3a').textContent='|原值| 热力图 · '+which+' · 32 token（行）× 48 通道（列）';
-  const kt=err(K3,quantMatrix(K3,'token',bits)), kc=err(K3,quantMatrix(K3,'channel',bits)), vt=err(V3,quantMatrix(V3,'token',bits)), vc=err(V3,quantMatrix(V3,'channel',bits));
-  const set=(id,v,best)=>{ const e=document.getElementById(id); e.textContent=fmt(v*100,2)+'%'; e.className='num '+(best?'best':'worst'); };
-  set('t3kt',kt,kt<kc); set('t3kc',kc,kc<=kt); set('t3vt',vt,vt<=vc); set('t3vc',vc,vc<vt);
-  document.getElementById('t3kb').textContent=kc<=kt?'按通道':'按 token'; document.getElementById('t3vb').textContent=vt<=vc?'按 token':'按通道';
+  paint($('cv3a'),M,6.5,false); paint($('cv3b'),M.map((r,t)=>r.map((x,c)=>x-Mq[t][c])),1.5,true);
+  $('cap3a').textContent=which+' 的原值的绝对值，一行一个 token，一列一个通道';
+  const kt=err(K3,quantMatrix(K3,'token',bits)), kch=err(K3,quantMatrix(K3,'channel',bits)), vt=err(V3,quantMatrix(V3,'token',bits)), vc=err(V3,quantMatrix(V3,'channel',bits));
+  const set=(id,v,best)=>{ const e=$(id); e.textContent=fmt(v*100,2)+'%'; e.className='num '+(best?'best':'worst'); };
+  set('t3kt',kt,kt<kch); set('t3kc',kch,kch<=kt); set('t3vt',vt,vt<=vc); set('t3vc',vc,vc<vt);
+  $('t3kb').textContent=kch<=kt?'按通道':'按 token'; $('t3vb').textContent=vt<=vc?'按 token':'按通道';
 }
 b3.addEventListener('input',draw3);
 
-// ---------- 4: memory calculator ----------
-const models={ llama8b:{L:32,H:8,d:128,mla:false}, llama70b:{L:80,H:8,d:128,mla:false}, mha70b:{L:80,H:64,d:128,mla:false}, dsv3:{L:61,dc:576,mla:true} };
-const ctx4=document.getElementById('ctx4'),bits4=document.getElementById('bits4'),batch4=document.getElementById('batch4'),model4=document.getElementById('model4');
+// ---------- 4: 显存 ----------
+const models={ llama8b:{L:32,H:8,d:128}, llama70b:{L:80,H:8,d:128}, mha70b:{L:80,H:64,d:128}, dsv2:{L:60,dc:576,mla:true}, dsv3:{L:61,dc:576,mla:true} };
+const gpus={ 4090:{cap:24e9,bw:1008e9,n:'24 GB'}, h100:{cap:80e9,bw:3350e9,n:'80 GB'} };
+const ctx4=$('ctx4'),bits4=$('bits4'),batch4=$('batch4'),model4=$('model4'),gpu4=$('gpu4');
 function human(b){ if(b>=1e12) return fmt(b/1e12,2)+' TB'; if(b>=1e9) return fmt(b/1e9,1)+' GB'; if(b>=1e6) return fmt(b/1e6,1)+' MB'; if(b>=1e3) return fmt(b/1e3,1)+' KB'; return b+' B'; }
+function dur(t){ return t>=1?fmt(t,2)+' s':(t>=1e-3?fmt(t*1e3,1)+' ms':fmt(t*1e6,1)+' μs'); }
 function draw4(){
-  const m=models[model4.value]; const ctx=Math.round(Math.pow(2,+ctx4.value)); const bits=+bits4.value; const B=+batch4.value;
-  document.getElementById('ctx4v').textContent=ctx>=1024?Math.round(ctx/1024)+'K':ctx; document.getElementById('batch4v').textContent=B;
-  const perTok=(m.mla? m.L*m.dc : 2*m.L*m.H*m.d)*bits/8;
-  const total=perTok*ctx*B;
-  document.getElementById('r4tok').textContent=human(perTok);
-  document.getElementById('r4tot').textContent=human(total);
-  document.getElementById('r4bw').textContent=human(perTok*ctx)+' / token';
-  const fit=80e9/total; document.getElementById('r4fit').textContent=fit>=1?fmt(Math.floor(fit),0)+' 份':'放不下 ('+fmt(total/80e9,1)+'× 超出)';
-  const pct=Math.min(total/80e9*100,100); const i=document.getElementById('bar4i'); i.style.width=pct+'%'; i.className=total>80e9?'over':'';
+  const M=models[model4.value], G=gpus[gpu4.value]; const ctx=Math.round(Math.pow(2,+ctx4.value)); const bits=+bits4.value; const B=+batch4.value;
+  $('ctx4v').textContent=Math.round(ctx/1024)+'K'; $('batch4v').textContent=B;
+  const num=M.mla?M.L*M.dc:2*M.L*M.H*M.d, perTok=num*bits/8, one=perTok*ctx, total=one*B, by=bits/8;
+  const ct=n=>n.toLocaleString('en-US');
+  $('eq4').innerHTML=tex(`\\begin{aligned}&${M.mla?`${M.L}\\times(512+64)`:`2\\times ${M.L}\\times ${M.H}\\times ${M.d}`}\\times ${by}\\ \\text{B}\\\\ &\\quad=${ct(perTok).replace(/,/g,'{,}')}\\ \\text{B}\\ \\text{（每个 token）}\\\\ &\\times ${ct(ctx).replace(/,/g,'{,}')}\\ \\text{个 token}${B>1?`\\times ${B}\\ \\text{份}`:''}\\\\ &\\quad=${human(total).replace(' ','\\ \\text{')}}\\end{aligned}`,true);
+  $('r4tok').textContent=human(perTok); $('r4tot').textContent=human(total); $('r4bw').textContent=human(one); $('r4ms').textContent=dur(one/G.bw);
+  const fit=G.cap/one; $('r4fit').textContent=fit>=1?Math.floor(fit)+' 份':'放不下'; $('r4fit').parentElement.className='ro '+(fit>=1?'ok':'warn');
+  $('bar4c').textContent=G.n; const i=$('bar4i'); i.style.width=Math.min(total/G.cap*100,100)+'%'; i.className=total>G.cap?'over':'';
 }
-[ctx4,bits4,batch4,model4].forEach(e=>e.addEventListener('input',draw4));
+[ctx4,bits4,batch4,model4,gpu4].forEach(e=>e.addEventListener('input',draw4));
 
 // ---------- 5: MLA ----------
-const dc5=document.getElementById('dc5'),heads5=document.getElementById('heads5');
+const q51=$('q51'),q52=$('q52');
+function draw5a(){
+  const a=+q51.value,b=+q52.value; $('q51v').textContent=g(a,1); $('q52v').textContent=g(b,1);
+  const U=TOY.wuk, qt=[U[0][0]*a+U[1][0]*b, U[0][1]*a+U[1][1]*b];
+  $('eq5').innerHTML=tex(`\\begin{aligned}\\tilde q&=W_{UK}^{\\top}q=(q_1+q_2,\\ -2q_2)\\\\&=(${m(qt[0],1)},\\ ${m(qt[1],1)})\\end{aligned}`,true);
+  $('tb5').innerHTML=TOY.t.map((t,i)=>{ const x=TOY.x[i], c=TOY.wd.map(r=>r[0]*x[0]+r[1]*x[1]), k=U.map(r=>r[0]*c[0]+r[1]*c[1]); return `<tr><td>${t}</td><td class="n">(${g(c[0])}, ${g(c[1])})</td><td class="n">(${g(k[0])}, ${g(k[1])})</td><td class="n">${g(a*k[0]+b*k[1])}</td><td class="n eqv">${g(qt[0]*c[0]+qt[1]*c[1])}</td></tr>`; }).join('');
+}
+[q51,q52].forEach(e=>e.addEventListener('input',draw5a));
+const dc5=$('dc5'),heads5=$('heads5');
 function draw5(){
-  const dc=+dc5.value, h=+heads5.value, dh=128; document.getElementById('dc5v').textContent=dc; document.getElementById('heads5v').textContent=h;
-  const mha=2*h*dh, gqa=2*8*dh, mla=dc+64;
-  const svg=document.getElementById('svg5'); svg.innerHTML='';
-  const muted=css('--muted'),acc=css('--accent'),ok=css('--ok'),line=css('--line');
-  const rows=[['MHA  K+V',mha,acc],['GQA  K+V (8 KV 头)',gqa,acc],['MLA  c + rope',mla,ok]];
-  const x0=200,x1=780,maxv=Math.max(mha,gqa,mla);
-  rows.forEach((r,i)=>{ const y=30+i*75; const w=Math.max((x1-x0)*r[1]/maxv,2);
-    svgEl('text',{x:x0-12,y:y+28,fill:muted,'font-size':13,'text-anchor':'end','font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent=r[0];
-    svgEl('rect',{x:x0,y:y,width:w,height:44,fill:r[2],rx:2},svg);
-    svgEl('text',{x:x0+w+8,y:y+28,fill:css('--fg'),'font-size':13,'font-family':'Times New Roman, Times, PingFang SC, Heiti SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif'},svg).textContent=r[1]+' 个数';
-    // per-head segments for MHA/GQA
-    if(i<2){ const nh=i===0?h:8; const segw=w/(2*nh); if(segw>3) for(let s=1;s<2*nh;s++) svgEl('line',{x1:x0+s*segw,y1:y,x2:x0+s*segw,y2:y+44,stroke:css('--paper'),'stroke-width':1},svg); }
-  });
-  svgEl('text',{x:x0,y:250,fill:muted,'font-size':12},svg).textContent='方块长度 ∝ 每层每 token 需要缓存的数值个数；MHA/GQA 的分隔线是每个头的 K 或 V';
-  document.getElementById('r5mha').textContent=mha; document.getElementById('r5gqa').textContent=gqa; document.getElementById('r5mla').textContent=mla;
-  document.getElementById('r5x').textContent=fmt(mha/mla,1)+'×';
+  const dc=+dc5.value, h=+heads5.value, dh=128; $('dc5v').textContent=dc; $('heads5v').textContent=h;
+  const mha=2*h*dh, gqa=2*8*dh, mla=dc+64, nw=narrow(), W=nw?400:800, x0=nw?104:200, x1=W-(nw?66:90), mx=Math.max(mha,gqa,mla), f=nw?15:16; let s='';
+  [['MHA','各头都存',mha,h],['GQA','8 个 KV 头',gqa,8],['MLA','c 加 64',mla,0]].forEach((r,i)=>{ const y=14+i*68, w=Math.max((x1-x0)*r[2]/mx,1.5);
+    s+=TX(x0-12,y+17,r[0],'fg',f,'end',600)+TX(x0-12,y+36,r[1],'muted',nw?13:14,'end');
+    if(r[3]){ s+=RC(x0,y,w/2,44,'accent',2)+RC(x0+w/2,y,w/2,44,'ok',2); const sw=w/(2*r[3]); if(sw>4) for(let k=1;k<2*r[3];k++) s+=LN(x0+k*sw,y,x0+k*sw,y+44,'paper',1); } else s+=RC(x0,y,w,44,'fg',2);
+    s+=TX(x0+w+8,y+28,r[2].toLocaleString('en-US'),'fg',f); });
+  put('svg5',W,212,s);
+  $('r5mha').textContent=mha.toLocaleString('en-US'); $('r5gqa').textContent=gqa.toLocaleString('en-US'); $('r5mla').textContent=mla.toLocaleString('en-US'); $('r5x').textContent=fmt(mha/mla,1)+'×';
 }
 dc5.addEventListener('input',draw5); heads5.addEventListener('input',draw5);
 
-function all(){ draw1(); draw2(); draw3(); draw4(); draw5(); }
+function all(){ draw0(); draw1(); draw2(); draw3(); draw4(); draw5a(); draw5(); }
 all();
+let lastW=document.documentElement.clientWidth; addEventListener('resize',()=>{ const w=document.documentElement.clientWidth; if(w!==lastW){ lastW=w; all(); } });
 if(window.matchMedia){ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all); }
 new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();
