@@ -1,0 +1,110 @@
+{
+ "sent": [
+  193,
+  258,
+  323
+ ],
+ "with": [
+  1302,
+  1367,
+  1432
+ ],
+ "steps": [
+  [
+   2,
+   "tools"
+  ],
+  [
+   3,
+   "model"
+  ],
+  [
+   4,
+   "tools"
+  ],
+  [
+   5,
+   "model"
+  ],
+  [
+   6,
+   "END"
+  ]
+ ],
+ "lines": {
+  "hand": 31,
+  "lc": 10,
+  "oa": 10,
+  "ca": 15
+ },
+ "hand_calls": 5,
+ "ck_calls": 3,
+ "redo": 451,
+ "facts": {
+  "todo_sys": 285,
+  "todo_tool": 824,
+  "summ_trim": 4000,
+  "summ_keep": 20
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": "北京和上海现在哪个更热？"
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01",
+     "name": "get_weather",
+     "input": {
+      "city": "北京"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "toolu_01",
+     "content": "{\"city\": \"北京\", \"temperature\": 19, \"unit\": \"C\", \"condition\": \"小雨\", \"humidity\": 86}"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_02",
+     "name": "get_weather",
+     "input": {
+      "city": "上海"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "toolu_02",
+     "content": "{\"city\": \"上海\", \"temperature\": 24, \"unit\": \"C\", \"condition\": \"多云\", \"humidity\": 71}"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "上海更热：上海 24 ℃，北京 19 ℃，高 5 ℃。"
+    }
+   ]
+  }
+ ]
+}
