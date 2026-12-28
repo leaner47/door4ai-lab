@@ -615,7 +615,7 @@ function draw3() {
   const serial = m * 4 + t.reduce((a, b) => a + b.ms, 0);          // 模型 4 轮（3 次决定调用 + 1 次总结）
   const par = m * 2 + Math.max(...t.map((x) => x.ms));              // 模型 2 轮（1 次决定 + 1 次总结）
   const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), ok = css('--ok');
-  const [W, H] = vb('fig3', 800, 300, 420, 380), pl = W < 620 ? 44 : 88, pr = 10, rowH = 26;
+  const [W, H] = vb('fig3', 800, 300, 420, 380), pl = 88, pr = 10, rowH = 26;
   const span = Math.max(serial, par, 1), X = (ms) => pl + ms / span * (W - pl - pr);
   const fs = W < 620 ? 12 : 12.5;
   let s = '', y = 26;
@@ -685,8 +685,10 @@ function draw4() {
   S.forEach((x, i) => {
     const y = pt + i * rowH + 4, w = Math.max(2, x.tok / mx * (W - pl - pr - 4));
     s += `<rect x="${pl}" y="${y}" width="${w}" height="${rowH - 18}" rx="3" fill="${x.col}"/>`;
-    s += `<text x="${pl + 6}" y="${y + rowH - 26}" font-size="${W < 620 ? 12 : 13}" fill="${css('--paper')}">${esc(x.k)}</text>`;
-    s += `<text x="${Math.min(W - pr, pl + w + 6)}" y="${y + rowH - 26}" font-size="${W < 620 ? 12 : 13}" fill="${mu}" text-anchor="${pl + w + 6 > W - pr - 70 ? 'end' : 'start'}">${fmt(x.tok)} token</text>`;
+    const f4 = W < 620 ? 12 : 13, lw = [...x.k].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? f4 : f4 * .6), 0), inside = w > lw + 14;
+    s += `<text x="${inside ? pl + 6 : pl + w + 6}" y="${y + rowH - 26}" font-size="${f4}" fill="${css(inside ? '--paper' : '--fg')}">${esc(x.k)}</text>`;
+    if (!inside) s += `<text x="${pl + w + 6 + lw + 10}" y="${y + rowH - 26}" font-size="${f4}" fill="${mu}">${fmt(x.tok)} token</text>`;
+    else { const tight = pl + w + 76 > W - pr; s += `<text x="${tight ? pl + w - 8 : pl + w + 6}" y="${y + rowH - 26}" font-size="${f4}" fill="${tight ? css('--paper') : mu}" text-anchor="${tight ? 'end' : 'start'}">${fmt(x.tok)} token</text>`; }
   });
   $('fig4').innerHTML = s;
   $('r4a').textContent = fmt(S[0].tok) + ' token';
