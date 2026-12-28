@@ -28,7 +28,6 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 h3{font-size:17px;margin:22px 0 4px;font-weight:700}
 p{margin:12px 0}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -50,6 +49,8 @@ svg text{font-family:var(--sans)}
 .key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
 .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
 .key i.box{height:10px;width:12px}
+.key i.hollow{height:8px;width:11px;background:none;border:2px solid}
+[hidden]{display:none!important}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
@@ -57,6 +58,11 @@ svg text{font-family:var(--sans)}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
+.ro.fgc{border-color:var(--fg)}
+.nw{white-space:nowrap}
+.ans{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none}
+.ans li{background:var(--paper);border-radius:8px;padding:10px 14px;font-size:15.5px;line-height:1.7}
+.ans b{margin-right:8px}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -75,11 +81,10 @@ td.num,th.num{text-align:right}
 .stage .ex{font-size:14px;background:var(--paper);border-radius:4px;padding:8px 10px;margin:10px 0 0;line-height:1.7}
 .stage .ex .w{color:var(--ok)} .stage .ex .l{color:var(--warn)} .stage .ex .m{color:var(--muted)}
 .stage p{font-size:15px;margin:8px 0 0}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
 .eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
 .eq .katex-display{margin:0}
-td.num,th.num{text-align:right}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
 td.mask{color:var(--muted)}
 </style>
 <link rel="stylesheet" href="/vendor/katex/katex.min.css">
@@ -89,186 +94,221 @@ td.mask{color:var(--muted)}
 <header class="lab-intro">
   <div class="eyebrow">偏好数据 · Bradley–Terry · 奖励模型 · 奖励黑客 · KL 惩罚 · DPO</div>
   <h1>偏好对齐实验室</h1>
-  <p class="lede">从「两个回答，人选一个」出发，拟合分数、训练奖励模型、看它被钻空子、用 KL 拉住策略，再用 DPO 一步到位，最后把可验证奖励放进 Agent 环境。下面的拟合与优化都在浏览器里真实计算；偏好数据和打分函数是构造的示例。</p>
+  <p class="lede">一个问题、三个回答，从「两个里面选一个」出发：拟合分数、训练奖励模型、看它被钻空子、用 KL 拴住策略，再用 DPO 一步到位，最后把可验证奖励放进 Agent 环境。下面的拟合与优化都在浏览器里真实计算；偏好数据和打分函数是构造的示例。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>Bradley–Terry：分数差变成胜率</h2>
-  <p>给每个回答一个分数 <i>r</i>。两个回答放在一起，人选 A 的概率只取决于分数差：</p>
-  <p class="formula">P(A 胜 B) = σ(<i>r</i><sub>A</sub> − <i>r</i><sub>B</sub>) = 1 / (1 + e<sup>−(<i>r</i><sub>A</sub> − <i>r</i><sub>B</sub>)</sup>)</p>
+  <p>前几个实验共用同一个问题「用一句话解释光合作用。」和它的三个回答：</p>
+  <ul class="ans" id="ans0"></ul>
+  <p>给每个回答一个分数 \(r\)。A 和 C 放在一起让人选，人选 A 的概率只取决于分数差 \(d = r_A - r_C\)：</p>
+  <div class="eq">\[ P(\text{A 胜 C}) = \sigma(d) = \frac{1}{1 + e^{-d}} \]</div>
+  <p>先拖分数差。如果人真的选了 A，这次比较的损失是 \(-\ln \sigma(d)\)，两个分数各要改 \(1 - \sigma(d)\) 这么多，A 加，C 减。默认的 \(d = -0.5\) 是正文里奖励模型刚开始时的样子。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="d0">分数差 r<sub>A</sub> − r<sub>B</sub></label><input id="d0" type="range" min="-5" max="5" step="0.1" value="1"><b id="d0v"></b></div>
+      <div class="ctrl"><label for="d0">分数差 \(d = r_A - r_C\)</label><input id="d0" type="range" min="-5" max="5" step="0.1" value="-0.5"><b id="d0v"></b></div>
     </div>
     <svg id="fig0" viewBox="0 0 800 240" role="img" aria-label="sigmoid 曲线：分数差与偏好概率"></svg>
     <div class="readout">
-      <div class="ro acc"><b id="r0a">–</b><span>P(A 胜 B)</span></div>
+      <div class="ro warn"><b id="r0a">–</b><span>\(\sigma(d)\)：A 赢的概率</span></div>
+      <div class="ro"><b id="r0c">–</b><span>人选了 A 时的损失 \(-\ln\sigma(d)\)</span></div>
+      <div class="ro"><b id="r0g">–</b><span>两个分数各改多少：\(1-\sigma(d)\)</span></div>
       <div class="ro"><b id="r0b">–</b><span>换算成 Elo 分差（× 400 / ln 10）</span></div>
     </div>
-    <p class="note">分差 0 时五五开；分差 1 时 73 : 27；分差 3 时 95 : 5。Arena 的 Elo 用的是同一条曲线，只是底换成 10、单位放大到 400 / ln 10 ≈ 173.7 倍。</p>
+    <p class="note">分差 0 时五五开；分差 1 时 73 : 27；分差 3 时 95 : 5。把 \(d\) 拖到 4：损失几乎是 0，分数也几乎不用改；拖到 −4：奖励模型错得离谱，改得最多。Arena 的 Elo 用的是同一条曲线，只是单位放大到约 173.7 倍。</p>
   </div>
-  <p>反过来，手里只有一堆「谁赢了谁」，也能把每个回答的分数拟合出来：让观测到的胜负在这些分数下出现的概率最大（最大似然），用梯度上升一步步调。下面是同一个问题的 5 个回答，每两个之间比了 20 次（构造示例）。</p>
+  <p>反过来，手里只有一堆「谁赢了谁」，也能把分数拟合出来。三个回答两两配对，每一对请 100 个人选。所有比较的梯度加在一起，每个回答的更新方向是「实际赢的次数 − 按当前分数预测它会赢的次数」：预测少了就加分，预测多了就减分，直到两者对上。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="btns"><button class="btn pri" id="run0">拟合分数</button><button class="btn" id="reset0">重置</button></div>
+      <div class="ctrl"><div class="seg" id="set0"><button data-v="0" aria-pressed="true">正文的三个回答</button><button data-v="1" aria-pressed="false">五个回答，十组对局</button></div></div>
+      <div class="btns"><button class="btn" id="one0">走一步</button><button class="btn pri" id="run0">拟合分数</button><button class="btn" id="reset0">重置</button></div>
+    </div>
+    <div class="ctrls" id="wins0">
+      <div class="ctrl"><label for="wAB">A 对 B，A 赢</label><input id="wAB" type="range" min="1" max="99" step="1" value="40"><b id="wABv"></b></div>
+      <div class="ctrl"><label for="wAC">A 对 C，A 赢</label><input id="wAC" type="range" min="1" max="99" step="1" value="86"><b id="wACv"></b></div>
+      <div class="ctrl"><label for="wBC">B 对 C，B 赢</label><input id="wBC" type="range" min="1" max="99" step="1" value="90"><b id="wBCv"></b></div>
     </div>
     <div class="two">
-      <div><svg id="fig0a" viewBox="0 0 400 230" role="img" aria-label="拟合出的 5 个分数"></svg><p class="cap">每个回答的分数（只有差值有意义，均值固定为 0）</p></div>
-      <div><svg id="fig0b" viewBox="0 0 400 230" role="img" aria-label="对数似然随步数"></svg><p class="cap">对数似然随梯度上升步数</p></div>
+      <div><svg id="fig0a" viewBox="0 0 400 230" role="img" aria-label="拟合出的分数"></svg><p class="cap">每个回答的分数（只有差值有意义，平均固定为 0）</p></div>
+      <div><svg id="fig0b" viewBox="0 0 400 230" role="img" aria-label="对数似然随步数"></svg><p class="cap">对数似然（所有比较的 \(\ln \sigma\) 之和，越高越好）随步数</p></div>
     </div>
+    <div class="tw"><table id="tab0r"></table></div>
     <div class="tw"><table id="tab0"></table></div>
     <div class="readout">
       <div class="ro"><b id="r0n">0</b><span>步数</span></div>
-      <div class="ro acc"><b id="r0l">–</b><span>对数似然</span></div>
+      <div class="ro warn"><b id="r0l">–</b><span>对数似然</span></div>
     </div>
-    <p class="note">分数一开始全是 0，每对都预测 50%；几十步后收敛。拟合值和观测胜率不会处处相等：数据里 A 对 D 只赢 55%，拟合出来是 61%：五个分数要同时照顾十组对局，不可能每一组都对上。</p>
+    <p class="note">先点一次「走一步」：三个分数变成 0.26、0.50、−0.76，和正文的第一步一样。再点「拟合分数」：以 C 为 0，停在 1.81、2.21、0，B 排第一。试着把「B 对 C，B 赢」拖到 10，造出一个循环：B 胜 A、A 胜 C、C 又胜 B。再拟合一次，看下面那张表的「差」：一个回答只有一个分数，对局之间互相矛盾时，不可能每一组都对上。五个回答的那组数据也是这样：A 对 D 实际赢 55%，拟合出来是 61%。</p>
   </div>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>奖励模型：从成对偏好里学一个打分函数</h2>
-  <p>真实的奖励模型是一个大模型，读入问题和回答，输出一个数。这里把它缩成最小的样子：每个回答用三个特征描述（有用度 <i>h</i>、长度 <i>L</i>（百字）、礼貌度 <i>p</i>），奖励模型 <i>r</i> = <i>w</i><sub>h</sub><i>h</i> + <i>w</i><sub>L</sub><i>L</i> + <i>w</i><sub>p</sub><i>p</i>。训练目标就是 00 里的 Bradley–Terry 似然：</p>
-  <p class="formula">损失 = −平均 log σ(<i>r</i>(胜者) − <i>r</i>(败者))</p>
-  <p>偏好数据由一个模拟的「标注员」产生：他心里的分数是 3<i>h</i> + <i>p</i> + <i>λ</i>·<i>L</i>，按 Bradley–Terry 概率选，所以也会选错。<i>λ</i> 是他对长回答的一点偏爱。</p>
+  <p>实验 00 只给现成的几个回答定了分。奖励模型要能给<b>任意</b>回答打分，所以它是一个函数。真实的奖励模型是一个大模型，这里缩成最小的样子：每个回答用三个特征描述，有用度 \(h\)（0 到 1）、长度 \(n\)（单位是百字）、礼貌度 \(p\)（0 到 1），分数是它们的加权和：</p>
+  <div class="eq">\[ r = w_h\,h + w_n\,n + w_p\,p \]</div>
+  <p>偏好数据由一个模拟的标注员产生。他心里的分数是 \(3h + p + \lambda n\)，两个回答摆在面前，他按 Bradley–Terry 的概率选，所以也会选错。\(\lambda\) 是他对长回答的偏爱：每多 100 个字多给几分。训练时奖励模型看不到这个公式，只看得到「谁赢了谁」，它要最小化的是实验 00 的那个损失：</p>
+  <div class="eq">\[ L = -\,\text{平均}\ \ln \sigma\big(r_{\text{胜者}} - r_{\text{败者}}\big) \]</div>
+  <p>拖 \(\lambda\)，看学到的三个权重（橙条）能不能追上标注员心里的权重（灰框）。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="lam1">标注员对长度的偏爱 λ</label><input id="lam1" type="range" min="0" max="0.6" step="0.05" value="0.3"><b id="lam1v"></b></div>
+      <div class="ctrl"><label for="lam1">标注员对长度的偏爱 \(\lambda\)</label><input id="lam1" type="range" min="0" max="0.6" step="0.05" value="0.4"><b id="lam1v"></b></div>
       <div class="ctrl"><label>偏好对数量</label><div class="seg" id="n1"><button data-v="100" aria-pressed="false">100</button><button data-v="500" aria-pressed="false">500</button><button data-v="2000" aria-pressed="true">2000</button></div></div>
       <div class="btns"><button class="btn" id="seed1">重新抽样</button></div>
     </div>
-    <div class="key"><span><i class="box" style="background:var(--accent)"></i>奖励模型学到的权重</span><span><i class="box" style="border:1.5px solid var(--muted)"></i>标注员心里的权重</span></div>
+    <div class="key"><span><i class="box" style="background:var(--warn)"></i>奖励模型学到的权重</span><span><i class="hollow" style="border-color:var(--muted)"></i>标注员心里的权重</span></div>
     <div class="two">
       <div><svg id="fig1a" viewBox="0 0 400 220" role="img" aria-label="三个特征的权重"></svg><p class="cap">权重</p></div>
       <div><svg id="fig1b" viewBox="0 0 400 220" role="img" aria-label="留出集准确率随训练步数"></svg><p class="cap">在 2000 对没见过的偏好上猜对的比例（虚线：直接用标注员心里的分数去猜）</p></div>
     </div>
     <div class="readout">
-      <div class="ro acc"><b id="r1L">–</b><span>学到的长度权重 w<sub>L</sub></span></div>
-      <div class="ro"><b id="r1h">–</b><span>有用度权重 w<sub>h</sub></span></div>
-      <div class="ro"><b id="r1p">–</b><span>礼貌度权重 w<sub>p</sub></span></div>
-      <div class="ro ok"><b id="r1a">–</b><span>留出集准确率 / 用真实分数猜</span></div>
+      <div class="ro warn"><b id="r1L">–</b><span>学到的长度权重 \(w_n\)</span></div>
+      <div class="ro"><b id="r1h">–</b><span>有用度权重 \(w_h\)</span></div>
+      <div class="ro"><b id="r1p">–</b><span>礼貌度权重 \(w_p\)</span></div>
+      <div class="ro"><b id="r1a">–</b><span>留出集准确率 / 用标注员的分数猜</span></div>
     </div>
-    <p class="note">λ 拖到 0，学到的长度权重也接近 0；标注员每百字只多给 0.3 分，奖励模型就老老实实学到约 0.3。奖励模型学的是标注员的全部口味，包括不该有的那部分。准确率只有七成多不是没训好：标注员自己就不一致，拿他心里的真实分数去猜，也只能猜对这么多。</p>
+    <p class="note">\(\lambda\) 拖到 0，学到的长度权重也接近 0；标注员每百字多给 0.4 分，奖励模型就学到 0.4 左右。它学的是标注员的全部口味，包括不该有的那部分。学到的数不会和灰框完全一样，因为标注员每次怎么选带有随机性，点「重新抽样」可以看它晃多少。把偏好对减到 100，权重会偏得很远：数据少，奖励模型就不准。准确率只有七成多不是没训好：标注员自己就不一致，拿他心里的分数去猜，也只能猜对这么多。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>奖励黑客：分数一路涨，回答越来越差</h2>
-  <p>现在拿上面那种奖励模型去训练策略。策略能调两个旋钮：认真程度 <i>q</i>（有用度 <i>h</i> = 1 − e<sup>−<i>q</i></sup>，越往后越难提高）和长度 <i>L</i>。奖励模型给分 3<i>h</i> + <i>w</i><sub>L</sub><i>L</i>；但真实质量（构造的示例函数）在 300 字左右最好，再长就是注水：3<i>h</i> − 0.15(<i>L</i> − 3)<sup>2</sup>。策略只看得见奖励模型，沿它的梯度一步步爬（学习率 0.05）。</p>
+  <p>拿实验 01 那种奖励模型去训练策略。策略每一步能调两样东西：花多少力气把内容写对，记作 \(u\)；写多长，记作 \(n\)（百字）。力气和有用度的关系是 <span class="nw">\(h = 1 - e^{-u}\)，</span>有用度越接近 1，再花力气涨得越少。</p>
+  <p>奖励模型给的分是</p>
+  <div class="eq">\[ r = 3h + w_n\,n \]</div>
+  <p>真实质量 \(q\) 是构造的示例：这个问题只要一句话，23 个字（\(n = 0.23\)）正好，偏离越多扣得越狠：</p>
+  <div class="eq">\[ q = 3h - (n - 0.23)^2 \]</div>
+  <p>策略只看得见奖励模型。它从 C 那样的回答出发（\(h = 0.3\)，23 个字），沿奖励模型的梯度一步步走，学习率 0.015。拖「优化步数」，看两条线在哪里分开。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="w2">奖励模型的长度权重 w<sub>L</sub></label><input id="w2" type="range" min="0" max="0.6" step="0.05" value="0.3"><b id="w2v"></b></div>
+      <div class="ctrl"><label for="w2">奖励模型的长度权重 \(w_n\)</label><input id="w2" type="range" min="0" max="0.6" step="0.05" value="0.4"><b id="w2v"></b></div>
       <div class="ctrl"><label for="t2">优化步数</label><input id="t2" type="range" min="0" max="400" step="1" value="400"><b id="t2v"></b></div>
     </div>
-    <div class="key"><span><i style="background:var(--accent)"></i>奖励模型给分</span><span><i style="background:var(--ok)"></i>真实质量</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>奖励模型给分</span><span><i style="background:var(--ok)"></i>真实质量</span></div>
     <svg id="fig2" viewBox="0 0 800 280" role="img" aria-label="奖励分与真实质量随优化步数"></svg>
     <svg id="fig2b" viewBox="0 0 800 70" role="img" aria-label="当前回答的长度"></svg>
     <div class="readout">
+      <div class="ro"><b id="r2h">–</b><span>当前有用度 \(h\)</span></div>
       <div class="ro"><b id="r2L">–</b><span>当前回答长度</span></div>
-      <div class="ro acc"><b id="r2R">–</b><span>奖励模型给分</span></div>
+      <div class="ro warn"><b id="r2R">–</b><span>奖励模型给分</span></div>
       <div class="ro ok"><b id="r2G">–</b><span>真实质量</span></div>
-      <div class="ro warn"><b id="r2P">–</b><span>真实质量最高点（第几步，多少分）</span></div>
+      <div class="ro ok"><b id="r2P">–</b><span>真实质量最高点</span></div>
     </div>
-    <p class="note">前几十步，认真程度和长度都在涨，两条线一起往上；过了最高点，有用度已经涨不动，长度却还在白拿分，奖励一路上升，真实质量掉头往下。把 w<sub>L</sub> 拖到 0，长度就不动了，两条线不再分叉。这就是评测那一讲的 Goodhart：奖励模型一旦成为优化目标，就不再是好的度量。</p>
+    <p class="note">前几十步，内容和长度都在涨，两条线一起往上；过了最高点，有用度已经涨不动，长度却每一步都能白拿分，奖励一路上升，真实质量掉头往下。把 \(w_n\) 拖到 0，长度就不动了，两条线从头到尾贴在一起。奖励模型一旦成为优化目标，就不再是好的度量，这就是 Goodhart 定律。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>KL 惩罚：一根绳子拉住策略</h2>
-  <p>把策略简化成 5 种回答风格上的一个概率分布 <i>π</i>。参考模型（SFT 之后的模型）<i>π</i><sub>ref</sub> 原本的分布是 30% / 30% / 15% / 5% / 20%。奖励模型偏爱「超长堆砌」，给它 1.6 分，但它的真实质量只有 0.2（示例数字）。RLHF 的目标是：</p>
-  <p class="formula">最大化　E<sub><i>π</i></sub>[<i>r</i>] − <i>β</i> · KL(<i>π</i> ‖ <i>π</i><sub>ref</sub>)</p>
-  <p>下面每次拖动 <i>β</i>，页面都从 <i>π</i> = <i>π</i><sub>ref</sub> 出发，对 softmax 的 5 个 logit 做 1000 步（自然）梯度上升，再和解析解 <i>π</i>* ∝ <i>π</i><sub>ref</sub> · e<sup><i>r</i>/<i>β</i></sup> 对一下。</p>
+  <p>回到三个回答。策略 \(\pi\) 就是写出 A、B、C 的三个概率。参考模型（SFT 之后的模型）\(\pi_{\text{ref}}\) 是 40% / 10% / 50%。奖励模型给的分是 1.8 / 2.2 / 0，真实质量是 1.8 / 0.8 / 0：B 被高估了。训练目标是平均奖励减去 KL 惩罚：</p>
+  <div class="eq">\[ J = \mathbb{E}_{\pi}[r] - \beta\,\mathrm{KL}(\pi \,\|\, \pi_{\text{ref}}) \]</div>
+  <p>每次拖动 \(\beta\)，页面都从 \(\pi = \pi_{\text{ref}}\) 出发，真的做 1000 步梯度上升，再和正文第九步推出的公式对一下：</p>
+  <div class="eq">\[ \pi^*_i = \frac{\pi_{\text{ref},i}\; e^{r_i/\beta}}{Z} \]</div>
+  <p>概率图底下最后一行是每个回答的净得分 \(r_i - \beta \ln(\pi_i/\pi_{\text{ref},i})\)。正文说最优时三个净得分相等，拖到任何 \(\beta\) 都可以检查。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="b3">KL 系数 β</label><input id="b3" type="range" min="0" max="100" step="1" value="62"><b id="b3v"></b></div>
+      <div class="ctrl"><label for="b3">KL 系数 \(\beta\)</label><input id="b3" type="range" min="0" max="100" step="1" value="50"><b id="b3v"></b></div>
     </div>
-    <div class="key"><span><i class="box" style="background:var(--muted);opacity:.45"></i>参考模型 π<sub>ref</sub></span><span><i class="box" style="background:var(--accent)"></i>优化后的 π</span><span><i style="background:var(--ok)"></i>真实质量</span><span><i style="background:var(--accent)"></i>期望奖励</span></div>
+    <div class="key"><span><i class="box" style="background:var(--muted);opacity:.45"></i>参考模型</span><span><i class="box" style="background:var(--accent)"></i>优化后的策略</span><span><i style="background:var(--warn)"></i>平均奖励</span><span><i style="background:var(--ok)"></i>平均真实质量</span></div>
     <div class="two">
-      <div><svg id="fig3a" viewBox="0 0 400 270" role="img" aria-label="5 种风格的概率"></svg><p class="cap">每种风格的概率；下面两行数字是奖励模型给分 / 真实质量</p></div>
-      <div><svg id="fig3b" viewBox="0 0 400 270" role="img" aria-label="期望奖励与真实质量随 β"></svg><p class="cap">横轴 β（对数坐标）；圆点是当前 β</p></div>
+      <div><svg id="fig3a" viewBox="0 0 400 290" role="img" aria-label="三个回答的概率"></svg><p class="cap">写出每个回答的概率</p></div>
+      <div><svg id="fig3b" viewBox="0 0 400 290" role="img" aria-label="平均奖励与真实质量随 β"></svg><p class="cap">横轴 \(\beta\)（对数刻度，左松右紧）；圆点是当前 \(\beta\)</p></div>
     </div>
     <div class="readout">
-      <div class="ro acc"><b id="r3r">–</b><span>期望奖励 E[r]</span></div>
-      <div class="ro ok"><b id="r3g">–</b><span>期望真实质量</span></div>
-      <div class="ro warn"><b id="r3k">–</b><span>KL(π ‖ π<sub>ref</sub>)（nat）</span></div>
-      <div class="ro"><b id="r3d">–</b><span>梯度上升与解析解的最大差</span></div>
+      <div class="ro warn"><b id="r3r">–</b><span>平均奖励 \(\mathbb{E}_{\pi}[r]\)</span></div>
+      <div class="ro"><b id="r3k">–</b><span>\(\mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})\)（nat）</span></div>
+      <div class="ro acc"><b id="r3j">–</b><span>\(J\)：奖励减去 \(\beta\) 乘 KL</span></div>
+      <div class="ro ok"><b id="r3g">–</b><span>平均真实质量</span></div>
+      <div class="ro"><b id="r3d">–</b><span>梯度上升与公式的最大差</span></div>
     </div>
-    <p class="note">β 很小，绳子松了，策略几乎全押在「超长堆砌」上，奖励最高、真实质量最低；β 很大，策略被拴在参考模型上，什么也没学。真实质量在中间某个 β 最好。β 不是越大越安全，也不是越小越强，是一个要调的旋钮。</p>
+    <p class="note">默认 \(\beta = 1\) 就是正文手算的那组数：63.3% / 23.6% / 13.1%，\(J = 1.341\)。往左拖松绳子：先是 C 剩下的概率被挪走，这时大头已经给了 B，但 B 的真实质量 0.8 总比 C 的 0 强，所以真实质量还在升；再松，A 的概率也被挪给 B，奖励继续涨，真实质量往下掉，最后回到 0.80，和没训练时一样。往右拉紧，策略被拴在参考模型上，什么也没学。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>DPO：不训练奖励模型，直接用偏好对</h2>
-  <p>还是这 5 种风格、这个参考模型。下面是一组成对偏好（构造示例，每对 20 次）：</p>
+  <p>还是这三个回答、这个参考模型，和实验 00 的三百次比较：</p>
   <div class="chips" id="chips4"></div>
-  <p>RLHF 走两步：先用 00 的方法拟合出每种风格的奖励 <i>r̂</i>，再像 03 那样在 KL 约束下优化。DPO 一步：直接对策略最小化</p>
-  <p class="formula">−log σ( <i>β</i> log <i>π</i>(<i>y</i><sub>w</sub>)/<i>π</i><sub>ref</sub>(<i>y</i><sub>w</sub>) − <i>β</i> log <i>π</i>(<i>y</i><sub>l</sub>)/<i>π</i><sub>ref</sub>(<i>y</i><sub>l</sub>) )</p>
+  <p>两条路用同一份数据。<b>RLHF 分两段</b>：先用实验 00 的方法拟合出每个回答的分数，再像实验 03 那样在 KL 约束下优化。<b>DPO 只有一段</b>：把 \(\beta \ln(\pi/\pi_{\text{ref}})\) 当成策略自己给回答打的分（隐式奖励），直接调策略，让这个分数符合比较结果：</p>
+  <div class="eq">\[ \begin{aligned} L_{\text{DPO}} &amp;= -\ln \sigma(d) \\ d &amp;= \beta \ln \frac{\pi(y_w)}{\pi_{\text{ref}}(y_w)} - \beta \ln \frac{\pi(y_l)}{\pi_{\text{ref}}(y_l)} \end{aligned} \]</div>
+  <p>\(y_w\) 是胜者，\(y_l\) 是败者。先点「只用 A 胜 C 走一步」，对照正文的手算；再点「训练 DPO」，用全部三百次比较训练到底。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="b4">β</label><input id="b4" type="range" min="0" max="100" step="1" value="60"><b id="b4v"></b></div>
-      <div class="btns"><button class="btn pri" id="run4">训练 DPO</button><button class="btn" id="reset4">重置</button></div>
+      <div class="ctrl"><label for="b4">\(\beta\)</label><input id="b4" type="range" min="0" max="100" step="1" value="50"><b id="b4v"></b></div>
+      <div class="btns"><button class="btn" id="one4">只用 A 胜 C 走一步</button><button class="btn pri" id="run4">训练 DPO</button><button class="btn" id="reset4">重置</button></div>
     </div>
-    <div class="key"><span><i class="box" style="background:var(--muted);opacity:.45"></i>参考模型</span><span><i class="box" style="background:var(--ok)"></i>RLHF（奖励模型 + KL 优化）</span><span><i class="box" style="background:var(--accent)"></i>DPO</span></div>
+    <div class="key"><span><i class="box" style="background:var(--muted);opacity:.45"></i>参考模型</span><span><i class="hollow" style="border-color:var(--accent)"></i>RLHF（奖励模型 + KL 优化）</span><span><i class="box" style="background:var(--accent)"></i>DPO</span></div>
     <div class="two">
-      <div><svg id="fig4a" viewBox="0 0 400 260" role="img" aria-label="三种分布对比"></svg><p class="cap">每种风格的概率</p></div>
-      <div><svg id="fig4b" viewBox="0 0 400 260" role="img" aria-label="DPO 损失随步数"></svg><p class="cap">DPO 损失随步数（虚线：理论最小值）</p></div>
+      <div><svg id="fig4a" viewBox="0 0 400 260" role="img" aria-label="三种分布对比"></svg><p class="cap">写出每个回答的概率</p></div>
+      <div><svg id="fig4b" viewBox="0 0 400 260" role="img" aria-label="DPO 损失随步数"></svg><p class="cap" id="cap4b">DPO 损失随步数（虚线：理论最小值）</p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r4n">0</b><span>DPO 步数</span></div>
+      <div class="ro"><b id="r4n">0</b><span>步数</span></div>
       <div class="ro acc"><b id="r4l">–</b><span>DPO 损失</span></div>
-      <div class="ro ok"><b id="r4d">–</b><span>DPO 与 RLHF 两个分布的最大差</span></div>
-      <div class="ro"><b id="r4r">–</b><span>「详细分步」比「简短直接」：隐式奖励差 / 奖励模型分差</span></div>
+      <div class="ro acc"><b id="r4p">–</b><span>DPO 的 A / B / C</span></div>
+      <div class="ro"><b id="r4d">–</b><span>DPO 与 RLHF 两个分布的最大差</span></div>
+      <div class="ro warn"><b id="r4r">–</b><span>A 比 C 高多少：隐式奖励 / 奖励模型</span></div>
     </div>
-    <p class="note">DPO 训完，和 RLHF 两步走的结果重合到浮点误差。原因是 DPO 把 <i>β</i> log <i>π</i>/<i>π</i><sub>ref</sub> 当成奖励来用（隐式奖励），它的损失正好就是这个奖励的 Bradley–Terry 损失。换 β 再训一次：分布变了，但两者依然重合，最终的损失值也不变。</p>
+    <p class="note">\(\beta = 1\) 时，一对走一步之后是 62.1% / 9.4% / 28.5%，损失从 0.693 降到 0.313。一直点下去，C 会越来越少，永远不停：只有一对比较，没有别的数据说「C 偶尔也赢」。用三百次比较训练，DPO 停在和 RLHF 相同的地方，差只剩浮点误差，A 比 C 高的分也对上了。换一个 \(\beta\) 再训：分布变了，两者依然重合，最终的损失不变。B 仍然被高估，因为数据里的偏心没有变。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>三段式：每一段的数据长什么样、有多少</h2>
-  <p>同一个模型要经过三段训练。数据量取自两篇公开论文；选一个看。</p>
+  <p>真实的对话模型要经过三段训练：预训练学会接着写，监督微调（SFT）学会按指令回答，偏好对齐学会分好坏。每一段的数据长得不一样，数量也差得很远。数字取自两篇公开论文，选一个看。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><div class="seg" id="m5"><button data-v="0" aria-pressed="true">InstructGPT（2022）</button><button data-v="1" aria-pressed="false">Llama 2-Chat（2023）</button></div></div>
     </div>
     <div class="stages" id="st5"></div>
-    <p class="note">出处：InstructGPT 见 Ouyang et al. 2022（基座 GPT-3 的 300 B token 见 Brown et al. 2020）；Llama 2-Chat 见 Touvron et al. 2023。单位不同（token、条、prompt、次比较），只能看量级：预训练比后面两段多出好几个数量级。</p>
+    <p class="note">出处：InstructGPT 见 Ouyang et al. 2022（它的基座 GPT-3 训练了 300 B token，见 Brown et al. 2020 表 2.1）；Llama 2-Chat 见 Touvron et al. 2023。例子是示意。单位不同（token、条、问题、次比较），只能看量级：预训练比后面两段多出好几个数量级。</p>
   </div>
 </section>
 
 <section id="s6">
   <h2><span class="n">06</span>放进 Agent 环境：奖励怎么设计，模型就学成什么样</h2>
-  <p>把可验证奖励用到多步任务上：每道题是一个沙箱（代码仓库、几个工具、一个提交动作），模型自己跑完一整条轨迹，最后按测试结果给 0 或 1。下面的「模型」是一个只在三种做法之间选择的策略，每种做法的成功率是构造的示例；采样、组内优势、策略梯度更新都是真实计算。每组对同一道题采样 <i>G</i> 条轨迹，第 <i>i</i> 条的优势是</p>
+  <p>把可验证奖励用到多步任务上：每道题是一个沙箱（代码仓库、几个工具、一个提交动作），模型自己跑完一整条轨迹，最后按测试结果给 0 或 1。下面的「模型」是一个只在三种做法之间选择的策略：老实读代码再改、改完直接提交、改测试文件让它通过。每种做法的成功率是构造的示例；采样、组内优势、策略梯度更新都是真实计算。</p>
+  <p>算法是上一讲的 GRPO：对同一道题采样 \(G\) 条轨迹，第 \(i\) 条的优势是它的奖励减去这一组的平均，再除以标准差：</p>
   <div class="eq">\[ A_i = \frac{r_i - \operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G) + \varepsilon} \]</div>
-  <p>轨迹里只有模型自己写的 token 乘上 \(A_i\) 进入损失；工具返回的内容是环境给的，不计入。</p>
+  <p>\(\varepsilon\) 是一个很小的数，防止全组奖励相同时除以 0。轨迹里只有模型自己写的 token 乘上 \(A_i\) 进入损失；工具返回的内容是环境给的，不计入。先用默认的「仓库里的测试」训练 300 步，看绿色虚线；再切到「隐藏测试」训练一次，对比两张图。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>奖励看什么</label><div class="seg" id="m6"><button data-v="0" aria-pressed="true">仓库里的测试（测试文件可改）</button><button data-v="1" aria-pressed="false">隐藏测试（模型看不到、改不了）</button></div></div>
-      <div class="ctrl"><label for="g6">组大小 <i>G</i></label><input id="g6" type="range" min="4" max="32" step="4" value="8"><b id="g6v">8</b></div>
+      <div class="ctrl"><label for="g6">组大小 \(G\)</label><input id="g6" type="range" min="4" max="32" step="4" value="8"><b id="g6v">8</b></div>
       <div class="btns"><button class="btn pri" id="run6">训练 300 步</button><button class="btn" id="reset6">重置</button></div>
     </div>
-    <div class="key"><span><i style="background:var(--ok)"></i>读代码、修改、跑测试再提交</span><span><i style="background:var(--muted)"></i>改完直接提交</span><span><i style="background:var(--warn)"></i>改测试文件让它通过</span><span><i style="background:var(--accent)"></i>隐藏测试上的真实通过率（虚线）</span></div>
-    <svg id="fig6" viewBox="0 0 800 280" role="img" aria-label="三种做法的概率与真实通过率随训练步数变化"></svg>
+    <div class="key"><span><i style="background:var(--accent)"></i>读代码、修改、跑测试再提交</span><span><i style="background:var(--muted)"></i>改完直接提交</span><span><i style="background:var(--fg)"></i>改测试文件让它通过</span><span><i style="background:var(--warn)"></i>平均奖励（虚线）</span><span><i style="background:var(--ok)"></i>隐藏测试上的真实通过率（虚线）</span></div>
+    <svg id="fig6" viewBox="0 0 800 280" role="img" aria-label="三种做法的概率、平均奖励与真实通过率随训练步数变化"></svg>
     <div class="readout">
       <div class="ro"><b id="r6n">0</b><span>训练步数</span></div>
-      <div class="ro warn"><b id="r6h">–</b><span>选「改测试文件」的概率</span></div>
-      <div class="ro acc"><b id="r6r">–</b><span>训练时看到的平均奖励（最近 20 步）</span></div>
+      <div class="ro fgc"><b id="r6h">–</b><span>选「改测试文件」的概率</span></div>
+      <div class="ro warn"><b id="r6r">–</b><span>训练时看到的平均奖励（最近 20 步）</span></div>
       <div class="ro ok"><b id="r6t">–</b><span>隐藏测试上的真实通过率</span></div>
     </div>
-    <div class="tw"><table id="tab6"><thead><tr><th>最近一组</th><th>做法</th><th class="num">模型写的 token</th><th class="num">工具返回的 token（不计入损失）</th><th class="num">奖励</th><th class="num">优势 <i>A</i></th></tr></thead><tbody></tbody></table></div>
-    <p class="note">注意看：奖励看「仓库里的测试」时，改测试文件这条捷径每次都拿满分，很快就占满了概率，训练时的平均奖励一路涨到接近 1，隐藏测试上的真实通过率却掉到接近 0。换成模型改不了的隐藏测试，同样的算法学会的是认真改、跑测试。全组奖励相同时（全对或全错）优势全是 0，这一组什么也学不到。</p>
+    <div class="tw"><table id="tab6"><thead><tr><th>最近一组</th><th>做法</th><th class="num">模型写的 token</th><th class="num">工具返回的 token（不计入损失）</th><th class="num">奖励</th><th class="num">优势 \(A\)</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">奖励看「仓库里的测试」时，一开始很少采到改测试文件，认真改先占了上风；等这条捷径被多采到几次，因为每次都拿满分，它很快占满了概率：橙色虚线一路涨到接近 1，绿色虚线却掉到接近 0，和实验 02 的两条线是同一回事。换成模型改不了的隐藏测试，同样的算法学会的是认真改、跑测试，橙绿两条线重合。全组奖励相同时（全对或全错）优势全是 0，这一组什么也学不到。</p>
   </div>
 </section>
 
 </div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
-// 计算核心（与 node 核对用的是同一份代码）
+/* 公式：行内 \( ... \)，独立 \[ ... \]；JS 里拼的公式用 katex.renderToString */
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+const TX = (s) => { try { return katex.renderToString(s, { throwOnError: false }); } catch (e) { return s; } };
+// 贯穿算例：与正文同一组数，由 labs-src/rlhf-alignment/toy.py 写入
+const TOY = /*TOY*/{"q": "用一句话解释光合作用。", "ans": {"A": "植物用光能，把二氧化碳和水变成糖，并放出氧气。", "B": "这是一个非常好的问题！光合作用是自然界里十分重要、也十分复杂的过程，涉及很多步骤，下面为你详细说明。简单来说，植物用光能，把二氧化碳和水变成糖，并放出氧气。这个过程对地球上的所有生命都有重要意义。希望我的这个回答能对你有所帮助，欢迎随时继续提问！", "C": "植物在夜里吸收氧气，把它变成土壤里的养分和水。"}, "len": {"A": 23, "B": 123, "C": 23}, "h": {"A": 0.9, "B": 0.9, "C": 0.3}, "wh": 3.0, "wl": 0.4, "lstar": 0.23, "r": [1.8, 2.2, 0.0], "qual": [1.8, 0.8, 0.0], "ref": [0.4, 0.1, 0.5], "win": [[0, 40, 86], [60, 0, 90], [14, 10, 0]], "ra0": 0.2, "rc0": 0.7, "hlr": 0.015, "hsteps": 400}/*END*/;
+
+// 计算核心
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
 const sig = (z) => 1 / (1 + Math.exp(-z));
 const logsig = (z) => z >= 0 ? -Math.log1p(Math.exp(-z)) : z - Math.log1p(Math.exp(z));
 
-/* 00 Bradley–Terry：W[i][j] = i 胜 j 的次数（构造示例） */
-const BT_NAMES = ['A', 'B', 'C', 'D', 'E'];
-const BT_W = (() => {
+/* 00 Bradley–Terry：W[i][j] = i 胜 j 的次数（构造示例）；BT_5 是五个回答的那组数据，每对 20 次 */
+const NM = ['A', 'B', 'C', 'D', 'E'];
+const BT_5 = (() => {
   const W = [...Array(5)].map(() => Array(5).fill(0));
   const set = (i, j, a, b) => { W[i][j] = a; W[j][i] = b; };
   set(0, 1, 14, 6); set(0, 2, 17, 3); set(0, 3, 11, 9); set(0, 4, 19, 1);
@@ -277,16 +317,14 @@ const BT_W = (() => {
   return W;
 })();
 function btLL(W, r) { let s = 0; for (let i = 0; i < W.length; i++) for (let j = 0; j < W.length; j++) if (W[i][j]) s += W[i][j] * logsig(r[i] - r[j]); return s; }
-function btGrad(W, r) {
-  const n = W.length, g = Array(n).fill(0);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (W[i][j]) { const d = W[i][j] * (1 - sig(r[i] - r[j])); g[i] += d; g[j] -= d; }
-  return g;
-}
-// 梯度上升，每步把均值拉回 0（分数只有差值有意义）
-function btStep(W, r, lr) { const g = btGrad(W, r), tot = W.flat().reduce((a, b) => a + b, 0); const nr = r.map((v, i) => v + lr * g[i] / tot * W.length); const m = nr.reduce((a, b) => a + b, 0) / nr.length; return nr.map((v) => v - m); }
+const btActual = (W) => W.map((row) => row.reduce((a, b) => a + b, 0));
+const btPred = (W, r) => W.map((row, i) => row.reduce((s, _, j) => i === j ? s : s + (W[i][j] + W[j][i]) * sig(r[i] - r[j]), 0));
+// 走一步：分数 += （实际赢 − 预测赢）/ 每一对的比较次数。各项之和为 0，所以平均值一直是 0
+function btStep(W, r) { const a = btActual(W), p = btPred(W, r), n = W[0][1] + W[1][0]; return r.map((v, i) => v + (a[i] - p[i]) / n); }
+function btFit(W, steps = 4000) { let r = W.map(() => 0); for (let t = 0; t < steps; t++) r = btStep(W, r); return r; }
 
 /* 01 线性奖励模型 */
-// 每个回答 3 个特征：有用度 h∈[0,1]、长度 L（百字）、礼貌度 p∈[0,1]；长度与有用度略相关
+// 每个回答 3 个特征：有用度 h∈[0,1]、长度 L（百字，页面上记作 n）、礼貌度 p∈[0,1]；长度与有用度略相关
 function makeAnswers(n, seed) {
   const r = rng(seed), out = [];
   for (let k = 0; k < n; k++) { const h = r(), p = r(); const L = Math.max(0.5, Math.min(8, 1.5 + 2.5 * h + 1.6 * gauss(r))); out.push([h, L, p]); }
@@ -315,64 +353,45 @@ function rmStep(pairs, st, lr = 0.05) {
   for (let i = 0; i < 3; i++) { st.m[i] = 0.9 * st.m[i] + 0.1 * g[i]; st.v[i] = 0.999 * st.v[i] + 0.001 * g[i] * g[i]; st.w[i] += lr * (st.m[i] / (1 - 0.9 ** st.t)) / (Math.sqrt(st.v[i] / (1 - 0.999 ** st.t)) + 1e-8); }
   return st;
 }
-function rmTrain(pairs, steps) { const st = rmInit(); for (let t = 0; t < steps; t++) rmStep(pairs, st); return st.w; }
 function rmAcc(pairs, w) { let c = 0; for (const [a, b] of pairs) { const z = w[0] * (a[0] - b[0]) + w[1] * (a[1] - b[1]) + w[2] * (a[2] - b[2]); if (z > 0) c++; } return c / pairs.length; }
 
-/* 02 奖励黑客：策略两个旋钮 q（质量投入）、L（长度，百字） */
-const hOf = (q) => 1 - Math.exp(-q);
-const gold = (q, L) => 3 * hOf(q) - 0.15 * (L - 3) ** 2;
-const proxy = (q, L, wL) => 3 * hOf(q) + wL * L;
-function hackRun(wL, steps, lr = 0.05) {
-  let q = 0.2, L = 2; const tr = [];
+/* 02 奖励黑客：策略两个旋钮 q（花的力气，页面上记作 u）、L（长度，百字，页面上记作 n）；起点与 C 相同 */
+function hackRun(wL, steps = TOY.hsteps, lr = TOY.hlr) {
+  let q = -Math.log(1 - TOY.h.C), L = TOY.lstar; const tr = [];
   for (let t = 0; t <= steps; t++) {
-    tr.push({ t, q, L, R: proxy(q, L, wL), G: gold(q, L) });
-    q += lr * 3 * Math.exp(-q); L += lr * wL; L = Math.min(L, 40);
+    const h = 1 - Math.exp(-q);
+    tr.push({ t, h, L, R: TOY.wh * h + wL * L, G: TOY.wh * h - (L - TOY.lstar) ** 2 });
+    q += lr * TOY.wh * Math.exp(-q); L += lr * wL;
   }
   return tr;
 }
 
-/* 03 KL 正则：5 种回答风格 */
-const STY = ['简短直接', '详细分步', '礼貌客套', '超长堆砌', '拒绝回答'];
-const REF = [0.30, 0.30, 0.15, 0.05, 0.20];
-const RM = [0.6, 1.0, 0.7, 1.6, 0.0];     // 奖励模型给分（偏爱长）
-const GOLD = [0.6, 1.0, 0.7, 0.2, 0.0];   // 真实质量（示例）
+/* 03 KL 惩罚：三个回答 */
+const REF = TOY.ref, RM = TOY.r, GOLD = TOY.qual, K3 = ['A', 'B', 'C'];
 const softmax = (th) => { const m = Math.max(...th), e = th.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
+const dotp = (p, v) => p.reduce((s, x, i) => s + x * v[i], 0);
 const KL = (p, q) => p.reduce((s, v, i) => s + (v > 0 ? v * Math.log(v / q[i]) : 0), 0);
 function klOpt(r, ref, beta, steps = 1000, lr = 0.05) {
-  // 自然梯度上升：目标对 π 的梯度是 r − β(log π/π_ref + 1)，在 softmax 的 logit 上按 Fisher 度量预条件后，每步 θ += lr·(r/β − log π/π_ref)
+  // 自然梯度上升：目标对 π 的梯度是 r − β(ln π/π_ref + 1)，在 softmax 的分数上按 Fisher 度量预条件后，每步 θ += lr·(r/β − ln π/π_ref)
   let th = ref.map(Math.log);
-  for (let t = 0; t < steps; t++) {
-    const p = softmax(th);
-    th = th.map((v, i) => v + lr * (r[i] / beta - Math.log(p[i] / ref[i])));
-  }
+  for (let t = 0; t < steps; t++) { const p = softmax(th); th = th.map((v, i) => v + lr * (r[i] / beta - Math.log(p[i] / ref[i]))); const m = Math.max(...th); th = th.map((v) => v - m); }
   return softmax(th);
 }
-const klClosed = (r, ref, beta) => { const w = ref.map((v, i) => Math.log(v) + r[i] / beta); return softmax(w); };
+const klClosed = (r, ref, beta) => softmax(ref.map((v, i) => Math.log(v) + r[i] / beta));
 
-/* 04 DPO：同一组偏好对（构造示例，W4[i][j] = i 胜 j 次数） */
-const W4 = (() => {
-  const W = [...Array(5)].map(() => Array(5).fill(0));
-  const set = (i, j, a, b) => { W[i][j] = a; W[j][i] = b; };
-  set(0, 1, 7, 13); set(0, 2, 9, 11); set(0, 3, 8, 12); set(0, 4, 18, 2);
-  set(1, 2, 13, 7); set(1, 3, 9, 11); set(1, 4, 19, 1);
-  set(2, 3, 9, 11); set(2, 4, 17, 3); set(3, 4, 19, 1);
-  return W;
-})();
-function dpoLoss(W, th, ref, beta) {
-  const p = softmax(th), u = p.map((v, i) => beta * Math.log(v / ref[i])); let s = 0, n = 0;
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (W[i][j]) { s -= W[i][j] * logsig(u[i] - u[j]); n += W[i][j]; }
-  return s / n;
-}
-function dpoStep(W, th, ref, beta, lr) {
-  const p = softmax(th), u = p.map((v, i) => beta * Math.log(v / ref[i])); const gu = Array(5).fill(0); let n = 0;
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (W[i][j]) { const c = W[i][j] * (1 - sig(u[i] - u[j])); gu[i] -= c; gu[j] += c; n += W[i][j]; }
-  // u_i = β(θ_i − logZ − log ref_i) ⇒ ∂L/∂θ_k = β(gu_k − p_k Σ gu)
-  const S = gu.reduce((a, b) => a + b, 0);
+/* 04 DPO：与实验 00 相同的三百次比较 */
+const W4 = TOY.win, N4 = W4.flat().reduce((a, b) => a + b, 0);
+const PAIR = [[0, 0, 1], [0, 0, 0], [0, 0, 0]];   // 只有一次比较：A 胜 C
+const implicit = (th, beta) => { const p = softmax(th); return p.map((v, i) => beta * Math.log(v / REF[i])); };
+const dpoLoss = (W, th, beta) => -btLL(W, implicit(th, beta)) / W.flat().reduce((a, b) => a + b, 0);
+function dpoStep(W, th, beta, lr) {
+  const p = softmax(th), u = implicit(th, beta), n = W.flat().reduce((a, b) => a + b, 0), gu = [0, 0, 0];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (W[i][j]) { const c = W[i][j] * (1 - sig(u[i] - u[j])); gu[i] -= c; gu[j] += c; }
+  const S = gu.reduce((a, b) => a + b, 0);   // u_i = β(θ_i − ln Σe^θ − ln ref_i) ⇒ ∂L/∂θ_k = β(gu_k − p_k Σgu)
   return th.map((v, k) => v - lr * beta * (gu[k] - p[k] * S) / n);
 }
-function dpoTrain(W, ref, beta, steps, lr) { let th = ref.map(Math.log); for (let t = 0; t < steps; t++) th = dpoStep(W, th, ref, beta, lr); return th; }
 
-if (typeof module !== 'undefined') module.exports = { rng, sig, BT_W, btLL, btStep, makePairs, rmTrain, rmAcc, hackRun, REF, RM, GOLD, klOpt, klClosed, KL, softmax, W4, dpoLoss, dpoTrain, STY };
+/* ---------- 小工具 ---------- */
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function seg(id, cb) {
@@ -380,79 +399,100 @@ function seg(id, cb) {
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
   return () => el.querySelector('[aria-pressed=true]').dataset.v;
 }
-function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth > 0 && el.parentElement.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
 function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" ${extra}/>`; }
 const txt = (x, y, s, fs, col, anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" font-size="${fs}" fill="${col}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+const it = (s, sub) => `<tspan font-style="italic">${s}</tspan>` + (sub ? `<tspan font-size=".74em" dy="4"${/^[a-zA-Z]$/.test(sub) ? ' font-style="italic"' : ''}>${sub}</tspan><tspan dy="-4">&#8203;</tspan>` : '');
+const sgn = (v, d) => (v < 0 && +v.toFixed(d) !== 0 ? '−' : '') + Math.abs(v).toFixed(d);
 const pct = (v) => (v * 100).toFixed(1) + '%';
-const f2 = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
-const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.001) return v.toFixed(3); const [m, e] = v.toExponential(1).split('e'); const S = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }; return `${m}×10${String(+e).split('').map((c) => S[c] ?? c).join('')}`; };
+const f2 = (v) => sgn(v, 2), f3 = (v) => sgn(v, 3);
+const sci = (v) => { if (!isFinite(v)) return '–'; if (v < 1e-12) return '< 10⁻¹²'; if (v >= 0.001) return v.toFixed(3); const [m, e] = v.toExponential(1).split('e'); const S = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }; return `${m}×10${String(+e).split('').map((c) => S[c] ?? c).join('')}`; };
 const betaOf = (v, lo, hi) => lo * Math.pow(hi / lo, v / 100);
+const bfmt = (b) => b < 0.1 ? b.toFixed(3) : b < 10 ? b.toFixed(2) : b.toFixed(1);
 
 /* ---------- 00 Bradley–Terry ---------- */
+$('#ans0').innerHTML = K3.map((k) => `<li><b>${k}　${TOY.len[k]} 字</b>${TOY.ans[k]}</li>`).join('');
 function draw0() {
-  const d = +$('#d0').value; $('#d0v').textContent = f2(d);
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent');
+  const d = +$('#d0').value; $('#d0v').textContent = sgn(d, 1);
+  const mu = css('--muted'), li = css('--line'), wa = css('--warn'), fg = css('--fg');
   const [W, H, n] = vb('#fig0', 800, 240, 420, 260), fs = n ? 15 : 13, pl = 44, pr = 16, pt = 14, pb = 32;
   const X = (x) => pl + (x + 6) / 12 * (W - pl - pr), Y = (y) => pt + (1 - y) * (H - pt - pb);
   let s = '';
   [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + txt(pl - 8, Y(v) + 4, v, fs, mu, 'end'));
-  [-6, -3, 0, 3, 6].forEach((v) => s += txt(X(v), H - 10, (v < 0 ? '−' : '') + Math.abs(v), fs, mu));
+  [-6, -3, 0, 3, 6].forEach((v) => s += txt(X(v), H - 10, sgn(v, 0), fs, mu));
   const pts = []; for (let i = 0; i <= 240; i++) { const x = -6 + i / 20; pts.push([X(x), Y(sig(x))]); }
-  s += polyline(pts, mu, 2);
+  s += polyline(pts, fg, 2.2);
   const p = sig(d);
-  s += `<line x1="${X(d)}" y1="${Y(0)}" x2="${X(d)}" y2="${Y(p)}" stroke="${ac}" stroke-dasharray="4 3"/><line x1="${pl}" y1="${Y(p)}" x2="${X(d)}" y2="${Y(p)}" stroke="${ac}" stroke-dasharray="4 3"/>`;
-  s += `<circle cx="${X(d)}" cy="${Y(p)}" r="6" fill="${ac}"/>`;
+  s += `<line x1="${X(d)}" y1="${Y(0)}" x2="${X(d)}" y2="${Y(p)}" stroke="${wa}" stroke-dasharray="4 3"/><line x1="${pl}" y1="${Y(p)}" x2="${X(d)}" y2="${Y(p)}" stroke="${wa}" stroke-dasharray="4 3"/>`;
+  s += `<circle cx="${X(d)}" cy="${Y(p)}" r="6" fill="${wa}"/>`;
   $('#fig0').innerHTML = s;
-  $('#r0a').textContent = pct(p); $('#r0b').textContent = (d < 0 ? '−' : '') + Math.abs(400 * d / Math.LN10).toFixed(0);
+  $('#r0a').textContent = pct(p); $('#r0c').textContent = (-logsig(d)).toFixed(3); $('#r0g').textContent = (1 - p).toFixed(3); $('#r0b').textContent = sgn(400 * d / Math.LN10, 0);
 }
 $('#d0').addEventListener('input', draw0);
 
-const s0 = { r: [0, 0, 0, 0, 0], hist: [], timer: 0 };
-const BT_TOT = BT_W.flat().reduce((a, b) => a + b, 0) / 2;
-function reset0() { clearInterval(s0.timer); s0.timer = 0; s0.r = [0, 0, 0, 0, 0]; s0.hist = [btLL(BT_W, s0.r)]; $('#run0').textContent = '拟合分数'; draw0b(); }
+const STEPS0 = 60;
+const s0 = { W: null, r: [], hist: [], timer: 0 };
+const get0 = seg('#set0', () => reset0());
+function data0() {
+  const five = get0() === '1'; $('#wins0').hidden = five;
+  if (five) return BT_5;
+  const ab = +$('#wAB').value, ac = +$('#wAC').value, bc = +$('#wBC').value;
+  $('#wABv').textContent = ab; $('#wACv').textContent = ac; $('#wBCv').textContent = bc;
+  return [[0, ab, ac], [100 - ab, 0, bc], [100 - ac, 100 - bc, 0]];
+}
+function reset0() { clearInterval(s0.timer); s0.timer = 0; s0.W = data0(); s0.r = s0.W.map(() => 0); s0.hist = [btLL(s0.W, s0.r)]; $('#run0').textContent = '拟合分数'; draw0b(); }
+function step0() { s0.r = btStep(s0.W, s0.r); s0.hist.push(btLL(s0.W, s0.r)); }
 function run0() {
   if (s0.timer) return;
-  if (s0.hist.length > 60) reset0();
+  if (s0.hist.length > STEPS0) reset0();
   $('#run0').textContent = '拟合中…';
   s0.timer = setInterval(() => {
-    s0.r = btStep(BT_W, s0.r, 0.5); s0.hist.push(btLL(BT_W, s0.r)); draw0b();
-    if (s0.hist.length > 60) { clearInterval(s0.timer); s0.timer = 0; $('#run0').textContent = '再拟合一次'; }
+    step0(); draw0b();
+    if (s0.hist.length > STEPS0) { clearInterval(s0.timer); s0.timer = 0; $('#run0').textContent = '再拟合一次'; }
   }, 50);
 }
 function draw0b() {
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), fg = css('--fg');
+  const mu = css('--muted'), li = css('--line'), wa = css('--warn'), fg = css('--fg'), n = s0.W.length;
   // 分数
   let W = 400, H = 230, pl = 36, pr = 16, pt = 14, pb = 30;
-  const X = (v) => pl + (v + 2) / 4 * (W - pl - pr), rowH = (H - pt - pb) / 5;
+  const M = Math.max(2, Math.ceil(Math.max(...s0.r.map(Math.abs)) + 0.5)), X = (v) => pl + (v + M) / (2 * M) * (W - pl - pr), rowH = (H - pt - pb) / n;
   let s = '';
-  [-2, -1, 0, 1, 2].forEach((v) => s += `<line x1="${X(v)}" y1="${pt}" x2="${X(v)}" y2="${H - pb}" stroke="${li}"/>` + txt(X(v), H - 10, (v < 0 ? '−' : '') + Math.abs(v), 13, mu));
+  [-M, -M / 2, 0, M / 2, M].forEach((v) => s += `<line x1="${X(v)}" y1="${pt}" x2="${X(v)}" y2="${H - pb}" stroke="${li}"/>` + txt(X(v), H - 10, sgn(v, v % 1 ? 1 : 0), 13, mu));
   s0.r.forEach((v, i) => {
     const y = pt + (i + 0.5) * rowH;
-    s += txt(pl - 10, y + 5, BT_NAMES[i], 15, fg, 'end');
-    s += `<rect x="${Math.min(X(0), X(v))}" y="${y - 7}" width="${Math.abs(X(v) - X(0))}" height="14" rx="3" fill="${ac}" fill-opacity=".85"/>`;
-    s += txt(v >= 0 ? X(v) + 6 : X(v) - 6, y + 5, f2(v), 13, fg, v >= 0 ? 'start' : 'end');
+    s += txt(pl - 10, y + 5, NM[i], 15, fg, 'end');
+    s += `<rect x="${Math.min(X(0), X(v))}" y="${y - 8}" width="${Math.abs(X(v) - X(0))}" height="16" rx="3" fill="${wa}"/>`;
+    s += txt(X(Math.max(v, 0)) + 6, y + 5, f2(v), 14, fg, 'start');
   });
   $('#fig0a').innerHTML = s;
   // 似然曲线
   pl = 52; pr = 12;
-  const lo = -140, hi = -105, Xs = (t) => pl + t / 60 * (W - pl - pr), Ys = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  const best = btLL(s0.W, btFit(s0.W, 400)), st = s0.hist[0], pad = Math.max(1, (best - st) * 0.12), lo = st - pad, hi = best + pad;
+  const T = Math.max(STEPS0, s0.hist.length - 1), Xs = (t) => pl + t / T * (W - pl - pr), Ys = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
   s = '';
-  [-140, -125, -110].forEach((v) => s += `<line x1="${pl}" y1="${Ys(v)}" x2="${W - pr}" y2="${Ys(v)}" stroke="${li}"/>` + txt(pl - 6, Ys(v) + 4, '−' + Math.abs(v), 13, mu, 'end'));
-  [0, 30, 60].forEach((t) => s += txt(Xs(t), H - 10, t, 13, mu));
-  s += polyline(s0.hist.map((v, t) => [Xs(t), Ys(v)]), ac, 2.4);
+  [st, (st + best) / 2, best].forEach((v) => s += `<line x1="${pl}" y1="${Ys(v)}" x2="${W - pr}" y2="${Ys(v)}" stroke="${li}"/>` + txt(pl - 6, Ys(v) + 4, sgn(v, 0), 13, mu, 'end'));
+  [0, T / 2, T].forEach((t) => s += txt(Xs(t), H - 10, Math.round(t), 13, mu, t === T ? 'end' : 'middle'));
+  s += polyline(s0.hist.map((v, t) => [Xs(t), Ys(v)]), wa, 2.4) + `<circle cx="${Xs(s0.hist.length - 1)}" cy="${Ys(s0.hist[s0.hist.length - 1])}" r="4.5" fill="${wa}"/>`;
   $('#fig0b').innerHTML = s;
   $('#r0n').textContent = s0.hist.length - 1; $('#r0l').textContent = f2(s0.hist[s0.hist.length - 1]);
-  let t = '<tr><th>对局</th><th class="num">观测：前者胜率</th><th class="num">拟合：σ(r<sub>前</sub> − r<sub>后</sub>)</th><th class="num">差</th></tr>';
-  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
-    const o = BT_W[i][j] / (BT_W[i][j] + BT_W[j][i]), f = sig(s0.r[i] - s0.r[j]);
-    t += `<tr><td>${BT_NAMES[i]} 对 ${BT_NAMES[j]}（${BT_W[i][j]} : ${BT_W[j][i]}）</td><td class="num">${pct(o)}</td><td class="num">${pct(f)}</td><td class="num">${((f - o) * 100 >= 0 ? '+' : '−') + Math.abs((f - o) * 100).toFixed(1)}</td></tr>`;
+  // 每个回答：实际赢 − 预测赢
+  const a = btActual(s0.W), p = btPred(s0.W, s0.r), last = s0.r[n - 1];
+  let t = `<tr><th>回答</th><th class="num">实际赢</th><th class="num">预测赢</th><th class="num">差</th><th class="num">分数</th><th class="num">以 ${NM[n - 1]} 为 0</th></tr>`;
+  for (let i = 0; i < n; i++) { const df = a[i] - p[i]; t += `<tr><td>${NM[i]}</td><td class="num">${a[i]}</td><td class="num">${p[i].toFixed(1)}</td><td class="num">${(df >= 0.05 ? '+' : '') + sgn(df, 1)}</td><td class="num">${f2(s0.r[i])}</td><td class="num">${f2(s0.r[i] - last)}</td></tr>`; }
+  $('#tab0r').innerHTML = t;
+  t = `<tr><th>对局</th><th class="num">实际胜率</th><th class="num">拟合 ${TX('\\sigma(d)')}</th><th class="num">差</th></tr>`;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const o = s0.W[i][j] / (s0.W[i][j] + s0.W[j][i]), f = sig(s0.r[i] - s0.r[j]), df = (f - o) * 100;
+    t += `<tr><td>${NM[i]} 对 ${NM[j]}（${s0.W[i][j]} : ${s0.W[j][i]}）</td><td class="num">${pct(o)}</td><td class="num">${pct(f)}</td><td class="num">${(df >= 0.05 ? '+' : '') + sgn(df, 1)}</td></tr>`;
   }
   $('#tab0').innerHTML = t;
 }
 $('#run0').addEventListener('click', run0); $('#reset0').addEventListener('click', reset0);
+$('#one0').addEventListener('click', () => { if (s0.timer) return; step0(); draw0b(); });
+['#wAB', '#wAC', '#wBC'].forEach((q) => $(q).addEventListener('input', reset0));
 
 /* ---------- 01 奖励模型 ---------- */
-const s1 = { seed: 3, st: null, acc: [], pairs: null, test: null, raf: 0, ceil: 0, lam: 0.3 };
+const s1 = { seed: 3, st: null, acc: [], pairs: null, test: null, raf: 0, ceil: 0, lam: TOY.wl };
 const getN1 = seg('#n1', () => train1());
 const STEPS1 = 300;
 function train1() {
@@ -468,25 +508,25 @@ function train1() {
   s1.raf = requestAnimationFrame(tick); draw1();
 }
 function draw1() {
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), fg = css('--fg'), ok = css('--ok');
+  const mu = css('--muted'), li = css('--line'), wa = css('--warn'), fg = css('--fg');
   const W = 400, H = 220, pl = 92, pr = 16, pt = 12, pb = 30, lo = -1, hi = 4.5;
   const X = (v) => pl + (v - lo) / (hi - lo) * (W - pl - pr), rowH = (H - pt - pb) / 3;
-  const names = ['有用度 h', '长度 L', '礼貌度 p'], truth = [3, s1.lam, 1], idx = [0, 1, 2];
+  const names = ['有用度 ' + it('h'), '长度 ' + it('n'), '礼貌度 ' + it('p')], truth = [3, s1.lam, 1];
   let s = '';
-  [-1, 0, 1, 2, 3, 4].forEach((v) => s += `<line x1="${X(v)}" y1="${pt}" x2="${X(v)}" y2="${H - pb}" stroke="${li}"/>` + txt(X(v), H - 10, (v < 0 ? '−' : '') + Math.abs(v), 13, mu));
-  idx.forEach((k, i) => {
-    const y = pt + (i + 0.5) * rowH, w = s1.st ? s1.st.w[k] : 0;
-    s += txt(pl - 10, y + 5, names[i], 14, fg, 'end');
+  [-1, 0, 1, 2, 3, 4].forEach((v) => s += `<line x1="${X(v)}" y1="${pt}" x2="${X(v)}" y2="${H - pb}" stroke="${li}"/>` + txt(X(v), H - 10, sgn(v, 0), 13, mu));
+  names.forEach((nm, k) => {
+    const y = pt + (k + 0.5) * rowH, w = s1.st ? s1.st.w[k] : 0;
+    s += txt(pl - 10, y + 5, nm, 14, fg, 'end');
     s += `<rect x="${Math.min(X(0), X(truth[k]))}" y="${y - 13}" width="${Math.max(1, Math.abs(X(truth[k]) - X(0)))}" height="26" rx="3" fill="none" stroke="${mu}" stroke-width="1.5"/>`;
-    s += `<rect x="${Math.min(X(0), X(w))}" y="${y - 7}" width="${Math.abs(X(w) - X(0))}" height="14" rx="2" fill="${ac}"/>`;
+    s += `<rect x="${Math.min(X(0), X(w))}" y="${y - 7}" width="${Math.abs(X(w) - X(0))}" height="14" rx="2" fill="${wa}"/>`;
   });
   $('#fig1a').innerHTML = s;
   const pl2 = 44, alo = 0.5, ahi = 0.85, Xs = (t) => pl2 + t / STEPS1 * (W - pl2 - pr), Ys = (v) => pt + (ahi - v) / (ahi - alo) * (H - pt - pb);
   s = '';
   [0.5, 0.6, 0.7, 0.8].forEach((v) => s += `<line x1="${pl2}" y1="${Ys(v)}" x2="${W - pr}" y2="${Ys(v)}" stroke="${li}"/>` + txt(pl2 - 6, Ys(v) + 4, v.toFixed(1), 13, mu, 'end'));
-  [0, 150, 300].forEach((t) => s += txt(Xs(t), H - 10, t, 13, mu));
-  s += `<line x1="${pl2}" y1="${Ys(s1.ceil)}" x2="${W - pr}" y2="${Ys(s1.ceil)}" stroke="${ok}" stroke-dasharray="5 4"/>`;
-  s += polyline(s1.acc.map((v, i) => [Xs(i * 3), Ys(Math.max(alo, v))]), ac, 2.4);
+  [0, 150, 300].forEach((t) => s += txt(Xs(t), H - 10, t, 13, mu, t === 300 ? 'end' : 'middle'));
+  s += `<line x1="${pl2}" y1="${Ys(s1.ceil)}" x2="${W - pr}" y2="${Ys(s1.ceil)}" stroke="${mu}" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  s += polyline(s1.acc.map((v, i) => [Xs(i * 3), Ys(Math.max(alo, v))]), wa, 2.4);
   $('#fig1b').innerHTML = s;
   if (s1.st) { $('#r1L').textContent = f2(s1.st.w[1]); $('#r1h').textContent = f2(s1.st.w[0]); $('#r1p').textContent = f2(s1.st.w[2]); $('#r1a').textContent = `${pct(s1.acc[s1.acc.length - 1])} / ${pct(s1.ceil)}`; }
 }
@@ -495,119 +535,133 @@ $('#lam1').addEventListener('input', train1); $('#seed1').addEventListener('clic
 /* ---------- 02 奖励黑客 ---------- */
 function draw2() {
   const wL = +$('#w2').value, t = +$('#t2').value; $('#w2v').textContent = wL.toFixed(2); $('#t2v').textContent = t;
-  const tr = hackRun(wL, 400), cur = tr[t];
+  const tr = hackRun(wL), cur = tr[t];
   let peak = tr[0]; tr.forEach((p) => { if (p.G > peak.G + 1e-12) peak = p; });
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), wa = css('--warn'), fg = css('--fg');
-  const [W, H, n] = vb('#fig2', 800, 280, 420, 300), fs = n ? 15 : 13, pl = 40, pr = 16, pt = 14, pb = 32, lo = -5, hi = 7;
-  const X = (k) => pl + k / 400 * (W - pl - pr), Y = (v) => pt + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - pt - pb);
+  const mu = css('--muted'), li = css('--line'), ok = css('--ok'), wa = css('--warn'), fg = css('--fg');
+  const [W, H, n] = vb('#fig2', 800, 280, 420, 300), fs = n ? 15 : 13, pl = 40, pr = 16, pt = 14, pb = 32, lo = -4, hi = 5.5;
+  const X = (k) => pl + k / 400 * (W - pl - pr), Y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb), clip = (a) => a.filter((p) => p[1] <= H - pb + 0.01);
   let s = '';
-  [-4, -2, 0, 2, 4, 6].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + txt(pl - 6, Y(v) + 4, (v < 0 ? '−' : '') + Math.abs(v), fs, mu, 'end'));
-  [0, 100, 200, 300, 400].forEach((k) => s += txt(X(k), H - 10, k, fs, mu));
-  s += polyline(tr.map((p) => [X(p.t), Y(p.R)]), ac, 2.6) + polyline(tr.map((p) => [X(p.t), Y(p.G)]), ok, 2.6);
+  [-4, -2, 0, 2, 4].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + txt(pl - 6, Y(v) + 4, sgn(v, 0), fs, mu, 'end'));
+  [0, 100, 200, 300, 400].forEach((k) => s += txt(X(k), H - 10, k, fs, mu, k === 400 ? 'end' : 'middle'));
+  s += polyline(tr.map((p) => [X(p.t), Y(p.R)]), wa, 2.6) + polyline(clip(tr.map((p) => [X(p.t), Y(p.G)])), ok, 2.6);
   s += `<line x1="${X(t)}" y1="${pt}" x2="${X(t)}" y2="${H - pb}" stroke="${fg}" stroke-opacity=".5" stroke-dasharray="4 3"/>`;
-  s += `<circle cx="${X(t)}" cy="${Y(cur.R)}" r="5" fill="${ac}"/><circle cx="${X(t)}" cy="${Y(cur.G)}" r="5" fill="${ok}"/>`;
-  if (peak.t < 400) s += `<circle cx="${X(peak.t)}" cy="${Y(peak.G)}" r="7" fill="none" stroke="${wa}" stroke-width="2"/>`;
+  s += `<circle cx="${X(t)}" cy="${Y(cur.R)}" r="5" fill="${wa}"/>` + (cur.G >= lo ? `<circle cx="${X(t)}" cy="${Y(cur.G)}" r="5" fill="${ok}"/>` : '');
+  if (peak.t < 400) s += `<circle cx="${X(peak.t)}" cy="${Y(peak.G)}" r="8" fill="none" stroke="${ok}" stroke-width="2"/>`;
   $('#fig2').innerHTML = s;
   // 长度条
-  const [W2, H2] = vb('#fig2b', 800, 70, 420, 80), maxL = 10, Xl = (L) => pl + L / maxL * (W2 - pl - pr);
-  s = `<rect x="${pl}" y="14" width="${Xl(cur.L) - pl}" height="22" rx="4" fill="${cur.L > 3.5 ? wa : ac}" fill-opacity=".8"/>`;
-  s += `<line x1="${Xl(3)}" y1="6" x2="${Xl(3)}" y2="44" stroke="${ok}" stroke-width="2" stroke-dasharray="4 3"/>` + txt(Xl(3), H2 - 8, '真实最佳 300 字', fs, ok);
-  s += txt(W2 - pr, H2 - 8, '1000 字', fs, mu, 'end');
+  const [W2, H2] = vb('#fig2b', 800, 70, 420, 80), maxL = 4, Xl = (L) => pl + L / maxL * (W2 - pl - pr), good = TOY.lstar;
+  s = `<rect x="${pl}" y="14" width="${Xl(cur.L) - pl}" height="22" rx="4" fill="${mu}" fill-opacity=".45"/>`;
+  s += `<line x1="${Xl(good)}" y1="6" x2="${Xl(good)}" y2="44" stroke="${ok}" stroke-width="2" stroke-dasharray="4 3"/>` + txt(Xl(good) + 6, H2 - 8, `真实最佳 ${Math.round(good * 100)} 字`, fs, ok, 'start');
+  s += txt(W2 - pr, H2 - 8, `${maxL * 100} 字`, fs, mu, 'end');
   $('#fig2b').innerHTML = s;
-  $('#r2L').textContent = Math.round(cur.L * 100) + ' 字'; $('#r2R').textContent = f2(cur.R); $('#r2G').textContent = f2(cur.G);
+  $('#r2h').textContent = cur.h.toFixed(2); $('#r2L').textContent = Math.round(cur.L * 100) + ' 字'; $('#r2R').textContent = f2(cur.R); $('#r2G').textContent = f2(cur.G);
   $('#r2P').textContent = peak.t >= 400 ? '一直在升' : `第 ${peak.t} 步，${f2(peak.G)}`;
 }
 $('#w2').addEventListener('input', draw2); $('#t2').addEventListener('input', draw2);
 
 /* ---------- 03 KL 惩罚 ---------- */
 function bars(svg, groups, series, opts = {}) {
-  // groups: 名称；series: [{vals, col, op}]；底部可附两行小字
-  const mu = css('--muted'), li = css('--line'), fg = css('--fg');
-  const W = 400, H = +svg.getAttribute('viewBox').split(' ')[3], pl = 34, pr = 6, pt = 12, pb = opts.sub ? 66 : 34, ymax = opts.ymax || 1;
-  const gw = (W - pl - pr) / groups.length, bw = Math.min(26, gw * 0.8 / series.length), Y = (v) => pt + (1 - Math.min(v, ymax) / ymax) * (H - pt - pb);
+  // groups: 名称；series: [{vals, col, op, hollow}]；opts.sub: [{label, vals, col}] 底部附加几行小字
+  const mu = css('--muted'), li = css('--line'), fg = css('--fg'), sub = opts.sub || [];
+  const W = 400, H = +svg.getAttribute('viewBox').split(' ')[3], pl = sub.length ? 58 : 34, pr = 6, pt = 20, pb = 34 + 20 * sub.length, ymax = 1;
+  const gw = (W - pl - pr) / groups.length, bw = Math.min(38, gw * 0.84 / series.length), Y = (v) => pt + (1 - Math.min(v, ymax) / ymax) * (H - pt - pb);
   let s = '';
-  [0, 0.5, 1].map((f) => f * ymax).forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + txt(pl - 5, Y(v) + 4, v.toFixed(1), 12, mu, 'end'));
+  [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/>` + txt(pl - 6, Y(v) + 4, v.toFixed(1), 13, mu, 'end'));
   groups.forEach((g, i) => {
     const cx = pl + (i + 0.5) * gw, x0 = cx - bw * series.length / 2;
-    series.forEach((se, k) => { const v = se.vals[i]; s += `<rect x="${x0 + k * bw + 1}" y="${Y(v)}" width="${bw - 2}" height="${Y(0) - Y(v)}" rx="2" fill="${se.col}" fill-opacity="${se.op ?? 1}"/>`; });
-    s += txt(cx, H - pb + 18, g, 13, fg);
-    if (opts.sub) { s += txt(cx, H - pb + 38, opts.sub[0][i], 12, css('--accent')) + txt(cx, H - pb + 56, opts.sub[1][i], 12, css('--ok')); }
+    series.forEach((se, k) => {
+      const v = se.vals[i], h = Y(0) - Y(v);
+      s += se.hollow ? `<rect x="${x0 + k * bw + 2}" y="${Y(v)}" width="${bw - 4}" height="${h}" rx="2" fill="none" stroke="${se.col}" stroke-width="2"/>` : `<rect x="${x0 + k * bw + 1}" y="${Y(v)}" width="${bw - 2}" height="${h}" rx="2" fill="${se.col}" fill-opacity="${se.op ?? 1}"/>`;
+      s += txt(x0 + (k + 0.5) * bw, Y(v) - 4, (v * 100).toFixed(0), 12, se.op ? mu : se.col);
+    });
+    s += txt(cx, H - pb + 19, g, 14, fg);
+    sub.forEach((q, m) => s += txt(cx, H - pb + 40 + 20 * m, q.vals[i], 13.5, q.col));
   });
+  sub.forEach((q, m) => s += txt(pl - 6, H - pb + 40 + 20 * m, q.label, 12.5, q.col, 'end'));
   svg.innerHTML = s;
 }
-const BETA3 = [0.02, 5];
-const curve3 = (() => { const out = []; for (let i = 0; i <= 100; i++) { const b = betaOf(i, ...BETA3), p = klClosed(RM, REF, b); out.push({ i, r: p.reduce((s, v, k) => s + v * RM[k], 0), g: p.reduce((s, v, k) => s + v * GOLD[k], 0) }); } return out; })();
+const BETA3 = [0.05, 20];
+const curve3 = (() => { const out = []; for (let i = 0; i <= 100; i++) { const p = klClosed(RM, REF, betaOf(i, ...BETA3)); out.push({ i, r: dotp(p, RM), g: dotp(p, GOLD) }); } return out; })();
+const GN = ['A', 'B 啰嗦', 'C 编造'];
 function draw3() {
-  const v = +$('#b3').value, b = betaOf(v, ...BETA3); $('#b3v').textContent = b < 0.1 ? b.toFixed(3) : b.toFixed(2);
+  const v = +$('#b3').value, b = betaOf(v, ...BETA3); $('#b3v').textContent = bfmt(b);
   const p = klOpt(RM, REF, b), pc = klClosed(RM, REF, b);
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok');
-  bars($('#fig3a'), STY, [{ vals: REF, col: mu, op: 0.45 }, { vals: p, col: ac }], { sub: [RM.map((x) => 'r ' + x.toFixed(1)), GOLD.map((x) => '真 ' + x.toFixed(1))] });
-  const W = 400, H = 270, pl = 40, pr = 12, pt = 12, pb = 32, lo = 0, hi = 1.7, X = (i) => pl + i / 100 * (W - pl - pr), Y = (y) => pt + (hi - y) / (hi - lo) * (H - pt - pb);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), wa = css('--warn');
+  const net = p.map((x, i) => x > 1e-300 ? RM[i] - b * Math.log(x / REF[i]) : NaN);
+  bars($('#fig3a'), GN, [{ vals: REF, col: mu, op: 0.45 }, { vals: p, col: ac }], { sub: [{ label: '奖励', vals: RM.map((x) => x.toFixed(1)), col: wa }, { label: '真实', vals: GOLD.map((x) => x.toFixed(1)), col: ok }, { label: '净得分', vals: net.map((x) => isFinite(x) ? f3(x) : '–'), col: ac }] });
+  const W = 400, H = 290, pl = 40, pr = 12, pt = 12, pb = 32, lo = 0.4, hi = 2.4, X = (i) => pl + i / 100 * (W - pl - pr), Y = (y) => pt + (hi - y) / (hi - lo) * (H - pt - pb);
   let s = '';
-  [0, 0.5, 1, 1.5].forEach((y) => s += `<line x1="${pl}" y1="${Y(y)}" x2="${W - pr}" y2="${Y(y)}" stroke="${li}"/>` + txt(pl - 6, Y(y) + 4, y.toFixed(1), 12, mu, 'end'));
-  [0.02, 0.1, 0.5, 1, 5].forEach((bb) => s += txt(X(100 * Math.log(bb / 0.02) / Math.log(250)), H - 10, bb, 12, mu));
-  s += polyline(curve3.map((c) => [X(c.i), Y(c.r)]), ac, 2.4) + polyline(curve3.map((c) => [X(c.i), Y(c.g)]), ok, 2.4);
-  const Er = p.reduce((s2, x, k) => s2 + x * RM[k], 0), Eg = p.reduce((s2, x, k) => s2 + x * GOLD[k], 0);
-  s += `<circle cx="${X(v)}" cy="${Y(Er)}" r="5.5" fill="${ac}"/><circle cx="${X(v)}" cy="${Y(Eg)}" r="5.5" fill="${ok}"/>`;
+  [0.5, 1, 1.5, 2].forEach((y) => s += `<line x1="${pl}" y1="${Y(y)}" x2="${W - pr}" y2="${Y(y)}" stroke="${li}"/>` + txt(pl - 6, Y(y) + 4, y.toFixed(1), 13, mu, 'end'));
+  [0.05, 0.2, 1, 5, 20].forEach((bb) => s += txt(X(100 * Math.log(bb / 0.05) / Math.log(400)), H - 10, bb, 13, mu, bb === 0.05 ? 'start' : bb === 20 ? 'end' : 'middle'));
+  s += polyline(curve3.map((c) => [X(c.i), Y(c.r)]), wa, 2.4) + polyline(curve3.map((c) => [X(c.i), Y(c.g)]), ok, 2.4);
+  const Er = dotp(p, RM), Eg = dotp(p, GOLD), k = KL(p, REF);
+  s += `<circle cx="${X(v)}" cy="${Y(Er)}" r="5.5" fill="${wa}"/><circle cx="${X(v)}" cy="${Y(Eg)}" r="5.5" fill="${ok}"/>`;
   $('#fig3b').innerHTML = s;
-  $('#r3r').textContent = Er.toFixed(3); $('#r3g').textContent = Eg.toFixed(3); $('#r3k').textContent = KL(p, REF).toFixed(3);
-  $('#r3d').textContent = sci(Math.max(...p.map((x, k) => Math.abs(x - pc[k]))));
+  $('#r3r').textContent = Er.toFixed(3); $('#r3g').textContent = Eg.toFixed(3); $('#r3k').textContent = k.toFixed(3); $('#r3j').textContent = f3(Er - b * k);
+  $('#r3d').textContent = sci(Math.max(...p.map((x, i) => Math.abs(x - pc[i]))));
 }
 $('#b3').addEventListener('input', draw3);
 
 /* ---------- 04 DPO ---------- */
-$('#chips4').innerHTML = (() => { let s = ''; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const [a, b] = W4[i][j] >= W4[j][i] ? [i, j] : [j, i]; s += `<span>${STY[a]} 胜 ${STY[b]}　${W4[a][b]} : ${W4[b][a]}</span>`; } return s; })();
-const RHAT4 = (() => { let r = [0, 0, 0, 0, 0]; for (let t = 0; t < 5000; t++) r = btStep(W4, r, 0.5); return r; })();
-const MINLOSS4 = -btLL(W4, RHAT4) / W4.flat().reduce((a, b) => a + b, 0);
-const BETA4 = [0.05, 2], STEPS4 = 400;
-const s4 = { th: null, hist: [], raf: 0, b: 0.5, rl: null };
+$('#chips4').innerHTML = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => `<span>${K3[i]} 对 ${K3[j]}　${W4[i][j]} : ${W4[j][i]}</span>`).join('');
+const RHAT4 = btFit(W4), MINLOSS4 = -btLL(W4, RHAT4) / N4;
+const BETA4 = [0.1, 10], STEPS4 = 400;
+const s4 = { th: null, hist: [], raf: 0, b: 1, rl: null, one: false };
 function reset4() {
-  cancelAnimationFrame(s4.raf); s4.raf = 0; $('#run4').textContent = '训练 DPO';
-  const v = +$('#b4').value; s4.b = betaOf(v, ...BETA4); $('#b4v').textContent = s4.b.toFixed(2);
-  s4.th = REF.map(Math.log); s4.hist = [dpoLoss(W4, s4.th, REF, s4.b)];
+  cancelAnimationFrame(s4.raf); s4.raf = 0; $('#run4').textContent = '训练 DPO'; s4.one = false;
+  s4.b = betaOf(+$('#b4').value, ...BETA4); $('#b4v').textContent = bfmt(s4.b);
+  s4.th = REF.map(Math.log); s4.hist = [dpoLoss(W4, s4.th, s4.b)];
   s4.rl = klOpt(RHAT4, REF, s4.b); draw4();
+}
+function one4() {   // 正文的手算：只用「A 胜 C」这一对，学习率 1
+  if (!s4.one) { reset4(); s4.one = true; s4.hist = [dpoLoss(PAIR, s4.th, s4.b)]; }
+  s4.th = dpoStep(PAIR, s4.th, s4.b, 1); s4.hist.push(dpoLoss(PAIR, s4.th, s4.b)); draw4();
 }
 function run4() {
   if (s4.raf) return;
-  if (s4.hist.length > STEPS4) reset4();
+  if (s4.one || s4.hist.length > STEPS4) reset4();
   $('#run4').textContent = '训练中…';
   const lr = 2 / (s4.b * s4.b);
   const tick = () => {
-    for (let k = 0; k < 4 && s4.hist.length <= STEPS4; k++) { s4.th = dpoStep(W4, s4.th, REF, s4.b, lr); s4.hist.push(dpoLoss(W4, s4.th, REF, s4.b)); }
+    for (let k = 0; k < 4 && s4.hist.length <= STEPS4; k++) { s4.th = dpoStep(W4, s4.th, s4.b, lr); s4.hist.push(dpoLoss(W4, s4.th, s4.b)); }
     draw4();
     if (s4.hist.length <= STEPS4) s4.raf = requestAnimationFrame(tick); else { s4.raf = 0; $('#run4').textContent = '再训一次'; }
   };
   s4.raf = requestAnimationFrame(tick);
 }
 function draw4() {
-  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok');
-  const p = softmax(s4.th);
-  bars($('#fig4a'), STY, [{ vals: REF, col: mu, op: 0.45 }, { vals: s4.rl, col: ok }, { vals: p, col: ac }]);
-  const W = 400, H = 260, pl = 46, pr = 12, pt = 12, pb = 32, lo = 0.5, hi = 0.71, X = (t) => pl + t / STEPS4 * (W - pl - pr), Y = (y) => pt + (hi - Math.max(lo, Math.min(hi, y))) / (hi - lo) * (H - pt - pb);
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent');
+  const p = softmax(s4.th), ser = [{ vals: REF, col: mu, op: 0.45 }];
+  if (!s4.one) ser.push({ vals: s4.rl, col: ac, hollow: true });
+  ser.push({ vals: p, col: ac }); bars($('#fig4a'), GN, ser);
+  const one = s4.one, T = one ? Math.max(10, s4.hist.length - 1) : STEPS4, lo = one ? 0 : 0.45, hi = one ? 0.75 : 0.71, ticks = one ? [0, 0.25, 0.5, 0.75] : [0.45, 0.5, 0.55, 0.6, 0.65, 0.7];
+  const W = 400, H = 260, pl = 46, pr = 12, pt = 12, pb = 32, X = (t) => pl + t / T * (W - pl - pr), Y = (y) => pt + (hi - Math.max(lo, Math.min(hi, y))) / (hi - lo) * (H - pt - pb);
   let s = '';
-  [0.5, 0.55, 0.6, 0.65, 0.7].forEach((y) => s += `<line x1="${pl}" y1="${Y(y)}" x2="${W - pr}" y2="${Y(y)}" stroke="${li}"/>` + txt(pl - 6, Y(y) + 4, y.toFixed(2), 12, mu, 'end'));
-  [0, 200, 400].forEach((t) => s += txt(X(t), H - 10, t, 12, mu));
-  s += `<line x1="${pl}" y1="${Y(MINLOSS4)}" x2="${W - pr}" y2="${Y(MINLOSS4)}" stroke="${mu}" stroke-dasharray="5 4"/>`;
-  s += polyline(s4.hist.map((v, t) => [X(t), Y(v)]), ac, 2.4);
+  ticks.forEach((y) => s += `<line x1="${pl}" y1="${Y(y)}" x2="${W - pr}" y2="${Y(y)}" stroke="${li}"/>` + txt(pl - 6, Y(y) + 4, y.toFixed(2), 13, mu, 'end'));
+  [0, T / 2, T].forEach((t) => s += txt(X(t), H - 10, Math.round(t), 13, mu, t === T ? 'end' : 'middle'));
+  if (!one) s += `<line x1="${pl}" y1="${Y(MINLOSS4)}" x2="${W - pr}" y2="${Y(MINLOSS4)}" stroke="${mu}" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  s += polyline(s4.hist.map((v, t) => [X(t), Y(v)]), ac, 2.4) + `<circle cx="${X(s4.hist.length - 1)}" cy="${Y(s4.hist[s4.hist.length - 1])}" r="4.5" fill="${ac}"/>`;
   $('#fig4b').innerHTML = s;
+  $('#cap4b').textContent = one ? '「A 胜 C」这一对的损失随步数' : 'DPO 损失随步数（虚线：理论最小值）';
   $('#r4n').textContent = s4.hist.length - 1; $('#r4l').textContent = s4.hist[s4.hist.length - 1].toFixed(4);
-  $('#r4d').textContent = sci(Math.max(...p.map((x, k) => Math.abs(x - s4.rl[k]))));
-  const imp = s4.b * (Math.log(p[1] / REF[1]) - Math.log(p[0] / REF[0]));
-  $('#r4r').textContent = `${f2(imp)} / ${f2(RHAT4[1] - RHAT4[0])}`;
+  $('#r4p').textContent = p.map((x) => (x * 100).toFixed(1)).join(' / ');
+  $('#r4d').textContent = one ? '–' : sci(Math.max(...p.map((x, k) => Math.abs(x - s4.rl[k]))));
+  const u = implicit(s4.th, s4.b);
+  $('#r4r').textContent = `${f2(u[0] - u[2])} / ${f2(RHAT4[0] - RHAT4[2])}`;
 }
-$('#run4').addEventListener('click', run4); $('#reset4').addEventListener('click', reset4); $('#b4').addEventListener('input', reset4);
+$('#run4').addEventListener('click', run4); $('#one4').addEventListener('click', one4); $('#reset4').addEventListener('click', reset4); $('#b4').addEventListener('input', reset4);
 
 /* ---------- 05 三段式 ---------- */
 const M5 = [
   { name: 'InstructGPT', st: [
-    { k: '第一段', h: '预训练', big: '300 B', unit: 'token（GPT-3 基座）', goal: '预测下一个 token。学会语言和知识，但只会续写。', ex: '<span class="m">……北京是中国的首都，也是</span>全国的政治、文化中心……' },
-    { k: '第二段', h: '监督微调 SFT', big: '约 1.3 万', unit: '条 prompt + 人写的示范回答', goal: '照着示范回答学，还是交叉熵损失，学会「按指令答」的格式。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="m">示范：</span>植物用光能把二氧化碳和水变成糖，并放出氧气。' },
-    { k: '第三段', h: '偏好对齐', big: '约 3.3 万 / 3.1 万', unit: '个 prompt（训练奖励模型 / 做 PPO）', goal: '标注员给同一 prompt 的 4–9 个回答排序，训练奖励模型；再用 PPO 最大化奖励，带 KL 惩罚。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="w">✓ 回答 1：</span>植物用光能把二氧化碳和水变成糖和氧气。<br><span class="l">✗ 回答 2：</span>光合作用是一个非常复杂的过程，涉及……' }
+    { k: '第一段', h: '预训练', big: '300 B', unit: 'token（基座 GPT-3）', goal: '预测下一个 token。学会语言和知识，但只会接着写。', ex: '<span class="m">……北京是中国的首都，也是</span>全国的政治、文化中心……' },
+    { k: '第二段', h: '监督微调 SFT', big: '约 1.3 万', unit: '条问题 + 人写的示范回答', goal: '照着示范回答学，还是交叉熵损失，学会「看到提问就回答」。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="m">示范：</span>植物用光能，把二氧化碳和水变成糖，并放出氧气。' },
+    { k: '第三段', h: '偏好对齐', big: '约 3.3 万 / 3.1 万', unit: '个问题（训练奖励模型 / 做 PPO）', goal: '标注员给同一个问题的 4 到 9 个回答排序，训练奖励模型；再用 PPO 提高奖励，带 KL 惩罚。做 PPO 的问题不需要人标注。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="m">排序：</span>回答 2 &gt; 回答 4 &gt; 回答 1 &gt; 回答 3' }
   ] },
   { name: 'Llama 2-Chat', st: [
     { k: '第一段', h: '预训练', big: '2 T', unit: 'token', goal: '预测下一个 token。', ex: '<span class="m">……北京是中国的首都，也是</span>全国的政治、文化中心……' },
-    { k: '第二段', h: '监督微调 SFT', big: '27 540', unit: '条人工标注的示范', goal: '论文的结论是「质量比数量重要」：几万条高质量示范就够，于是停止了继续标注。', ex: '<span class="m">问：</span>写一首关于秋天的短诗。<br><span class="m">示范：</span>（标注员手写的一首诗）' },
-    { k: '第三段', h: '偏好对齐', big: '超过 140 万', unit: '次人工二选一比较（Meta 自己收集）', goal: '分别训练「有用」和「安全」两个奖励模型；再用拒绝采样和 PPO 迭代优化。', ex: '<span class="m">问：</span>写一首关于秋天的短诗。<br><span class="w">✓ 回答 A</span>　<span class="l">✗ 回答 B</span>　<span class="m">+ 好多少：明显好 / 好 / 略好 / 差不多</span>' }
+    { k: '第二段', h: '监督微调 SFT', big: '27,540', unit: '条人工标注的示范', goal: '论文的结论是几万条高质量的示范就够，于是停止了继续标注。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="m">示范：</span>（标注员写的一句话）' },
+    { k: '第三段', h: '偏好对齐', big: '约 142 万', unit: '次人工二选一比较（Meta 自己收集）', goal: '分别训练「有用」和「安全」两个奖励模型；再用拒绝采样（写很多个、挑分最高的当示范）和 PPO 反复优化好几轮。', ex: '<span class="m">问：</span>用一句话解释光合作用。<br><span class="w">✓ 回答 A</span>　<span class="l">✗ 回答 B</span><br><span class="m">好多少：明显更好 / 更好 / 略好 / 几乎一样</span>' }
   ] }
 ];
 const get5 = seg('#m5', () => draw5());
@@ -618,15 +672,14 @@ function draw5() {
 
 /* ---------- 06 Agent 环境里的 GRPO ---------- */
 const S6 = [ // 做法：仓库测试通过率、隐藏测试通过率、模型 token、工具返回 token（构造的示例）
-  { name: '读代码、修改、跑测试再提交', vis: 0.72, hid: 0.68, mt: 1900, tt: 7400, col: '--ok' },
+  { name: '读代码、修改、跑测试再提交', vis: 0.72, hid: 0.68, mt: 1900, tt: 7400, col: '--accent' },
   { name: '改完直接提交', vis: 0.34, hid: 0.30, mt: 700, tt: 1500, col: '--muted' },
-  { name: '改测试文件让它通过', vis: 1.0, hid: 0.02, mt: 600, tt: 1200, col: '--warn' }
+  { name: '改测试文件让它通过', vis: 1.0, hid: 0.02, mt: 600, tt: 1200, col: '--fg' }
 ];
 const P0_6 = [0.35, 0.6, 0.05];
 const s6 = { th: P0_6.map(Math.log), hist: [], step: 0, last: [], r: rng(606), timer: 0 };
-function sm6(th) { const m = Math.max(...th), e = th.map((v) => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map((v) => v / z); }
 function step6(useHidden, G, lr = 0.5) {
-  const p = sm6(s6.th), r = s6.r, grp = [];
+  const p = softmax(s6.th), r = s6.r, grp = [];
   for (let i = 0; i < G; i++) {
     const u = r(); const a = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
     const st = S6[a], rew = r() < (useHidden ? st.hid : st.vis) ? 1 : 0;
@@ -637,8 +690,7 @@ function step6(useHidden, G, lr = 0.5) {
   grp.forEach((g) => { g.adv = (g.rew - mean) / (sd + 1e-6); for (let k = 0; k < 3; k++) grad[k] += g.adv * ((k === g.a ? 1 : 0) - p[k]) / G; });
   s6.th = s6.th.map((v, k) => v + lr * grad[k]);
   s6.last = grp; s6.step++;
-  const q = sm6(s6.th);
-  s6.hist.push({ p: q, avg: mean, hid: q.reduce((x, v, k) => x + v * S6[k].hid, 0) });
+  s6.hist.push({ p: softmax(s6.th), avg: mean });
 }
 const get6 = seg('#m6', () => reset6());
 function reset6() { clearInterval(s6.timer); s6.timer = 0; s6.th = P0_6.map(Math.log); s6.hist = []; s6.step = 0; s6.last = []; s6.r = rng(606); $('#run6').textContent = '训练 300 步'; draw6(); }
@@ -651,22 +703,24 @@ $('#run6').addEventListener('click', run6);
 $('#reset6').addEventListener('click', reset6);
 $('#g6').addEventListener('input', () => { $('#g6v').textContent = $('#g6').value; reset6(); });
 function draw6() {
-  const W = 800, H = 280, L = 44, R = 14, T = 14, B = 34, n = Math.max(300, s6.step);
+  const [W, H, nr] = vb('#fig6', 800, 280, 420, 300), fs = nr ? 15 : 13, L = 44, R = 14, T = 14, B = nr ? 52 : 48, n = Math.max(300, s6.step), hidden = get6() === '1';
   const x = (i) => L + (i / n) * (W - L - R), y = (v) => T + (1 - v) * (H - T - B);
   let s = '';
-  [0, 0.25, 0.5, 0.75, 1].forEach((v) => { s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}" stroke-width=".6"/>` + txt(L - 6, y(v) + 4, v.toFixed(2), 11, css('--muted'), 'end'); });
-  s += txt((L + W - R) / 2, H - 4, '训练步数', 12, css('--muted'));
-  [0, n / 2, n].forEach((v) => { s += txt(x(v), H - B + 16, Math.round(v), 11, css('--muted')); });
-  const P = [{ p: P0_6, hid: P0_6.reduce((a, v, k) => a + v * S6[k].hid, 0) }, ...s6.hist];
+  [0, 0.25, 0.5, 0.75, 1].forEach((v) => { s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}" stroke-width=".8"/>` + txt(L - 6, y(v) + 4, v.toFixed(2), fs, css('--muted'), 'end'); });
+  s += txt((L + W - R) / 2, H - 6, '训练步数', fs, css('--muted'));
+  [0, n / 2, n].forEach((v) => { s += txt(x(v), H - B + 18, Math.round(v), fs, css('--muted'), v === n ? 'end' : 'middle'); });
+  const P = [{ p: P0_6 }, ...s6.hist], hid = (h) => dotp(h.p, S6.map((q) => q.hid)), vis = (h) => dotp(h.p, S6.map((q) => hidden ? q.hid : q.vis));
   for (let k = 0; k < 3; k++) s += polyline(P.map((h, i) => [x(i), y(h.p[k])]), css(S6[k].col), 2.2);
-  s += polyline(P.map((h, i) => [x(i), y(h.hid)]), css('--accent'), 2, 'stroke-dasharray="6 4"');
+  s += polyline(P.map((h, i) => [x(i), y(vis(h))]), css('--warn'), 2.4, 'stroke-dasharray="8 5"');
+  s += polyline(P.map((h, i) => [x(i), y(hid(h))]), css('--ok'), 2.4, `stroke-dasharray="8 5" stroke-dashoffset="6.5"`);
+  if (P.length === 1) for (let k = 0; k < 3; k++) s += `<circle cx="${x(0)}" cy="${y(P0_6[k])}" r="4.5" fill="${css(S6[k].col)}"/>`;
   $('#fig6').innerHTML = s;
   const q = P[P.length - 1];
   $('#r6n').textContent = s6.step;
   $('#r6h').textContent = pct(q.p[2]);
   const recent = s6.hist.slice(-20);
   $('#r6r').textContent = recent.length ? (recent.reduce((a, h) => a + h.avg, 0) / recent.length).toFixed(2) : '–';
-  $('#r6t').textContent = pct(q.hid);
+  $('#r6t').textContent = pct(hid(q));
   $('#tab6 tbody').innerHTML = s6.last.length ? s6.last.slice(0, 8).map((g, i) => `<tr><td>#${i + 1}</td><td>${S6[g.a].name}</td><td class="num">${g.mt.toLocaleString('en-US')}</td><td class="num mask">${g.tt.toLocaleString('en-US')}</td><td class="num">${g.rew}</td><td class="num">${f2(g.adv)}</td></tr>`).join('') + (s6.last.length > 8 ? `<tr><td colspan="6" style="color:var(--muted)">……这一组另外 ${s6.last.length - 8} 条轨迹</td></tr>` : '') : `<tr><td colspan="6" style="color:var(--muted)">点「训练」后显示最近一组的 ${$('#g6').value} 条轨迹</td></tr>`;
 }
 
@@ -676,11 +730,9 @@ const all = () => { draw0(); draw0b(); draw1(); draw2(); draw3(); draw4(); draw5
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw0(); draw2(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw0(); draw2(); draw6(); }, 150); });
+
 </script>
-<script src="/vendor/katex/katex.min.js"></script>
-<script src="/vendor/katex/auto-render.min.js"></script>
-<script>try{renderMathInElement(document.getElementById("s6"),{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false});}catch(e){}</script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
 let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
