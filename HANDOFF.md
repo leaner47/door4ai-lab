@@ -3,7 +3,7 @@
 > 这份文件是本项目的唯一交接入口。任何 AI 或人接手时**先读完本文件**，再动手。
 > 任何一次工作结束前，**必须**按文末「更新协议」更新本文件并提交。没有更新 HANDOFF 的工作视为未完成。
 
-最后更新：2026-12-28 01:35 America/New_York · 更新者：Claude（重写旧讲的主会话）
+最后更新：2026-12-28 02:35 America/New_York · 更新者：Claude（重写旧讲的主会话）
 
 ---
 
@@ -12,7 +12,7 @@
 - **目标**：周业闰（Yerun Zhou，GitHub `leaner47`）的个人 AI 教学博客。每篇文章配一个可交互实验页（拖滑块、改参数、看真实计算），而不是静态示意图。
 - **商业意图**：内容将来打包成付费课程出售。因此仓库 **不加任何开源 license**（保留所有权利）。仓库目前是 public，若内容量上来后可考虑转 private。
 - **语言**：全部中文；英文和数字字体用 Times New Roman，中文用苹方/黑体（PingFang SC → Heiti SC → Microsoft YaHei → Noto Sans SC）。
-- **第一篇文章**：《KV Cache 为什么能压、怎么压》，含「KV Cache 压缩实验室」五个交互实验（量化网格 / 注意力容忍度 / K-V 分组热力图 / 显存计算器 / MLA 低秩）。
+- **第一篇文章**：《KV Cache 为什么能压、怎么压》，含「KV Cache 压缩实验室」六个交互实验（哪些数要重算 / 量化网格 / 注意力容忍度 / K-V 分组 / 显存计算器 / MLA）。
 
 ## 2. 基础设施（已全部搭好，可用）
 
@@ -159,7 +159,7 @@ door4ai-lab/
 
 - [ ] **按新标准重写还停在旧标准的 28 讲**（2026-12-28 本人放行；图文、一小步一小步、贯穿算例、静态分镜 SVG、「停一下」、KaTeX、无视频，标准见 skill `write-lesson` 第 4、5 节，样板 `attention-qkv` 与 `tool-calling`）。按课程顺序分 4 批，每讲一个写手 + 一个审校，各在独立 git worktree 里写，一批合并、验收、推送完再开下一批：
   - [x] 第 1 批 基础篇：`computer-anatomy` 2 · `internet-basics` 2.5 · `git-github` 3 · `cloudflare-basics` 3.5 · `ai-coding-tools` 3.8（2026-12-28）
-  - [ ] 第 2 批 模型篇：`tokenizer-llm` 4 · `multihead-gqa` 7 · `mlp` 8 · `kv-cache-quantization` 10 · `weight-quantization` 12 · `mixture-of-experts` 15
+  - [x] 第 2 批 模型篇：`tokenizer-llm` 4 · `multihead-gqa` 7 · `mlp` 8 · `kv-cache-quantization` 10 · `weight-quantization` 12 · `mixture-of-experts` 15（2026-12-28）
   - [ ] 第 3 批 模型篇：`gradient-descent` 20 · `residual-connection` 25 · `backpropagation` 30 · `layernorm` 35 · `lora` 40 · `rlhf-alignment` 42 · `model-evaluation` 45
   - [ ] 第 4 批 Agent 篇：`agent-loop` 105 · `agent-harness` 107 · `context-window` 110 · `rag-embedding` 115 · `mcp` 120 · `browser-computer-use` 122 · `streaming` 125 · `trace-eval` 130 · `gateway-orchestration` 135 · `agent-frameworks` 140
 
@@ -169,7 +169,7 @@ door4ai-lab/
 - [x] 安装包镜像上线并验证：12 个文件（FlClash v0.9.0 ×6、Claude 2.37337.1 ×5、Codex/ChatGPT.dmg ×1），登录后点击即下，支持断点续传（2026-10-14）
 - [x] 新增《注意力里的 Q、K、V 到底在干什么》+「注意力实验室」六个实验，排为第 1 讲（order 5），KV Cache 顺延为第 2 讲（2026-10-14）
 - [x] 注意力讲重写为一词多义主线 + Qwen3-0.6B 真实数据（00–07 八个实验 + 动画 ScaledDotProduct）；多头、参数量、MLP 移出，新增《MLP：注意力之后，每个词自己查一查》(order 8，4 实验)；全站接入 KaTeX（2026-10-19）
-- [ ] 用 HTML/Unicode 拼的公式迁移到 KaTeX：随上面的重写逐讲完成，第 1 批已迁完
+- [ ] 用 HTML/Unicode 拼的公式迁移到 KaTeX：随上面的重写逐讲完成，第 1、2 批已迁完
 - [x] 新增入门讲《电脑里到底有什么：CPU、GPU、内存、显存与 Docker》+ 五个等距图解实验，排在课程最前（order 2）（2026-10-14）
 - [x] 新增《Token 是什么：一句话是怎么进出大模型的》+「Token 实验室」七个实验（00–06），排为第 2 讲（order 4，在硬件讲与注意力讲之间）（2026-10-14）
 - [x] 新增入门讲《Git 和 GitHub：代码的时光机与云端仓库》+「Git 实验室」五个实验，排为 order 3（硬件讲之后、Token 讲之前）（2026-10-15）
@@ -202,8 +202,14 @@ door4ai-lab/
   - git-github：命令输出来自 git 2.56.0，官网最新是 2.98.0，换版本后重跑 `toy.py` 核对；真实 GitHub 上没有推送或开过 PR，PR 页面按官方文档写
   - cloudflare-basics：普通套餐的大陆访问者被带到哪个节点，没有官方说明；价格表是 2026-12-28 的快照，R2 新价 2027-01-01 生效
   - ai-coding-tools：各工具的权限模式名与默认值变化很快，下次改这讲要重新核对（Cursor 已于 2026-11-30 改名 Grok Build，`docs.cursor.com` 跳转到 `docs.grok.com/build`）
-- [ ] 待补查（第一批并行写手标注的）：推理服务讲的 H100 3.35 TB/s 只对照了第三方汇总页；INT8 按每权重 8.125 位（组 128 + FP16 scale）是写手自设；Orca / SGLang 论文出处凭记忆。分布式训练讲 405B 气泡 48%（假设 m = 16）与每卡 6.7 GB 是推算；激活值 34sbh 按 GPT 结构，对 Llama 为量级估算
-- [ ] 待补查（写手凭记忆、未找到原文出处）：RLHF 讲里 GPT-3 预训练 300 B token、InstructGPT 每题 4–9 个回答排序、Llama 2 双奖励模型与四档评分；量化讲的困惑度表来自单作者预印本（arXiv 2601.14277），如需更强出处可删
+- [ ] 待补查（重写第 2 批留下的；正文里都已写明是示意、假设或推算）：
+  - tokenizer-llm：5 个候选的分数是示意，没有真跑 Llama-3-8B；Llama 3 的切分按公开词表自己实现，没有用 Meta 官方分词器对照
+  - mlp：真实神经元数据沿用 `mlp-data.js`，没有下载权重重跑；SwiGLU 的提升来自「门」是从论文表格读出来的，论文自己没下结论
+  - kv-cache-quantization：每组 scale、zero 各占 16 位是假设（KIVI 没写存储格式）；DeepSeek-V2 少 93.3% 的拆法是按公开参数推算
+  - weight-quantization：llama.cpp README 的 29.2 → 71.9 token/s 没写测试机器；GPTQ 手算是只对一个 x 的简化版
+  - mixture-of-experts：专家并集（222 / 256 等）假设 token 均匀随机选专家，没有真实路由的统计
+- [ ] 待补查（第一批并行写手标注的）：INT8 按每权重 8.125 位（组 128 + FP16 scale）是写手自设；Orca / SGLang 论文出处凭记忆。分布式训练讲 405B 气泡 48%（假设 m = 16）与每卡 6.7 GB 是推算；激活值 34sbh 按 GPT 结构，对 Llama 为量级估算
+- [ ] 待补查（写手凭记忆、未找到原文出处）：RLHF 讲里 GPT-3 预训练 300 B token、InstructGPT 每题 4–9 个回答排序、Llama 2 双奖励模型与四档评分
 - [ ] 本人自学时发现缺口再补
 - [ ] 没有统计/分析（可考虑 Cloudflare Web Analytics，免费，一行脚本）
 - [x] 账号系统第 0 期代码完成并推送（默认关闭，线上行为不变）：邮箱验证码注册/登录、Passkey、单会话、注册来源、门禁、登录/账号/购买占位页；本地端到端 22/22 通过（2026-10-14）
@@ -221,6 +227,17 @@ door4ai-lab/
 - [ ] 哪几讲免费试听未定（在文章 frontmatter 写 `access: free` 即可）
 
 ## 6. 工作日志（倒序，每次工作追加一条）
+
+- **2026-12-28 · Claude（重写旧讲，第 2 批：模型篇 4–15，6 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留。6 讲的 `toy.py` 都只用标准库（tokenizer-llm 另需 node；kv-cache-quantization、mixture-of-experts 需要 Python 3.12 及以上）：
+  - `tokenizer-llm`（4）：BPE 用 low ×5 / lower ×2 / newest ×6 / widest ×3 逐次数对（79 → 70 → 61 → 54 → 47），「小猫坐在」按 Llama 3 公开词表从 12 个字节合并成 3 个 token，再走完 Llama-3-8B 的五站；KV Cache 单位改成 1000 进位。17 图、5 个「停一下」、实验 00–06。`tiktoken.js` 未动。
+  - `multihead-gqa`（7）：头 1 原样取自 `labs-src/attention-qkv/toy.json`，再手算头 2（「买了」61.8%）、拼接、乘 W_O；切头不加参数；GQA 直接取平均与再训练的对比；Llama-3-8B 每步 7.36 / 15.05 ms。14 图、5 个「停一下」、实验 00–06（新增 06 正文的两个头）；删除视频与 manim 源码。
+  - `mlp`（8）：接注意力讲的 x′ = (0.736, 1.657) 走一个 2 → 4 → 2 小 MLP，方向 45° → 66° → 82°；没经过注意力的 x 四个神经元都不亮；ReLU → SiLU → SwiGLU；Qwen3-0.6B 参数与真实神经元。12 图、4 个「停一下」、实验 00–04（新增 04 正文里的小 MLP）。
+  - `kv-cache-quantization`（10，实验页 `public/labs/kv-cache/`）：注意力讲的 16 个 k、v 压到 2 位再重算注意力（x′ 66° → 64°），离群值、K 按通道 / V 按 token、MLA。13 图、5 个「停一下」、实验 00–05（新增 00 哪些数要重算）。
+  - `weight-quantization`（12）：一个 2 × 4 矩阵从 BF16 逐位还原一路算到 AWQ、GPTQ；困惑度表换成 Huang 等 2024（arXiv 2404.14047）表 1；Q4_K_M 的构成按 llama.cpp 源码核对。13 图、5 个「停一下」、实验 00–05；删除视频与 manim 源码。
+  - `mixture-of-experts`（15）：4 个 token × 4 个专家手算路由、份额、负载、偏置调平、容量因子；Mixtral 46.7B / 12.9B、DeepSeek-V3 671B / 37.6B、DeepSeek-V4-Flash 284B / 13.8B（官方写 13B）。13 图、5 个「停一下」、实验 00–06；删除视频与 manim 源码。
+  - 衔接句：`vectors-softmax`（采样改称「上一讲第四站」）、`positional-encoding`（「扩成几十个头」改「切成几十个头」），各重跑 toy.py。
+  - 查实：H100 SXM 80 GB、3.35 TB/s 见 NVIDIA 官方 H100 产品页（2026-12-28），推理服务讲那条待补查已划掉。
+  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
 
 - **2026-12-28 · Claude（重写旧讲，第 1 批：基础篇 5 讲）** — 本人放行后开始重写还停在旧标准的 28 讲。每讲一个写手 + 一个审校（复算、查证、看图、直接改），各在独立 worktree，同时最多 4 个；主会话统一合并。slug、order 不变，现有实验全部保留。**改这几讲都是改 `labs-src/<slug>/article.src.md` 或 `toy.py` 后跑 `python3 labs-src/<slug>/toy.py`**：
   - `computer-anatomy`（2）：贯穿算例 80 亿参数 × 2 B = 16 GB 的模型，每写一个 token 全部参数读一遍；RTX 4090 15.9 ms / 63 token/s、双通道 DDR5 178.6 ms / 5.6、M4 Max 29.3 ms / 34，放大到 24 / 30 / 40 / 140 GB 看断崖；CPU 与 GPU 并行对接力；Docker 与虚拟机；服务器。16 图、7 个「停一下」、实验 00–06（新增 06「换成你自己的电脑算一遍」）。规格常量集中在 `toy.py`，文章和实验页都从 `toy.json` 取数；实验页还要按该目录 README 用 anatomy kit 跑 `build.mjs`。
