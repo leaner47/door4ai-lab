@@ -12,6 +12,8 @@ const noBuild = args.includes('--no-build');
 const shotDir = args.includes('--shots') ? resolve(args[args.indexOf('--shots') + 1]) : null;
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+// 不许出现的个人信息关键词以 skill 第 7 节写的那一串为准，这里不另存一份
+const PII = new RegExp((readFileSync(join(ROOT, '.claude/skills/write-lesson/SKILL.md'), 'utf8').match(/检索一遍个人信息（`([^`]+)`）/) || [, '(?!)'])[1], 'gi');
 const problems = []; const info = [];
 const bad = (m) => problems.push(m);
 if (!noBuild) { try { execFileSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'pipe' }); info.push('build ok'); } catch (e) { console.log(String(e.stdout).slice(-3000), String(e.stderr).slice(-3000)); console.log('BUILD FAILED'); process.exit(1); } }
@@ -21,7 +23,7 @@ const lab = (md.match(/^lab:\s*(\S+)/m) || [])[1];
 const labFile = lab ? join(ROOT, 'public', lab, 'index.html') : null;
 const strip = (s) => s.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/```[\s\S]*?```/g, '');
 const lint = (name, s, isMd) => {
-  const pii = s.match(/扬州|高邮|波士顿|leaner47|周业闰|Yerun/gi); if (pii) bad(`${name}: 个人信息 ${[...new Set(pii)]}`);
+  const pii = s.match(PII); if (pii) bad(`${name}: 个人信息 ${[...new Set(pii)]}`);
   const t = isMd ? strip(s) : s;
   for (const [re, why] of [[/<video|class="clip"/g, '还有视频'], [/显然|(?<!容)易得|不难看出|同理可得|略去推导/g, '跳步用语'], [/词元/g, 'token 被翻译'], [/\d\s*(毫秒|微秒|纳秒|公里|千米|赫兹|千克|公斤|瓦特)/g, '单位没用英文缩写'], [/\d+(\.\d+)?\s*秒(?!级)/g, '「N 秒」应写 s'], [/ᵀ|√d|<sub>[^<]*<\/sub>\s*[·×]/g, '纯文本公式']]) {
     const m = t.match(re); if (m) (why === '纯文本公式' ? info : problems).push(`${name}: ${why} ×${m.length} 例 ${JSON.stringify([...new Set(m)].slice(0, 5))}`);
