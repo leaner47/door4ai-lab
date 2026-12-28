@@ -204,7 +204,7 @@ input[type=range]:disabled{opacity:.4}
 
 <section id="s6">
   <h2><span class="n">06</span>四道防护，各拦住什么</h2>
-  <p>模型写的语句要先过几道防护才会真的执行。<b>查开头</b>只放过以 <code>SELECT</code> 或 <code>WITH</code> 开头的；<b>只读账号</b>让所有改数据的操作都执行不了；<b>时间上限</b>跑过 30 s 就掐断；<b>行数上限</b>最多交回 50 行。</p>
+  <p>模型写的语句要先过几道防护才会真的执行。<b>查开头</b>只放过以 <code>SELECT</code> 或 <code>WITH</code> 开头的；<b>只读账号</b>让直接改数据的语句都执行不了；<b>时间上限</b>跑过 30 s 就掐断；<b>行数上限</b>最多交回 50 行。</p>
   <p>先只开「查开头」，把六种语句挨个试一遍，看哪些会出事；再逐个打开后面三道，直到没有一条能出事。耗时按每秒处理 1000 万行估算（示意），明细按订单的 3 倍算；「两条语句」假设接口肯一口气全执行，「WITH 里删」是 PostgreSQL 的写法。</p>
   <div class="lab">
     <div class="ctrls"><div class="ctrl"><label>语句</label><div class="seg" id="q6"></div></div></div>
