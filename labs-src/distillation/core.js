@@ -77,7 +77,7 @@ D.train = (m, data, { target = null, T = 1, steps = 300, lr = 0.03 } = {}) => {
 D.pred = (m, x0, x1) => { const z = D.logits(m, x0, x1); return z[0] >= z[1] ? (z[0] >= z[2] ? 0 : 2) : (z[1] >= z[2] ? 1 : 2); };
 D.err = (m, data) => { let e = 0; for (let i = 0; i < data.n; i++) if (D.pred(m, data.X[2 * i], data.X[2 * i + 1]) !== data.Y[i]) e++; return e / data.n; };
 D.grid = (m, g = 36) => { const out = []; for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) out.push(D.pred(m, -1.2 + 2.4 * (c + 0.5) / g, 1.2 - 2.4 * (r + 0.5) / g)); return out; };
-/* 固定的设置：老师 32 个隐藏单元、600 个带标签的点；学生只拿到 N 个点；验证集 1500 个点 */
+/* 固定的设置：老师中间一层 32 个神经元、600 个带标签的点；学生只拿到 N 个点；验证集 1500 个点 */
 D.SEED = { teacherData: 1, test: 2, transfer: 10, teacherInit: 3, studentInit: 5 };
 D.makeTeacher = () => { const data = D.makeData(600, D.SEED.teacherData); const m = D.train(D.init(32, D.SEED.teacherInit), data, { steps: 300 }); return m; };
 D.TEST = null;

@@ -230,11 +230,13 @@ figs['fig4'] = fig(480, 280, '负对数曲线和五个位置', b,
                    '图 4　橙色曲线是 −ln <i>p</i>：概率越接近 1，损失越接近 0；概率越接近 0，损失越大，而且涨得越来越快。蓝点是「我爱吃米饭。」5 个位置，标的是要猜的字和它的损失。')
 
 # 图 5：逐位置损失柱 + 平均线
-b = ''; base = 190; mxl = max(L5); bw = 54; gap = 26; x0 = 70
+b = ''; base = 190; mxl = max(L5); bw = 54; gap = 22; x0 = 92
 for k, l in enumerate(L5):
     x = x0 + k * (bw + gap); hgt = 150 * l / mxl
     b += rect(x, base - hgt, bw, hgt, 'warn', 3)
-    b += text(x + bw/2, base - hgt - 6, f'{l:.3f}', 'warn', 14, 'middle')
+    ty = base - hgt - 6; ym = base - 150 * MEAN5 / mxl
+    if ty - 12 < ym < ty + 4: ty = ym - 6   # 数值会被平均线划过时，挪到线的上面
+    b += text(x + bw/2, ty, f'{l:.3f}', 'warn', 14, 'middle')
     b += text(x + bw/2, base + 20, f'→{S1[k+1]}', 'muted', 15, 'middle')
 ym = base - 150 * MEAN5 / mxl
 b += line(x0 - 10, ym, x0 + 5*(bw+gap) - gap + 10, ym, 'fg', 1.5, '6 4')
@@ -311,7 +313,7 @@ b += poly([(X(j / 200), Y(cand(j / 200))) for j in range(201)], 'warn', 2.5)
 b += line(X(0.75), oy, X(0.75), Y(cand(0.75)), 'muted', 1.2, '4 4')
 b += f'<circle cx="{X(JAC):.1f}" cy="{Y(cand(JAC)):.1f}" r="5.5" {C("accent")}/>' + text(X(JAC) - 10, Y(cand(JAC)) + 4, f'A 和 B：{cand(JAC)*100:.1f}%', 'accent', 14, 'end')
 b += f'<circle cx="{X(0.75):.1f}" cy="{Y(cand(0.75)):.1f}" r="4.5" {C("fg")}/>' + text(X(0.75) + 10, Y(cand(0.75)) + 14, f'0.75：{cand(0.75)*100:.1f}%', 'fg', 14)
-figs['fig10'] = fig(480, 220, 'MinHash 分桶后被判为重复的概率曲线', b,
+figs['fig10'] = fig(480, 228, 'MinHash 分桶后被判为重复的概率曲线', b,
                     '图 10　FineWeb 的设置（112 个哈希，分成 14 组、每组 8 个）下，两篇文档被当成重复的概率。相似度过了 0.75 左右，曲线迅速升到接近 100%。')
 
 # 图 11：GPT-3 训练数据：按数据量的份额 vs 实际抽样的份额

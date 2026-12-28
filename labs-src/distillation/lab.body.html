@@ -27,7 +27,7 @@
 <section id="s2">
   <h2><span class="n">02</span>KL 损失与交叉熵：两项各推学生往哪走</h2>
   <p>学生对同一张图的 logits 是 \(z\)。蒸馏的损失由两项加权：硬标签的交叉熵（\(T = 1\)），和老师、学生在同一个温度下的 KL 散度，后者乘 \(T^2\)：</p>
-  <div class="eq">\[ L = \alpha\,\mathrm{CE}\big(y,\ q^{(1)}\big) + (1-\alpha)\,T^2\,\mathrm{KL}\big(p^{(T)}\,\big\|\,q^{(T)}\big) \]</div>
+  <div class="eq">\[ \begin{aligned} L = {}&\alpha\,\mathrm{CE}\big(y,\ q^{(1)}\big) \\ &+ (1-\alpha)\,T^2\,\mathrm{KL}\big(p^{(T)}\,\big\|\,q^{(T)}\big) \end{aligned} \]</div>
   <p>两项对学生 logit \(z_k\) 的梯度分别是 \(q^{(1)}_k - y_k\) 和 \(\big(q^{(T)}_k - p^{(T)}_k\big)/T\)。左图是温度 \(T\) 下老师（蓝）和学生（橙）的分布；右图是两项各自给每个 logit 的梯度（已乘上权重），梯度为负表示这个 logit 要升。</p>
   <div class="lab">
     <div class="ctrls">
@@ -39,7 +39,7 @@
     <svg id="fig2" viewBox="0 0 800 260" role="img" aria-label="老师与学生的分布，以及两项损失给每个 logit 的梯度"></svg>
     <div class="readout">
       <div class="ro"><b id="r2a">–</b><span>交叉熵 −ln q(猫)</span></div>
-      <div class="ro"><b id="r2b">–</b><span>KL(pᵀ ‖ qᵀ)</span></div>
+      <div class="ro"><b id="r2b">–</b><span>\(\mathrm{KL}(p^{(T)} \,\|\, q^{(T)})\)</span></div>
       <div class="ro warn"><b id="r2c">–</b><span>总损失 L</span></div>
       <div class="ro"><b id="r2d">–</b><span>软项 / 硬项梯度长度比</span></div>
     </div>
@@ -50,7 +50,7 @@
 
 <section id="s3">
   <h2><span class="n">03</span>真实训练：硬标签学生 vs 软标签学生</h2>
-  <p>数据是平面上三条旋臂，三类（三种颜色）。先用 600 个带标签的点训练一个老师：单隐层 MLP，32 个隐藏单元，Adam 300 步。学生是同样结构、但只有 16 个隐藏单元的 MLP，而且只拿到 \(N\) 个点。两个学生从同一组初始参数出发、训练同样 300 步，区别只有目标：</p>
+  <p>数据是平面上三条旋臂，三类（三种颜色）。先用 600 个带标签的点训练一个老师：单隐层 MLP，中间一层 32 个神经元，Adam 300 步。学生是同样结构、但中间一层只有 16 个神经元的 MLP，而且只拿到 \(N\) 个点。两个学生从同一组初始参数出发、训练同样 300 步，区别只有目标：</p>
   <ul>
     <li><b>硬标签学生</b>：每个点的真实类别，损失是交叉熵。</li>
     <li><b>软标签学生</b>：老师在温度 \(T\) 下对这个点的概率，损失是 \(T^2\,\mathrm{KL}\)。</li>
@@ -84,7 +84,7 @@
       <div class="ro warn"><b id="r4b">–</b><span>硬标签学生错误率</span></div>
       <div class="ro ok"><b id="r4c">–</b><span>软标签学生错误率</span></div>
     </div>
-    <p class="note">宽度 1：一个隐藏单元只能把平面切成一刀，两种学生都错一半左右。宽度 2–4：学生画不出三条旋臂，老师的软标签反而更难拟合，软标签学生不比硬标签好。宽度 6 起软标签学生持续更好，16 和 32 时接近老师。老师再好，学生装不下也学不到。</p>
+    <p class="note">宽度 1：一个神经元只能把平面切成一刀，两种学生都错一半左右。宽度 2–4：学生画不出三条旋臂，老师的软标签反而更难拟合，软标签学生不比硬标签好。宽度 6 起软标签学生持续更好，16 和 32 时接近老师。老师再好，学生装不下也学不到。</p>
   </div>
 </section>
 

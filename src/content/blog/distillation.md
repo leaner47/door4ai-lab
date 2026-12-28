@@ -45,13 +45,19 @@ $$
 把 logits 变成概率用 softmax（向量与 softmax 那一讲讲过）：每个数取指数，再除以总和。先算 4 个指数：
 
 $$
-e^{4} = 54.598,\quad e^{1} = 2.718,\quad e^{0} = 1.000,\quad e^{-5} = 0.00674
+\begin{aligned}
+e^{4} &= 54.598, & e^{1} &= 2.718, \\
+e^{0} &= 1.000, & e^{-5} &= 0.00674
+\end{aligned}
 $$
 
 加起来：
 
 $$
-54.598 + 2.718 + 1.000 + 0.00674 = 58.323
+\begin{aligned}
+&54.598 + 2.718 + 1.000 + 0.00674 \\
+&= 58.323
+\end{aligned}
 $$
 
 每个除以总和，就是老师给的概率：
@@ -98,13 +104,19 @@ $T = 1$ 就是普通的 softmax。（温度在向量与 softmax 那一讲出现�
 用 $T = 4$ 手算一遍。先把每个 logit 除以 4：
 
 $$
-\frac{v}{4} = \left(\frac{4}{4},\ \frac{1}{4},\ \frac{0}{4},\ \frac{-5}{4}\right) = (1,\ 0.25,\ 0,\ -1.25)
+\begin{aligned}
+\frac{v}{4} &= \left(\frac{4}{4},\ \frac{1}{4},\ \frac{0}{4},\ \frac{-5}{4}\right) \\
+&= (1,\ 0.25,\ 0,\ -1.25)
+\end{aligned}
 $$
 
 取指数：
 
 $$
-e^{1} = 2.718,\quad e^{0.25} = 1.284,\quad e^{0} = 1.000,\quad e^{-1.25} = 0.287
+\begin{aligned}
+e^{1} &= 2.718, & e^{0.25} &= 1.284, \\
+e^{0} &= 1.000, & e^{-1.25} &= 0.287
+\end{aligned}
 $$
 
 总和是 $5.289$，每个除以总和：
@@ -125,7 +137,10 @@ $$
 为什么除以 $T$ 会让分布变平？看两个类别概率的比值。分母相同，约掉之后只剩分子：
 
 $$
-\frac{p_{\text{狗}}}{p_{\text{汽车}}} = \frac{e^{v_{\text{狗}}/T}}{e^{v_{\text{汽车}}/T}} = e^{(v_{\text{狗}} - v_{\text{汽车}})/T} = e^{(1-(-5))/T} = e^{6/T}
+\begin{aligned}
+\frac{p_{\text{狗}}}{p_{\text{汽车}}} &= \frac{e^{v_{\text{狗}}/T}}{e^{v_{\text{汽车}}/T}} = e^{(v_{\text{狗}} - v_{\text{汽车}})/T} \\
+&= e^{(1-(-5))/T} = e^{6/T}
+\end{aligned}
 $$
 
 $T = 1$ 时是 $e^{6} \approx 403$；$T = 4$ 时是 $e^{1.5} \approx 4.48$。logit 的差被 $T$ 除小了，比值就从几百倍缩到几倍。但只要 $T > 0$，差的正负号不变，**排序不变**：老师仍然认为猫 > 狗 > 狐狸 > 汽车，只是把这个排序说得更「大声」，让学生听得见。
@@ -191,7 +206,10 @@ $$
 把这个「学到完美也去不掉的部分」减掉，剩下的就是 **KL 散度**（Kullback–Leibler divergence）：
 
 $$
-\mathrm{KL}(p \,\|\, q) = H(p, q) - H(p) = 1.219 - 1.159 = 0.060
+\begin{aligned}
+\mathrm{KL}(p \,\|\, q) &= H(p, q) - H(p) \\
+&= 1.219 - 1.159 = 0.060
+\end{aligned}
 $$
 
 把两个求和合成一个，就是常见的写法（$-\sum p_i \ln q_i + \sum p_i \ln p_i$，两项合并，对数相减变成除法）：
@@ -223,7 +241,10 @@ $$
 代进 $H(p, q) = -\sum_i p_i \ln q_i$，展开成两项：
 
 $$
-H(p, q) = -\sum_i p_i \frac{z_i}{T} + \sum_i p_i \ln \sum_j e^{z_j/T}
+\begin{aligned}
+H(p, q) = {}&-\sum_i p_i \frac{z_i}{T} \\
+&+ \sum_i p_i \ln \sum_j e^{z_j/T}
+\end{aligned}
 $$
 
 第二项里，$\ln \sum_j e^{z_j/T}$ 和 $i$ 无关，可以提到 $\sum_i$ 外面；剩下的 $\sum_i p_i = 1$（概率加起来是 1）：
@@ -260,7 +281,10 @@ $$
 拿硬标签对比。硬标签在 $T = 1$ 下算，学生的 $q^{(1)}$：$e^{z} = (7.389,\ 1.000,\ 2.718,\ 0.050)$，总和 $11.157$，$q^{(1)} = (0.662,\ 0.090,\ 0.244,\ 0.004)$。梯度是 $q^{(1)} - y$：
 
 $$
-q^{(1)} - y = (-0.338,\ 0.090,\ 0.244,\ 0.004)
+\begin{aligned}
+&q^{(1)} - y \\
+&= (-0.338,\ 0.090,\ 0.244,\ 0.004)
+\end{aligned}
 $$
 
 只有猫是负的；狗、狐狸、汽车都是正的，三个一起往下压，学生原来给谁的概率大，谁就被压得多。硬标签永远不会告诉学生「狗应该比狐狸高」。
@@ -293,7 +317,10 @@ $$
 **第 2 步：代进 softmax 的分母。** 分母是 $N$ 个这样的项相加（$N$ 是类别数，这里 $N = 4$）：
 
 $$
-\sum_j e^{v_j/T} \approx \sum_j \left(1 + \frac{v_j}{T}\right) = N + \frac{1}{T}\sum_j v_j = N
+\begin{aligned}
+\sum_j e^{v_j/T} &\approx \sum_j \left(1 + \frac{v_j}{T}\right) \\
+&= N + \frac{1}{T}\sum_j v_j = N
+\end{aligned}
 $$
 
 最后一步用了平均为 0：$\sum_j v_j = 0$。
@@ -313,7 +340,10 @@ $$
 **第 4 步：两者相减，$1/N$ 那部分抵消：**
 
 $$
-q_i - p_i \approx \frac{1 + z_i/T}{N} - \frac{1 + v_i/T}{N} = \frac{z_i - v_i}{N\,T}
+\begin{aligned}
+q_i - p_i &\approx \frac{1 + z_i/T}{N} - \frac{1 + v_i/T}{N} \\
+&= \frac{z_i - v_i}{N\,T}
+\end{aligned}
 $$
 
 **第 5 步：再除以梯度里本来的 $T$：**
@@ -327,7 +357,11 @@ $$
 用 $T = 16$ 验算一下。近似式给出 $(z - v)/(4 \times 256)$：
 
 $$
-\frac{(2 - 4,\ 0 - 1,\ 1 - 0,\ -3 + 5)}{1024} = (-0.00195,\ -0.00098,\ 0.00098,\ 0.00195)
+\begin{aligned}
+&\frac{(2 - 4,\ 0 - 1,\ 1 - 0,\ -3 + 5)}{1024} \\
+&= (-0.00195,\ -0.00098, \\
+&\phantom{=(}0.00098,\ 0.00195)
+\end{aligned}
 $$
 
 真实的 $(q - p)/16$ 是 $(-0.00208,\ -0.00078,\ 0.00120,\ 0.00166)$，已经很接近。
@@ -355,7 +389,10 @@ $$
 **为什么要它走平？** 因为实际训练时，软标签的损失通常和硬标签的交叉熵一起用，按权重 $\alpha$ 加起来：
 
 $$
-L = \alpha\,\mathrm{CE}\big(y,\ q^{(1)}\big) + (1-\alpha)\,T^2\,\mathrm{KL}\big(p^{(T)}\,\big\|\,q^{(T)}\big)
+\begin{aligned}
+L = {}&\alpha\,\mathrm{CE}\big(y,\ q^{(1)}\big) \\
+&+ (1-\alpha)\,T^2\,\mathrm{KL}\big(p^{(T)}\,\big\|\,q^{(T)}\big)
+\end{aligned}
 $$
 
 硬标签那一项在 $T = 1$ 下算，它的梯度和 $T$ 无关。如果软标签那一项不乘 $T^2$，换一个温度，两项的相对分量就跟着变：取 $\alpha = 0.5$、$T = 4$，不乘时软项梯度只有硬项的 $0.107$ 倍，几乎被淹没；乘上 $T^2 = 16$ 后是 $1.707$ 倍。乘了 $T^2$，调温度时就不用重新调 $\alpha$。Hinton 等人的原话是：软标签产生的梯度大小按 $1/T^2$ 缩放，所以同时用软硬两种标签时，乘以 $T^2$ 很重要。
@@ -373,8 +410,8 @@ $$
 前面的推导说软标签信息更多。到底有没有用，最好真训一次看看。实验 03 在页面里训练（下面的数字是用页面里同一段代码在 node 里跑出来的，和浏览器里逐字一致）：
 
 - **数据**：平面上三条旋臂，三类，每个点带一点噪声。
-- **老师**：单隐层 MLP（MLP 那一讲的结构），32 个隐藏单元，600 个带标签的点，Adam 训练 300 步。在另外 1500 个点上验证，错误率 1.1%。
-- **学生**：同样结构，16 个隐藏单元，**只拿到 60 个点**。两个学生从同一组初始参数出发、各训练 300 步：一个用这 60 个点的真实类别（硬标签，交叉熵），一个用老师在 $T = 4$ 下对这 60 个点的概率（软标签，$T^2\,\mathrm{KL}$）。
+- **老师**：单隐层 MLP（MLP 那一讲的结构），中间一层 32 个神经元，600 个带标签的点，Adam 训练 300 步。在另外 1500 个点上验证，错误率 1.1%。
+- **学生**：同样结构，中间一层 16 个神经元，**只拿到 60 个点**。两个学生从同一组初始参数出发、各训练 300 步：一个用这 60 个点的真实类别（硬标签，交叉熵），一个用老师在 $T = 4$ 下对这 60 个点的概率（软标签，$T^2\,\mathrm{KL}$）。
 
 结果：硬标签学生错 3.9%，软标签学生错 1.2%，接近老师的 1.1%。
 
@@ -382,7 +419,7 @@ $$
 <svg viewBox="0 0 480 194" role="img" aria-label="老师、硬标签学生、软标签学生在平面上的分界">
 <path d="M8.00 4.00h90.44v4.41h-90.44zM8.00 8.11h90.44v4.41h-90.44zM8.00 12.22h90.44v4.41h-90.44zM8.00 16.33h90.44v4.41h-90.44zM8.00 20.44h94.56v4.41h-94.56zM8.00 24.56h94.56v4.41h-94.56zM8.00 28.67h94.56v4.41h-94.56zM8.00 32.78h94.56v4.41h-94.56zM8.00 36.89h94.56v4.41h-94.56zM8.00 41.00h98.67v4.41h-98.67zM8.00 45.11h98.67v4.41h-98.67zM8.00 49.22h98.67v4.41h-98.67zM8.00 53.33h53.44v4.41h-53.44zM77.89 53.33h32.89v4.41h-32.89zM8.00 57.44h49.33v4.41h-49.33zM82.00 57.44h28.78v4.41h-28.78zM8.00 61.56h41.11v4.41h-41.11zM86.11 61.56h24.67v4.41h-24.67zM8.00 65.67h37.00v4.41h-37.00zM86.11 65.67h24.67v4.41h-24.67zM8.00 69.78h37.00v4.41h-37.00zM86.11 69.78h24.67v4.41h-24.67zM8.00 73.89h32.89v4.41h-32.89zM86.11 73.89h24.67v4.41h-24.67zM8.00 78.00h28.78v4.41h-28.78zM86.11 78.00h20.56v4.41h-20.56zM8.00 82.11h24.67v4.41h-24.67zM90.22 82.11h12.33v4.41h-12.33zM8.00 86.22h16.44v4.41h-16.44zM8.00 90.33h12.33v4.41h-12.33z" style="fill:var(--accent);fill-opacity:0.28"/><path d="M61.44 53.33h16.44v4.41h-16.44zM57.33 57.44h24.67v4.41h-24.67zM49.11 61.56h37.00v4.41h-37.00zM45.00 65.67h41.11v4.41h-41.11zM45.00 69.78h41.11v4.41h-41.11zM40.89 73.89h45.22v4.41h-45.22zM36.78 78.00h45.22v4.41h-45.22zM32.67 82.11h37.00v4.41h-37.00zM24.44 86.22h41.11v4.41h-41.11zM20.33 90.33h41.11v4.41h-41.11zM8.00 94.44h53.44v4.41h-53.44zM8.00 98.56h57.56v4.41h-57.56zM8.00 102.67h61.67v4.41h-61.67zM8.00 106.78h65.78v4.41h-65.78zM8.00 110.89h74.00v4.41h-74.00zM8.00 115.00h86.33v4.41h-86.33zM8.00 119.11h102.78v4.41h-102.78zM8.00 123.22h111.00v4.41h-111.00zM8.00 127.33h119.22v4.41h-119.22zM8.00 131.44h123.33v4.41h-123.33zM8.00 135.56h131.56v4.41h-131.56zM8.00 139.67h135.67v4.41h-135.67zM8.00 143.78h143.89v4.41h-143.89zM8.00 147.89h148.00v4.41h-148.00z" style="fill:var(--warn);fill-opacity:0.28"/><path d="M98.44 4.00h57.56v4.41h-57.56zM98.44 8.11h57.56v4.41h-57.56zM98.44 12.22h57.56v4.41h-57.56zM98.44 16.33h57.56v4.41h-57.56zM102.56 20.44h53.44v4.41h-53.44zM102.56 24.56h53.44v4.41h-53.44zM102.56 28.67h53.44v4.41h-53.44zM102.56 32.78h53.44v4.41h-53.44zM102.56 36.89h53.44v4.41h-53.44zM106.67 41.00h49.33v4.41h-49.33zM106.67 45.11h49.33v4.41h-49.33zM106.67 49.22h49.33v4.41h-49.33zM110.78 53.33h45.22v4.41h-45.22zM110.78 57.44h45.22v4.41h-45.22zM110.78 61.56h45.22v4.41h-45.22zM110.78 65.67h45.22v4.41h-45.22zM110.78 69.78h45.22v4.41h-45.22zM110.78 73.89h45.22v4.41h-45.22zM82.00 78.00h4.11v4.41h-4.11zM106.67 78.00h49.33v4.41h-49.33zM69.67 82.11h20.56v4.41h-20.56zM102.56 82.11h53.44v4.41h-53.44zM65.56 86.22h90.44v4.41h-90.44zM61.44 90.33h94.56v4.41h-94.56zM61.44 94.44h94.56v4.41h-94.56zM65.56 98.56h90.44v4.41h-90.44zM69.67 102.67h86.33v4.41h-86.33zM73.78 106.78h82.22v4.41h-82.22zM82.00 110.89h74.00v4.41h-74.00zM94.33 115.00h61.67v4.41h-61.67zM110.78 119.11h45.22v4.41h-45.22zM119.00 123.22h37.00v4.41h-37.00zM127.22 127.33h28.78v4.41h-28.78zM131.33 131.44h24.67v4.41h-24.67zM139.56 135.56h16.44v4.41h-16.44zM143.67 139.67h12.33v4.41h-12.33zM151.89 143.78h4.11v4.41h-4.11z" style="fill:var(--ok);fill-opacity:0.28"/><text x="82.0" y="172.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">老师（32 单元）</text><text x="82.0" y="190.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">错 1.1%</text><path d="M166.00 4.00h82.22v4.41h-82.22zM166.00 8.11h82.22v4.41h-82.22zM166.00 12.22h86.33v4.41h-86.33zM166.00 16.33h86.33v4.41h-86.33zM166.00 20.44h86.33v4.41h-86.33zM166.00 24.56h86.33v4.41h-86.33zM166.00 28.67h90.44v4.41h-90.44zM166.00 32.78h90.44v4.41h-90.44zM166.00 36.89h94.56v4.41h-94.56zM166.00 41.00h94.56v4.41h-94.56zM166.00 45.11h98.67v4.41h-98.67zM166.00 49.22h98.67v4.41h-98.67zM166.00 53.33h53.44v4.41h-53.44zM227.67 53.33h37.00v4.41h-37.00zM166.00 57.44h49.33v4.41h-49.33zM235.89 57.44h32.89v4.41h-32.89zM166.00 61.56h45.22v4.41h-45.22zM240.00 61.56h28.78v4.41h-28.78zM166.00 65.67h41.11v4.41h-41.11zM240.00 65.67h28.78v4.41h-28.78zM166.00 69.78h32.89v4.41h-32.89zM244.11 69.78h28.78v4.41h-28.78zM166.00 73.89h24.67v4.41h-24.67zM244.11 73.89h24.67v4.41h-24.67z" style="fill:var(--accent);fill-opacity:0.28"/><path d="M219.44 53.33h8.22v4.41h-8.22zM215.33 57.44h20.56v4.41h-20.56zM211.22 61.56h28.78v4.41h-28.78zM207.11 65.67h32.89v4.41h-32.89zM198.89 69.78h45.22v4.41h-45.22zM190.67 73.89h53.44v4.41h-53.44zM166.00 78.00h69.89v4.41h-69.89zM166.00 82.11h61.67v4.41h-61.67zM166.00 86.22h57.56v4.41h-57.56zM166.00 90.33h53.44v4.41h-53.44zM166.00 94.44h53.44v4.41h-53.44zM166.00 98.56h57.56v4.41h-57.56zM166.00 102.67h61.67v4.41h-61.67zM166.00 106.78h69.89v4.41h-69.89zM166.00 110.89h78.11v4.41h-78.11zM166.00 115.00h86.33v4.41h-86.33zM166.00 119.11h94.56v4.41h-94.56zM166.00 123.22h98.67v4.41h-98.67zM166.00 127.33h106.89v4.41h-106.89zM166.00 131.44h115.11v4.41h-115.11zM166.00 135.56h123.33v4.41h-123.33zM166.00 139.67h127.44v4.41h-127.44zM166.00 143.78h131.56v4.41h-131.56zM166.00 147.89h139.78v4.41h-139.78z" style="fill:var(--warn);fill-opacity:0.28"/><path d="M248.22 4.00h65.78v4.41h-65.78zM248.22 8.11h65.78v4.41h-65.78zM252.33 12.22h61.67v4.41h-61.67zM252.33 16.33h61.67v4.41h-61.67zM252.33 20.44h61.67v4.41h-61.67zM252.33 24.56h61.67v4.41h-61.67zM256.44 28.67h57.56v4.41h-57.56zM256.44 32.78h57.56v4.41h-57.56zM260.56 36.89h53.44v4.41h-53.44zM260.56 41.00h53.44v4.41h-53.44zM264.67 45.11h49.33v4.41h-49.33zM264.67 49.22h49.33v4.41h-49.33zM264.67 53.33h49.33v4.41h-49.33zM268.78 57.44h45.22v4.41h-45.22zM268.78 61.56h45.22v4.41h-45.22zM268.78 65.67h45.22v4.41h-45.22zM272.89 69.78h41.11v4.41h-41.11zM268.78 73.89h45.22v4.41h-45.22zM235.89 78.00h78.11v4.41h-78.11zM227.67 82.11h86.33v4.41h-86.33zM223.56 86.22h90.44v4.41h-90.44zM219.44 90.33h94.56v4.41h-94.56zM219.44 94.44h94.56v4.41h-94.56zM223.56 98.56h90.44v4.41h-90.44zM227.67 102.67h86.33v4.41h-86.33zM235.89 106.78h78.11v4.41h-78.11zM244.11 110.89h69.89v4.41h-69.89zM252.33 115.00h61.67v4.41h-61.67zM260.56 119.11h53.44v4.41h-53.44zM264.67 123.22h49.33v4.41h-49.33zM272.89 127.33h41.11v4.41h-41.11zM281.11 131.44h32.89v4.41h-32.89zM289.33 135.56h24.67v4.41h-24.67zM293.44 139.67h20.56v4.41h-20.56zM297.56 143.78h16.44v4.41h-16.44zM305.78 147.89h8.22v4.41h-8.22z" style="fill:var(--ok);fill-opacity:0.28"/><circle cx="197.5" cy="41.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="242.4" cy="126.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="276.8" cy="39.9" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="188.8" cy="57.0" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="227.3" cy="114.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="230.1" cy="88.6" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="187.6" cy="65.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="207.6" cy="71.9" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="280.0" cy="39.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="230.4" cy="41.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="247.6" cy="130.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="282.1" cy="55.4" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="242.3" cy="50.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="210.6" cy="93.9" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="241.8" cy="94.8" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="189.8" cy="60.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="261.6" cy="132.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="265.1" cy="28.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="252.7" cy="56.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="200.1" cy="99.6" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="279.1" cy="69.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="258.1" cy="52.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="219.4" cy="121.6" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="265.7" cy="102.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="250.4" cy="71.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="199.5" cy="87.5" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="281.3" cy="74.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="243.8" cy="46.1" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="209.6" cy="101.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="233.6" cy="91.7" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="184.6" cy="46.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="229.2" cy="129.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="248.0" cy="104.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="225.0" cy="44.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="227.1" cy="126.3" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="279.9" cy="90.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="252.2" cy="58.7" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="222.6" cy="67.1" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="233.6" cy="87.6" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="179.8" cy="65.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="215.6" cy="109.3" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="242.0" cy="93.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="202.6" cy="62.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="212.8" cy="79.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="282.7" cy="70.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="244.4" cy="54.2" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="214.7" cy="82.2" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="234.2" cy="88.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="251.5" cy="58.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="233.0" cy="67.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="252.3" cy="106.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="178.8" cy="68.2" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="236.9" cy="123.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="281.4" cy="95.0" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="261.9" cy="67.3" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="235.9" cy="77.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="280.2" cy="53.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="260.6" cy="64.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="231.0" cy="70.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="260.5" cy="21.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><text x="240.0" y="172.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">硬标签学生</text><text x="240.0" y="190.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">错 3.9%</text><path d="M324.00 4.00h90.44v4.41h-90.44zM324.00 8.11h90.44v4.41h-90.44zM324.00 12.22h90.44v4.41h-90.44zM324.00 16.33h90.44v4.41h-90.44zM324.00 20.44h90.44v4.41h-90.44zM324.00 24.56h94.56v4.41h-94.56zM324.00 28.67h94.56v4.41h-94.56zM324.00 32.78h94.56v4.41h-94.56zM324.00 36.89h98.67v4.41h-98.67zM324.00 41.00h98.67v4.41h-98.67zM324.00 45.11h98.67v4.41h-98.67zM324.00 49.22h102.78v4.41h-102.78zM324.00 53.33h57.56v4.41h-57.56zM393.89 53.33h32.89v4.41h-32.89zM324.00 57.44h49.33v4.41h-49.33zM398.00 57.44h28.78v4.41h-28.78zM324.00 61.56h45.22v4.41h-45.22zM398.00 61.56h32.89v4.41h-32.89zM324.00 65.67h41.11v4.41h-41.11zM398.00 65.67h32.89v4.41h-32.89zM324.00 69.78h32.89v4.41h-32.89zM398.00 69.78h32.89v4.41h-32.89zM324.00 73.89h28.78v4.41h-28.78zM402.11 73.89h24.67v4.41h-24.67zM324.00 78.00h24.67v4.41h-24.67zM402.11 78.00h20.56v4.41h-20.56zM324.00 82.11h16.44v4.41h-16.44zM324.00 86.22h4.11v4.41h-4.11z" style="fill:var(--accent);fill-opacity:0.28"/><path d="M381.56 53.33h12.33v4.41h-12.33zM373.33 57.44h24.67v4.41h-24.67zM369.22 61.56h28.78v4.41h-28.78zM365.11 65.67h32.89v4.41h-32.89zM356.89 69.78h41.11v4.41h-41.11zM352.78 73.89h49.33v4.41h-49.33zM348.67 78.00h49.33v4.41h-49.33zM340.44 82.11h45.22v4.41h-45.22zM328.11 86.22h53.44v4.41h-53.44zM324.00 90.33h53.44v4.41h-53.44zM324.00 94.44h53.44v4.41h-53.44zM324.00 98.56h57.56v4.41h-57.56zM324.00 102.67h61.67v4.41h-61.67zM324.00 106.78h65.78v4.41h-65.78zM324.00 110.89h74.00v4.41h-74.00zM324.00 115.00h86.33v4.41h-86.33zM324.00 119.11h98.67v4.41h-98.67zM324.00 123.22h106.89v4.41h-106.89zM324.00 127.33h115.11v4.41h-115.11zM324.00 131.44h123.33v4.41h-123.33zM324.00 135.56h127.44v4.41h-127.44zM324.00 139.67h131.56v4.41h-131.56zM324.00 143.78h135.67v4.41h-135.67zM324.00 147.89h139.78v4.41h-139.78z" style="fill:var(--warn);fill-opacity:0.28"/><path d="M414.44 4.00h57.56v4.41h-57.56zM414.44 8.11h57.56v4.41h-57.56zM414.44 12.22h57.56v4.41h-57.56zM414.44 16.33h57.56v4.41h-57.56zM414.44 20.44h57.56v4.41h-57.56zM418.56 24.56h53.44v4.41h-53.44zM418.56 28.67h53.44v4.41h-53.44zM418.56 32.78h53.44v4.41h-53.44zM422.67 36.89h49.33v4.41h-49.33zM422.67 41.00h49.33v4.41h-49.33zM422.67 45.11h49.33v4.41h-49.33zM426.78 49.22h45.22v4.41h-45.22zM426.78 53.33h45.22v4.41h-45.22zM426.78 57.44h45.22v4.41h-45.22zM430.89 61.56h41.11v4.41h-41.11zM430.89 65.67h41.11v4.41h-41.11zM430.89 69.78h41.11v4.41h-41.11zM426.78 73.89h45.22v4.41h-45.22zM398.00 78.00h4.11v4.41h-4.11zM422.67 78.00h49.33v4.41h-49.33zM385.67 82.11h86.33v4.41h-86.33zM381.56 86.22h90.44v4.41h-90.44zM377.44 90.33h94.56v4.41h-94.56zM377.44 94.44h94.56v4.41h-94.56zM381.56 98.56h90.44v4.41h-90.44zM385.67 102.67h86.33v4.41h-86.33zM389.78 106.78h82.22v4.41h-82.22zM398.00 110.89h74.00v4.41h-74.00zM410.33 115.00h61.67v4.41h-61.67zM422.67 119.11h49.33v4.41h-49.33zM430.89 123.22h41.11v4.41h-41.11zM439.11 127.33h32.89v4.41h-32.89zM447.33 131.44h24.67v4.41h-24.67zM451.44 135.56h20.56v4.41h-20.56zM455.56 139.67h16.44v4.41h-16.44zM459.67 143.78h12.33v4.41h-12.33zM463.78 147.89h8.22v4.41h-8.22z" style="fill:var(--ok);fill-opacity:0.28"/><circle cx="355.5" cy="41.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="400.4" cy="126.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="434.8" cy="39.9" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="346.8" cy="57.0" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="385.3" cy="114.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="388.1" cy="88.6" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="345.6" cy="65.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="365.6" cy="71.9" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="438.0" cy="39.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="388.4" cy="41.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="405.6" cy="130.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="440.1" cy="55.4" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="400.3" cy="50.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="368.6" cy="93.9" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="399.8" cy="94.8" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="347.8" cy="60.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="419.6" cy="132.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="423.1" cy="28.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="410.7" cy="56.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="358.1" cy="99.6" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="437.1" cy="69.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="416.1" cy="52.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="377.4" cy="121.6" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="423.7" cy="102.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="408.4" cy="71.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="357.5" cy="87.5" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="439.3" cy="74.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="401.8" cy="46.1" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="367.6" cy="101.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="391.6" cy="91.7" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="342.6" cy="46.5" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="387.2" cy="129.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="406.0" cy="104.3" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="383.0" cy="44.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="385.1" cy="126.3" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="437.9" cy="90.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="410.2" cy="58.7" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="380.6" cy="67.1" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="391.6" cy="87.6" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="337.8" cy="65.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="373.6" cy="109.3" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="400.0" cy="93.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="360.6" cy="62.9" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="370.8" cy="79.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="440.7" cy="70.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="402.4" cy="54.2" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="372.7" cy="82.2" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="392.2" cy="88.2" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="409.5" cy="58.4" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="391.0" cy="67.0" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="410.3" cy="106.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="336.8" cy="68.2" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="394.9" cy="123.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="439.4" cy="95.0" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="419.9" cy="67.3" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="393.9" cy="77.7" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="438.2" cy="53.5" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><circle cx="418.6" cy="64.8" r="2.6" style="fill:var(--accent);stroke:var(--bg);stroke-width:0.8"/><circle cx="389.0" cy="70.8" r="2.6" style="fill:var(--warn);stroke:var(--bg);stroke-width:0.8"/><circle cx="418.5" cy="21.1" r="2.6" style="fill:var(--ok);stroke:var(--bg);stroke-width:0.8"/><text x="398.0" y="172.0" font-size="14" text-anchor="middle" style="fill:var(--fg)">软标签学生（T = 4）</text><text x="398.0" y="190.0" font-size="13" text-anchor="middle" style="fill:var(--muted)">错 1.2%</text>
 </svg>
-<figcaption>图 6　三种颜色是三类，背景色是模型把每个位置判成哪一类，圆点是学生拿到的 60 个点。两个学生都是 16 个隐藏单元、同一组初始参数、同样训练 300 步，只有目标不同。软标签学生的分界更贴近老师。</figcaption>
+<figcaption>图 6　三种颜色是三类，背景色是模型把每个位置判成哪一类，圆点是学生拿到的 60 个点。两个学生中间一层都是 16 个神经元、同一组初始参数、同样训练 300 步，只有目标不同。软标签学生的分界更贴近老师。</figcaption>
 </figure>
 
 为什么差这么多？60 个点很稀，两条旋臂之间大片地方没有点。硬标签只告诉学生「这个点是蓝色」，至于这个点离橙色那条臂有多近，学生不知道，它就在空白处随手画分界。软标签在每个点上都多说了一句，比如「这个点九成是蓝色，但有一点像橙色」，相当于告诉学生分界大概在哪个方向、离这里多远。同样 60 个点，学到的东西更多。
@@ -398,7 +435,7 @@ $$
 <figcaption>图 7　同样 60 个点、T = 4，每个宽度各训练一个硬标签学生和一个软标签学生（纵轴按平方根刻度，小错误率看得清）。宽度 2 到 4，软标签不比硬标签好；宽度 6 起软标签学生一直更好，16 以后贴近老师。</figcaption>
 </figure>
 
-- 宽度 1：一个隐藏单元只能把平面切一刀，两种学生都错一半左右（硬标签 51.1%，软标签 46.5%）。
+- 宽度 1：一个神经元只能把平面切一刀，两种学生都错一半左右（硬标签 51.1%，软标签 46.5%）。
 - 宽度 2 到 4：学生画不出三条旋臂。这时软标签反而不比硬标签好（宽度 2 时 28.9% 对 18.7%）：老师的分布是一个弯弯曲曲的形状，学生装不下，硬去拟合它，不如只学「是哪一类」。
 - 宽度 6 起，软标签学生一直更好；16 和 32 时都是 1.2%，贴近老师。
 

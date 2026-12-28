@@ -380,7 +380,8 @@ function draw5b() {
   const svg = $('#fig5b'); const W = widthOf(svg), H = 220; setVB(svg, W, H);
   const x0 = 48, y0 = 190, w = W - x0 - 24, h = 160, S = 400, X = (t) => x0 + t / S * w, Y = (v) => y0 - Math.min(v, 0.25) / 0.25 * h;
   const acc = css('--accent'), warn = css('--warn'), m = css('--muted');
-  let s = axes(x0, y0, w, h, [[X(0), '0'], [X(200), '200'], [X(400), '400']], [[Y(0.1), '0.1'], [Y(0.2), '0.2']], '步数', '平均 x²');
+  let s = axes(x0, y0, w, h, [[X(0), '0'], [X(200), '200'], [X(400), '400']], [[Y(0.1), '0.1'], [Y(0.2), '0.2']], '', '平均 x²');
+  s += T(X(300), y0 + 18, '步数', { c: m, size: 13, a: 'middle' });
   s += Ln(x0, Y(0.0526), x0 + w, Y(0.0526), m, 1.2, '4 4');
   s += PL(curves5[0].map((v, t) => [X(t), Y(v)]), warn) + PL(curves5[1].map((v, t) => [X(t), Y(v)]), acc);
   s += T(x0 + w - 4, Y(0.0526) - 8, '恒定 0.1', { c: warn, size: 13, a: 'end' }) + T(x0 + w - 4, Y(0.0526) + 24, '余弦衰减', { c: acc, size: 13, a: 'end' });
