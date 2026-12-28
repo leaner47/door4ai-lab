@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>残差连接实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -27,36 +28,50 @@ section{margin-top:64px}
 h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:14px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.2em}
+.plain{color:var(--warn)} .res{color:var(--accent)}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
 .ctrl label{color:var(--muted);white-space:nowrap}
 .ctrl b{font-variant-numeric:tabular-nums;min-width:2.4em}
+.toggle{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--accent)}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{background:none;border:1px solid var(--line);border-radius:4px;min-width:32px;padding:4px 8px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+.chips button[aria-pressed=true]{border-style:dashed;border-color:var(--muted);color:var(--muted);text-decoration:line-through}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 input[type=range]{accent-color:var(--accent);max-width:200px}
 svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--sans)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:640px){.two{grid-template-columns:1fr}}
-.cap{font-size:12px;color:var(--muted);margin:4px 0 0;text-align:center}
-.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:13px;color:var(--muted);margin:4px 0 0;text-align:center}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
 .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
-.ro span{font-size:12px;color:var(--muted)}
+.ro>span{font-size:12px;color:var(--muted)}
+.ro b .katex{font-size:1em}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:12px}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -69,61 +84,91 @@ svg text{font-family:var(--sans)}
 
 <section id="s0">
   <h2><span class="n">00</span>两种网络</h2>
-  <p>下面所有实验都比较同一对网络：输入是一个数 <i>x</i>，先变成 16 维向量 <i>h</i>，经过 <i>L</i> 层，再输出一个数 <i>ŷ</i>，任务是拟合曲线 <i>y</i> = sin 5<i>x</i> + 0.5 sin 13<i>x</i>。两者每层的参数量完全一样，区别只在每层怎么更新 <i>h</i>：</p>
+  <p>先看最小的版本：每一层只有一个数 \(h\)。普通层把 \(h\) 换成新算出来的数；残差层把算出来的数加回原来的 \(h\) 上。两种层的参数都是 \(w\) 和 \(b\)，只差一个加号：</p>
   <div class="two">
-    <p class="formula" style="color:var(--warn)">普通：<i>h</i> ← ReLU(<i>W h</i> + <i>b</i>)</p>
-    <p class="formula" style="color:var(--accent)">残差：<i>h</i> ← <i>h</i> + <i>W</i> · ReLU(<i>h</i>) + <i>b</i></p>
+    <div class="eq plain">\[ h \leftarrow w\,h + b \]</div>
+    <div class="eq res">\[ h \leftarrow h + (w\,h + b) \]</div>
   </div>
-  <p>普通网络每层把 <i>h</i> 整个换掉；残差网络每层只算一个修正量，加回原来的 <i>h</i>。初始化都按常规做法：普通网络用 He 初始化，残差网络的分支权重再按 1/√<i>L</i> 缩小（GPT-2 对残差分支也是这样缩放的），保证一开始 <i>h</i> 不会越加越大。</p>
+  <p>把输入从 1 挪到 1.1，看这 0.1 的变化一层层传下去还剩多少。普通层每过一层乘 \(w\)，残差层每过一层乘 \(1 + w\)。先用默认的 3 层、\(w = 0.5\)，和正文里手算的数对上；再把层数拖到 100。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="d0">层数 \(L\)</label><input id="d0" type="range" min="1" max="100" value="3"><b id="d0v"></b></div>
+      <div class="ctrl"><label for="w0">权重 \(w\)</label><input id="w0" type="range" min="-0.9" max="1.2" step="0.05" value="0.5"><b id="w0v"></b></div>
+      <label class="toggle"><input id="alt0" type="checkbox"><span>各层的 \(w\)、\(b\) 一正一负</span></label>
+      <label class="toggle"><input id="sc0" type="checkbox"><span>残差的 \(w\)、\(b\) 除以 \(\sqrt{L}\)</span></label>
+    </div>
+    <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span></div>
+    <svg id="fig0" viewBox="0 0 800 280" role="img" aria-label="输入挪动 0.1 之后，每一层的变化有多大（对数坐标）"></svg>
+    <p class="cap">横轴：第几层；纵轴：这一层的 \(h\) 变了多少（对数坐标，只看大小）</p>
+    <div class="tw"><table id="tb0"></table></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r0a">–</b><span>普通：传到最后，变化是开头的几倍</span></div>
+      <div class="ro acc"><b id="r0b">–</b><span>残差：传到最后，变化是开头的几倍</span></div>
+    </div>
+    <p class="note">层数拖到 100：普通网络只剩 \(7.9\times10^{-31}\) 倍，残差网络却涨到 \(4.1\times10^{17}\) 倍，光有加号也会失控。真实的权重有正有负，勾上「一正一负」（奇数层取正，偶数层取负），残差网络又缩到 \(5.7\times10^{-7}\) 倍。再勾上「除以 \(\sqrt{L}\)」，才停在 0.882，离 1 不远。</p>
+  </div>
+  <p>后面四个实验用的是真的小网络：输入一个数 \(x\)，先变成 16 个数的向量 \(h\)，经过 \(L\) 层，再输出一个数 \(\hat y\)，任务是拟合 64 个点，它们都落在曲线 \(y = \sin 5x + 0.5\sin 13x\) 上。每层的参数是一个 \(16\times16\) 的矩阵 \(W\) 和 16 个偏置 \(b\)，两种网络一样多：</p>
+  <div class="two">
+    <div class="eq plain">\[ h \leftarrow \operatorname{ReLU}(W h + b) \]</div>
+    <div class="eq res">\[ h \leftarrow h + W\operatorname{ReLU}(h) + b \]</div>
+  </div>
+  <p>开始时 \(W\) 里是随机数。普通网络用 He 初始化（随机数的标准差取 \(\sqrt{2/16}\)，目的是让向量过一层以后长度大致不变）；残差网络在它的基础上再除以 \(\sqrt{L}\)，和上面勾选的是同一件事。</p>
 </section>
 
 <section id="s1">
   <h2><span class="n">01</span>梯度传到第 1 层还剩多少</h2>
-  <p>刚初始化、还没训练时，算一次反向传播，看损失对每一层输入 <i>h</i> 的梯度有多大。梯度越小，那一层的参数就越学不动。</p>
+  <p>网络刚初始化、还没训练时，算一次损失对每一层向量 \(h\) 的梯度。梯度是 16 个数，画的是它的长度（64 个输入加在一起）。从右往左看：右端是最后一层，梯度从这里出发；左端是第 1 层之前。先看 100 层时两条线差多远，再把层数拖小。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="d1">层数 L</label><input id="d1" type="range" min="2" max="100" value="100"><b id="d1v"></b></div>
+      <div class="ctrl"><label for="d1">层数 \(L\)</label><input id="d1" type="range" min="2" max="100" value="100"><b id="d1v"></b></div>
+      <label class="toggle"><input id="sc1" type="checkbox" checked><span>残差分支除以 \(\sqrt{L}\)</span></label>
       <div class="btns"><button class="btn" id="seed1">重新初始化</button></div>
     </div>
     <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span></div>
     <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="每一层输入处的梯度大小（对数坐标）"></svg>
     <p class="cap">横轴：第几层（左边是输入端）；纵轴：梯度大小（对数坐标）</p>
     <div class="readout">
-      <div class="ro warn"><b id="r1a">–</b><span>普通：第 1 层梯度 ÷ 最后一层</span></div>
-      <div class="ro acc"><b id="r1b">–</b><span>残差：第 1 层梯度 ÷ 最后一层</span></div>
+      <div class="ro warn"><b id="r1a">–</b><span>普通：最前面的梯度 ÷ 最后一层的梯度</span></div>
+      <div class="ro acc"><b id="r1b">–</b><span>残差：最前面的梯度 ÷ 最后一层的梯度</span></div>
     </div>
-    <p class="note">普通网络的梯度从输出端往回传，每过一层乘一次这层的导数，层数一多就缩到几乎为 0；残差网络里每层导数是「1 + 分支导数」，总有一条不打折的通路，梯度到第 1 层还在同一个量级。</p>
+    <p class="note">普通网络每往回一层就乘一次这层的导数，100 层之后小了好几个数量级；多点几次「重新初始化」，每次剩多少差别很大，但几乎每次都小很多。残差网络每层的导数是「1 + 分支的导数」，两端保持在同一个量级。取消勾选那一项，残差网络会反过来涨到 \(3.8\times10^{11}\) 倍。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>不同的输入，在深处变得一模一样</h2>
-  <p>把 64 个不同的 <i>x</i> 送进同一个刚初始化的网络，看每一层里它们的向量还像不像。纵轴是两两之间的平均余弦相似度：1 表示方向完全相同，网络已经分不清它们是谁。</p>
+  <p>还是没训练的网络。把 64 个不同的 \(x\) 送进去，看每一层里它们的向量还像不像。纵轴是两两之间余弦相似度的平均：1 表示方向完全相同。下面两张热力图是最后一层的向量，每行一个输入，每列一个数。余弦相似度只比方向、不比长短，所以最后再看 64 个输出之间一般差多少：差得越少，网络越分不出谁是谁。先看 100 层，再把层数拖到 30 和 6。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="d2">层数 L</label><input id="d2" type="range" min="2" max="100" value="100"><b id="d2v"></b></div>
+      <div class="ctrl"><label for="d2">层数 \(L\)</label><input id="d2" type="range" min="2" max="100" value="100"><b id="d2v"></b></div>
       <div class="btns"><button class="btn" id="seed2">重新初始化</button></div>
     </div>
     <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span></div>
     <svg id="fig2" viewBox="0 0 800 260" role="img" aria-label="各层表示的平均余弦相似度"></svg>
     <p class="cap">横轴：第几层；纵轴：不同输入之间的平均余弦相似度</p>
     <div class="two">
-      <div><svg id="fig2a" viewBox="0 0 320 120" role="img" aria-label="普通网络最后一层的表示"></svg><p class="cap">普通网络最后一层：每行是一个输入的 16 维向量</p></div>
+      <div><svg id="fig2a" viewBox="0 0 320 120" role="img" aria-label="普通网络最后一层的表示"></svg><p class="cap">普通网络最后一层：每行是一个输入的 16 个数（各行按自己的最大值调整深浅）</p></div>
       <div><svg id="fig2b" viewBox="0 0 320 120" role="img" aria-label="残差网络最后一层的表示"></svg><p class="cap">残差网络最后一层</p></div>
     </div>
-    <p class="note">普通网络越往深处，所有输入的向量越趋向同一个方向，热力图的每一行都一样，输入的信息在中途丢光了，后面的层再怎么学也拼不回来。残差网络每层只是往上叠加，原始信息一直沿着主干往下传。</p>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>普通：最后一层的平均相似度</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>残差：最后一层的平均相似度</span></div>
+      <div class="ro warn"><b id="r2c">–</b><span>普通：64 个输出之间一般差多少（标准差）</span></div>
+      <div class="ro acc"><b id="r2d">–</b><span>残差：64 个输出之间一般差多少（标准差）</span></div>
+    </div>
+    <p class="note">普通网络大约 30 层以后，所有输入的向量就指向同一个方向，热力图每一行都一样。30 层时输出之间还差 0.03，训练能把差别重新放大（见实验 03）；到 100 层只差百万分之几，就救不回来了。残差网络每层只是往上加，原来的 \(h\) 一直在主干上，各行保持不同。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>真的训练：加深以后谁训不动</h2>
-  <p>两个网络同时开始训练（Adam，学习率 0.003，64 个点）。选不同的层数，看训练误差怎么下降。注意这里看的是<b>训练</b>误差：如果加深以后连训练数据都拟合不了，问题就不是过拟合，而是优化不动。</p>
+  <p>两个网络同时开始训练：Adam，学习率 0.003，每步用全部 64 个点，共 800 步。选一个层数，按「开始训练」，左边看训练误差往下走，右边看拟合出来的曲线。注意这里看的是<b>训练</b>误差：连训练数据都拟合不了，就不是过拟合，而是训不动。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>层数 L</label><div class="seg" id="d3"><button data-v="6" aria-pressed="false">6</button><button data-v="30" aria-pressed="false">30</button><button data-v="100" aria-pressed="true">100</button></div></div>
+      <div class="ctrl"><label>层数 \(L\)</label><div class="seg" id="d3"><button data-v="6" aria-pressed="false">6</button><button data-v="30" aria-pressed="false">30</button><button data-v="100" aria-pressed="true">100</button></div></div>
       <div class="btns"><button class="btn pri" id="run3">开始训练</button><button class="btn" id="reset3">重置</button></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span><span><i style="background:var(--muted)"></i>目标曲线</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span><span><i style="background:var(--muted)"></i>目标曲线（右图）、只猜平均值的误差（左图虚线）</span></div>
     <div class="two">
       <div><svg id="fig3a" viewBox="0 0 400 280" role="img" aria-label="训练误差随步数（对数坐标）"></svg><p class="cap">训练误差 MSE 随步数（对数坐标）</p></div>
       <div><svg id="fig3b" viewBox="0 0 400 280" role="img" aria-label="当前拟合出的曲线"></svg><p class="cap">当前拟合出的曲线</p></div>
@@ -133,13 +178,13 @@ svg text{font-family:var(--sans)}
       <div class="ro warn"><b id="r3a">–</b><span>普通：训练误差</span></div>
       <div class="ro acc"><b id="r3b">–</b><span>残差：训练误差</span></div>
     </div>
-    <p class="note">6 层、30 层两者都能训好；到 100 层，普通网络的输出几乎是一条平线，误差一动不动，残差网络照样拟合出曲线。这正是 ResNet 论文里的「退化」现象：更深的普通网络，训练误差反而更高。</p>
+    <p class="note">6 层、30 层，两种网络都能训好；到 100 层，普通网络的输出是一条平线，误差停在 0.728，正好是「不管输入是什么都猜平均值」的误差。残差网络的误差中途会往上跳几下，整体一路往下，照样拟合出曲线。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>训练好以后，删掉其中一层</h2>
-  <p>先把两个 30 层网络都训练到几乎零误差，然后每次只把第 <i>i</i> 层跳过（输入原样传给下一层），其余参数不动，看误差变成多少。</p>
+  <p>先把两个 30 层网络都训练到几乎零误差。然后每次只跳过第 \(i\) 层（输入原样传给下一层），其余参数一个不动，看训练误差变成多少；30 层轮流跳一遍。滚动到这里会自动开始，大约几秒。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="btns"><button class="btn pri" id="run4">训练并逐层删除</button></div>
@@ -147,30 +192,61 @@ svg text{font-family:var(--sans)}
     </div>
     <div class="key"><span><i style="background:var(--warn)"></i>普通</span><span><i style="background:var(--accent)"></i>残差</span></div>
     <svg id="fig4" viewBox="0 0 800 280" role="img" aria-label="删掉每一层后的训练误差（对数坐标）"></svg>
-    <p class="cap">横轴：删掉的是第几层；纵轴：删掉后的训练误差（对数坐标）。虚线是什么都不预测（输出常数）时的误差</p>
+    <p class="cap">横轴：删掉的是第几层；纵轴：删掉后的训练误差（对数坐标）。虚线是只猜平均值的误差</p>
     <div class="readout">
       <div class="ro warn"><b id="r4a">–</b><span>普通：删一层后误差的中位数</span></div>
       <div class="ro acc"><b id="r4b">–</b><span>残差：删一层后误差的中位数</span></div>
+      <div class="ro"><b id="r4d">–</b><span>删后比只猜平均值还差的层数（普通 / 残差）</span></div>
       <div class="ro"><b id="r4c">–</b><span>完整网络误差（普通 / 残差）</span></div>
     </div>
-    <p class="note">普通网络里每一层都是流水线上不可缺的一环，抽掉任何一层，后面收到的都是看不懂的东西，误差接近「什么都不会」。残差网络里大多数层只是在主干上做了一点修正，抽掉一层只损失这一点修正。</p>
+    <p class="note">数一数超过虚线的柱子：普通网络有一多半的层，删掉一层就比瞎猜还差，因为后面的层收到的是没见过的东西。残差网络里大多数层只在主干上改了一点，删掉一层只少这一点；靠前的几层平均改得多一些，删掉以后误差也大一些。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>把连乘展开：信号走了哪几条路</h2>
+  <p>回到每层一个数的网络。残差网络每层的导数是 \(1 + w\)，\(L\) 层乘起来再展开，每一项是一条路：每一层要么走主干（乘 1），要么走分支（乘 \(w\)），一共 \(2^L\) 条。穿过 \(k\) 个分支的路贡献 \(w^k\)，把 \(k\) 相同的路归成一根柱子。</p>
+  <p>默认 3 层、\(w = 0.5\)，四根柱子是 1、1.5、0.75、0.125，加起来 3.375。橙色那根是穿过全部分支的一条，普通网络只有这一条。点层号可以删掉一层，看少了哪些路。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="d5">层数 \(L\)</label><input id="d5" type="range" min="1" max="10" value="3"><b id="d5v"></b></div>
+      <div class="ctrl"><label for="w5">权重 \(w\)</label><input id="w5" type="range" min="-0.9" max="0.9" step="0.05" value="0.5"><b id="w5v"></b></div>
+      <div class="ctrl"><label>点一下删掉某层</label><div class="chips" id="cut5"></div></div>
+    </div>
+    <div class="key"><span><i style="background:var(--accent)"></i>一个分支都不走</span><span><i style="background:var(--ok)"></i>走了几个分支</span><span><i style="background:var(--warn)"></i>走了全部分支（普通网络唯一的路）</span></div>
+    <svg id="fig5" viewBox="0 0 800 280" role="img" aria-label="穿过 k 个分支的通路合起来的贡献"></svg>
+    <p class="cap">横轴：这条路穿过几个分支；纵轴：这些路的贡献之和</p>
+    <div class="readout">
+      <div class="ro"><b id="r5n">–</b><span>残差：还通的路 / 原来的路</span></div>
+      <div class="ro acc"><b id="r5r">–</b><span>残差：所有路加起来</span></div>
+      <div class="ro warn"><b id="r5p">–</b><span>普通：唯一那条路</span></div>
+    </div>
+    <p class="note">删掉一层，残差网络的路少一半，剩下的照样通，蓝色的 1 一直在；普通网络唯一的路要经过每一层，删掉哪一层都断。再把 \(w\) 拖到负数：绿柱子有正有负，会把蓝色的 1 抵掉一部分，所以分支不能太大。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
-// 小型深层 MLP：普通 / 残差，按批手写前向与反向，Adam 优化。浏览器与 node 共用。
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+</script>
+<script>
+/*NET*/
+// 小型深层 MLP：普通 / 残差，按批手写前向与反向，Adam 优化。浏览器与 node（labs-src/residual-connection/real.mjs）共用这一段。
+// 只有 log、cos、sin 在不同浏览器里会差最后一位，训练 800 步会把它放大；所以随机数和目标值先取 6 位小数，其余只用四则运算和开方，各处算出的数就完全一样。
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
-const TASK = (() => { const xs = [], ys = []; for (let i = 0; i < 64; i++) { const x = -1 + 2 * i / 63; xs.push(x); ys.push(Math.sin(5 * x) + 0.5 * Math.sin(13 * x)); } return { xs, ys }; })();
+const TASK = (() => { const xs = [], ys = []; for (let i = 0; i < 64; i++) { const x = -1 + 2 * i / 63; xs.push(x); ys.push(r6(Math.sin(5 * x) + 0.5 * Math.sin(13 * x))); } return { xs, ys }; })();
 
 // kind 'plain': h ← relu(W h + b)            （He 初始化）
-// kind 'res'  : h ← h + W relu(h) + b        （分支权重按 1/√L 缩小）
-function makeNet(kind, L, W, seed, N = TASK.xs.length) {
+// kind 'res'  : h ← h + W relu(h) + b        （分支权重再除以 √L；scaled = false 时不除）
+function makeNet(kind, L, W, seed, N = TASK.xs.length, scaled = true) {
   const r = rng(seed);
-  const mat = (n, sd) => { const a = new Float64Array(n); for (let i = 0; i < n; i++) a[i] = gauss(r) * sd; return a; };
-  const net = { kind, L, W, N, win: mat(W, 1), bin: mat(W, 0.5), Ws: [], bs: [], wout: mat(W, 1 / Math.sqrt(W)), bout: new Float64Array(1), skip: -1, t: 0 };
-  const sd = Math.sqrt(2 / W) * (kind === 'res' ? 1 / Math.sqrt(L) : 1);
+  const mat = (n, sd) => { const a = new Float64Array(n); for (let i = 0; i < n; i++) a[i] = r6(gauss(r)) * sd; return a; };
+  const net = { kind, L, W, N, win: mat(W, 1), bin: mat(W, 0.5), Ws: [], bs: [], wout: mat(W, 1 / Math.sqrt(W)), bout: new Float64Array(1), skip: -1, t: 0, q1: 1, q2: 1 };
+  const sd = Math.sqrt(2 / W) * (kind === 'res' && scaled ? 1 / Math.sqrt(L) : 1);
   for (let l = 0; l < L; l++) { net.Ws.push(mat(W * W, sd)); net.bs.push(new Float64Array(W)); }
   net.params = [net.win, net.bin, ...net.Ws, ...net.bs, net.wout, net.bout];
   net.grads = net.params.map((p) => new Float64Array(p.length));
@@ -203,7 +279,7 @@ function forwardBatch(net, xs) {
   return net.Y;
 }
 function predict(net, xs) { return Array.from(forwardBatch(net, xs).subarray(0, xs.length)); }
-function loss(net, xs, ys) { const Y = forwardBatch(net, xs); let s = 0; for (let k = 0; k < xs.length; k++) s += (Y[k] - ys[k]) ** 2; return s / xs.length; }
+function loss(net, xs, ys) { const Y = forwardBatch(net, xs); let s = 0; for (let k = 0; k < xs.length; k++) { const e = Y[k] - ys[k]; s += e * e; } return s / xs.length; }
 // 返回损失；梯度写入 net.grads，各层输入处梯度大小写入 net.gn
 function backward(net, xs, ys) {
   const { W, L } = net, n = xs.length, Y = forwardBatch(net, xs), g = net.grads;
@@ -214,7 +290,7 @@ function backward(net, xs, ys) {
     const e = Y[k] - ys[k]; lossv += e * e; const dy = 2 * e / n; gbout[0] += dy;
     for (let i = 0; i < W; i++) { gwout[i] += dy * HL[k * W + i]; D[k * W + i] = dy * net.wout[i]; }
   }
-  const norm = (l) => { let t = 0; for (let k = 0; k < n; k++) { let s = 0; for (let i = 0; i < W; i++) s += D[k * W + i] ** 2; t += Math.sqrt(s); } net.gn[l] = t; };
+  const norm = (l) => { let t = 0; for (let k = 0; k < n; k++) { let s = 0; for (let i = 0; i < W; i++) { const d = D[k * W + i]; s += d * d; } t += Math.sqrt(s); } net.gn[l] = t; };
   for (let l = L - 1; l >= 0; l--) {
     norm(l + 1);
     if (l === net.skip) continue;
@@ -243,15 +319,21 @@ function backward(net, xs, ys) {
   return lossv / n;
 }
 function adamStep(net, lr) {
-  net.t++; const b1 = 0.9, b2 = 0.999, c1 = 1 - b1 ** net.t, c2 = 1 - b2 ** net.t;
+  net.t++; const b1 = 0.9, b2 = 0.999; net.q1 *= b1; net.q2 *= b2; const c1 = 1 - net.q1, c2 = 1 - net.q2;
   net.params.forEach((p, k) => { const m = net.m[k], v = net.v[k], gk = net.grads[k];
     for (let i = 0; i < p.length; i++) { m[i] = b1 * m[i] + (1 - b1) * gk[i]; v[i] = b2 * v[i] + (1 - b2) * gk[i] * gk[i]; p[i] -= lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8); } });
 }
+/*ENDNET*/
+/* 正文的贯穿算例，由 labs-src/residual-connection/toy.py 写入 */
+const TOY = /*TOY*/{"w": 0.5, "b": 0.5, "x": 1.0, "dx": 0.1, "L": 3}/*END*/;
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
-const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return `${m}×10${sup(+e)}`; };
+const TX = (t) => katex.renderToString(t, { throwOnError: false });
+/* SVG 里的 10 的几次方：指数用小一号的 tspan */
+const pow10 = (e, fs) => e === 0 ? '1' : `10<tspan font-size="${(fs * 0.72).toFixed(1)}" dy="${(-fs * 0.36).toFixed(1)}">${String(e).replace('-', '−')}</tspan>`;
+/* 返回 HTML：很大、很小的数用 KaTeX 写成科学计数法；bold 用在读数里 */
+const sci = (v, bold) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 0.01 && a < 1000) return (a < 1 ? v.toFixed(3) : v.toFixed(2)).replace('-', '−'); const [m, e] = v.toExponential(1).split('e'); const t = `${m}\\times10^{${+e}}`; return TX(bold ? `\\boldsymbol{${t}}` : t); };
+const dec = (v, n = 4) => String(+v.toFixed(n)).replace('-', '−');
 function seg(id, cb) {
   const el = $(id);
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
@@ -261,26 +343,59 @@ function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.c
 const XS = TASK.xs, YS = TASK.ys, TVAR = (() => { const m = YS.reduce((a, b) => a + b, 0) / YS.length; return YS.reduce((a, b) => a + (b - m) ** 2, 0) / YS.length; })();
 function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
 function logAxis(lo, hi, X0, X1, Y, mu, li, fs = 12) {
-  let s = ''; const step = hi - lo > 8 ? 2 : 1;
-  for (let e = Math.ceil(lo); e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/><text x="${X0 - 6}" y="${Y(e) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">10${sup(e)}</text>`;
+  let s = ''; const span = hi - lo, step = span > 40 ? 10 : span > 20 ? 5 : span > 8 ? 2 : 1;
+  for (let e = Math.ceil(lo / step) * step; e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/><text x="${X0 - 6}" y="${Y(e) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${pow10(e, fs)}</text>`;
   return s;
 }
 function cosAt(net, l) {
   const H = net.H[l], W = net.W, n = XS.length; let t = 0, c = 0;
-  for (let a = 0; a < n; a += 2) for (let b = a + 2; b < n; b += 2) {
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
     let d = 0, na = 0, nb = 0; for (let i = 0; i < W; i++) { const p = H[a * W + i], q = H[b * W + i]; d += p * q; na += p * p; nb += q * q; }
     t += na * nb > 0 ? d / Math.sqrt(na * nb) : 1; c++;
   }
   return t / c;
 }
 
+/* ---------- 00 每层一个数 ---------- */
+function toyRun(kind, L, w, b, alt, scale, x) {
+  const hs = [x]; const k = kind === 'res' && scale ? 1 / Math.sqrt(L) : 1;
+  for (let l = 1; l <= L; l++) { const s = alt && l % 2 === 0 ? -1 : 1, h = hs[l - 1], f = s * k * (w * h + b); hs.push(kind === 'res' ? h + f : f); }
+  return hs;
+}
+/* 变化单独按乘法算，避免两个大数相减丢精度 */
+function toyDiff(kind, L, w, alt, scale, dx) {
+  const d = [dx], k = kind === 'res' && scale ? 1 / Math.sqrt(L) : 1;
+  for (let l = 1; l <= L; l++) { const s = alt && l % 2 === 0 ? -1 : 1; d.push(d[l - 1] * (kind === 'res' ? 1 + s * k * w : s * w)); }
+  return d;
+}
+function draw0() {
+  const L = +$('#d0').value, w = +$('#w0').value, alt = $('#alt0').checked, sc = $('#sc0').checked, dx = TOY.dx;
+  $('#d0v').textContent = L; $('#w0v').textContent = dec(w, 2);
+  const kinds = ['plain', 'res'], D = kinds.map((k) => toyDiff(k, L, w, alt, sc, dx)), H = kinds.map((k) => toyRun(k, L, w, TOY.b, alt, sc, TOY.x));
+  const mu = css('--muted'), li = css('--line'), cols = [css('--warn'), css('--accent')];
+  const [W, Hh] = vb('#fig0', 800, 280, 420, 300), fs = W < 600 ? 16 : 13, pl = 58, pr = 14, pt = 12, pb = 30;
+  const lg = (v) => Math.log10(Math.max(Math.abs(v), 1e-40)), all = D.flat().map(lg);
+  const lo = Math.min(-2, Math.floor(Math.min(...all))), hi = Math.max(0, Math.ceil(Math.max(...all)));
+  const X = (l) => pl + l / L * (W - pl - pr), Y = (e) => pt + (hi - e) / (hi - lo) * (Hh - pt - pb);
+  let s = logAxis(lo, hi, pl, W - pr, Y, mu, li, fs);
+  const ticks = L <= 10 ? Array.from({ length: L + 1 }, (_, i) => i) : [0, Math.round(L / 2), L];
+  ticks.forEach((l) => s += `<text x="${X(l)}" y="${Hh - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
+  D.forEach((d, i) => { s += polyline(d.map((v, l) => [X(l), Y(lg(v))]), cols[i], 2.5); if (L <= 30) d.forEach((v, l) => s += `<circle cx="${X(l)}" cy="${Y(lg(v))}" r="3.5" fill="${cols[i]}"/>`); });
+  $('#fig0').innerHTML = s;
+  const rows = L <= 5 ? Array.from({ length: L + 1 }, (_, i) => i) : [0, 1, 2, 3, L];
+  $('#tb0').innerHTML = `<tr><th>第几层</th><th>普通 ${TX('h')}</th><th>变了</th><th>残差 ${TX('h')}</th><th>变了</th></tr>` + rows.map((l) => `<tr><td>${l === 0 ? '输入' : l}</td><td>${sciT(H[0][l])}</td><td style="color:var(--warn)">${sciT(D[0][l])}</td><td>${sciT(H[1][l])}</td><td style="color:var(--accent)">${sciT(D[1][l])}</td></tr>`).join('');
+  $('#r0a').innerHTML = sciT(D[0][L] / dx, true); $('#r0b').innerHTML = sciT(D[1][L] / dx, true);
+}
+const sciT = (v, bold) => { const a = Math.abs(v); return a === 0 ? '0' : a >= 0.001 && a < 10000 ? dec(v, 4) : sci(v, bold); };
+['#d0', '#w0', '#alt0', '#sc0'].forEach((s) => $(s).addEventListener('input', draw0));
+
 /* ---------- 01 梯度 ---------- */
 let seed1 = 1;
 function draw1() {
-  const L = +$('#d1').value; $('#d1v').textContent = L;
-  const nets = ['plain', 'res'].map((k) => { const n = makeNet(k, L, 16, seed1); backward(n, XS, YS); return n; });
+  const L = +$('#d1').value, scaled = $('#sc1').checked; $('#d1v').textContent = L;
+  const nets = ['plain', 'res'].map((k) => { const n = makeNet(k, L, 16, seed1, undefined, scaled); backward(n, XS, YS); return n; });
   const mu = css('--muted'), li = css('--line'), cols = [css('--warn'), css('--accent')];
-  const [W, H] = vb('#fig1', 800, 300, 420, 300), pl = 54, pr = 14, pt = 12, pb = 30;
+  const [W, H] = vb('#fig1', 800, 300, 420, 300), pl = 58, pr = 14, pt = 12, pb = 30;
   const all = nets.flatMap((n) => [...n.gn].map((v) => Math.log10(Math.max(v, 1e-30))));
   const lo = Math.min(-2, Math.floor(Math.min(...all))), hi = Math.max(1, Math.ceil(Math.max(...all)));
   const X = (l) => pl + l / L * (W - pl - pr), Y = (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb);
@@ -288,9 +403,9 @@ function draw1() {
   [0, Math.round(L / 2), L].forEach((l) => s += `<text x="${X(l)}" y="${H - 8}" font-size="${W < 600 ? 16 : 13}" fill="${mu}" text-anchor="middle">${l}</text>`);
   nets.forEach((n, i) => { s += polyline([...n.gn].map((v, l) => [X(l), Y(Math.log10(Math.max(v, 1e-30)))]), cols[i], 2.5); if (L <= 40) [...n.gn].forEach((v, l) => s += `<circle cx="${X(l)}" cy="${Y(Math.log10(Math.max(v, 1e-30)))}" r="2.5" fill="${cols[i]}"/>`); });
   $('#fig1').innerHTML = s;
-  $('#r1a').textContent = sci(nets[0].gn[0] / nets[0].gn[L]); $('#r1b').textContent = sci(nets[1].gn[0] / nets[1].gn[L]);
+  $('#r1a').innerHTML = sci(nets[0].gn[0] / nets[0].gn[L], true); $('#r1b').innerHTML = sci(nets[1].gn[0] / nets[1].gn[L], true);
 }
-$('#d1').addEventListener('input', draw1); $('#seed1').addEventListener('click', () => { seed1++; draw1(); });
+$('#d1').addEventListener('input', draw1); $('#sc1').addEventListener('input', draw1); $('#seed1').addEventListener('click', () => { seed1++; draw1(); });
 
 /* ---------- 02 表示坍缩 ---------- */
 let seed2 = 1;
@@ -310,8 +425,11 @@ function draw2() {
   let s = '';
   [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="${W < 600 ? 16 : 13}" fill="${mu}" text-anchor="end">${v}</text>`);
   [0, Math.round(L / 2), L].forEach((l) => s += `<text x="${X(l)}" y="${H - 8}" font-size="${W < 600 ? 16 : 13}" fill="${mu}" text-anchor="middle">${l}</text>`);
-  nets.forEach((n, i) => { const pts = []; for (let l = 0; l <= L; l++) pts.push([X(l), Y(Math.max(0, cosAt(n, l)))]); s += polyline(pts, cols[i], 2.5); });
+  nets.forEach((n, i) => { const pts = []; for (let l = 0; l <= L; l++) { const c = cosAt(n, l); pts.push([X(l), Y(Math.max(0, c))]); if (l === L) $(i ? '#r2b' : '#r2a').textContent = c.toFixed(3); } s += polyline(pts, cols[i], 2.5); });
   $('#fig2').innerHTML = s;
+  /* 64 个输出之间的标准差：余弦只比方向，这个数把长短的差别也算进去 */
+  const outStd = (n) => { const m = n.Y.reduce((a, b) => a + b, 0) / XS.length; return Math.sqrt(n.Y.reduce((a, b) => a + (b - m) ** 2, 0) / XS.length); };
+  $('#r2c').innerHTML = sci(outStd(nets[0]), true); $('#r2d').innerHTML = sci(outStd(nets[1]), true);
   heat('#fig2a', nets[0], cols[0]); heat('#fig2b', nets[1], cols[1]);
 }
 $('#d2').addEventListener('input', draw2); $('#seed2').addEventListener('click', () => { seed2++; draw2(); });
@@ -332,6 +450,7 @@ function run3() {
   const tick = () => {
     const t0 = performance.now();
     do { s3.n++; s3.nets.forEach((n, i) => { const l = backward(n, XS, YS); adamStep(n, 0.003); if (s3.n % 4 === 0) s3.hist[i].push([s3.n, l]); }); } while (performance.now() - t0 < 14 && s3.n < MAX3);
+    if (s3.n >= MAX3) s3.nets.forEach((n, i) => s3.hist[i].push([MAX3, loss(n, XS, YS)]));
     draw3();
     if (s3.n < MAX3) s3.raf = requestAnimationFrame(tick); else { s3.raf = 0; $('#run3').textContent = '再来一次'; }
   };
@@ -339,24 +458,24 @@ function run3() {
 }
 function draw3() {
   const mu = css('--muted'), li = css('--line'), cols = [css('--warn'), css('--accent')];
-  const W = 400, H = 280, pl = 44, pr = 10, pt = 10, pb = 28;
+  const W = 400, H = 280, pl = 48, pr = 12, pt = 12, pb = 30;
   const lo = -4, hi = 1, X = (t) => pl + t / MAX3 * (W - pl - pr), Y = (v) => pt + (hi - Math.max(lo, Math.min(hi, Math.log10(Math.max(v, 1e-12))))) / (hi - lo) * (H - pt - pb);
-  let s = logAxis(lo, hi, pl, W - pr, (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb), mu, li);
-  [0, MAX3 / 2, MAX3].forEach((t) => s += `<text x="${X(t)}" y="${H - 8}" font-size="12" fill="${mu}" text-anchor="middle">${t}</text>`);
-  s += `<line x1="${pl}" y1="${Y(TVAR)}" x2="${W - pr}" y2="${Y(TVAR)}" stroke="${mu}" stroke-dasharray="4 3"/>`;
+  let s = logAxis(lo, hi, pl, W - pr, (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb), mu, li, 15);
+  [0, MAX3 / 2, MAX3].forEach((t) => s += `<text x="${X(t)}" y="${H - 8}" font-size="15" fill="${mu}" text-anchor="${t === MAX3 ? 'end' : 'middle'}">${t}</text>`);
   s3.hist.forEach((h, i) => s += polyline(h.map(([t, v]) => [X(t), Y(v)]), cols[i], 2));
+  s += `<line x1="${pl}" y1="${Y(TVAR)}" x2="${W - pr}" y2="${Y(TVAR)}" stroke="${mu}" stroke-dasharray="4 3"/>`;
   $('#fig3a').innerHTML = s;
   const Xf = (x) => pl + (x + 1) / 2 * (W - pl - pr), Yf = (y) => pt + (2 - y) / 4 * (H - pt - pb);
   s = '';
-  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 5}" font-size="15" fill="${mu}" text-anchor="end">${dec(v)}</text>`);
   s += `<line x1="${pl}" y1="${Yf(0)}" x2="${W - pr}" y2="${Yf(0)}" stroke="${li}"/>`;
-  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${H - 8}" font-size="12" fill="${mu}" text-anchor="middle">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${H - 8}" font-size="15" fill="${mu}" text-anchor="middle">${dec(v)}</text>`);
   const fine = []; for (let i = 0; i <= 200; i++) { const x = -1 + i / 100; fine.push([Xf(x), Yf(Math.sin(5 * x) + 0.5 * Math.sin(13 * x))]); }
   s += polyline(fine, mu, 1.5, 'stroke-dasharray="5 4"');
   s3.nets.forEach((n, i) => { const p = predict(n, XS); s += polyline(p.map((y, k) => [Xf(XS[k]), Yf(Math.max(-2, Math.min(2, y)))]), cols[i], 2.2); });
   $('#fig3b').innerHTML = s;
   $('#r3n').textContent = s3.n;
-  $('#r3a').textContent = sci(s3.hist[0][s3.hist[0].length - 1][1]); $('#r3b').textContent = sci(s3.hist[1][s3.hist[1].length - 1][1]);
+  $('#r3a').innerHTML = sci(s3.hist[0][s3.hist[0].length - 1][1], true); $('#r3b').innerHTML = sci(s3.hist[1][s3.hist[1].length - 1][1], true);
 }
 $('#run3').addEventListener('click', run3); $('#reset3').addEventListener('click', reset3);
 
@@ -366,11 +485,12 @@ const s4 = { res: null, busy: false };
 function run4() {
   if (s4.busy) return; s4.busy = true; $('#run4').disabled = true; draw4();
   const nets = ['plain', 'res'].map((k) => makeNet(k, L4, 16, 1)); let t = 0;
+  /* 每次只算 12 ms 就让出主线程，页面滚动不会卡 */
   const chunk = () => {
     const t0 = performance.now();
-    while (performance.now() - t0 < 30 && t < STEPS4) { nets.forEach((n) => { backward(n, XS, YS); adamStep(n, 0.003); }); t++; }
+    while (performance.now() - t0 < 12 && t < STEPS4) { nets.forEach((n) => { backward(n, XS, YS); adamStep(n, 0.003); }); t++; }
     $('#p4').textContent = t < STEPS4 ? `训练中 ${t} / ${STEPS4}` : '';
-    if (t < STEPS4) return setTimeout(chunk, 0);
+    if (t < STEPS4) return setTimeout(chunk, 4);
     s4.res = nets.map((n) => { n.skip = -1; const base = loss(n, XS, YS); const del = []; for (let i = 0; i < L4; i++) { n.skip = i; del.push(loss(n, XS, YS)); } n.skip = -1; return { base, del }; });
     s4.busy = false; $('#run4').disabled = false; $('#run4').textContent = '重新训练'; draw4();
   };
@@ -381,26 +501,58 @@ function draw4() {
   const [W, H] = vb('#fig4', 800, 280, 420, 300), pl = 54, pr = 10, pt = 12, pb = 30, lo = -4, hi = 2;
   const bw = (W - pl - pr) / L4, Y = (v) => pt + (hi - Math.max(lo, Math.min(hi, Math.log10(Math.max(v, 1e-12))))) / (hi - lo) * (H - pt - pb);
   let s = logAxis(lo, hi, pl, W - pr, (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb), mu, li, W < 600 ? 16 : 13);
-  for (let i = 0; i < L4; i += 5) s += `<text x="${pl + (i + 0.5) * bw}" y="${H - 8}" font-size="${W < 600 ? 16 : 13}" fill="${mu}" text-anchor="middle">${i + 1}</text>`;
-  s += `<line x1="${pl}" y1="${Y(TVAR)}" x2="${W - pr}" y2="${Y(TVAR)}" stroke="${mu}" stroke-dasharray="5 4"/>`;
+  [1, 10, 20, 30].forEach((i) => s += `<text x="${pl + (i - 0.5) * bw}" y="${H - 8}" font-size="${W < 600 ? 16 : 13}" fill="${mu}" text-anchor="middle">${i}</text>`);
   if (s4.res) {
     s4.res.forEach((r, j) => r.del.forEach((v, i) => { const x = pl + i * bw + bw * (0.14 + j * 0.37), y = Y(v); s += `<rect x="${x}" y="${y}" width="${bw * 0.34}" height="${Math.max(0, H - pb - y)}" fill="${cols[j]}"/>`; }));
     const med = (a) => { const b = [...a].sort((x, y) => x - y); return (b[14] + b[15]) / 2; };
-    $('#r4a').textContent = sci(med(s4.res[0].del)); $('#r4b').textContent = sci(med(s4.res[1].del));
-    $('#r4c').textContent = `${sci(s4.res[0].base)} / ${sci(s4.res[1].base)}`;
-  } else s += `<text x="${W / 2}" y="${H / 2}" font-size="16" fill="${mu}" text-anchor="middle">${s4.busy ? '训练中…' : '点上面的按钮开始'}</text>`;
+    $('#r4a').innerHTML = sci(med(s4.res[0].del), true); $('#r4b').innerHTML = sci(med(s4.res[1].del), true);
+    $('#r4c').innerHTML = `${sci(s4.res[0].base, true)} / ${sci(s4.res[1].base, true)}`;
+    $('#r4d').textContent = s4.res.map((r) => r.del.filter((v) => v > TVAR).length).join(' / ');
+  } else s += `<text x="${W / 2}" y="${pt + 3.5 / 6 * (H - pt - pb) + 5}" font-size="16" fill="${mu}" text-anchor="middle">${s4.busy ? '训练中…' : '点上面的按钮开始'}</text>`;
+  s += `<line x1="${pl}" y1="${Y(TVAR)}" x2="${W - pr}" y2="${Y(TVAR)}" stroke="${mu}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
   $('#fig4').innerHTML = s;
 }
 $('#run4').addEventListener('click', run4);
-setTimeout(() => { if (!s4.res) run4(); }, 800);
+/* 滚到实验 04 附近才在后台训练；不支持 IntersectionObserver 时加载后再等一会儿 */
+if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); if (!s4.res) run4(); } }); io.observe($('#s4')); } else setTimeout(() => { if (!s4.res) run4(); }, 2000);
+
+/* ---------- 05 展开连乘 ---------- */
+const s5 = { cut: new Set() };
+const binom = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+function chips5() {
+  const L = +$('#d5').value; [...s5.cut].forEach((l) => { if (l > L) s5.cut.delete(l); });
+  $('#cut5').innerHTML = Array.from({ length: L }, (_, i) => `<button type="button" data-l="${i + 1}" aria-pressed="${s5.cut.has(i + 1)}" aria-label="第 ${i + 1} 层">${i + 1}</button>`).join('');
+}
+const svgNum = (v, fs) => { const a = Math.abs(v); if (a === 0 || a >= 0.001) return dec(v, 4); const [m, e] = v.toExponential(1).split('e'); return `${m.replace('-', '−')}×${pow10(+e, fs)}`; };
+/* 手机上柱子窄，数字写短一点，但不把很小的数写成 0 */
+const tiny = (v) => { const a = Math.abs(v); return a > 0 && a < 0.0005 ? '≈0' : dec(v, a >= 100 ? 0 : a >= 1 ? 1 : a >= 0.1 ? 2 : 3); };
+function draw5() {
+  const L = +$('#d5').value, w = +$('#w5').value, left = L - s5.cut.size; $('#d5v').textContent = L; $('#w5v').textContent = dec(w, 2);
+  const mu = css('--muted'), li = css('--line'), fg = css('--fg');
+  const bars = Array.from({ length: L + 1 }, (_, k) => ({ k, n: k <= left ? binom(left, k) : 0, v: k <= left ? binom(left, k) * w ** k : 0 }));
+  const [W, H] = vb('#fig5', 800, 280, 420, 300), fs = W < 600 ? 16 : 13, pl = 14, pr = 14, pt = 30, pb = 54;
+  const mx = Math.max(...bars.map((b) => b.v), 1), mn = Math.min(...bars.map((b) => b.v), 0), room = mn < 0 ? 22 : 0;
+  const Y = (v) => pt + (mx - v) / (mx - mn) * (H - pt - pb - room), bw = (W - pl - pr) / (L + 1), narrow = bw < 44;
+  let s = `<line x1="${pl}" y1="${Y(0)}" x2="${W - pr}" y2="${Y(0)}" stroke="${li}" stroke-width="1.5"/>`;
+  bars.forEach((b) => {
+    const x = pl + b.k * bw, col = b.k === 0 ? css('--accent') : b.k === L ? css('--warn') : css('--ok'), y0 = Y(Math.max(b.v, 0)), h = Math.abs(Y(b.v) - Y(0));
+    if (b.n) s += `<rect x="${x + bw * 0.18}" y="${y0}" width="${bw * 0.64}" height="${Math.max(h, 1.5)}" rx="3" fill="${col}"/><text x="${x + bw / 2}" y="${b.v >= 0 ? y0 - 6 : y0 + h + fs + 1}" font-size="${narrow ? 14 : fs}" fill="${col}" text-anchor="middle">${narrow ? tiny(b.v) : svgNum(b.v, fs)}</text>`;
+    s += `<text x="${x + bw / 2}" y="${H - 28}" font-size="${fs}" fill="${fg}" text-anchor="middle">${b.k}</text><text x="${x + bw / 2}" y="${H - 8}" font-size="${narrow ? 14 : fs}" fill="${mu}" text-anchor="middle">${narrow ? b.n : b.n + ' 条'}</text>`;
+  });
+  $('#fig5').innerHTML = s;
+  $('#r5n').textContent = `${2 ** left} / ${2 ** L}`; $('#r5r').innerHTML = sciT((1 + w) ** left, true); $('#r5p').innerHTML = s5.cut.size ? '断了' : sciT(w ** L, true);
+}
+$('#d5').addEventListener('input', () => { chips5(); draw5(); }); $('#w5').addEventListener('input', draw5);
+$('#cut5').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const l = +b.dataset.l; if (s5.cut.has(l)) s5.cut.delete(l); else s5.cut.add(l); b.setAttribute('aria-pressed', s5.cut.has(l)); draw5(); });
 
 /* ---------- 启动与重绘 ---------- */
-reset3();
-const all = () => { draw1(); draw2(); draw3(); draw4(); };
+$('#w0').value = TOY.w; $('#d0').value = TOY.L; $('#w5').value = TOY.w; $('#d5').value = TOY.L;
+reset3(); chips5();
+const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2(); draw4(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw0(); draw1(); draw2(); draw4(); draw5(); }, 150); });
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
