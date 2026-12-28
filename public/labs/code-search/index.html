@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>代码搜索实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code,td code{font-family:var(--mono);font-size:.84em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.ctrl input[type=range]{width:min(200px,52vw)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;white-space:nowrap}
+.toggle input{accent-color:var(--accent)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
+.ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+ol,ul{padding-left:1.3em;margin:12px 0}
+.why{font-size:15.5px;line-height:1.75;background:var(--bg);border-radius:6px;padding:10px 14px;margin:14px 0 0}
+.why b{color:var(--accent)} .why.bad b{color:var(--warn)}
+.tkrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13.5px;margin-top:8px}
+.tkrow .lb{color:var(--muted);width:100%}
+.tkrow i{font-style:normal;border:1.5px solid var(--ok);border-radius:4px;padding:1px 6px;white-space:pre}
+.tkrow i.d{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+[hidden]{display:none!important}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td:first-child{white-space:nowrap}
+.tw{overflow-x:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:480px){.ctrl input[type=range]{width:42vw}}
+@media (max-width:760px){.cols,.two{grid-template-columns:minmax(0,1fr)}}
+.tin{font-family:var(--mono);font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;width:min(180px,50vw)}
+select{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;max-width:100%}
+.seg.q button[aria-pressed=true]{background:var(--ok)}
+#p1 button{font-family:var(--mono);font-size:12.5px}
+.ed{box-sizing:border-box;width:100%;min-height:210px;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;resize:vertical;white-space:pre;overflow:auto}
+pre.file{font-family:var(--mono);font-size:12.5px;line-height:1.6;background:var(--bg);border-radius:4px;padding:10px 12px;margin:14px 0 0;overflow-x:auto;white-space:pre;max-height:340px}
+.two pre.file{margin-top:4px} .hd{font-size:14px;font-weight:600}
+pre.file .add{background:var(--ok-soft);display:inline-block;min-width:100%}
+mark{background:var(--accent-soft);color:var(--accent);border-radius:2px} mark.ok{background:var(--ok-soft);color:var(--ok)}
+.qline{font-size:18px;font-weight:600;margin:4px 0 12px}
+td.on{background:var(--accent-soft)}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">Agent · 代码搜索 · grep · 索引 · 代码地图</div>
+  <h1>代码搜索实验室</h1>
+  <p class="lede">一个 5 个文件的小网店，三个问题，四种找法。搜索、索引、符号表、代码地图、哈希树都在页面里真的算，文件可以直接改。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>三字母索引：先查名单，再读原文</h2>
+  <p>grep 每次都把所有文件从头读到尾。索引提前把每个文件切成片段：从头开始，每往后挪一个字符，就切一段 3 个字符的。再记下每一段在哪些文件里出现，这就是名单。搜的时候先查名单。</p>
+  <ol>
+    <li>默认搜 <code>total</code>。看图里的蓝格：每一行是一个片段，蓝色表示这个文件里有它。</li>
+    <li>看「都有」那一行：每个片段都有的文件才是候选，其他文件不用打开。再看最后一行，回原文核对之后真正命中几行。</li>
+    <li>换成 <code>8080</code>：<code>test.js</code> 是候选，核对却是 0 行。它的 808 和 080 来自两个不同的数。</li>
+    <li>再把每段的长度换成 4，看这个假候选还在不在。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="q1">搜什么</label><input id="q1" class="tin" type="text" value="total" spellcheck="false" autocomplete="off"></div>
+      <div class="ctrl"><div class="seg" id="p1"></div></div>
+      <div class="ctrl"><label>几个字符一段</label><div class="seg" id="n1"></div></div>
+    </div>
+    <svg id="fig1" role="img" aria-label="每个片段出现在哪些文件里"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">–</b><span>候选文件 / 全部文件</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>核对后命中的行</span></div>
+      <div class="ro" id="ro1c"><b id="r1c">–</b><span>假候选</span></div>
+      <div class="ro"><b id="r1d">–</b><span>要读的内容（B）</span></div>
+      <div class="ro"><b id="r1e">–</b><span>索引里一共几种片段</span></div>
+    </div>
+    <p class="why" id="why1"></p>
+    <pre class="file" id="hits1"></pre>
+    <div class="ctrls" style="margin:16px 0 6px"><div class="ctrl"><label>仓库里的文件（可以改）</label><div class="seg" id="f1"></div></div><button class="btn" id="reset1" type="button">恢复原样</button></div>
+    <textarea class="ed" id="ed1" spellcheck="false" aria-label="文件内容"></textarea>
+    <p class="note">试着造一个假候选：在 <code>config.json</code> 末尾加上 <code>star cart</code>，再搜 <code>start</code>。三段凑齐了，它却没有这个词。反过来，试试能不能让索引漏掉一个真有这个词的文件：做不到，因为有这个词就一定有它的每一段。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>四种找法，三个问题</h2>
+  <p>同一个问题，换四种办法去找。下面画的是五个文件的缩略图，每根灰条是一行代码。</p>
+  <ul>
+    <li><b style="color:var(--ok)">绿色</b>：真正要找的行，这次找到了。</li>
+    <li><b style="color:var(--warn)">橙框</b>：真正要找的行，这次漏了。</li>
+    <li><b style="color:var(--accent)">蓝色</b>：一起交回来、但不是答案的行。</li>
+  </ul>
+  <ol>
+    <li>问题一：把搜的词从 <code>8080</code> 改成 <code>port</code>，看答案那一行怎么漏掉。</li>
+    <li>问题二：依次点 grep、符号表、向量，比较蓝色有多少。</li>
+    <li>问题三：先搜 <code>优惠</code>，再搜 <code>200</code>、<code>&gt;= 200</code>，看怎么越搜越准；再点代码地图和向量，看它们各交回什么。</li>
+  </ol>
+  <p>向量用的是一个很小的模型，只用 48 句话训练过，名次只能看个大概。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>问题</label><div class="seg q" id="q2"></div></div>
+      <div class="ctrl"><label>办法</label><div class="seg" id="m2"></div></div>
+    </div>
+    <p class="qline" id="qt2"></p>
+    <div class="ctrls">
+      <div class="ctrl" id="c2g"><label for="g2">搜什么</label><input id="g2" class="tin" type="text" spellcheck="false" autocomplete="off"><label class="toggle"><input type="checkbox" id="w2">整词匹配</label></div>
+      <div class="ctrl" id="c2s"><label for="sy2">查哪个名字</label><select id="sy2"></select></div>
+      <div class="ctrl" id="c2v"><label for="k2">取前几块</label><input id="k2" type="range" min="1" max="14" step="1" value="3"><b id="k2v">3</b></div>
+    </div>
+    <svg id="fig2" role="img" aria-label="五个文件里哪些行被交回来"></svg>
+    <div class="readout">
+      <div class="ro ok" id="ro2a"><b id="r2a">–</b><span>要找的行，找到几行</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>多带回来的行</span></div>
+      <div class="ro"><b id="r2c">–</b><span>交回的 token</span></div>
+    </div>
+    <p class="why" id="why2"></p>
+    <pre class="file" id="out2"></pre>
+    <div class="tw"><table id="tab2"></table></div>
+    <p class="note">注意看表里没有一行三格都好。向量那一格随「取前几块」变：调小会漏，调大就多带，而且它自己不知道该停在第几块。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>代码地图：预算不够，留下谁</h2>
+  <p>代码地图只留每个函数的签名。仓库大了，签名也放不下，要按重要程度排序，从上往下装，装到预算为止。</p>
+  <ol>
+    <li>第一张图是文件之间的调用：箭头旁是次数，方框里是文件的分数，算法和正文一样，每个文件底分 0.15，再把自己分数的 0.85 倍分给它调用的文件。</li>
+    <li>第二张图是函数的排名，橙色虚线是预算。拖预算，看谁先被挤掉。</li>
+    <li>切到「被调用次数」，看并列的那四个怎么换了顺序。</li>
+    <li>给仓库再加一个文件 <code>report.js</code>，里面只调用 <code>format</code>，看 <code>format</code> 什么时候超过 <code>total</code>。两种排法的答案不一样。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="b3">预算（token）</label><input id="b3" type="range" min="5" max="80" step="1" value="30"><b id="b3v">30</b></div>
+      <div class="ctrl"><label>怎么排</label><div class="seg" id="r3"></div></div>
+      <div class="ctrl"><label for="x3">report.js 调用 format 几次</label><input id="x3" type="range" min="0" max="6" step="1" value="0"><b id="x3v">0</b></div>
+    </div>
+    <div class="cols">
+      <svg id="fig3a" role="img" aria-label="文件之间的调用和分数"></svg>
+      <svg id="fig3b" role="img" aria-label="函数签名的排名与预算"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro ok"><b id="r3a">–</b><span>放进地图的函数</span></div>
+      <div class="ro"><b id="r3b">–</b><span>用掉的 token</span></div>
+      <div class="ro"><b id="r3c">–</b><span>整个仓库的 token</span></div>
+      <div class="ro warn"><b id="r3d">–</b><span>预算线外的第一个</span></div>
+    </div>
+    <pre class="file" id="map3"></pre>
+    <p class="note">上面这段文字就是模型真正读到的地图。注意 <code>start()</code> 排在最后，预算一紧，最先没有位置的就是它：没有别的文件调用它。可是写死的端口就在它里面，所以地图帮不上问题一。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>找到那一行，要读多少 token</h2>
+  <p>回答问题三「满 200 减 20 的优惠是在哪算的」，有三条路线：搜几次再读一段；先给地图再打开一个文件；把整个仓库塞进去。每多调用一次模型，前面的内容都要重新发一遍，图里画的是<b>所有请求的输入加起来</b>。</p>
+  <ol>
+    <li>默认是 5 个文件，数字和正文一样：<span id="t4"></span>。整仓塞进去最省。</li>
+    <li>往右拖文件数，看橙线（整仓）在第几个文件时超过蓝线（边搜边读），绿线（先给地图）又从第几个文件起最低。横轴和纵轴都是每格乘 10。</li>
+    <li>把「每 100 个别的文件里，有几行也含有 200」从 0 往上调。搜得不准，边搜边读也会跟着仓库一起涨。</li>
+  </ol>
+  <p>放大的部分是推算：假设新增的文件和现在这 5 个平均一样长，每个 \(607 / 5 = 121.4\) 个 token；多命中的行每行按 23 个 token 算；地图最多放到预算为止。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n4">仓库里的文件数</label><input id="n4" type="range" min="0" max="80" step="1" value="0"><b id="n4v">5</b></div>
+      <div class="ctrl"><label for="h4">每 100 个别的文件里，有几行也含有 200</label><input id="h4" type="range" min="0" max="50" step="1" value="0"><b id="h4v">0</b></div>
+      <div class="ctrl"><label>地图预算</label><div class="seg" id="b4"></div></div>
+    </div>
+    <svg id="fig4" role="img" aria-label="三条路线的累计输入 token 随仓库文件数的变化"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>边搜边读（5 次调用）</span></div>
+      <div class="ro ok"><b id="r4b">–</b><span>先给地图（2 次调用）</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>整仓塞进去（1 次调用）</span></div>
+      <div class="ro"><b id="r4d">–</b><span>整仓从第几个文件起不如边搜边读</span></div>
+    </div>
+    <p class="why" id="why4"></p>
+    <p class="note">注意看：蓝线在搜得准时是平的，仓库再大也不变。所以仓库越大，把词写得具体越要紧，比如搜 <code>&gt;= 200</code>，而不是 <code>200</code>。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>改一处，要重算几块</h2>
+  <p>每个函数是一块，给每一块的内容算一个编号（哈希）；文件的编号由它各块的编号算出，仓库的编号由各文件的编号算出。改动之后，从上往下比新旧编号，编号相同的整枝跳过。</p>
+  <ol>
+    <li>默认是给 <code>total</code> 加上运费参数。橙色是编号变了的，绿色是没变的。</li>
+    <li>点「只挪动 format」：函数里一个字没改，只换了位置。看文件的编号变了，要重算的块却是 0。</li>
+    <li>也可以直接改下面的文件，编号会立刻重新算。</li>
+    <li>最后看下面的搜索：同一个词，用改之前的旧索引和更新后的新索引各搜一次。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>改什么</label><div class="seg" id="e5"></div></div>
+    </div>
+    <svg id="fig5" role="img" aria-label="哈希树里哪些编号变了"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r5a">–</b><span>要重算向量的块</span></div>
+      <div class="ro"><b id="r5b">–</b><span>比了几次编号</span></div>
+      <div class="ro"><b id="r5c">–</b><span>编号变了的文件</span></div>
+      <div class="ro"><b id="r5d">–</b><span>片段名单：新加 / 去掉</span></div>
+    </div>
+    <div class="ctrls" style="margin:16px 0 6px"><div class="ctrl"><label>改哪个文件</label><div class="seg" id="f5"></div></div></div>
+    <textarea class="ed" id="ed5" spellcheck="false" aria-label="要改的文件内容"></textarea>
+    <div class="ctrls" style="margin:16px 0 6px"><div class="ctrl"><label for="q5">改完之后搜</label><input id="q5" class="tin" type="text" value="ship" spellcheck="false" autocomplete="off"></div></div>
+    <div class="two">
+      <div><b class="hd">用旧索引</b><pre class="file" id="old5"></pre></div>
+      <div><b class="hd">用新索引</b><pre class="file" id="new5"></pre></div>
+    </div>
+    <p class="why" id="why5"></p>
+    <p class="note">最下面一层的编号就是 Git 给内容算编号的算法。注意旧索引的错有轻有重：名单里多一个文件，核对时会剔掉；少一个文件，就直接漏掉，而且没有提示。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/*CORE*/
+/* 小网店仓库和五样找代码的工具：文章（toy.py 经 run.mjs 调用）和实验页用的是同一份代码。
+   改这里之后重跑 python3 labs-src/code-search/toy.py，它会把本文件原样写进实验页的 CORE 标记之间。 */
+const CS = (() => {
+  /* ---- 仓库：在 Harness 那一讲的小网店上多了下单、算价和测试 ---- */
+  const REPO = {
+    'config.json': '{\n  "host": "0.0.0.0",\n  "port": 8080,\n  "workers": 4\n}\n',
+    'app.js': `const cfg = require("./config.json");
+const http = require("http");
+const { createOrder, receipt } = require("./order.js");
+
+const items = [
+  { id: 8080, name: "耳机", price: 199 },
+  { id: 8081, name: "键盘", price: 329 },
+];
+
+function send(res, code, body) {
+  res.writeHead(code, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+function findItem(url) {
+  const id = Number(url.split("/").pop());
+  return items.find((it) => it.id === id);
+}
+
+function handle(req, res) {
+  if (req.url === "/healthz") return send(res, 200, { ok: true });
+  if (req.url === "/api/items") return send(res, 200, items);
+  const it = findItem(req.url);
+  if (!it) return send(res, 404, { error: "not found" });
+  if (!req.url.startsWith("/buy/")) return send(res, 200, it);
+  const order = createOrder([{ ...it, qty: 1 }]);
+  return send(res, 200, { text: receipt(order) });
+}
+
+function start() {
+  const server = http.createServer(handle);
+  server.listen(8080);
+  return server;
+}
+
+start();
+`,
+    'order.js': `const { total, format } = require("./price.js");
+
+const orders = [];
+
+// 下单。total 由 price.js 算，这里只管存
+function createOrder(cart) {
+  const id = orders.length + 1;
+  const order = { id, cart, total: total(cart) };
+  orders.push(order);
+  return order;
+}
+
+function receipt(order) {
+  return "共 " + format(order.total);
+}
+
+module.exports = { createOrder, receipt };
+`,
+    'price.js': `function subtotal(cart) {
+  return cart.reduce((s, it) => s + it.price * it.qty, 0);
+}
+
+function total(cart) {
+  const s = subtotal(cart);
+  return s >= 200 ? s - 20 : s;
+}
+
+function format(yuan) {
+  return "¥" + yuan.toFixed(2);
+}
+
+module.exports = { subtotal, total, format };
+`,
+    'test.js': `const assert = require("assert");
+const { subtotal, total } = require("./price.js");
+
+const cart = [{ id: 8081, price: 540, qty: 2 }];
+
+assert.equal(subtotal(cart), 1080);
+assert.equal(total(cart), 1060);
+assert.equal(total([{ id: 8081, price: 90, qty: 1 }]), 90);
+console.log("3 passed");
+`
+  };
+  const NAMES = Object.keys(REPO);
+  const linesOf = (t) => t.replace(/\n$/, '').split('\n');
+  const utf8 = (s) => new TextEncoder().encode(s);
+  const bytes = (s) => utf8(s).length;
+
+  /* ---- 1. grep：每个文件、每一行都比一遍 ---- */
+  const isWord = (c) => c !== undefined && /[A-Za-z0-9_$]/.test(c);
+  function hitsInLine(line, pat, word) {
+    const out = []; if (!pat) return out;
+    for (let i = line.indexOf(pat); i >= 0; i = line.indexOf(pat, i + 1)) if (!word || (!isWord(line[i - 1]) && !isWord(line[i + pat.length]))) out.push(i);
+    return out;
+  }
+  function grep(repo, pat, o = {}) {
+    const hits = []; let read = 0, nl = 0; const files = o.files || Object.keys(repo);
+    for (const f of files) { read += bytes(repo[f]); linesOf(repo[f]).forEach((t, i) => { nl++; const at = hitsInLine(t, pat, o.word); if (at.length) hits.push({ file: f, line: i + 1, text: t, at }); }); }
+    return { hits, read, files: files.length, lines: nl };
+  }
+  const showHits = (h) => h.map((x) => `${x.file}:${x.line}:${x.text}`).join('\n');
+  /* 匹配行加上下各 c 行 */
+  function withContext(repo, hits, c) {
+    const out = [];
+    for (const f of Object.keys(repo)) { const L = linesOf(repo[f]), on = new Set(); hits.filter((h) => h.file === f).forEach((h) => { for (let i = h.line - c; i <= h.line + c; i++) if (i >= 1 && i <= L.length) on.add(i); }); [...on].sort((a, b) => a - b).forEach((i) => out.push(`${f}:${i}:${L[i - 1]}`)); }
+    return out.join('\n');
+  }
+
+  /* ---- 2. n 字母索引（文章里 n = 3）：片段 → 哪些文件里有 ---- */
+  const grams = (s, n = 3) => { const c = [...s], out = []; for (let i = 0; i + n <= c.length; i++) out.push(c.slice(i, i + n).join('')); return out; };
+  function buildIndex(repo, n = 3) {
+    const map = new Map();
+    for (const f of Object.keys(repo)) for (const g of new Set(grams(repo[f], n))) { if (!map.has(g)) map.set(g, []); map.get(g).push(f); }
+    let sum = 0; for (const l of map.values()) sum += l.length;
+    return { n, map, keys: map.size, avg: sum / map.size, entries: sum };
+  }
+  function searchIndex(repo, idx, pat) {
+    const gs = [...new Set(grams(pat, idx.n))], lists = gs.map((g) => ({ g, files: idx.map.get(g) || [] }));
+    const all = Object.keys(repo), short = !gs.length;
+    const cand = short ? all : all.filter((f) => lists.every((l) => l.files.includes(f)));
+    const r = grep(repo, pat, { files: cand }), real = cand.filter((f) => r.hits.some((h) => h.file === f));
+    return { gs, lists, short, cand, hits: r.hits, read: r.read, real, fake: cand.filter((f) => !real.includes(f)) };
+  }
+
+  /* ---- 3. 符号表：先把代码切成一个个词，再认出定义、调用、导入 ---- */
+  function lex(src) {
+    const T = []; let i = 0, line = 1, m; const n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === '\n') { line++; i++; continue; }
+      if (/\s/.test(c)) { i++; continue; }
+      if (src.startsWith('//', i)) { let j = src.indexOf('\n', i); if (j < 0) j = n; T.push({ k: 'comment', v: src.slice(i, j), i, line }); i = j; continue; }
+      if (src.startsWith('/*', i)) { let j = src.indexOf('*/', i + 2); j = j < 0 ? n : j + 2; const v = src.slice(i, j); T.push({ k: 'comment', v, i, line }); line += v.split('\n').length - 1; i = j; continue; }
+      if (c === '"' || c === "'" || c === '`') { let j = i + 1; while (j < n && src[j] !== c && (c === '`' || src[j] !== '\n')) j += src[j] === '\\' ? 2 : 1; const v = src.slice(i, j + 1); T.push({ k: 'str', v, i, line }); line += v.split('\n').length - 1; i = j + 1; continue; }
+      if ((m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i, i + 80)))) { T.push({ k: 'id', v: m[0], i, line }); i += m[0].length; continue; }
+      if ((m = /^\d[\w.]*/.exec(src.slice(i, i + 40)))) { T.push({ k: 'num', v: m[0], i, line }); i += m[0].length; continue; }
+      const op = src.startsWith('...', i) ? '...' : src.startsWith('=>', i) ? '=>' : c;
+      T.push({ k: 'p', v: op, i, line }); i += op.length;
+    }
+    return T;
+  }
+  const matchTo = (T, a, open, close) => { let d = 0; for (let j = a; j < T.length; j++) { if (T[j].k === 'p' && T[j].v === open) d++; else if (T[j].k === 'p' && T[j].v === close && --d === 0) return j; } return T.length - 1; };
+  function parseFile(file, src) {
+    const all = lex(src), T = all.filter((t) => t.k !== 'comment'), defs = [], imports = new Map(), mods = new Map(), role = new Map();
+    const is = (j, v) => T[j] && T[j].k !== 'str' && T[j].v === v;
+    for (let j = 0; j < T.length; j++) {
+      if (is(j, 'function') && T[j + 1] && T[j + 1].k === 'id' && is(j + 2, '(')) {
+        const p = matchTo(T, j + 2, '(', ')'), b = is(p + 1, '{') ? matchTo(T, p + 1, '{', '}') : p;
+        defs.push({ file, name: T[j + 1].v, sig: src.slice(T[j].i, T[p].i + 1).replace(/\s+/g, ' '), line: T[j].line, end: T[b].line, from: j, to: b }); role.set(j + 1, 'def');
+      }
+      if ((is(j, 'const') || is(j, 'let')) && T[j + 1] && T[j + 1].k === 'id' && is(j + 2, '=') && is(j + 3, '(')) {
+        const p = matchTo(T, j + 3, '(', ')'); if (is(p + 1, '=>')) { let b = is(p + 2, '{') ? matchTo(T, p + 2, '{', '}') : p + 2; while (!is(p + 2, '{') && b + 1 < T.length && !is(b, ';')) b++; defs.push({ file, name: T[j + 1].v, sig: src.slice(T[j].i, T[p].i + 1).replace(/\s+/g, ' '), line: T[j].line, end: T[b].line, from: j, to: b }); role.set(j + 1, 'def'); }
+      }
+      if (is(j, 'require') && is(j + 1, '(') && T[j + 2] && T[j + 2].k === 'str' && is(j - 1, '=')) {
+        const from = T[j + 2].v.slice(1, -1).replace(/^\.\//, '');
+        if (is(j - 2, '}')) { let a = j - 2; while (a > 0 && !is(a, '{')) a--; for (let q = a + 1; q < j - 2; q++) if (T[q].k === 'id') { if (is(q + 1, ':')) { imports.set(T[q + 2].v, { from, name: T[q].v }); role.set(q, 'import'); role.set(q + 2, 'import'); q += 2; } else { imports.set(T[q].v, { from, name: T[q].v }); role.set(q, 'import'); } } }
+        else if (T[j - 2] && T[j - 2].k === 'id') { mods.set(T[j - 2].v, from); role.set(j - 2, 'import'); }
+      }
+      if (is(j, 'module') && is(j + 1, '.') && is(j + 2, 'exports') && is(j + 4, '{')) { const e = matchTo(T, j + 4, '{', '}'); for (let q = j + 5; q < e; q++) if (T[q].k === 'id') role.set(q, 'export'); }
+    }
+    return { file, src, all, T, defs, imports, mods, role };
+  }
+  const LEX_OK = (f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f);
+  function buildSymbols(repo) {
+    const P = {}; for (const f of Object.keys(repo)) if (LEX_OK(f)) P[f] = parseFile(f, repo[f]);
+    const defs = Object.values(P).flatMap((p) => p.defs), find = (f, n) => defs.find((d) => d.file === f && d.name === n) || null;
+    const uses = [];
+    for (const p of Object.values(P)) p.T.forEach((t, j) => {
+      if (t.k !== 'id') return; const prev = p.T[j - 1], next = p.T[j + 1], nm = t.v; let d = null;
+      const dot = prev && prev.k === 'p' && prev.v === '.', key = next && next.k === 'p' && next.v === ':' && prev && prev.k === 'p' && (prev.v === '{' || prev.v === ',');
+      if (dot) { const o = p.T[j - 2]; if (o && o.k === 'id' && p.mods.has(o.v)) d = find(p.mods.get(o.v), nm); }
+      else if (!key || p.role.get(j) === 'import') d = p.imports.has(nm) ? find(p.imports.get(nm).from, p.imports.get(nm).name) : find(p.file, nm);
+      const kind = p.role.get(j) || (dot && !d ? 'prop' : key ? 'prop' : next && next.k === 'p' && next.v === '(' ? 'call' : 'ref');
+      const inn = p.defs.find((x) => j > x.from && j <= x.to && p.role.get(j) !== 'def');
+      uses.push({ file: p.file, line: t.line, name: nm, kind, def: d, inside: inn ? inn.name : null, col: t.i - (p.src.lastIndexOf('\n', t.i - 1) + 1) });
+    });
+    return { P, defs, uses, find, callers: (d) => uses.filter((u) => u.def === d && u.kind === 'call'), of: (d, k) => uses.filter((u) => u.def === d && u.kind === k) };
+  }
+  /* 把 grep 到的每一处归类：是定义、调用、导入、导出、同名的属性、注释、字符串，还是更长的词的一部分 */
+  function classify(repo, sym, name) {
+    const out = [];
+    for (const h of grep(repo, name).hits) for (const col of h.at) {
+      const u = sym.uses.find((x) => x.file === h.file && x.line === h.line && x.col === col && x.name === name); let kind;
+      if (u) kind = u.kind;
+      else { const p = sym.P[h.file], abs = linesOf(repo[h.file]).slice(0, h.line - 1).reduce((a, l) => a + l.length + 1, 0) + col, t = p && p.all.find((x) => abs >= x.i && abs < x.i + x.v.length); kind = !p ? 'text' : !t ? 'text' : t.k === 'comment' ? 'comment' : t.k === 'str' ? 'str' : 'part'; }
+      out.push({ file: h.file, line: h.line, col, kind, text: h.text });
+    }
+    return out;
+  }
+
+  /* ---- 4. 代码地图：每个函数只留签名，按重要程度排，塞进 token 预算 ---- */
+  function fileGraph(sym) {
+    const E = new Map(); // 「谁用了谁的哪个函数」→ 几次；只算跨文件的调用
+    for (const u of sym.uses) if (u.kind === 'call' && u.def && u.def.file !== u.file) { const k = `${u.file}|${u.def.file}|${u.def.name}`; E.set(k, (E.get(k) || 0) + 1); }
+    return [...E].map(([k, w]) => { const [src, dst, name] = k.split('|'); return { src, dst, name, w }; });
+  }
+  function pagerank(files, edges, d = 0.85, rounds = 60) {
+    const out = Object.fromEntries(files.map((f) => [f, edges.filter((e) => e.src === f).reduce((a, e) => a + e.w, 0)])); let r = Object.fromEntries(files.map((f) => [f, 1])); const hist = [r];
+    for (let k = 0; k < rounds; k++) { const nx = Object.fromEntries(files.map((f) => [f, 1 - d])); for (const e of edges) nx[e.dst] += d * r[e.src] * e.w / out[e.src]; r = nx; hist.push(r); }
+    return { rank: r, out, hist };
+  }
+  function rankDefs(sym, mode) {
+    const files = Object.keys(sym.P), E = fileGraph(sym), pr = pagerank(files, E);
+    const S = sym.defs.map((d, i) => { const inn = E.filter((e) => e.dst === d.file && e.name === d.name); return { d, i, refs: inn.reduce((a, e) => a + e.w, 0), pr: inn.reduce((a, e) => a + pr.rank[e.src] * e.w / pr.out[e.src], 0) }; });
+    if (mode !== 'file') S.sort((a, b) => (mode === 'refs' ? b.refs - a.refs : b.pr - a.pr) || a.i - b.i);
+    return { S, E, pr };
+  }
+  function mapText(list) { const by = new Map(); for (const { d } of list) { if (!by.has(d.file)) by.set(d.file, []); by.get(d.file).push(d); } return [...by].map(([f, ds]) => f + ':\n' + ds.sort((a, b) => a.line - b.line).map((d) => '  ' + d.sig).join('\n')).join('\n'); }
+  function fitMap(S, budget, count) { let k = 0, t = 0; while (k < S.length) { const n = count(mapText(S.slice(0, k + 1))); if (n > budget) break; t = n; k++; } return { k, tok: t, text: mapText(S.slice(0, k)) }; }
+
+  /* ---- 5. 切块、SHA-1、哈希树 ---- */
+  function sha1(msg) {
+    const b = typeof msg === 'string' ? utf8(msg) : msg, l = b.length, N = ((l + 8 >> 6) + 1) * 64, M = new Uint8Array(N); M.set(b); M[l] = 128; const dv = new DataView(M.buffer); dv.setUint32(N - 8, Math.floor(l / 536870912)); dv.setUint32(N - 4, (l << 3) >>> 0);
+    let h = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0]; const w = new Uint32Array(80), rol = (x, n) => (x << n) | (x >>> (32 - n));
+    for (let o = 0; o < N; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4); for (let i = 16; i < 80; i++) w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+      let [a, bb, c, d, e] = h;
+      for (let i = 0; i < 80; i++) { const [f, k] = i < 20 ? [(bb & c) | (~bb & d), 0x5A827999] : i < 40 ? [bb ^ c ^ d, 0x6ED9EBA1] : i < 60 ? [(bb & c) | (bb & d) | (c & d), 0x8F1BBCDC] : [bb ^ c ^ d, 0xCA62C1D6]; const t = (rol(a, 5) + f + e + k + w[i]) | 0; e = d; d = c; c = rol(bb, 30); bb = a; a = t; }
+      h = [h[0] + a, h[1] + bb, h[2] + c, h[3] + d, h[4] + e].map((x) => x >>> 0);
+    }
+    return h.map((x) => x.toString(16).padStart(8, '0')).join('');
+  }
+  /* 一个函数一块（连同紧挨在上面的注释），函数外面的合成一块「函数外」 */
+  function chunks(file, src) {
+    const L = linesOf(src); if (!LEX_OK(file)) return [{ file, name: '全文', text: L.join('\n'), line: 1, end: L.length, at: L.map((_, i) => i + 1) }];
+    const used = new Set(), out = parseFile(file, src).defs.filter((d, _, a) => !a.some((x) => x !== d && x.from < d.from && x.to >= d.to)).map((d) => { let s = d.line; while (s > 1 && /^\s*\/\//.test(L[s - 2])) s--; for (let i = s; i <= d.end; i++) used.add(i); return { file, name: d.name, text: L.slice(s - 1, d.end).join('\n'), line: s, end: d.end, at: L.slice(s - 1, d.end).map((_, i) => s + i) }; });
+    const at = L.map((l, i) => (!used.has(i + 1) && l.trim() ? i + 1 : 0)).filter(Boolean); if (at.length) out.push({ file, name: out.length ? '函数外' : '全文', text: at.map((i) => L[i - 1]).join('\n'), line: 0, end: 0, at });
+    return out;
+  }
+  const blob = (s) => sha1(`blob ${bytes(s)}\0${s}`);          // 和 git hash-object 同一种算法
+  function hashTree(repo) {
+    const files = Object.keys(repo).map((f) => { const kids = chunks(f, repo[f]).map((c) => ({ ...c, h: blob(c.text) })); return { file: f, kids, h: sha1(kids.map((k) => `${k.name} ${k.h}\n`).join('')) }; });
+    return { files, h: sha1(files.map((f) => `${f.file} ${f.h}\n`).join('')) };
+  }
+  /* 从根往下比，编号相同的整枝跳过 */
+  function diffTree(A, B) {
+    let cmp = 1; const chFiles = [], chunksNew = []; if (A.h === B.h) return { cmp, root: false, files: [], chunks: [] };
+    for (const f of B.files) { cmp++; const o = A.files.find((x) => x.file === f.file); if (o && o.h === f.h) continue; chFiles.push(f.file); for (const k of f.kids) { cmp++; if (!o || !o.kids.some((x) => x.h === k.h)) chunksNew.push(`${f.file} ${k.name}`); } }
+    return { cmp, root: true, files: chFiles, chunks: chunksNew };
+  }
+  /* ---- 6. 小向量模型：做法和 RAG 那一讲一样（TF-IDF + SVD，也就是 LSA），训练语料是下面这些写代码时的日常句子，都不是仓库里的原文 ---- */
+  const VCORPUS = [
+    '端口 port 是服务监听的门牌号，server 启动后 listen 这个端口', '启动服务 start，创建 server，然后监听端口', '把写死的端口改成从配置 config 里读', '端口被占用了，server 监听失败，换一个 port', '配置文件 config 里写着 host、port 和 workers', 'workers 是进程数，写在配置里', 'http 服务启动以后等请求进来',
+    '满减：金额满一定数就减掉一点，应付的钱变少', '优惠就是少收钱，折扣和满减都是优惠', '订单合计 total 是优惠以后应付的钱', '促销打折，total 要减去折扣金额', '满 100 减 10，不够 100 就不减', '先求小计 subtotal，再扣掉优惠，才是总价 total',
+    '小计 subtotal 是单价 price 乘数量 qty 再加起来', '购物车 cart 里每件商品的价格乘数量，求和得到小计', 'cart 里有几件商品，qty 是件数', '数量 qty 改了，小计跟着变', '用 reduce 把 price 乘 qty 累加起来',
+    '金额显示成两位小数，前面加上货币符号', '格式化价格 format，把数字变成带 ¥ 的文字', 'toFixed 2 保留两位小数', '人民币 yuan 按元显示', '显示金额用 format 格式化',
+    '下单就是把购物车变成一张订单 order 存起来', '创建订单 create order，给它一个编号 id', '新订单 push 进 orders 列表', '订单 order 里存着 cart 和 total', '下单以后返回订单编号',
+    '收据 receipt 上写着一共多少钱', '小票 receipt 打印订单合计', '给顾客看收据，上面是订单的金额',
+    '找商品：按编号 id 在商品列表 items 里 find', '商品 item 有编号、名字和价格', '从网址 url 里取出商品编号', '找不到商品就返回 null', '商品列表 items 写在最前面',
+    '处理请求 handle：看 url 是什么，决定返回什么', '请求 req 进来，响应 res 出去', '成功返回状态码 200，找不到返回 404', '状态码 200 表示成功，send 把结果发回去', '响应内容写成 json 发回去 send', '写响应头 write head，内容类型 content type 是 json', '健康检查 healthz 返回 ok',
+    '测试 test 检查结果对不对，用 assert 比较', '断言 assert equal：期望值和实际值相等', '跑测试，通过了打印 passed', '测试里准备一个购物车，检查合计', '改了函数以后测试没通过'
+  ];
+  const vtok = (s) => { const out = []; for (const m of s.matchAll(/[A-Za-z]+|\d+|¥|[一-鿿]+/g)) { const t = m[0]; if (/^[A-Za-z]/.test(t)) out.push(...t.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(' ')); else if (/^[\d¥]/.test(t) || t.length === 1) out.push(t); else for (let i = 0; i + 1 < t.length; i++) out.push(t.slice(i, i + 2)); } return out; };
+  function jacobi(A) {
+    const n = A.length, V = A.map((_, i) => A.map((_, j) => +(i === j))); A = A.map((r) => r.slice());
+    for (let sw = 0; sw < 30; sw++) { let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-18) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) { if (Math.abs(A[p][q]) < 1e-14) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) { const x = A[k][p], y = A[k][q]; A[k][p] = c * x - s * y; A[k][q] = s * x + c * y; } for (let k = 0; k < n; k++) { const x = A[p][k], y = A[q][k]; A[p][k] = c * x - s * y; A[q][k] = s * x + c * y; } for (let k = 0; k < n; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; } } }
+    const o = [...Array(n).keys()].sort((a, b) => A[b][b] - A[a][a]); return { vals: o.map((i) => A[i][i]), vecs: o.map((i) => V.map((r) => r[i])) };
+  }
+  function makeVectors(K = 16) {
+    const cnt = (s) => { const c = new Map(); vtok(s).forEach((t) => c.set(t, (c.get(t) || 0) + 1)); return c; }, tf = VCORPUS.map(cnt), N = tf.length, df = new Map(); tf.forEach((c) => { for (const t of c.keys()) df.set(t, (df.get(t) || 0) + 1); });
+    const voc = [...df.keys()], col = new Map(voc.map((t, i) => [t, i])), idf = voc.map((t) => Math.log((N + 1) / (df.get(t) + 1)) + 1);
+    const bow = (s) => { const v = new Map(); for (const [t, f] of cnt(s)) { const i = col.get(t); if (i !== undefined) v.set(i, (1 + Math.log(f)) * idf[i]); } let n = 0; for (const x of v.values()) n += x * x; n = Math.sqrt(n) || 1; for (const [i, x] of v) v.set(i, x / n); return v; };
+    const X = VCORPUS.map(bow), G = X.map((a) => X.map((b) => { let s = 0; for (const [i, x] of a) s += x * (b.get(i) || 0); return s; })), { vals, vecs } = jacobi(G), k = Math.min(K, vals.filter((v) => v > 1e-9).length), U = voc.map(() => new Float64Array(k));
+    for (let j = 0; j < k; j++) for (let d = 0; d < N; d++) { const w = vecs[j][d] / Math.sqrt(vals[j]); for (const [i, x] of X[d]) U[i][j] += x * w; }
+    const embed = (s) => { const e = new Float64Array(k); for (const [i, x] of bow(s)) for (let j = 0; j < k; j++) e[j] += x * U[i][j]; return e; };
+    const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), cos = (a, b) => { const n = Math.sqrt(dot(a, a) * dot(b, b)); return n ? dot(a, b) / n : 0; };
+    return { embed, cos, k, vocab: voc.length, known: (s) => vtok(s).filter((t) => col.has(t)), toks: vtok, search: (repo, q) => { const v = embed(q); return Object.keys(repo).flatMap((f) => chunks(f, repo[f])).map((c) => ({ ...c, cos: cos(v, embed(c.text)) })).sort((a, b) => b.cos - a.cos); } };
+  }
+  /* ---- 三个问题和它们的答案（文件:行） ---- */
+  const QUESTIONS = [
+    { q: '端口是在哪写死的？', ans: ['app.js:32'], grep: '8080', sym: '' },
+    { q: '要给 total 加一个运费参数，哪些地方要跟着改？', ans: ['price.js:5', 'order.js:8', 'test.js:7', 'test.js:8'], grep: 'total', sym: 'total' },
+    { q: '满 200 减 20 的优惠是在哪算的？', ans: ['price.js:7'], grep: '200', sym: '' }
+  ];
+  const SHIP = REPO['price.js'].replace('function total(cart) {', 'function total(cart, ship) {').replace('return s >= 200 ? s - 20 : s;', 'return (s >= 200 ? s - 20 : s) + ship;');
+  const wholeText = (repo) => Object.keys(repo).map((f) => f + '\n' + repo[f]).join('\n');
+
+  /* ---- 三条路线回答第三个问题。FIX：系统提示、工具说明和问题，借用 Harness 那一讲第一次请求的 476 ---- */
+  const FIX = 476;
+  const ANSWER = 'price.js 第 7 行，在 total 里：小计 s 满 200 就返回 s - 20，不满就返回 s。';
+  function routes(repo, tok) {
+    const g = (p) => showHits(grep(repo, p).hits) || '没有匹配', L = linesOf(repo['price.js']), rd = (a, b) => L.slice(a - 1, b).map((l, i) => `${a + i}  ${l}`).join('\n');
+    const map = mapText(rankDefs(buildSymbols(repo), 'pr').S);
+    const P = {
+      grep: { extra: '', steps: [['先按用户的原话搜。', 'grep', { pattern: '优惠' }, g('优惠')], ['代码里多半写英文，换个词。', 'grep', { pattern: 'discount' }, g('discount')], ['那就搜数字：满 200，代码里总要写出 200。', 'grep', { pattern: '200' }, g('200')], ['前 4 行的 200 都是 HTTP 状态码。price.js 第 7 行像是答案，读它所在的函数。', 'read', { path: 'price.js', from: 5, to: 8 }, rd(5, 8)]] },
+      map: { extra: map, steps: [['地图里 price.js 有 total(cart)，打开看。', 'read', { path: 'price.js', from: 1, to: 14 }, rd(1, 14)]] },
+      whole: { extra: wholeText(repo), steps: [] }
+    };
+    return Object.fromEntries(Object.entries(P).map(([k, { extra, steps }]) => {
+      const base = FIX + (extra ? tok(extra) : 0), calls = []; let ctx = base;
+      for (const [think, name, args, res] of steps) { const w = `${think}\n${name}(${JSON.stringify(args)})`; calls.push({ in: ctx, think, name, args, res, out: tok(w), resTok: tok(res) }); ctx += tok(w) + tok(res); }
+      calls.push({ in: ctx, text: ANSWER, out: tok(ANSWER) });
+      return [k, { base, extra: extra ? tok(extra) : 0, calls, sum: calls.reduce((a, c) => a + c.in, 0) }];
+    }));
+  }
+  return { QUESTIONS, SHIP, wholeText, FIX, ANSWER, routes, REPO, NAMES, linesOf, bytes, hitsInLine, grep, showHits, withContext, grams, buildIndex, searchIndex, lex, buildSymbols, classify, fileGraph, pagerank, rankDefs, mapText, fitMap, sha1, blob, chunks, hashTree, diffTree, makeVectors, VCORPUS };
+})();
+/*ENDCORE*/
+/*TOY*/const RT = {"fix": 476, "whole": 607, "map": 62, "mapRead": 133, "grepSum": 2864, "grepLast": 730, "hit": 23};/*END*/
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const FN = CS.NAMES, short = (f, W) => (W < 560 ? f.replace(/\.(js|json)$/, '') : f);
+
+/* ---------- token 计数：同源的 tiktoken.js（o200k_base），没加载完时按长度估算 ---------- */
+let enc = null; const memo = new Map();
+const tok = (s) => { if (!s) return 0; if (memo.has(s)) return memo.get(s); const n = enc ? enc.encode(s).length : Math.ceil(CS.bytes(s) / 3.3); memo.set(s, n); return n; };
+function onTK() { if (window.TK && window.TK.o200k && !enc) { enc = window.TK.o200k; memo.clear(); all(); } }
+addEventListener('tk-ready', onTK);
+
+function seg(id, labels, init, cb) {
+  const el = document.getElementById(id); let v = init;
+  el.innerHTML = labels.map((l, i) => `<button type="button" aria-pressed="${i === init}">${l}</button>`).join('');
+  const set = (i, call = true) => { v = i; [...el.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); if (call) cb(); };
+  [...el.children].forEach((b, i) => b.addEventListener('click', () => set(i)));
+  const get = () => v; get.set = set; return get;
+}
+/* 图按容器的实际宽度画，字号就是屏幕上的字号，手机上也看得清。颜色直接用 CSS 变量，切换主题自动跟着变 */
+const wide = (el, max = 1180) => Math.round(Math.max(280, Math.min(max, el.parentElement.clientWidth || max)));
+const V = (c) => `var(--${c})`;
+const T = (x, y, s, c = 'fg', size = 14, a = 'start', o = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${a}" fill="${V(c)}" ${o}>${esc(s)}</text>`;
+const M = (x, y, s, c, size, a) => T(x, y, s, c, size, a, 'style="font-family:var(--mono)"');
+const B = (x, y, w, h, c, { tint, sw = 1.5, rx = 5, dash, op = .15 } = {}) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 1).toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" fill="${tint ? V(tint) : 'none'}" ${tint ? `fill-opacity="${op}"` : ''} stroke="${V(c)}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+const R = (x, y, w, h, c, op = 1, rx = 2) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 1).toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" fill="${V(c)}" fill-opacity="${op}"/>`;
+const Ln = (x1, y1, x2, y2, c, w = 1.5, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${V(c)}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+function Ar(x1, y1, x2, y2, c, w = 2) { const a = Math.atan2(y2 - y1, x2 - x1), L = 9, k = .42; return Ln(x1, y1, x2 - L * .8 * Math.cos(a), y2 - L * .8 * Math.sin(a), c, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${(x2 - L * Math.cos(a - k)).toFixed(1)} ${(y2 - L * Math.sin(a - k)).toFixed(1)} L${(x2 - L * Math.cos(a + k)).toFixed(1)} ${(y2 - L * Math.sin(a + k)).toFixed(1)} z" fill="${V(c)}"/>`; }
+const put = (el, W, H, s) => { el.setAttribute('viewBox', `0 0 ${W} ${Math.round(H)}`); el.innerHTML = s; };
+const refit = () => dispatchEvent(new Event('resize'));   // 图的高度变了，让页尾那段「图形尺寸上限」重新算一次
+const hitText = (hits, mark, cls) => hits.map((h) => { let out = '', last = 0; for (const a of h.at) { if (a < last) continue; out += esc(h.text.slice(last, a)) + `<mark class="${cls || ''}">${esc(h.text.slice(a, a + mark.length))}</mark>`; last = a + mark.length; } return `${esc(h.file)}:${h.line}:${out}${esc(h.text.slice(last))}`; }).join('\n');
+
+/* =====================================================================
+   01 n 字母索引
+   ===================================================================== */
+let repo1 = { ...CS.REPO };
+const PRE1 = ['total', 'listen', '8080', 'start', 'port', 'id'];
+$('#p1').innerHTML = PRE1.map((p) => `<button type="button">${p}</button>`).join('');
+[...$('#p1').children].forEach((b) => b.addEventListener('click', () => { $('#q1').value = b.textContent; draw1(); }));
+const getN1 = seg('n1', ['2', '3', '4'], 1, () => draw1());
+const getF1 = seg('f1', FN, 0, () => { $('#ed1').value = repo1[FN[getF1()]]; });
+$('#ed1').value = repo1[FN[0]];
+$('#q1').addEventListener('input', () => draw1());
+$('#ed1').addEventListener('input', () => { repo1 = { ...repo1, [FN[getF1()]]: $('#ed1').value }; draw1(); });
+$('#reset1').addEventListener('click', () => { repo1 = { ...CS.REPO }; $('#ed1').value = repo1[FN[getF1()]]; draw1(); });
+function draw1() {
+  const q = $('#q1').value, n = getN1() + 2, idx = CS.buildIndex(repo1, n), s = CS.searchIndex(repo1, idx, q);
+  [...$('#p1').children].forEach((b) => b.setAttribute('aria-pressed', b.textContent === q));
+  const el = $('#fig1'), W = wide(el, 900), LX = W < 560 ? 74 : 130, cw = (W - LX) / 5, bw = cw - 8, rh = 27, show = s.lists.slice(0, 9);
+  const vis = (g) => g.replace(/ /g, '␣').replace(/\n/g, '↵');
+  let o = FN.map((f, j) => T(LX + (j + .5) * cw, 16, short(f, W), 'muted', 13.5, 'middle')).join(''), y = 26;
+  for (const l of show) { o += M(LX / 2, y + 17, vis(l.g), 'fg', 14.5, 'middle'); FN.forEach((f, j) => { const on = l.files.includes(f); o += B(LX + j * cw + 4, y, bw, 23, on ? 'accent' : 'line', { tint: on ? 'accent' : null, sw: on ? 1.6 : 1, op: .3 }); }); y += rh; }
+  if (s.lists.length > 9) { o += T(LX, y + 14, `……还有 ${s.lists.length - 9} 段没有画出来，照样参与计算`, 'muted', 13); y += 22; }
+  if (s.short) { o += T(LX, y + 18, q ? `「${q}」不到 ${n} 个字符，一段都拆不出来` : '先输入要搜的内容', 'warn', 14); y += 32; }
+  y += 6; o += T(LX / 2, y + 17, s.short ? '只能全读' : '都有', 'fg', 14, 'middle', 'font-weight="600"');
+  FN.forEach((f, j) => { const c = s.cand.includes(f); o += B(LX + j * cw + 4, y, bw, 25, c ? 'accent' : 'line', { sw: c ? 2.2 : 1 }) + (c ? T(LX + (j + .5) * cw, y + 17.5, s.short ? '要读' : '候选', 'accent', 14, 'middle') : ''); });
+  y += 33; o += T(LX / 2, y + 17, W < 560 ? '核对' : '回原文核对', 'fg', 14, 'middle', 'font-weight="600"');
+  FN.forEach((f, j) => { if (!s.cand.includes(f) || !q) return; const k = s.hits.filter((h) => h.file === f).length, c = k ? 'ok' : s.short ? 'line' : 'warn'; o += B(LX + j * cw + 4, y, bw, 25, c, { tint: k || !s.short ? c : null, sw: 1.8 }) + T(LX + (j + .5) * cw, y + 17.5, `${k} 行`, c === 'line' ? 'muted' : c, 14, 'middle'); });
+  put(el, W, y + 30, o);
+  const all_ = FN.reduce((a, f) => a + CS.bytes(repo1[f]), 0);
+  $('#r1a').textContent = `${s.cand.length} / 5`; $('#r1b').textContent = q ? s.hits.length : 0; const fake = s.short ? [] : s.fake; $('#r1c').textContent = fake.length; $('#ro1c').className = 'ro' + (fake.length ? ' warn' : '');
+  $('#r1d').textContent = `${fmt(s.read)} / ${fmt(all_)}`; $('#r1e').textContent = fmt(idx.keys);
+  const w = $('#why1'); w.className = 'why' + (fake.length || s.short ? ' bad' : '');
+  w.innerHTML = !q ? '<b>还没有输入。</b>' : s.short ? `<b>用不上索引。</b>要搜的内容不到 ${n} 个字符，只能像 grep 那样把 5 个文件全读一遍。` : fake.length ? `<b>有假候选。</b>${fake.map(esc).join('、')} 每一段都有，但没有连在一起，核对时剔掉。` : !s.cand.length ? `<b>不用打开任何文件。</b>${s.lists.some((l) => !l.files.length) ? `片段「${esc(vis(s.lists.find((l) => !l.files.length).g))}」没有名单，说明哪个文件里都没有。` : '没有一个文件凑齐所有片段。'}` : `<b>候选全都命中。</b>另外 ${5 - s.cand.length} 个文件没有打开。`;
+  $('#hits1').innerHTML = q && s.hits.length ? hitText(s.hits.slice(0, 40), q, 'ok') + (s.hits.length > 40 ? `\n……一共 ${s.hits.length} 行` : '') : '没有匹配';
+  refit();
+}
+
+/* =====================================================================
+   02 四种找法 × 三个问题
+   ===================================================================== */
+const SY = CS.buildSymbols(CS.REPO), VEC = CS.makeVectors(), QS = CS.QUESTIONS, WAY = ['grep', '符号表', '代码地图', '向量'];
+const key = (f, l) => f + ':' + l, lineOf = (k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), +k.slice(i + 1)]; };
+const textAt = (ks) => ks.map((k) => { const [f, l] = lineOf(k); return `${f}:${l}:${CS.linesOf(CS.REPO[f])[l - 1]}`; }).join('\n');
+const sortK = (ks) => [...new Set(ks)].sort((a, b) => { const [f, i] = lineOf(a), [g, j] = lineOf(b); return FN.indexOf(f) - FN.indexOf(g) || i - j; });
+const MAP2 = CS.mapText(CS.rankDefs(SY, 'pr').S);
+function run2(qi, way, o) {                                     // 交回哪些行、文字是什么
+  if (way === 0) { const h = CS.grep(CS.REPO, o.pat, { word: o.word }).hits; return { ks: h.map((x) => key(x.file, x.line)), hits: h, text: CS.showHits(h) || '没有匹配' }; }
+  if (way === 1) { const d = SY.defs.find((x) => x.name === o.sym); if (!d) return { ks: [], text: '没有名字，查不了' }; const ks = sortK([key(d.file, d.line), ...SY.callers(d).map((u) => key(u.file, u.line))]); return { ks, text: textAt(ks), defs: [d] }; }
+  if (way === 2) return { ks: sortK(SY.defs.map((d) => key(d.file, d.line))), text: MAP2, defs: SY.defs };
+  const r = VEC.search(CS.REPO, QS[qi].q).slice(0, o.k); return { ks: sortK(r.flatMap((c) => c.at.map((l) => key(c.file, l)))), text: r.map((c, i) => `第 ${i + 1} 名  余弦 ${c.cos.toFixed(2)}  ${c.file}（${c.name}）\n${c.text}`).join('\n\n'), send: r.map((c) => c.file + '\n' + c.text).join('\n\n') };
+}
+const score2 = (qi, r) => { const a = QS[qi].ans, got = a.filter((k) => r.ks.includes(k)); return { got, miss: a.filter((k) => !got.includes(k)), extra: r.ks.filter((k) => !a.includes(k)), n: a.length }; };
+$('#sy2').innerHTML = '<option value="">（没有名字可查）</option>' + SY.defs.map((d) => `<option>${d.name}</option>`).join('');
+const st2 = QS.map((q) => ({ pat: q.grep, word: false, sym: q.sym, k: 3 }));
+const getQ2 = seg('q2', ['一', '二', '三'], 0, () => { load2(); draw2(); }), getM2 = seg('m2', WAY, 0, () => draw2());
+function load2() { const o = st2[getQ2()]; $('#g2').value = o.pat; $('#w2').checked = o.word; $('#sy2').value = o.sym; $('#k2').value = o.k; }
+[['#g2', 'input', (o, e) => o.pat = e.value], ['#w2', 'change', (o, e) => o.word = e.checked], ['#sy2', 'change', (o, e) => o.sym = e.value], ['#k2', 'input', (o, e) => o.k = +e.value]].forEach(([id, ev, f]) => $(id).addEventListener(ev, () => { f(st2[getQ2()], $(id)); draw2(); }));
+const cell2 = (qi, w) => { const r = run2(qi, w, st2[qi]), s = score2(qi, r), nx = s.extra.length; if (w === 2) return s.got.length ? `看到 ${s.got.length} / ${s.n}，只有定义` : QS[qi].ans.some((k) => { const [f, l] = lineOf(k); return SY.defs.some((d) => d.file === f && l > d.line && l <= d.end && d.name === 'total'); }) ? '看得到函数名 total' : '签名里看不出'; if (!r.ks.length) return w === 1 ? '没有名字可查' : '没有匹配'; return `${s.got.length} / ${s.n}，多带 ${nx} 行`; };
+function draw2() {
+  const qi = getQ2(), w = getM2(), o = st2[qi], r = run2(qi, w, o), s = score2(qi, r);
+  $('#qt2').textContent = QS[qi].q; $('#c2g').hidden = w !== 0; $('#c2s').hidden = w !== 1; $('#c2v').hidden = w !== 3; $('#k2v').textContent = o.k;
+  const el = $('#fig2'), W = wide(el, 900), gap = W < 560 ? 6 : 16, pw = (W - gap * 4 - 4) / 5, LH = 5.6; let g = '';
+  FN.forEach((f, j) => {
+    const x = 2 + j * (pw + gap), L = CS.linesOf(CS.REPO[f]), sc = Math.min(2.2, (pw - 10) / 62); g += T(x + pw / 2, 14, short(f, W), 'fg', 13.5, 'middle') + B(x, 22, pw, L.length * LH + 10, 'line', { sw: 1.2, rx: 4 });
+    L.forEach((l, i) => { const k = key(f, i + 1), y = 27 + i * LH, ind = l.length - l.trimStart().length;
+      if (s.got.includes(k)) g += R(x + 2, y - .7, pw - 4, LH - .4, 'ok', 1, 1); else if (s.miss.includes(k)) g += B(x + 2.5, y - .6, pw - 5, LH - .2, 'warn', { sw: 1.6, rx: 1 }); else if (s.extra.includes(k)) g += R(x + 2, y - .7, pw - 4, LH - .4, 'accent', .8, 1); else if (l.trim()) g += R(x + 5 + ind * sc, y + .7, Math.min(l.trim().length * sc, pw - 10 - ind * sc), 2.6, 'muted', .42, 1); });
+  });
+  put(el, W, 22 + 36 * LH + 14, g);
+  $('#r2a').textContent = `${s.got.length} / ${s.n}`; $('#ro2a').className = 'ro ' + (s.miss.length ? 'warn' : 'ok'); $('#r2b').textContent = s.extra.length; $('#r2c').textContent = fmt(tok(r.send || r.text) * (r.ks.length ? 1 : 0));
+  const near = r.defs ? s.miss.filter((k) => { const [f, l] = lineOf(k); return r.defs.some((d) => d.file === f && l > d.line && l <= d.end); }) : [];
+  const W2 = $('#why2'); W2.className = 'why' + (s.miss.length ? ' bad' : '');
+  W2.innerHTML = w === 2 ? `<b>地图里没有代码行，只有签名。</b>${qi === 0 ? '签名 start() 看不出里面写着 8080，对这个问题帮不上忙。' : qi === 1 ? '看得到 total 的定义在 price.js，看不到谁调用了它。' : '看到 price.js 里有 total(cart)，就知道该打开哪个文件，答案在它里面。'}`
+    : !r.ks.length ? (w === 1 ? '<b>符号表要先有名字。</b>可以在上面选一个函数名试试。' : '<b>一行都没有。</b>grep 只认字，换一个词再搜。')
+    : s.miss.length ? `<b>漏了 ${s.miss.length} 行：</b>${s.miss.map(esc).join('、')}。${near.length ? '不过它就在交回来的函数里面，打开就能看到。' : w === 0 ? '结果里不会提醒你漏了。' : w === 3 ? '多取几块试试。' : ''}`
+    : s.extra.length ? `<b>都找到了，</b>但混在 ${r.ks.length} 行里，要自己挑出 ${s.n} 行。` : '<b>不多不少。</b>交回来的正好就是要找的。';
+  $('#out2').innerHTML = w === 0 && r.hits.length ? r.hits.map((h) => (QS[qi].ans.includes(key(h.file, h.line)) ? `<span class="add">${hitText([h], o.pat)}</span>` : hitText([h], o.pat))).join('\n') : w === 1 && r.ks.length ? r.ks.map((k) => (QS[qi].ans.includes(k) ? `<span class="add">${esc(textAt([k]))}</span>` : esc(textAt([k])))).join('\n') : esc(r.text);
+  $('#tab2').innerHTML = '<tr><th></th><th>问题一</th><th>问题二</th><th>问题三</th></tr>' + WAY.map((n, i) => `<tr><td>${n}</td>${QS.map((_, j) => `<td${i === w && j === qi ? ' class="on"' : ''}>${cell2(j, i)}</td>`).join('')}</tr>`).join('');
+  refit();
+}
+
+/* =====================================================================
+   03 代码地图与预算
+   ===================================================================== */
+const getR3 = seg('r3', ['PageRank', '被调用次数', '不排序'], 0, () => draw3());
+['b3', 'x3'].forEach((id) => $('#' + id).addEventListener('input', () => draw3()));
+function draw3() {
+  const b = +$('#b3').value, x = +$('#x3').value; $('#b3v').textContent = b; $('#x3v').textContent = x;
+  const repo = x ? { ...CS.REPO, 'report.js': 'const { format } = require("./price.js");\n' + Array.from({ length: x }, (_, i) => `console.log(format(${(i + 1) * 100}));`).join('\n') + '\n' } : CS.REPO;
+  const sym = CS.buildSymbols(repo), mode = ['pr', 'refs', 'file'][getR3()], { S, E, pr } = CS.rankDefs(sym, mode), fit = CS.fitMap(S, b, tok);
+  const a = $('#fig3a'), W = Math.min(wide(a, 560), 560), bw = 92, nr = W < 440, LXa = bw / 2 + 2, RXa = W - bw / 2 - 2, P = nr ? { 'app.js': [LXa, 34], 'order.js': [RXa, 34], 'price.js': [RXa, 134], 'test.js': [LXa, 134], 'report.js': [LXa, 214] } : { 'app.js': [LXa, 34], 'order.js': [W * .5, 34], 'price.js': [RXa, 110], 'test.js': [LXa, 186], 'report.js': [W * .56, 206] };
+  const cnt = {}; E.forEach((e) => { const k = e.src + '|' + e.dst; cnt[k] = (cnt[k] || 0) + e.w; });
+  let g = ''; for (const [k, n] of Object.entries(cnt)) { const [p, q] = k.split('|'), [x1, y1] = P[p], [x2, y2] = P[q]; const dx = x2 - x1, dy = y2 - y1, t = (ox, oy) => Math.min(ox / Math.abs(dx || 1e-9), oy / Math.abs(dy || 1e-9)), t1 = t(bw / 2 + 3, 28), t2 = 1 - t(bw / 2 + 4, 29); g += Ar(x1 + dx * t1, y1 + dy * t1, x1 + dx * t2, y1 + dy * t2, 'fg', 1.8); const mx = x1 + dx * (t1 + t2) / 2, my = y1 + dy * (t1 + t2) / 2; const right = p === 'report.js' || (nr && p === 'order.js'); g += T(mx + (right ? 12 : 0), my + (right ? (nr && p === 'order.js' ? 5 : 18) : p === 'test.js' && !nr ? -12 : -9), `${n} 次`, 'muted', 13, right ? 'start' : 'middle'); }
+  for (const [f, [cx, cy]] of Object.entries(P)) if (repo[f]) g += B(cx - bw / 2, cy - 25, bw, 50, f === 'price.js' ? 'accent' : 'fg', { tint: f === 'price.js' ? 'accent' : null, sw: 1.6, rx: 8 }) + T(cx, cy - 4, f, 'fg', 14.5, 'middle', 'font-weight="600"') + T(cx, cy + 16, pr.rank[f].toFixed(3), 'accent', 14.5, 'middle');
+  put(a, W, nr ? (x ? 246 : 166) : x ? 240 : 218, g);
+  const c = $('#fig3b'), W2 = Math.min(wide(c, 620), 620), rh = 24, val = (s) => (mode === 'refs' ? s.refs : s.pr), mx = Math.max(...S.map(val), 1e-9), bx = W2 * .54, bl = W2 * .16; g = T(2, 14, mode === 'refs' ? '按被别的文件调用的次数' : mode === 'pr' ? '按 PageRank 分数' : '按文件里的顺序', 'muted', 13) + T(W2 - 2, 14, '累计 token', 'muted', 13, 'end'); let y = 22;
+  S.forEach((s, i) => { if (i === fit.k) { g += Ln(2, y + 7, W2 - 92, y + 7, 'warn', 1.8, '5 4') + T(W2 - 2, y + 12, `预算 ${b}`, 'warn', 13.5, 'end'); y += 18; } const on = i < fit.k; g += M(2, y + 16, s.d.sig.replace('function ', ''), on ? 'fg' : 'muted', 12.5) + (val(s) ? R(bx, y + 3, val(s) / mx * bl, 16, 'accent', on ? 1 : .4) : '') + T(bx + bl + (W2 < 420 ? 34 : 46), y + 16, mode === 'refs' ? String(s.refs) : s.pr ? s.pr.toFixed(3) : '0', on && val(s) ? 'accent' : 'muted', 13.5, 'end') + T(W2 - 2, y + 16, String(tok(CS.mapText(S.slice(0, i + 1)))), on ? 'fg' : 'muted', 13.5, 'end'); y += rh; });
+  if (fit.k === S.length) { g += T(W2 - 2, y + 14, `预算 ${b}，全放得下`, 'ok', 13.5, 'end'); y += 20; }
+  put(c, W2, y + 6, g);
+  $('#r3a').textContent = `${fit.k} / ${S.length}`; $('#r3b').textContent = fit.tok; $('#r3c').textContent = fmt(tok(CS.wholeText(repo))); $('#r3d').textContent = fit.k < S.length ? S[fit.k].d.name : '没有';
+  $('#map3').textContent = fit.text || '（预算太小，一行也放不下）'; refit();
+}
+
+/* =====================================================================
+   04 三条路线的累计 token（RT 由 toy.py 写入，和正文同一次计算）
+   ===================================================================== */
+const getB4 = seg('b4', ['1,000', '4,000', '不限'], 0, () => draw4()); ['n4', 'h4'].forEach((id) => $('#' + id).addEventListener('input', () => draw4()));
+$('#t4').textContent = `边搜边读 ${fmt(RT.grepSum)}，先给地图 ${fmt(2 * (RT.fix + RT.map) + RT.mapRead)}，整仓塞进去 ${fmt(RT.fix + RT.whole)}`;
+const PER4 = RT.whole / 5, MPF = RT.map / 5, HIT4 = RT.hit;
+const cost4 = (n, h, bud) => { const ex = (n - 5) / 100 * h * HIT4, m = Math.min(MPF * n, bud); return { grep: RT.grepSum + 2 * ex, grepMax: RT.grepLast + ex, map: 2 * (RT.fix + m) + RT.mapRead, whole: RT.fix + PER4 * n }; };
+function draw4() {
+  const n = Math.round(5 * 10 ** (+$('#n4').value / 20)), h = +$('#h4').value, bud = [1000, 4000, Infinity][getB4()]; $('#n4v').textContent = fmt(n); $('#h4v').textContent = h;
+  const el = $('#fig4'), W = wide(el, 900), H = 300, LX = 46, RX = W < 560 ? 14 : 110, TY = 12, BY = 40, lx = (v) => LX + (Math.log10(v / 5) / 4) * (W - LX - RX), ly = (v) => TY + (1 - (Math.log10(Math.max(v, 500)) - Math.log10(500)) / (Math.log10(1e7) - Math.log10(500))) * (H - TY - BY); let g = '';
+  for (const [v, l] of [[1e3, '1K'], [1e4, '10K'], [1e5, '100K'], [1e6, '1M'], [1e7, '10M']]) g += Ln(LX, ly(v), W - RX, ly(v), 'line', 1) + T(LX - 6, ly(v) + 4.5, l, 'muted', 12.5, 'end');
+  for (const v of [5, 50, 500, 5000, 50000]) g += Ln(lx(v), H - BY, lx(v), H - BY + 5, 'muted', 1) + T(lx(v), H - BY + 19, fmt(v), 'muted', 12.5, v === 50000 && W < 560 ? 'end' : 'middle');
+  g += T((LX + W - RX) / 2, H - 5, '仓库里的文件数', 'muted', 13, 'middle');
+  const lab = { grep: ['边搜边读', 'accent'], map: ['先给地图', 'ok'], whole: ['整仓塞进去', 'warn'] }, ends = [];
+  for (const k of ['whole', 'grep', 'map']) { let d = ''; for (let i = 0; i <= 80; i++) { const v = 5 * 10 ** (i / 20); d += `${i ? 'L' : 'M'}${lx(v).toFixed(1)} ${ly(cost4(v, h, bud)[k]).toFixed(1)}`; } g += `<path d="${d}" fill="none" stroke="${V(lab[k][1])}" stroke-width="2.6"/>`; ends.push([k, ly(cost4(50000, h, bud)[k])]); }
+  if (RX > 60) { ends.sort((a, b) => a[1] - b[1]); for (let i = 1; i < 3; i++) if (ends[i][1] - ends[i - 1][1] < 18) ends[i][1] = ends[i - 1][1] + 18; for (const [k, y] of ends) g += T(W - RX + 8, y + 5, lab[k][0], lab[k][1], 14); }
+  const c = cost4(n, h, bud); g += Ln(lx(n), TY, lx(n), H - BY, 'fg', 1.4, '4 4'); for (const k of ['whole', 'grep', 'map']) g += `<circle cx="${lx(n).toFixed(1)}" cy="${ly(c[k]).toFixed(1)}" r="5" fill="${V(lab[k][1])}"/>`;
+  put(el, W, H, g);
+  $('#r4a').textContent = fmt(c.grep); $('#r4b').textContent = fmt(c.map); $('#r4c').textContent = fmt(c.whole);
+  let x = 0; for (let v = 5; v <= 50000; v++) { const q = cost4(v, h, bud); if (q.whole > q.grep) { x = v; break; } } $('#r4d').textContent = x ? `第 ${fmt(x)} 个` : '一直更省';
+  const best = Object.entries({ grep: c.grep, map: c.map, whole: c.whole }).sort((a, b) => a[1] - b[1])[0][0], over = []; if (c.whole > 1e6) over.push('整仓塞进去'); if (c.grepMax > 1e6) over.push('边搜边读'); if (RT.fix + Math.min(MPF * n, bud) > 1e6) over.push('不限预算的地图');
+  $('#why4').className = 'why' + (over.length ? ' bad' : ''); $('#why4').innerHTML = `<b>${fmt(n)} 个文件时，最省的是「${lab[best][0]}」。</b>${over.length ? over.join('、') + '单次请求就超过 1M 个 token，装不进 1M 的窗口。' : h && n > 5 ? `搜 200 会多带回约 ${fmt((n - 5) / 100 * h)} 行，后两次请求都要带着它们。` : ''}`;
+}
+
+/* =====================================================================
+   05 哈希树与旧索引
+   ===================================================================== */
+const PJ = CS.REPO['price.js'], FM = PJ.slice(PJ.indexOf('function format'), PJ.indexOf('module.exports'));
+const EDITS = [
+  ['加运费参数', { 'price.js': CS.SHIP }, 'ship', 3],
+  ['只挪动 format', { 'price.js': PJ.replace(FM, '').replace('function total', FM + 'function total') }, 'format', 3],
+  ['改一句注释', { 'order.js': CS.REPO['order.js'].replace('// 下单。total 由 price.js 算，这里只管存', '// 下单。算价在 price.js，这里只管存') }, '算价在', 2],
+  ['加一个函数', { 'price.js': PJ.replace('module.exports', 'function points(cart) {\n  return Math.floor(total(cart) / 10);\n}\n\nmodule.exports').replace('format };', 'format, points };') }, 'points', 3],
+  ['还没有改', {}, 'total', 3]
+];
+let repo5 = { ...CS.REPO, ...EDITS[0][1] };
+const getE5 = seg('e5', EDITS.map((e) => e[0]), 0, () => { const e = EDITS[getE5()]; repo5 = { ...CS.REPO, ...e[1] }; $('#q5').value = e[2]; getF5.set(e[3]); });
+const getF5 = seg('f5', FN, 3, () => { $('#ed5').value = repo5[FN[getF5()]]; draw5(); });
+$('#ed5').value = repo5['price.js'];
+$('#ed5').addEventListener('input', () => { repo5 = { ...repo5, [FN[getF5()]]: $('#ed5').value }; draw5(); }); $('#q5').addEventListener('input', () => draw5());
+const TREE0 = CS.hashTree(CS.REPO), IDX0 = CS.buildIndex(CS.REPO), GR0 = Object.fromEntries(FN.map((f) => [f, new Set(CS.grams(CS.REPO[f]))]));
+function draw5() {
+  const A = TREE0, Bt = CS.hashTree(repo5), d = CS.diffTree(A, Bt), total = Bt.files.reduce((a, f) => a + f.kids.length, 0), focus = d.files.includes(FN[getF5()]) ? FN[getF5()] : d.files[0] || FN[getF5()];
+  const el = $('#fig5'), W = wide(el, 900), sm = W < 560, cw = W / 5, bw = Math.min(cw - 6, 128), fs = sm ? 11.5 : 14, hs = sm ? 10.5 : 13, s7 = (h) => h.slice(0, 7); let g = '';
+  const node = (cx, y, w, name, h, ch) => B(cx - w / 2, y, w, 44, ch ? 'warn' : 'ok', { tint: ch ? 'warn' : null, sw: ch ? 2.2 : 1.4, rx: 7 }) + T(cx, y + 18, name, 'fg', fs, 'middle') + M(cx, y + 36, s7(h), ch ? 'warn' : 'ok', hs, 'middle');
+  const files = Bt.files.map((f, i) => ({ ...f, cx: (i + .5) * cw, ch: d.files.includes(f.file) })), fo = files.find((f) => f.file === focus), n = fo.kids.length, per = Math.min(n, sm ? 4 : 7), rows = Math.ceil(n / per);
+  for (const f of files) g += Ln(W / 2, 48, f.cx, 78, f.ch ? 'warn' : 'line', f.ch ? 2.2 : 1.4);
+  const kp = fo.kids.map((k, i) => { const r = Math.floor(i / per), inRow = r === rows - 1 ? n - r * per : per, w = W / per; return { ...k, cx: W / 2 + (i % per - (inRow - 1) / 2) * w, y: 196 + r * 58, w: Math.min(w - 6, 128), ch: d.chunks.includes(`${focus} ${k.name}`) }; });
+  for (const k of kp) if (k.y === 196) g += Ln(fo.cx, 122, k.cx, 196, k.ch ? 'warn' : 'line', k.ch ? 2.2 : 1.4);
+  g += node(W / 2, 4, 130, '整个仓库', Bt.h, d.root); for (const f of files) g += node(f.cx, 78, bw, short(f.file, W), f.h, f.ch) + (f.file === focus ? '' : T(f.cx, 138, `${f.kids.length} 块`, 'muted', 13, 'middle'));
+  for (const k of kp) g += node(k.cx, k.y, k.w, k.name.length > 11 && sm ? k.name.slice(0, 10) + '…' : k.name, k.h, k.ch);
+  put(el, W, 196 + rows * 58 - 8, g);
+  let add = 0, del = 0; for (const f of d.files) { const b = new Set(CS.grams(repo5[f])); for (const x of b) if (!GR0[f].has(x)) add++; for (const x of GR0[f]) if (!b.has(x)) del++; }
+  $('#r5a').textContent = `${d.chunks.length} / ${total}`; $('#r5b').textContent = d.cmp; $('#r5c').textContent = `${d.files.length} / 5`; $('#r5d').textContent = `${add} / ${del}`;
+  const q = $('#q5').value, o = CS.searchIndex(repo5, IDX0, q), nw = CS.searchIndex(repo5, CS.buildIndex(repo5), q), show = (r) => (q && r.hits.length ? hitText(r.hits.slice(0, 20), q, 'ok') : '没有匹配') + (r.fake.length && !r.short ? `\n（多打开了 ${r.fake.map(esc).join('、')}，核对后剔掉）` : '');
+  $('#old5').innerHTML = show(o); $('#new5').innerHTML = show(nw);
+  const lost = nw.hits.length - o.hits.length; $('#why5').className = 'why' + (lost > 0 ? ' bad' : ''); $('#why5').innerHTML = !q ? '<b>先输入要搜的词。</b>' : lost > 0 ? `<b>旧索引漏了 ${lost} 行。</b>改动里新出现的片段在旧名单里没有，文件根本没被打开。` : o.fake.length > nw.fake.length ? '<b>旧索引只是白读了一次。</b>名单里多出来的文件，核对时剔掉了，结果没有错。' : nw.hits.length ? '<b>两份结果一样。</b>有这个词的文件，在旧名单里都还查得到，这次没有受影响。' : '<b>两份结果一样，</b>都没有匹配。';
+  refit();
+}
+
+function all() { draw1(); draw2(); draw3(); draw4(); draw5(); }
+let lastW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 4) { lastW = innerWidth; all(); } });
+load2(); all(); onTK();
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
