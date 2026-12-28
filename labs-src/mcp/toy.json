@@ -1,0 +1,33 @@
+{
+ "lines": {
+  "new": [
+   "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lab-host\",\"version\":\"1.0.0\"},\"io.modelcontextprotocol/clientCapabilities\":{}}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resultType\":\"complete\",\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{},\"resources\":{},\"prompts\":{}},\"instructions\":\"查询城市当前的天气。能查的城市见 weather://cities。\",\"ttlMs\":3600000,\"cacheScope\":\"public\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"weather\",\"version\":\"0.1.0\"}}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lab-host\",\"version\":\"1.0.0\"},\"io.modelcontextprotocol/clientCapabilities\":{}}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"resultType\":\"complete\",\"tools\":[{\"name\":\"get_weather\",\"title\":\"查天气\",\"description\":\"查询某个城市当前的天气，返回温度、天气现象和湿度。city 用中文城市名。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"description\":\"城市名，例如 北京\"}},\"required\":[\"city\"]},\"annotations\":{\"readOnlyHint\":true}}],\"ttlMs\":300000,\"cacheScope\":\"public\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"weather\",\"version\":\"0.1.0\"}}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_weather\",\"arguments\":{\"city\":\"上海\"},\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lab-host\",\"version\":\"1.0.0\"},\"io.modelcontextprotocol/clientCapabilities\":{}}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"city\\\": \\\"上海\\\", \\\"temperature\\\": 24, \\\"unit\\\": \\\"C\\\", \\\"condition\\\": \\\"多云\\\", \\\"humidity\\\": 71}\"}],\"isError\":false,\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"weather\",\"version\":\"0.1.0\"}}}}"
+  ],
+  "old": [
+   "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"lab-host\",\"version\":\"1.0.0\"}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{},\"resources\":{},\"prompts\":{}},\"serverInfo\":{\"name\":\"weather\",\"version\":\"0.1.0\"},\"instructions\":\"查询城市当前的天气。能查的城市见 weather://cities。\"}}",
+   "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+   "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"get_weather\",\"title\":\"查天气\",\"description\":\"查询某个城市当前的天气，返回温度、天气现象和湿度。city 用中文城市名。\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"description\":\"城市名，例如 北京\"}},\"required\":[\"city\"]},\"annotations\":{\"readOnlyHint\":true}}]}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_weather\",\"arguments\":{\"city\":\"上海\"}}}",
+   "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"city\\\": \\\"上海\\\", \\\"temperature\\\": 24, \\\"unit\\\": \\\"C\\\", \\\"condition\\\": \\\"多云\\\", \\\"humidity\\\": 71}\"}],\"isError\":false}}"
+  ]
+ },
+ "tokens": {
+  "tool": 64,
+  "use": 39,
+  "result": 31,
+  "meta": 48,
+  "q3": 81,
+  "ques": 5
+ },
+ "bytes": {
+  "handshake": 472,
+  "meta": 188
+ }
+}
