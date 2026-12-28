@@ -200,8 +200,8 @@ function trips(files) {
 }
 
 /* ———— 谁能打开：从访问者的地址栏一路走到程序 ———— */
-const NAMES = { 'localhost': '127.0.0.1', 'example.com': '203.0.113.10' };
-const HOMEIP = '203.0.113.7', SRVIP = '203.0.113.10', MEIP = '192.168.1.10', CHENIP = '192.168.1.23';
+const NAMES = { 'localhost': '127.0.0.1', 'example.com': '198.51.100.25' };
+const HOMEIP = '203.0.113.7', SRVIP = '198.51.100.25', MEIP = '192.168.1.10', CHENIP = '192.168.1.23';
 const PC = { me: '你的电脑', wifi: '小陈的电脑', out: '小陈的电脑', server: '服务器' };
 /* who: me 你自己 / wifi 同一个 Wi-Fi / out 外面；where: me 程序在你的电脑 / server 在服务器；listen: 监听的地址；lport: 监听的端口 */
 function reach(who, url, where, listen, lport = 3000) {

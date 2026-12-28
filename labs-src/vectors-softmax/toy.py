@@ -1,6 +1,6 @@
 """「向量、矩阵乘法与 softmax」一讲的贯穿算例：文章分镜图、文中数字与实验页共用这组数。
-这组数和下一讲（注意力，labs-src/attention-qkv/toy.py）完全相同：同样 4 个 token、同样的 x、W_Q、W_K，
-所以读者在下一讲会再次见到这里算出的 (1.0, −0.6)、1.6 / 0.48 / 0.08 / 1.0 和 47.8 %。
+这组数和注意力那一讲（labs-src/attention-qkv/toy.py）完全相同：同样 4 个 token、同样的 x、W_Q、W_K，
+所以读者在那一讲会再次见到这里算出的 (1.0, −0.6)、1.6 / 0.48 / 0.08 / 1.0 和 47.8 %。
 运行：python3 labs-src/vectors-softmax/toy.py
   → 生成 src/content/blog/vectors-softmax.md（把 article.src.md 里的 {{figN}} 与 {{n:名字}} 填好）
   → 写出 labs-src/vectors-softmax/toy.json（实验页开头的 TOY 常量抄自这里）

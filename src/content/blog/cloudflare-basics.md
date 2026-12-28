@@ -25,7 +25,7 @@ Cloudflare 是一张覆盖全球 300 多个城市的网络，它**站在网站�
 
 ## 贯穿的例子：一个个人小网站
 
-网站的域名是 `example.com`，打开首页要拿到三样东西：
+还是 HTTP 和数据库那两讲的留言网站，域名是 `example.com`。打开首页要拿到三样东西：
 
 | 内容 | 地址 | 大小 | 谁来看都一样吗 |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Cloudflare 是一张覆盖全球 300 多个城市的网络，它**站在网站�
 | 一张照片 | `/photo.jpg` | 400 KB | 一样 |
 | 留言列表 | `/api/messages` | 2 KB | 随时有新留言，每次都要现查 |
 
-前两样叫**静态内容**：是一个写好的文件，谁来要都给同一份。第三样叫**动态内容**：由一段程序现场生成，这里是去数据库里查最新的 20 条留言。这个区别后面会一直用到。
+前两样叫**静态内容**：是一个写好的文件，谁来要都给同一份。第三样叫**动态内容**：由一段程序现场生成，这里是去数据库里查最新的 20 条留言，也就是 HTTP 那一讲里取留言的那个接口。这个区别后面会一直用到。
 
 网站跑在你租的一台服务器上，机器在洛杉矶。内容真正所在的这台服务器，叫**源站**（origin）。访问者在合肥。每天有 10,000 次访问，一次访问就是打开一次首页，把三样东西都拿到。文件大小和访问量都是为了好算而设的示意数字。
 
@@ -121,9 +121,9 @@ DNS 是互联网的查号台：你问「`example.com` 的 IP 是多少」，它�
 
 | 类型 | 名称 | 内容 | 代理状态 |
 | --- | --- | --- | --- |
-| A | `example.com` | `203.0.113.10`（源站的 IP） | 仅 DNS（灰色云） |
+| A | `example.com` | `198.51.100.25`（源站的 IP） | 仅 DNS（灰色云） |
 
-从此有人问这个域名，由 Cloudflare 回答：`203.0.113.10`。浏览器拿到的还是源站的 IP，于是照旧直接连到洛杉矶。
+从此有人问这个域名，由 Cloudflare 回答：`198.51.100.25`。浏览器拿到的还是源站的 IP，于是照旧直接连到洛杉矶。
 
 三个数变了吗？**都没变**：还是 708 ms、30,000 个请求、\$2.39。变的只是「由谁来回答」。
 
@@ -133,11 +133,11 @@ DNS 是互联网的查号台：你问「`example.com` 的 IP 是多少」，它�
 
 ### 同一条记录，换一种回答
 
-每条记录旁边有一朵云的图标。点一下，灰色变成橙色，状态从「仅 DNS」变成「代理」。记录里写的 `203.0.113.10` 一个字没改，变的是 Cloudflare 对外的回答：它不再说出源站的 IP，而是报上**自己的** IP。
+每条记录旁边有一朵云的图标。点一下，灰色变成橙色，状态从「仅 DNS」变成「代理」。记录里写的 `198.51.100.25` 一个字没改，变的是 Cloudflare 对外的回答：它不再说出源站的 IP，而是报上**自己的** IP。
 
 <figure class="fig">
 <svg viewBox="0 0 480 222" role="img" aria-label="同一条 DNS 记录在灰色云和橙色云下的两种回答">
-<path d="M14 21 a6 6 0 0 1 1 -11.6 a8 8 0 0 1 15 -1.6 a6.6 6.6 0 0 1 4 13.2 z" style="fill:var(--muted)"/><text x="44.0" y="22.0" font-size="15" text-anchor="start" font-weight="700" style="fill:var(--fg)">灰色云：仅 DNS</text><text x="16.0" y="48.0" font-size="15" text-anchor="start" style="fill:var(--muted)">DNS 回答：</text><text x="104.0" y="48.0" font-size="15" text-anchor="start" style="fill:var(--warn)">203.0.113.10（源站的 IP）</text><rect x="12.0" y="62.0" width="84.0" height="34.0" rx="7" style="stroke:var(--fg);stroke-width:1.8;fill:none"/><text x="54.0" y="84.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--fg)">访问者</text><line x1="98.0" y1="79.0" x2="370.0" y2="79.0" style="stroke:var(--warn);stroke-width:2.2;fill:none"/><path d="M378.0 79.0 L368.9 83.1 L368.9 74.9 z" style="fill:var(--warn)"/><rect x="380.0" y="62.0" width="84.0" height="34.0" rx="7" style="stroke:var(--warn);stroke-width:1.8;fill:none"/><text x="422.0" y="84.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--warn)">源站</text><path d="M14 139 a6 6 0 0 1 1 -11.6 a8 8 0 0 1 15 -1.6 a6.6 6.6 0 0 1 4 13.2 z" style="fill:var(--warn)"/><text x="44.0" y="140.0" font-size="15" text-anchor="start" font-weight="700" style="fill:var(--fg)">橙色云：代理</text><text x="16.0" y="166.0" font-size="15" text-anchor="start" style="fill:var(--muted)">DNS 回答：</text><text x="104.0" y="166.0" font-size="15" text-anchor="start" style="fill:var(--accent)">104.16.1.1（Cloudflare 的 IP）</text><rect x="12.0" y="180.0" width="84.0" height="34.0" rx="7" style="stroke:var(--fg);stroke-width:1.8;fill:none"/><text x="54.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--fg)">访问者</text><line x1="98.0" y1="197.0" x2="150.0" y2="197.0" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M158.0 197.0 L148.9 201.1 L148.9 192.9 z" style="fill:var(--accent)"/><rect x="160.0" y="180.0" width="140.0" height="34.0" rx="7" style="stroke:var(--accent);stroke-width:1.8;fill:none"/><text x="230.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Cloudflare 节点</text><line x1="302.0" y1="197.0" x2="370.0" y2="197.0" style="stroke:var(--warn);stroke-width:2.2;fill:none"/><path d="M378.0 197.0 L368.9 201.1 L368.9 192.9 z" style="fill:var(--warn)"/><rect x="380.0" y="180.0" width="84.0" height="34.0" rx="7" style="stroke:var(--warn);stroke-width:1.8;fill:none"/><text x="422.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--warn)">源站</text>
+<path d="M14 21 a6 6 0 0 1 1 -11.6 a8 8 0 0 1 15 -1.6 a6.6 6.6 0 0 1 4 13.2 z" style="fill:var(--muted)"/><text x="44.0" y="22.0" font-size="15" text-anchor="start" font-weight="700" style="fill:var(--fg)">灰色云：仅 DNS</text><text x="16.0" y="48.0" font-size="15" text-anchor="start" style="fill:var(--muted)">DNS 回答：</text><text x="104.0" y="48.0" font-size="15" text-anchor="start" style="fill:var(--warn)">198.51.100.25（源站的 IP）</text><rect x="12.0" y="62.0" width="84.0" height="34.0" rx="7" style="stroke:var(--fg);stroke-width:1.8;fill:none"/><text x="54.0" y="84.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--fg)">访问者</text><line x1="98.0" y1="79.0" x2="370.0" y2="79.0" style="stroke:var(--warn);stroke-width:2.2;fill:none"/><path d="M378.0 79.0 L368.9 83.1 L368.9 74.9 z" style="fill:var(--warn)"/><rect x="380.0" y="62.0" width="84.0" height="34.0" rx="7" style="stroke:var(--warn);stroke-width:1.8;fill:none"/><text x="422.0" y="84.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--warn)">源站</text><path d="M14 139 a6 6 0 0 1 1 -11.6 a8 8 0 0 1 15 -1.6 a6.6 6.6 0 0 1 4 13.2 z" style="fill:var(--warn)"/><text x="44.0" y="140.0" font-size="15" text-anchor="start" font-weight="700" style="fill:var(--fg)">橙色云：代理</text><text x="16.0" y="166.0" font-size="15" text-anchor="start" style="fill:var(--muted)">DNS 回答：</text><text x="104.0" y="166.0" font-size="15" text-anchor="start" style="fill:var(--accent)">104.16.1.1（Cloudflare 的 IP）</text><rect x="12.0" y="180.0" width="84.0" height="34.0" rx="7" style="stroke:var(--fg);stroke-width:1.8;fill:none"/><text x="54.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--fg)">访问者</text><line x1="98.0" y1="197.0" x2="150.0" y2="197.0" style="stroke:var(--accent);stroke-width:2.2;fill:none"/><path d="M158.0 197.0 L148.9 201.1 L148.9 192.9 z" style="fill:var(--accent)"/><rect x="160.0" y="180.0" width="140.0" height="34.0" rx="7" style="stroke:var(--accent);stroke-width:1.8;fill:none"/><text x="230.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Cloudflare 节点</text><line x1="302.0" y1="197.0" x2="370.0" y2="197.0" style="stroke:var(--warn);stroke-width:2.2;fill:none"/><path d="M378.0 197.0 L368.9 201.1 L368.9 192.9 z" style="fill:var(--warn)"/><rect x="380.0" y="180.0" width="84.0" height="34.0" rx="7" style="stroke:var(--warn);stroke-width:1.8;fill:none"/><text x="422.0" y="202.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--warn)">源站</text>
 </svg>
 <figcaption>图 3　同一条记录，两种回答。灰色云说出源站的 IP，访问者直接过去；橙色云说出 Cloudflare 的 IP，访问者先到节点。</figcaption>
 </figure>
@@ -404,7 +404,7 @@ $$
 
 节点怎么知道哪些请求该交给它？你再填一条**路由**：凡是 `example.com/api/messages` 的请求，都交给这个 Worker。首页和照片不在这条路由里，照旧走缓存。
 
-程序搬走了，数据也得跟着搬。**D1** 是 Cloudflare 提供的数据库，用 SQL（查询表格数据的通用语言）查询，和服务器上常用的数据库用法相近。它和 Workers 不同，主库只有一处，不是每个节点都有。你建库时可以指定大致的区域（比如亚太），具体在哪个城市由 Cloudflare 定。这里假设在东京。
+程序搬走了，数据也得跟着搬。**D1** 是 Cloudflare 提供的数据库，用上一讲学过的 SQL 查询，和服务器上常用的数据库用法相近。它和 Workers 不同，主库只有一处，不是每个节点都有。你建库时可以指定大致的区域（比如亚太），具体在哪个城市由 Cloudflare 定。这里假设在东京。
 
 取留言的接口搬过去之后，代码是这样：
 
@@ -422,14 +422,14 @@ export default {
 };
 ```
 
-中间那句 SQL 的意思是：从 `messages` 表里取名字和内容，按编号从新到旧排，只要前 20 条。
+中间那句 SQL 就是上一讲取「最新的两条」的那一句，只是把 2 换成了 20：从 `messages` 表里取名字和内容，按编号从新到旧排，只要前 20 条。
 
 浏览器收到的和以前一模一样（这里只列前两条）：
 
 ```json
 [
-  {"name": "小林", "body": "照片拍得真好！"},
-  {"name": "小陈", "body": "求拍摄地点"}
+  {"name": "阿敏", "body": "等更新"},
+  {"name": "小陈", "body": "周末去过了，很值"}
 ]
 ```
 
@@ -472,7 +472,7 @@ $$
 
 Workers 免费版每天能处理 100,000 个请求。我们每天 10,000 个留言请求，够用；取静态文件不计入请求数。
 
-D1 按「读了多少行」计。`id` 是这张表的主键，数据库能直接从最后一条往回数，所以一次只读 20 行（要是按一个没建索引（事先排好的目录）的列来排，就得先把整张表读一遍，每一行都算）。一天 $10{,}000 \times 20 = 200{,}000$ 行，是免费额度 5,000,000 行的 4%。所以现在的费用是 **\$0**。
+D1 按「读了多少行」计。`id` 是这张表的主键，数据库能直接从最后一条往回数，所以一次只读 20 行（要是按一个没建索引的列来排，就得先把整张表读一遍，每一行都算，上一讲算过这笔账）。一天 $10{,}000 \times 20 = 200{,}000$ 行，是免费额度 5,000,000 行的 4%。所以现在的费用是 **\$0**。
 
 访问量涨到 50 倍，每天 500,000 个请求，超过了免费额度，要换付费版，每月 \$5 起。一个月 15 M 个请求（M 是百万）：
 
@@ -551,7 +551,7 @@ $100{,}000 \div 7 \approx 14{,}285.7$，所以最多撑住 14,285 次访问。�
 
 ## 二、应用安全：让网站不被打
 
-网站一公开，就会遇到三类威胁：用**流量**压垮你（DDoS）、用**恶意内容**攻破你（SQL 注入：把数据库命令混在输入里；XSS：往页面里塞恶意脚本）、用**机器人**薅羊毛（刷接口、抓数据、拿泄露的密码挨个试登录）。模块正好对应这三层。
+网站一公开，就会遇到三类威胁：用**流量**压垮你（DDoS）、用**恶意内容**攻破你（上一讲的 SQL 注入；还有 XSS：往页面里塞恶意脚本）、用**机器人**薅羊毛（刷接口、抓数据、拿泄露的密码挨个试登录）。模块正好对应这三层。
 
 | 威胁 | 模块 | 做什么 | 免费版 |
 | --- | --- | --- | --- |
@@ -588,7 +588,7 @@ http.user_agent contains "Googlebot"
 http.request.uri.path eq "/login"
 ```
 
-「托管规则」是 Cloudflare 的安全团队替你写好、持续更新的规则，用来认出各种攻击写法。比如有人在留言框里填 `'); DROP TABLE messages; --`，想让数据库把这段文字当命令执行、删掉整张表，这叫 SQL 注入，完整的托管规则集里就有专门认这类写法的规则。不过规则是外面的一层网，你自己的代码也要用参数化查询（把用户填的东西只当数据，绝不当命令执行），不能只靠它。
+「托管规则」是 Cloudflare 的安全团队替你写好、持续更新的规则，用来认出各种攻击写法。比如有人在留言框里填 `'); DROP TABLE messages; --`，想让数据库把这段文字当命令执行、删掉整张表，这就是 SQL 注入，完整的托管规则集里就有专门认这类写法的规则。不过规则是外面的一层网，你自己的代码也要用上一讲的参数化查询，不能只靠它。
 
 ### SSL/TLS 的几种模式：新手最常踩的坑
 
@@ -749,7 +749,7 @@ cd my-worker && cf deploy
 
 ### Tunnel + Access：最值得学的组合
 
-接着我们的例子。留言需要审核，你写了一个管理后台，跑在家里的电脑上，地址是 `localhost:8080`。你想在外面也能打开它，但家里没有公网 IP，也不想让全世界都能打开。
+接着我们的例子。留言需要审核，你写了一个管理后台，跑在家里的电脑上，地址是 `localhost:8080`（`localhost` 的意思是「这台电脑自己」，所以只有坐在这台电脑前才打得开，下一讲细讲）。你想在外面也能打开它，但家里没有公网 IP，也不想让全世界都能打开。
 
 先看难在哪：
 
@@ -952,9 +952,9 @@ $$
 
 ## 和前后两讲的关系
 
-上一讲讲了 Git 和 GitHub。把仓库连到 Cloudflare，每次 `git push` 之后，它就自动拉代码、构建、发布到全球节点，这个课程网站就是这样更新的。再往前的网络那一讲给了我们「来回时间 × 来回次数」这把尺子，这一讲的每一步都是在用它量。
+上一讲讲了数据库内部怎么查得快、怎么不丢，这一讲把同一个留言网站的数据放进 D1，挪到离访问者近的地方。Git 那一讲的仓库也接上了：把它连到 Cloudflare，每次 `git push` 之后，Cloudflare 就自动拉代码、构建、发布到全球节点，这个课程网站就是这样更新的。网络那一讲给了我们「来回时间 × 来回次数」这把尺子，这一讲的每一步都是在用它量。
 
-下一讲讲 Claude Code、Codex 这类工具怎样直接在你的项目里写代码。有了 AI 写、Git 存、Cloudflare 发布这三样，一个人就能把一个想法做成能打开的网站。
+下一讲讲部署：代码从你的电脑走到线上，中间到底经过哪几步，密钥放在哪，换版本时正在访问的人怎么办，发坏了怎么退回。
 
 ## 延伸阅读
 

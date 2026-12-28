@@ -465,8 +465,8 @@ function trips(files) {
 }
 
 /* ———— 谁能打开：从访问者的地址栏一路走到程序 ———— */
-const NAMES = { 'localhost': '127.0.0.1', 'example.com': '203.0.113.10' };
-const HOMEIP = '203.0.113.7', SRVIP = '203.0.113.10', MEIP = '192.168.1.10', CHENIP = '192.168.1.23';
+const NAMES = { 'localhost': '127.0.0.1', 'example.com': '198.51.100.25' };
+const HOMEIP = '203.0.113.7', SRVIP = '198.51.100.25', MEIP = '192.168.1.10', CHENIP = '192.168.1.23';
 const PC = { me: '你的电脑', wifi: '小陈的电脑', out: '小陈的电脑', server: '服务器' };
 /* who: me 你自己 / wifi 同一个 Wi-Fi / out 外面；where: me 程序在你的电脑 / server 在服务器；listen: 监听的地址；lport: 监听的端口 */
 function reach(who, url, where, listen, lport = 3000) {
@@ -612,10 +612,10 @@ function draw1() {
   const res = Object.fromEntries(WHO.map(([k]) => [k, reach(k, st1.url[k], st1.where, st1.listen, st1.port)]));
   for (const [k] of WHO) { const i = $('#u1' + k); if (document.activeElement !== i) i.value = st1.url[k]; $('#o1' + k).innerHTML = res[k].steps.map((s) => `<li${s.ok ? '' : ' class="no"'}>${esc(s.t)}</li>`).join(''); }
   const n = WHO.filter(([k]) => res[k].ok).length; setro('#r1a', `${n} 个`, n === 3 ? 'ok' : n ? '' : 'warn');
-  const nw = narrow(), W = nw ? 340 : 720, H = nw ? 372 : 262;
+  const nw = narrow(), W = nw ? 340 : 720, H = nw ? 384 : 262;
   /* 每台机器的方框 [x, y, w, h, 名字, 地址] */
-  const M = nw ? { me: [14, 34, 148, 82, '你的电脑', '192.168.1.10'], wifi: [178, 34, 148, 82, '小陈，在你家', '192.168.1.23'], router: [90, 150, 160, 42, '路由器', '203.0.113.7'], out: [14, 276, 148, 82, '小陈，自己家', ''], server: [178, 276, 148, 82, '服务器', '203.0.113.10'], net: [170, 238, 0, 0] }
-    : { me: [24, 38, 168, 84, '你的电脑', '192.168.1.10'], wifi: [24, 146, 168, 84, '小陈，在你家', '192.168.1.23'], router: [250, 104, 116, 60, '路由器', '203.0.113.7'], out: [452, 154, 168, 84, '小陈，自己家', ''], server: [534, 24, 168, 84, '服务器', '203.0.113.10'], net: [430, 134, 0, 0] };
+  const M = nw ? { me: [14, 34, 148, 82, '你的电脑', '192.168.1.10'], wifi: [178, 34, 148, 82, '小陈，在你家', '192.168.1.23'], router: [90, 150, 160, 42, '路由器', '203.0.113.7'], out: [14, 276, 148, 82, '小陈，自己家', ''], server: [178, 276, 148, 82, '服务器', '198.51.100.25'], net: [170, 238, 0, 0] }
+    : { me: [24, 38, 168, 84, '你的电脑', '192.168.1.10'], wifi: [24, 146, 168, 84, '小陈，在你家', '192.168.1.23'], router: [250, 104, 116, 60, '路由器', '203.0.113.7'], out: [452, 154, 168, 84, '小陈，自己家', ''], server: [534, 24, 168, 84, '服务器', '198.51.100.25'], net: [430, 134, 0, 0] };
   let g = nw ? Bx(4, 8, 332, 196, 'line', 1.4, 12) + T(14, 26, '你家的 Wi-Fi', 'muted', 14) : Bx(8, 8, 372, 246, 'line', 1.4, 12) + T(20, 28, '你家的 Wi-Fi', 'muted', 14);
   for (const k of ['me', 'wifi', 'router', 'out', 'server']) {
     const [x, y, w, h, nm, ip] = M[k]; g += Bx(x, y, w, h, 'fg', 1.4, 8);

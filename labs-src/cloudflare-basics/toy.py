@@ -197,7 +197,7 @@ def panel(y, col, title, ans, acol, via):
     if via: s += arrow(98, y + 77, 158, y + 77, 'accent') + node(160, y + 60, 140, 34, 'Cloudflare 节点', 'accent') + arrow(302, y + 77, 378, y + 77, 'warn')
     else: s += arrow(98, y + 77, 378, y + 77, 'warn')
     return s + node(380, y + 60, 84, 34, '源站', 'warn')
-b = panel(2, 'muted', '灰色云：仅 DNS', '203.0.113.10（源站的 IP）', 'warn', False) + panel(120, 'warn', '橙色云：代理', '104.16.1.1（Cloudflare 的 IP）', 'accent', True)
+b = panel(2, 'muted', '灰色云：仅 DNS', '198.51.100.25（源站的 IP）', 'warn', False) + panel(120, 'warn', '橙色云：代理', '104.16.1.1（Cloudflare 的 IP）', 'accent', True)
 fig('cloud', 222, '同一条 DNS 记录在灰色云和橙色云下的两种回答', b, '同一条记录，两种回答。灰色云说出源站的 IP，访问者直接过去；橙色云说出 Cloudflare 的 IP，访问者先到节点。')
 
 # ———— 节点上的三站 ————
