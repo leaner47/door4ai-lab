@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<title>Muon 实验室</title>
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe3;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3b2c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3b2c; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+.eq{margin:14px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label,.ctrl .lb{color:var(--muted);white-space:nowrap}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.6em}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media (max-width:640px){.two,.three{grid-template-columns:1fr}#tab5 table{font-size:12.5px}#tab5 th,#tab5 td{padding:7px 1px}#tab5 th{font-size:11.5px}}
+.cap{font-size:14px;color:var(--muted);margin:4px 0 0;text-align:center}
+.mat{text-align:center;margin:6px 0 0;font-size:15px;min-height:52px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
+.ro.sm b{font-size:16px}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+th,td{text-align:center;padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td.best{background:var(--ok-soft);font-weight:600} td.bad{color:var(--warn)}
+.tw{overflow-x:auto}
+ol.steps{padding-left:1.4em;margin:12px 0}ol.steps li{margin:4px 0}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">Muon · 更新量 · 放大倍数 · 矩阵乘法</div>
+  <h1>Muon 实验室</h1>
+  <p class="lede">一次更新也是一张矩阵：它在有的方向上推得很重，在有的方向上几乎没推。Muon 用几次矩阵乘法，把各个方向的力度拉齐。下面每个数都是浏览器里真实算出来的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>一张更新表，把一圈箭头拉成什么形状</h2>
+  <p>\(M\) 是这一步想加到权重上的更新量，2 行 2 列，四个数都能拖。把一圈长度为 1 的箭头（虚线圆）逐个乘上它，箭头的尖端连起来就是图里的椭圆。</p>
+  <ol class="steps">
+    <li>第一张图是 \(M\) 本身。橙色箭头是它放大得最多的方向，蓝色是放大得最少的方向，数字是放大几倍。</li>
+    <li>第二张图是 Adam 的第一步：每个数除以自己的大小，只剩正负号。</li>
+    <li>第三张图是 Muon：反复做矩阵乘法，把两个倍数都推到 1。</li>
+    <li>三张图里送进去的是同样两个方向，看它们出来以后各有多长。</li>
+  </ol>
+  <p>先看默认的 (5, 4; 4, 5)，再拖四个数。最后点「两行相同」，看哪个方向 Muon 也救不回来。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="m0">左上</label><input id="m0" type="range" min="-9" max="9" step="0.5" value="5"><b id="m0v"></b></div>
+      <div class="ctrl"><label for="m1">右上</label><input id="m1" type="range" min="-9" max="9" step="0.5" value="4"><b id="m1v"></b></div>
+      <div class="ctrl"><label for="m2">左下</label><input id="m2" type="range" min="-9" max="9" step="0.5" value="4"><b id="m2v"></b></div>
+      <div class="ctrl"><label for="m3">右下</label><input id="m3" type="range" min="-9" max="9" step="0.5" value="5"><b id="m3v"></b></div>
+      <div class="btns" id="pre1"><button class="btn" data-m="5,4,4,5">本文的 M</button><button class="btn" data-m="5,4,-4,-5">第 2 行变号</button><button class="btn" data-m="5,4,5,4">两行相同</button></div>
+    </div>
+    <div class="three">
+      <div><svg id="f1a" viewBox="0 0 280 250" role="img" aria-label="更新量 M 把圆拉成的椭圆"></svg><div class="mat" id="q1a"></div><p class="cap">更新量 \(M\)</p></div>
+      <div><svg id="f1b" viewBox="0 0 280 250" role="img" aria-label="Adam 第一步对应的形状"></svg><div class="mat" id="q1b"></div><p class="cap">Adam 的第一步</p></div>
+      <div><svg id="f1c" viewBox="0 0 280 250" role="img" aria-label="Muon 拉平之后的形状"></svg><div class="mat" id="q1c"></div><p class="cap">Muon</p></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>\(M\)：两个方向各放大几倍</span></div>
+      <div class="ro"><b id="r1b">–</b><span>Adam 第一步：同样两个方向</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>Muon：同样两个方向</span></div>
+      <div class="ro"><b id="r1d">–</b><span>\(M\) 四个数的平方和</span></div>
+      <div class="ro"><b id="r1e">–</b><span>两个倍数的平方和</span></div>
+    </div>
+    <p class="note">每张图都按自己最长的方向缩放，看形状，不看大小。不管怎么拖，四个数的平方和总等于两个倍数的平方和，正文第八步用它保证起点不超过 1。Adam 的结果取决于斜着的方向碰巧怎么落在四个格子里；Muon 只要倍数不是 0，都会推到 1。倍数是 0 的方向，乘多少次还是 0。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>一个数，反复套同一个式子</h2>
+  <p>把一个数推到 1，不用知道它原来是多少，只要反复套一个式子：</p>
+  <div class="eq">\[x \leftarrow 1.5\,x - 0.5\,x^3\]</div>
+  <ol class="steps">
+    <li>第一张图的曲线是这个式子，斜虚线是「输出等于输入」。从起点竖着走到曲线，得到新的数；再横着走到虚线，拿它当下一次的输入。</li>
+    <li>第二张图是每次套完之后的数。</li>
+    <li>默认起点 0.1104 是本文里较小的那个倍数，也就是 \(1/\sqrt{82}\)。拖到更小，看要多几次；再拖过 1、过 1.73、过 2.24，看会出什么事。</li>
+    <li>换成「快系数」，看它两次就到 1 附近，代价是停不准；「8 次快 + 2 次收尾」是 DeepSeek-V4 的做法。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="x2">起点</label><input id="x2" type="range" min="0.01" max="2.4" step="0.01" value="0.11"><b id="x2v"></b><button class="btn" id="d2">本文的 0.1104</button></div>
+      <div class="ctrl"><span class="lb">式子</span><div class="seg" id="k2"><button data-v="c3" aria-pressed="true">1.5, −0.5</button><button data-v="kj" aria-pressed="false">快系数</button><button data-v="v4" aria-pressed="false">8 次快 + 2 次收尾</button></div></div>
+    </div>
+    <div class="two">
+      <div><svg id="f2a" viewBox="0 0 400 300" role="img" aria-label="式子的曲线和一次次走过的阶梯"></svg><p class="cap">横轴：套之前；纵轴：套之后</p></div>
+      <div><svg id="f2b" viewBox="0 0 400 300" role="img" aria-label="每次套完之后的数"></svg><p class="cap">横轴：套了几次；纵轴：这时的数</p></div>
+    </div>
+    <div class="eq" id="q2"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>套 2 次之后</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>套 8 次之后</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>第几次起，离 1 一直不到 0.01（看 10 次）</span></div>
+    </div>
+    <p class="note" id="n2"></p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>同一个式子换成矩阵，所有方向一起被推</h2>
+  <p>把数 \(x\) 换成矩阵 \(X\)，\(x^3\) 换成 \(XX^{\top}X\)，每个方向的放大倍数就各自按实验 02 的式子变化，不用先把方向找出来：</p>
+  <div class="eq">\[X \leftarrow 1.5\,X - 0.5\,XX^{\top}X\]</div>
+  <ol class="steps">
+    <li>第一张图是本文的 2 × 2。第 0 次是 \(M\) 除以 9.055，椭圆又扁又长。</li>
+    <li>第二张图是一个 16 × 16 的更新量，由 64 条随机样本的外积加起来，每根柱子是一个方向的倍数，从大到小排好。绿色带子是 0.65 到 1.15，快系数把倍数送进来以后，就在里面来回跳。</li>
+    <li>拖「做了几次」，看椭圆怎么变圆、柱子怎么一根根长到 1 附近。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="k3">做了几次</label><input id="k3" type="range" min="0" max="10" step="1" value="0"><b id="k3v"></b></div>
+      <div class="ctrl"><span class="lb">式子</span><div class="seg" id="c3"><button data-v="c3" aria-pressed="true">1.5, −0.5</button><button data-v="kj" aria-pressed="false">快系数</button><button data-v="v4" aria-pressed="false">8 次快 + 2 次收尾</button></div></div>
+      <div class="btns"><button class="btn" id="seed3">换一个 16 × 16</button></div>
+    </div>
+    <div class="two">
+      <div><svg id="f3a" viewBox="0 0 400 300" role="img" aria-label="2 乘 2 的更新量对应的椭圆逐渐变圆"></svg><div class="mat" id="q3"></div></div>
+      <div><svg id="f3b" viewBox="0 0 400 300" role="img" aria-label="16 乘 16 更新量的 16 个放大倍数"></svg><p class="cap">横轴：16 个方向，按倍数从大到小；纵轴：放大几倍</p></div>
+    </div>
+    <div class="readout">
+      <div class="ro warn"><b id="r3a">–</b><span>2 × 2：方向 (1, 1) 的倍数</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>2 × 2：方向 (1, −1) 的倍数</span></div>
+      <div class="ro"><b id="r3c">–</b><span>16 × 16：最大的倍数</span></div>
+      <div class="ro"><b id="r3d">–</b><span>16 × 16：最小的倍数</span></div>
+      <div class="ro ok"><b id="r3e">–</b><span>16 个方向里，有几个的倍数到了 0.65</span></div>
+    </div>
+    <p class="note">16 × 16 的倍数一开始差得很远，最小的那几个要从 0.01 以下往上爬，每次只乘 1.5 就太慢；快系数每次乘 3.4 左右，十次以内基本都到了。两种做法都只用矩阵乘法，中间没有算过任何一个方向。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>三种走法，学同一张 2 × 2 的权重</h2>
+  <p>回到本文的小例子：样本 A 是 \((s,\ s)\)，样本 B 是 \((1,\ -1)\)，权重从全 0 出发。\(s\) 越大，两个方向的力度差得越远，比例是 \(s^2 : 1\)。橙线是方向 (1, 1) 学到的倍数，蓝线是方向 (1, −1)，虚线是正确答案。</p>
+  <ol class="steps">
+    <li>先看默认的 9 : 1，三种走法学习率都是 0.1：第一张图蓝线落在橙线后面，第三张图两条线重合。</li>
+    <li>把 \(s\) 拖大。普通梯度下降的学习率必须跟着调小（不然会发散），看蓝线慢成什么样；再看 Muon 的两条线变不变。</li>
+    <li>再看走到之后：Muon 的步子不会自己变小，到了还在原地来回晃。把学习率换成「余弦降到 0」，看它停不停得住。</li>
+    <li>把正确答案换成「1 和 0.5」，动量换成 0.9，重复上面几步。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="s4s">\(s\)</label><input id="s4s" type="range" min="1" max="10" step="0.5" value="3"><b id="s4sv"></b></div>
+      <div class="ctrl"><label for="e4a">普通梯度下降 \(\eta\)</label><input id="e4a" type="range" min="-3" max="0" step="0.05" value="-1"><b id="e4av"></b></div>
+      <div class="ctrl"><label for="e4b">Adam \(\eta\)</label><input id="e4b" type="range" min="-3" max="0" step="0.05" value="-1"><b id="e4bv"></b></div>
+      <div class="ctrl"><label for="e4c">Muon \(\eta\)</label><input id="e4c" type="range" min="-3" max="0" step="0.05" value="-1"><b id="e4cv"></b></div>
+      <div class="ctrl"><span class="lb">动量</span><div class="seg" id="b4"><button data-v="0" aria-pressed="true">0</button><button data-v="0.9" aria-pressed="false">0.9</button></div></div>
+      <div class="ctrl"><span class="lb">学习率</span><div class="seg" id="d4"><button data-v="0" aria-pressed="true">不变</button><button data-v="1" aria-pressed="false">余弦降到 0</button></div></div>
+      <div class="ctrl"><span class="lb">正确答案</span><div class="seg" id="t4"><button data-v="1" aria-pressed="true">1 和 1</button><button data-v="0.5" aria-pressed="false">1 和 0.5</button></div></div>
+    </div>
+    <div class="key"><span><i style="background:var(--warn)"></i>方向 (1, 1)</span><span><i style="background:var(--accent)"></i>方向 (1, −1)</span></div>
+    <div class="three">
+      <div><svg id="f4a" viewBox="0 0 280 220" role="img" aria-label="普通梯度下降：两个方向学到的倍数"></svg><p class="cap">普通梯度下降</p></div>
+      <div><svg id="f4b" viewBox="0 0 280 220" role="img" aria-label="Adam：两个方向学到的倍数"></svg><p class="cap">Adam</p></div>
+      <div><svg id="f4c" viewBox="0 0 280 220" role="img" aria-label="Muon：两个方向学到的倍数"></svg><p class="cap">Muon</p></div>
+    </div>
+    <p class="cap">横轴：第几步（共 40 步）；纵轴：学到几倍</p>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>普通：第几步两个方向都学到九成</span></div>
+      <div class="ro"><b id="r4b">–</b><span>Adam：第几步都学到九成</span></div>
+      <div class="ro ok"><b id="r4c">–</b><span>Muon：第几步都学到九成</span></div>
+      <div class="ro"><b id="r4d">–</b><span>40 步后的损失：普通 / Adam / Muon</span></div>
+    </div>
+    <p class="note">「都学到九成」是两个倍数离正确答案第一次都不到一成。动量只作用在普通梯度下降和 Muon 上，Adam 自带动量。动量换成 0.9 时，Muon 会冲过头再折返：攒下的旧动量没消掉之前，方向就不变，而每一步又都走满一个 \(\eta\)。\(s = 10\) 时力度是 100 : 1，普通梯度下降的学习率上限是 \(2/100 = 0.02\)。这是只有 4 个数的玩具，步数的比例不能搬到真实模型上；能带走的是：Muon 走多快和这个比例无关。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>真的训练一个小网络</h2>
+  <p>换成一个三层的小网络：16 个输入，两层各 24 个神经元，8 个输出，512 条数据，每步随机取 32 条，训练 200 步。数据来自另一个随机网络，输入的 16 个方向强弱不同：最强的是最弱的 16 倍。三种优化器从同一组初始权重出发，看同样的数据，学习率都按余弦降到 0。</p>
+  <ol class="steps">
+    <li>先看损失曲线。纵轴是「误差占答案方差的百分之几」，在全部 512 条训练数据上算，100% 等于什么都没学会。</li>
+    <li>三个学习率都可以调。优化器比得公不公平，关键在这里，所以再点「每种扫 6 档学习率」，只比各自最好的一档。</li>
+    <li>下面一排柱子是训练途中某一步，中间那个 24 × 24 矩阵的更新量在 24 个方向上的倍数，最大的画成 1。拖「第几步」，看哪种又扁又长。</li>
+    <li>把输入换成「一样强」，再扫一遍，看差距缩小多少。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">输入的 16 个方向</span><div class="seg" id="i5"><button data-v="1" aria-pressed="true">差 16 倍</button><button data-v="0" aria-pressed="false">一样强</button></div></div>
+      <div class="ctrl"><label for="l5a">带动量的 SGD \(\eta\)</label><input id="l5a" type="range" min="0" max="5" step="1" value="4"><b id="l5av"></b></div>
+      <div class="ctrl"><label for="l5b">Adam \(\eta\)</label><input id="l5b" type="range" min="0" max="5" step="1" value="4"><b id="l5bv"></b></div>
+      <div class="ctrl"><label for="l5c">Muon \(\eta\)</label><input id="l5c" type="range" min="0" max="5" step="1" value="4"><b id="l5cv"></b></div>
+      <div class="btns"><button class="btn pri" id="sweep5">每种扫 6 档学习率</button><button class="btn" id="seed5">换一组随机数</button></div>
+    </div>
+    <div class="key"><span><i style="background:var(--muted)"></i>带动量的 SGD</span><span><i style="background:var(--fg)"></i>Adam</span><span><i style="background:var(--ok)"></i>Muon</span></div>
+    <svg id="f5a" viewBox="0 0 800 280" role="img" aria-label="三种优化器的损失曲线（对数坐标）"></svg>
+    <p class="cap">横轴：第几步；纵轴：误差（对数坐标）</p>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>SGD：训练完的误差</span></div>
+      <div class="ro"><b id="r5b">–</b><span>Adam：训练完的误差</span></div>
+      <div class="ro ok"><b id="r5c">–</b><span>Muon：训练完的误差</span></div>
+    </div>
+    <div class="tw" id="tab5" style="margin-top:14px"></div>
+    <div class="ctrls" style="margin:18px 0 8px"><div class="ctrl"><label for="t5">看第几步的更新量</label><input id="t5" type="range" min="10" max="200" step="10" value="50"><b id="t5v"></b></div></div>
+    <div class="three">
+      <div><svg id="f5s0" viewBox="0 0 280 170" role="img" aria-label="SGD 更新量的 24 个倍数"></svg><p class="cap" id="c5s0"></p></div>
+      <div><svg id="f5s1" viewBox="0 0 280 170" role="img" aria-label="Adam 更新量的 24 个倍数"></svg><p class="cap" id="c5s1"></p></div>
+      <div><svg id="f5s2" viewBox="0 0 280 170" role="img" aria-label="Muon 更新量的 24 个倍数"></svg><p class="cap" id="c5s2"></p></div>
+    </div>
+    <p class="note" id="n5"><!--N5-->换 3 组随机数、每种优化器只取 6 档里最好的一档，训练完的误差（在全部 512 条训练数据上算）：输入差 16 倍时，SGD 7.9% 到 10.0%，Adam 7.5% 到 9.7%，Muon 5.0% 到 5.8%；输入一样强时，依次是 6.7% 到 7.5%、5.8% 到 6.4%、4.1% 到 4.4%。输入一样强，更新量照样又扁又长，所以差距只小了一点。三个权重矩阵都用 Muon（动量 0.9，快系数 5 次），偏置用 Adam。步数相同，但 Muon 每步要多算几次矩阵乘法。这是一个 1,208 个参数的小网络，倍数不能搬到大模型上。<!--/N5--></p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>几个头拼在一张表里，要不要分开拉平</h2>
+  <p>多头注意力里，几个头的 \(W_Q\) 在代码里拼成一张大矩阵。这里拼两个头，每个头 2 行，一共 4 行 2 列。头 1 的更新量就是本文的 \(M\)，头 2 的更新量小得多。</p>
+  <ol class="steps">
+    <li>第一张图是拉平之前，橙柱和蓝柱是方向 (1, 1) 和 (1, −1) 上的力度。</li>
+    <li>第二张图把 4 行当成一张矩阵一起拉平，第三张图每个头各自拉平。</li>
+    <li>拖「头 2 是头 1 的几倍」，看第二张图里头 2 的柱子跟不跟着变。</li>
+    <li>再点「和头 1 相反」，让头 2 主要推方向 (1, −1)，看一起拉平时，头 1 的蓝柱为什么也矮了。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="k6">头 2 是头 1 的几倍</label><input id="k6" type="range" min="0.05" max="1" step="0.05" value="0.1"><b id="k6v"></b></div>
+      <div class="ctrl"><span class="lb">头 2 主要推的方向</span><div class="seg" id="o6"><button data-v="0" aria-pressed="true">和头 1 一样</button><button data-v="1" aria-pressed="false">和头 1 相反</button></div></div>
+    </div>
+    <div class="key"><span><i style="background:var(--warn)"></i>方向 (1, 1)</span><span><i style="background:var(--accent)"></i>方向 (1, −1)</span></div>
+    <div class="three">
+      <div><svg id="f6a" viewBox="0 0 280 220" role="img" aria-label="拉平之前两个头的力度"></svg><p class="cap">拉平之前</p></div>
+      <div><svg id="f6b" viewBox="0 0 280 220" role="img" aria-label="4 行一起拉平"></svg><p class="cap">4 行一起拉平</p></div>
+      <div><svg id="f6c" viewBox="0 0 280 220" role="img" aria-label="每个头各自拉平"></svg><p class="cap">每个头各自拉平</p></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>一起拉平：头 1 的两个倍数</span></div>
+      <div class="ro warn"><b id="r6b">–</b><span>一起拉平：头 2 的两个倍数</span></div>
+      <div class="ro ok"><b id="r6c">–</b><span>各自拉平：头 2 的两个倍数</span></div>
+    </div>
+    <p class="note">一起拉平时，拉平的是「两个头合起来」的力度，合起来的那一份仍按原来的比例分给两个头。默认时头 2 只有头 1 的十分之一，拉平之后还是十分之一；两个头一样大时，各分到 0.707，平方和正好是 1。方向相反、头 2 还是 0.1 倍时，头 1 在 (1, −1) 上的力度是 1，头 2 是 0.9，差不多大，两个头就分掉同一份：一个 0.743，一个 0.669，谁也没到 1。GLM-5 和 Kimi K3 都改成了按头分开拉平。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script id="core">
+/* 计算核心：不碰页面，labs-src/muon-optimizer/lab_numbers.mjs 用 node 跑的也是这一段。
+   TOY 来自 labs-src/muon-optimizer/toy.py，和正文同一组数 */
+const TOY = /*TOY*/{"A": [3, 3], "B": [1, -1], "M": [5, 4, 4, 5], "eta": 0.1}/*END*/;
+const CO = { c3: [1.5, -0.5, 0], kj: [3.4445, -4.7750, 2.0315], p2: [2, -1.5, 0.5] };
+const recipe = (k) => k === 'v4' ? [...Array(8).fill(CO.kj), CO.p2, CO.p2] : Array(10).fill(CO[k]);
+const poly = (c, x) => c[0] * x + c[1] * x ** 3 + c[2] * x ** 5;
+/* 矩阵乘法：C = A·B，A 是 n×k，B 是 k×m，按行存；ta/tb 为真时先转置 */
+function mul(A, B, n, k, m, ta, tb) {
+  const C = new Float64Array(n * m);
+  for (let i = 0; i < n; i++) for (let l = 0; l < k; l++) { const a = ta ? A[l * n + i] : A[i * k + l]; if (a === 0) continue; if (tb) for (let j = 0; j < m; j++) C[i * m + j] += a * B[j * k + l]; else for (let j = 0, p = i * m, q = l * m; j < m; j++) C[p + j] += a * B[q + j]; }
+  return C;
+}
+const fro = (A) => { let s = 0; for (const v of A) s += v * v; return Math.sqrt(s); };
+/* 一次迭代：a X + b XXᵀX + c (XXᵀ)²X，行多于列时改算右边，省乘法 */
+function nsStep(X, n, m, [a, b, c]) {
+  const tall = n > m, k = tall ? m : n, A = tall ? mul(X, X, m, n, m, true, false) : mul(X, X, n, m, n, false, true);
+  let B = A.map((v) => v * b); if (c) { const A2 = mul(A, A, k, k, k); B = B.map((v, i) => v + c * A2[i]); }
+  for (let i = 0; i < k; i++) B[i * k + i] += a;
+  return tall ? mul(X, B, n, m, m) : mul(B, X, n, n, m);
+}
+function orth(M, n, m, rec) { const f = fro(M) + 1e-7; let X = Float64Array.from(M, (v) => v / f); for (const c of rec) X = nsStep(X, n, m, c); return X; }
+/* 放大倍数：对 XᵀX（或 XXᵀ）做 Jacobi 旋转，开根号，从大到小 */
+function stretches(M, n, m) {
+  const k = Math.min(n, m), S = n < m ? mul(M, M, n, m, n, false, true) : mul(M, M, m, n, m, true, false);
+  for (let sw = 0; sw < 40; sw++) {
+    let off = 0;
+    for (let p = 0; p < k; p++) for (let q = p + 1; q < k; q++) {
+      const g = S[p * k + q]; off += g * g; if (Math.abs(g) < 1e-300) continue;
+      const th = (S[q * k + q] - S[p * k + p]) / (2 * g), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let i = 0; i < k; i++) { const x = S[i * k + p], y = S[i * k + q]; S[i * k + p] = c * x - s * y; S[i * k + q] = s * x + c * y; }
+      for (let i = 0; i < k; i++) { const x = S[p * k + i], y = S[q * k + i]; S[p * k + i] = c * x - s * y; S[q * k + i] = s * x + c * y; }
+    }
+    if (off < 1e-28) break;
+  }
+  return Array.from({ length: k }, (_, i) => Math.sqrt(Math.max(S[i * k + i], 0))).sort((a, b) => b - a);
+}
+/* 2×2：放大得最多、最少的两个输入方向 */
+function dirs2([a, b, c, d]) { const t = 0.5 * Math.atan2(2 * (a * b + c * d), a * a + c * c - b * b - d * d); return [[Math.cos(t), Math.sin(t)], [Math.sin(t), -Math.cos(t)]]; }
+const ap2 = (M, v) => [M[0] * v[0] + M[1] * v[1], M[2] * v[0] + M[3] * v[1]];
+const len = (v) => Math.hypot(v[0], v[1]);
+/* 可复现的随机数 */
+const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const gauss = (r) => () => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+/* 实验 03：64 条样本的外积之和，输入第 k 个方向的强弱是 1/k */
+function randM(seed, n = 16, N = 64) { const g = gauss(rng(seed)), M = new Float64Array(n * n), R = orth(Float64Array.from({ length: n * n }, g), n, n, recipe('v4')); for (let s = 0; s < N; s++) { const z = Array.from({ length: n }, (_, k) => g() / (k + 1)), x = Array.from({ length: n }, (_, j) => z.reduce((t, v, k) => t + v * R[j * n + k], 0)), d = Array.from({ length: n }, g); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) M[i * n + j] += d[i] * x[j]; } return M; }
+/* 实验 04：W = (p, q; q, p)，a = p + q，b = p − q；下坡方向在两个方向上的力度是 s²(1 − a) 和 (tb − b) */
+function race(kind, o) {
+  let p = 0, q = 0; const m = [0, 0], v = [0, 0], tr = [[0, 0]], s2 = o.s * o.s, n = o.n || 40;
+  for (let t = 1; t <= n; t++) {
+    const ga = s2 * (1 - (p + q)), gb = o.tb - (p - q), P = (ga + gb) / 2, Q = (ga - gb) / 2; let dp, dq;
+    const eta = o.eta * (o.cos ? 0.5 * (1 + Math.cos(Math.PI * (t - 1) / n)) : 1);
+    if (kind === 'adam') { const u = [P, Q].map((g, i) => { m[i] = 0.9 * m[i] + 0.1 * g; v[i] = 0.999 * v[i] + 0.001 * g * g; return m[i] / (1 - 0.9 ** t) / (Math.sqrt(v[i] / (1 - 0.999 ** t)) + 1e-8); }); dp = u[0]; dq = u[1]; }
+    else { m[0] = o.beta * m[0] + P; m[1] = o.beta * m[1] + Q; if (kind === 'gd') { dp = m[0]; dq = m[1]; } else { const X = orth([m[0], m[1], m[1], m[0]], 2, 2, recipe('v4')); dp = X[0]; dq = X[1]; } }
+    p += eta * dp; q += eta * dq; if (!(Math.abs(p) + Math.abs(q) < 1e9)) break; tr.push([p + q, p - q]);
+  }
+  const hit = tr.findIndex(([a, b]) => Math.abs(a - 1) <= 0.1 + 1e-9 && Math.abs(b - o.tb) <= 0.1 * o.tb + 1e-9), z = tr[tr.length - 1];
+  return { tr, hit, loss: tr.length <= n ? Infinity : (s2 * (z[0] - 1) ** 2 + (z[1] - o.tb) ** 2) / 2 };
+}
+/* 实验 05：16 → 24 → 24 → 8 的 tanh 网络 */
+const DIM = [16, 24, 24, 8], NS5 = 512, BS5 = 32, STEPS5 = 200;
+const LR5 = { sgd: [0.02, 0.05, 0.1, 0.2, 0.5, 1], adam: [0.002, 0.005, 0.01, 0.02, 0.05, 0.1], muon: [0.005, 0.01, 0.02, 0.05, 0.1, 0.2] };
+function data5(seed, dec) {
+  const g = gauss(rng(seed)), n = DIM[0], o = DIM[3], H = 24, R = orth(Float64Array.from({ length: n * n }, g), n, n, recipe('v4'));
+  const sc = Array.from({ length: n }, (_, k) => (k + 1) ** -dec), nn = Math.sqrt(n / sc.reduce((a, b) => a + b * b, 0)), X = new Float64Array(NS5 * n), Z = new Float64Array(NS5 * n);
+  for (let i = 0; i < NS5; i++) { const z = sc.map(() => g()); for (let j = 0; j < n; j++) { Z[i * n + j] = z[j]; let s = 0; for (let k = 0; k < n; k++) s += R[j * n + k] * z[k] * sc[k] * nn; X[i * n + j] = s; } }
+  const A = Float64Array.from({ length: H * n }, () => g() * 1.5 / Math.sqrt(n)), B = Float64Array.from({ length: o * H }, () => g() / Math.sqrt(H));
+  const T = mul(mul(Z, A, NS5, n, H, false, true).map(Math.tanh), B, NS5, H, o, false, true);
+  return { X, T, v: fro(T) ** 2 / T.length };
+}
+function init5(seed) { const g = gauss(rng(seed)); return [0, 1, 2].map((l) => ({ n: DIM[l + 1], m: DIM[l], W: Float64Array.from({ length: DIM[l + 1] * DIM[l] }, () => g() / Math.sqrt(DIM[l])), b: new Float64Array(DIM[l + 1]) })); }
+function pass5(net, X, T, N, back) {
+  const acts = [X]; let h = X;
+  net.forEach((L, l) => { let z = mul(h, L.W, N, L.m, L.n, false, true); for (let i = 0; i < N; i++) for (let j = 0; j < L.n; j++) z[i * L.n + j] += L.b[j]; if (l < 2) z = z.map(Math.tanh); acts.push(z); h = z; });
+  let loss = 0, d = h.map((v, i) => { const e = v - T[i]; loss += e * e; return 2 * e / T.length; }); loss /= T.length; if (!back) return { loss };
+  const G = [];
+  for (let l = 2; l >= 0; l--) { const L = net[l]; if (l < 2) d = d.map((v, i) => v * (1 - acts[l + 1][i] ** 2)); const b = new Float64Array(L.n); for (let i = 0; i < N; i++) for (let j = 0; j < L.n; j++) b[j] += d[i * L.n + j]; G[l] = { W: mul(d, acts[l], L.n, N, L.m, true, false), b }; if (l) d = mul(d, L.W, N, L.n, L.m); }
+  return { loss, G };
+}
+function train5(opt, lr, data, seed, watch) {
+  const net = init5(seed + 1000), st = net.map(() => ({})), g = rng(seed + 2000), n0 = DIM[0], o = DIM[3], curve = [[0, pass5(net, data.X, data.T, NS5).loss / data.v]], spec = {};
+  for (let t = 1; t <= STEPS5; t++) {
+    const xb = new Float64Array(BS5 * n0), tb = new Float64Array(BS5 * o);
+    for (let i = 0; i < BS5; i++) { const k = Math.floor(g() * NS5); xb.set(data.X.subarray(k * n0, k * n0 + n0), i * n0); tb.set(data.T.subarray(k * o, k * o + o), i * o); }
+    const { G } = pass5(net, xb, tb, BS5, true), e = lr * 0.5 * (1 + Math.cos(Math.PI * (t - 1) / STEPS5));
+    net.forEach((L, l) => { for (const key of ['W', 'b']) {
+      const p = L[key], gr = G[l][key], s = st[l][key] || (st[l][key] = { m: new Float64Array(p.length), v: new Float64Array(p.length) }); let u;
+      if (opt === 'adam' || (opt === 'muon' && key === 'b')) { u = new Float64Array(p.length); for (let i = 0; i < p.length; i++) { s.m[i] = 0.9 * s.m[i] + 0.1 * gr[i]; s.v[i] = 0.99 * s.v[i] + 0.01 * gr[i] * gr[i]; u[i] = s.m[i] / (1 - 0.9 ** t) / (Math.sqrt(s.v[i] / (1 - 0.99 ** t)) + 1e-8); } }
+      else { for (let i = 0; i < p.length; i++) s.m[i] = 0.9 * s.m[i] + gr[i]; u = opt === 'sgd' ? s.m : orth(s.m, L.n, L.m, recipe('kj').slice(0, 5)).map((v) => v * 0.2 * Math.sqrt(Math.max(L.n, L.m))); }
+      if (watch && l === 1 && key === 'W' && t % 10 === 0) spec[t] = stretches(u, L.n, L.m);
+      for (let i = 0; i < p.length; i++) p[i] -= e * u[i];
+    } });
+    if (t % 5 === 0) { const f = pass5(net, data.X, data.T, NS5).loss / data.v; if (!(f < 50)) return { final: Infinity, curve, spec }; curve.push([t, f]); }
+  }
+  return { final: curve[curve.length - 1][1], curve, spec };
+}
+/* 实验 06：两个头的更新量上下拼成 4×2 */
+function heads6(k, opp) {
+  const M = TOY.M, H2 = (opp ? [5, -4, -4, 5] : M).map((v) => v * k), all = [...M, ...H2], r = 1 / Math.sqrt(2);
+  const f = (B) => [len(ap2(B, [r, r])), len(ap2(B, [r, -r]))], O = orth(all, 4, 2, recipe('v4'));
+  return { raw: [f(M), f(H2)], whole: [f(O.slice(0, 4)), f(O.slice(4))], split: [f(orth(M, 2, 2, recipe('v4'))), f(orth(H2, 2, 2, recipe('v4')))] };
+}
+</script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s), tex = (s, d) => katex.renderToString(s, { throwOnError: false, displayMode: !!d });
+const f1 = (v, d = 2) => { if (!isFinite(v)) return '∞'; let t = v.toFixed(d); if (+t === 0) t = '0'; if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t.replace('-', '−'); };
+const tn = (v, d = 3) => f1(v, d).replace('−', '-');
+const T = (x, y, s, col = 'fg', size = 15, an = 'start', w = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${an}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${col})">${s}</text>`;
+const Ln = (x1, y1, x2, y2, col = 'line', w = 1.5, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${col});stroke-width:${w}${dash ? `;stroke-dasharray:${dash}` : ''}"/>`;
+const Pl = (pts, col, w = 2.5, dash = '', close = false, fill = '') => `<path d="M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}${close ? 'Z' : ''}" style="stroke:var(--${col});stroke-width:${w};stroke-linejoin:round${dash ? `;stroke-dasharray:${dash}` : ''};fill:${fill ? `var(--${fill})` : 'none'}${fill ? ';fill-opacity:.12' : ''}"/>`;
+const Rc = (x, y, w, h, col, op = 1) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, 0.8).toFixed(1)}" rx="2" style="fill:var(--${col});opacity:${op}"/>`;
+const Dt = (x, y, col, r = 4) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${col})"/>`;
+function Ar(x1, y1, x2, y2, col, w = 3) { const L = Math.hypot(x2 - x1, y2 - y1); if (L < 5) return Dt(x2, y2, col, 4.5); const a = Math.atan2(y2 - y1, x2 - x1), h = Math.min(11, L * 0.7), k = 0.42, P = (s) => `${(x2 - h * Math.cos(a + s)).toFixed(1)} ${(y2 - h * Math.sin(a + s)).toFixed(1)}`; return Ln(x1, y1, x2 - h * 0.8 * Math.cos(a), y2 - h * 0.8 * Math.sin(a), col, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${P(-k)}L${P(k)}Z" style="fill:var(--${col})"/>`; }
+const seg = (id, fn) => { const box = $(id); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fn(); }); };
+const val = (id) => $(id + ' [aria-pressed=true]').dataset.v;
+const mat2 = (M, d = 2) => tex(`\\begin{pmatrix} ${tn(M[0], d)} & ${tn(M[1], d)} \\\\ ${tn(M[2], d)} & ${tn(M[3], d)} \\end{pmatrix}`);
+
+/* 一张椭圆图：M 乘单位圆；箭头是 v1、v2 送进去以后的样子 */
+function ellipse(M, V, W, H, R, o = {}) {
+  const cx = W / 2, cy = H / 2 + (o.dy || 0), mx = Math.max(...[...Array(73).keys()].map((i) => len(ap2(M, [Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)])))), sc = o.sc || (mx > 1e-9 ? R / mx : R);
+  const XY = (p) => [cx + p[0] * sc, cy - p[1] * sc]; let s = Ln(cx - W * 0.44, cy, cx + W * 0.44, cy) + Ln(cx, cy - H * 0.46, cx, cy + H * 0.46);
+  const cr = o.sc ? o.sc : R; s += `<circle cx="${cx}" cy="${cy}" r="${cr.toFixed(1)}" style="fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:4 4"/>`;
+  s += Pl([...Array(73).keys()].map((i) => XY(ap2(M, [Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)]))), 'fg', 2.2, '', true, 'fg');
+  if (mx > 1e-9) V.forEach((v, i) => { const u = ap2(M, v), p = XY(u), L = len(u), col = i ? 'accent' : 'warn'; s += Ar(cx, cy, p[0], p[1], col, 3.2);
+    /* 标注放在箭头尖外侧；太短时借用垂直于另一个箭头的方向 */
+    let d = L * sc > 12 ? [u[0] / L, u[1] / L] : (() => { const w = ap2(M, V[1 - i]), l = len(w) || 1; return [w[1] / l, -w[0] / l]; })(); if (L * sc <= 12 && (L * sc > 1 ? d[0] * u[0] + d[1] * u[1] < 0 : d[1] > 0)) d = [-d[0], -d[1]];
+    const out = L * sc > 12 && Math.abs(L * sc + 20 - cr) < 18 ? cr + 20 - L * sc : 20, q = [p[0] + d[0] * out, p[1] - d[1] * out + 5]; /* 会压在虚线圆上时，标注挪到圆外 */ s += T(Math.min(Math.max(q[0], 8), W - 8), Math.min(Math.max(q[1], 16), H - 6), f1(L), col, 16, d[0] > 0.3 ? 'start' : d[0] < -0.3 ? 'end' : 'middle', 600).replace('style="', 'style="paint-order:stroke;stroke:var(--paper);stroke-width:5px;'); });
+  return s;
+}
+/* 01 */
+const M1 = () => [0, 1, 2, 3].map((i) => +$('#m' + i).value);
+function draw1() {
+  const M = M1(); M.forEach((v, i) => { $(`#m${i}v`).textContent = f1(v, 1); });
+  const zero = fro(M) < 1e-9, V = dirs2(M), A = M.map((v) => Math.sign(v)), O = zero ? [0, 0, 0, 0] : [...orth(M, 2, 2, recipe('v4'))];
+  [[M, 'a'], [A, 'b'], [O, 'c']].forEach(([m, k]) => { $('#f1' + k).innerHTML = ellipse(m, V, 280, 250, 82); $('#q1' + k).innerHTML = mat2(m); });
+  const two = (m) => V.map((v) => f1(len(ap2(m, v)))).join(' 和 ');
+  $('#r1a').textContent = two(M); $('#r1b').textContent = two(A); $('#r1c').textContent = two(O);
+  const st = V.map((v) => len(ap2(M, v))); $('#r1d').textContent = f1(fro(M) ** 2); $('#r1e').textContent = f1(st[0] ** 2 + st[1] ** 2);
+}
+[0, 1, 2, 3].forEach((i) => $('#m' + i).addEventListener('input', draw1));
+$('#pre1').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.dataset.m.split(',').forEach((v, i) => { $('#m' + i).value = v; }); draw1(); });
+/* 02 */
+function iter(x0, kind, n = 10) { const r = recipe(kind), o = [x0]; for (let i = 0; i < n; i++) o.push(Math.abs(o[i]) > 1e6 ? o[i] : poly(r[i], o[i])); return o; }
+let x02 = 1 / Math.sqrt(82);
+function draw2() {
+  const x0 = x02, kind = val('#k2'), r = recipe(kind), it = iter(x0, kind); $('#x2v').textContent = f1(x0, 4);
+  const wide = x0 > 1.2, lo = wide ? -2.5 : 0, hi = wide ? 2.5 : 1.25, X = (v) => 40 + (v - lo) / (hi - lo) * 344, Y = (v) => 276 - (v - lo) / (hi - lo) * 264, clip = '<clipPath id="cp2"><rect x="40" y="12" width="344" height="264"/></clipPath>';
+  let s = clip + Ln(40, Y(0), 384, Y(0)) + Ln(X(0), 276, X(0), 12) + Ln(40, Y(1), 384, Y(1), 'ok', 1.4, '5 4') + `<g clip-path="url(#cp2)">` + Pl([[X(lo), Y(lo)], [X(hi), Y(hi)]], 'muted', 1.4, '5 4');
+  const cur = (c, d) => Pl([...Array(121).keys()].map((i) => { const x = lo + (hi - lo) * i / 120; return [X(x), Math.max(-900, Math.min(1200, Y(poly(c, x))))]; }), 'fg', 2.4, d);
+  s += cur(r[0], ''); if (kind === 'v4') s += cur(CO.p2, '2 4');
+  const pts = [[x0, 0]]; for (let i = 0; i < 10; i++) { if (Math.abs(it[i]) > 5) break; pts.push([it[i], it[i + 1]], [it[i + 1], it[i + 1]]); }
+  s += Pl(pts.map((p) => [X(p[0]), Math.max(-900, Math.min(1200, Y(p[1])))]), 'accent', 2) + '</g>' + Dt(X(x0), Y(0), 'accent', 5);
+  s += T(X(1), Y(0) + (wide ? -7 : 18), '1', 'muted', 14, 'middle') + T(34, Y(1) + 5, '1', 'ok', 14, 'end'); $('#f2a').innerHTML = s;
+  const l2 = Math.min(0, ...it.map((v) => Math.max(v, -2.5))), h2 = Math.max(1.25, ...it.map((v) => Math.min(v, 2.5))), X2 = (k) => 44 + k * 33.5, Y2 = (v) => 272 - (Math.max(-2.5, Math.min(2.5, v)) - l2) / (h2 - l2) * 252;
+  s = Ln(40, Y2(0), 388, Y2(0)) + Ln(40, Y2(1), 388, Y2(1), 'ok', 1.4, '5 4') + T(34, Y2(1) + 5, '1', 'ok', 14, 'end') + T(34, Y2(0) + 5, '0', 'muted', 14, 'end');
+  const ok = it.map((v) => Math.abs(v) < 2.5), m = ok.indexOf(false), vis = m < 0 ? it : it.slice(0, m + 1); s += Pl(vis.map((v, k) => [X2(k), Y2(v)]), 'accent', 2.2) + vis.map((v, k) => Dt(X2(k), Y2(v), 'accent')).join('');
+  for (let k = 0; k <= 10; k += 2) s += T(X2(k), 292, String(k), 'muted', 14, 'middle'); $('#f2b').innerHTML = s;
+  $('#q2').innerHTML = (innerWidth < 640 ? [[0, 3], [3, 6], [6, 10]] : [[0, 5], [5, 10]]).map(([a, b]) => tex((a ? '\\to ' : '') + it.slice(a ? a + 1 : 0, b + 1).map((v) => Math.abs(v) > 1e3 ? '\\text{冲出去}' : v.toFixed(3)).join('\\to '))).join('<br>');
+  const show = (v) => !(Math.abs(v) < 1e3) ? '冲出去了' : f1(v, 3); $('#r2a').textContent = show(it[2]); $('#r2b').textContent = show(it[8]);
+  let h = 10; while (h >= 0 && Math.abs(it[h] - 1) < 0.01) h--; $('#r2c').textContent = h === 10 ? '没到' : h < 0 ? '一开始就在' : `第 ${h + 1} 次`;
+  $('#n2').innerHTML = kind === 'c3' ? (x0 > 2.236 ? `起点超过 ${tex('\\sqrt 5 \\approx 2.236')}，每套一次离得更远，直接冲出去。所以 Muon 一开始要先除以整张表的大小，保证每个倍数都不超过 1。` : x0 > 1.732 ? `起点超过 ${tex('\\sqrt 3 \\approx 1.732')}，第一次就变成负数，最后停在 1 还是 −1 要看起点；停在 −1 就等于把这个方向反过来推。` : x0 > 1 ? '起点在 1 和 1.732 之间：第一次掉到 1 以下，然后照样爬回 1。' : `起点在 0 和 1 之间：很小的时候 ${tex('x^3')} 可以忽略，每次大约乘 1.5；接近 1 时，离 1 的差距一次比一次小得多。`) : it.some((v) => Math.abs(v) > 5) ? '起点超过 1.26 左右，快系数的 x 五次方项一下子占了上风，数直接冲出去。所以 Muon 一开始要先除以整张表的大小，保证每个倍数都不超过 1。' : kind === 'kj' ? '小数字每次乘 3.44，两次就到 1 附近，但停不准，会一直在 0.7 到 1.13 上下来回跳。Muon 的作者发现，偏离 1 三成左右也不影响训练效果，所以原版就用它做 5 次。' : `前 8 次用快系数，最后 2 次换成 ${tex('2x - 1.5x^3 + 0.5x^5')}（第一张图里的点线），把来回跳的数收到 1 上。`;
+}
+$('#x2').addEventListener('input', () => { x02 = +$('#x2').value; draw2(); }); $('#d2').addEventListener('click', () => { x02 = 1 / Math.sqrt(82); $('#x2').value = x02; draw2(); }); seg('#k2', draw2);
+/* 03 */
+let seed3 = 1, big3 = null;
+function draw3() {
+  const k = +$('#k3').value, r = recipe(val('#c3')).slice(0, k); $('#k3v').textContent = k + ' 次'; if (!big3) big3 = randM(seed3);
+  const X = orth(TOY.M, 2, 2, r), h = Math.SQRT1_2, V = [[h, h], [h, -h]]; $('#f3a').innerHTML = ellipse([...X], V, 400, 300, 100, { sc: 105 }); $('#q3').innerHTML = mat2(X, 4);
+  const a = len(ap2(X, V[0])), b = len(ap2(X, V[1])); $('#r3a').textContent = a.toFixed(3); $('#r3b').textContent = b.toFixed(3);
+  const S = stretches(orth(big3, 16, 16, r), 16, 16), Y = (v) => 280 - v / 1.3 * 262; let s = Ln(36, 280, 392, 280) + Rc(36, Y(1.15), 356, Y(0.65) - Y(1.15), 'ok', 0.1) + Ln(36, Y(1), 392, Y(1), 'ok', 1.4, '5 4') + T(30, Y(1) + 5, '1', 'ok', 14, 'end') + T(30, 285, '0', 'muted', 14, 'end');
+  S.forEach((v, i) => { s += Rc(42 + i * 21.8, Y(v), 15, 280 - Y(v), 'fg', 0.75); }); $('#f3b').innerHTML = s;
+  $('#r3c').textContent = S[0].toFixed(3); $('#r3d').textContent = S[15].toFixed(S[15] < 0.01 ? 4 : 3); $('#r3e').textContent = `${S.filter((v) => v >= 0.65).length} 个`;
+}
+$('#k3').addEventListener('input', draw3); seg('#c3', draw3); $('#seed3').addEventListener('click', () => { seed3++; big3 = null; draw3(); });
+/* 04 */
+const lr4 = (id) => { const v = 10 ** +$(id).value; return +v.toPrecision(2); };
+function draw4() {
+  const s = +$('#s4s').value, o = { s, beta: +val('#b4'), cos: val('#d4') === '1', tb: +val('#t4') }; $('#s4sv').textContent = `${f1(s, 1)}（${f1(s * s)} : 1）`;
+  const R = [['gd', 'a'], ['adam', 'b'], ['muon', 'c']].map(([kind, k]) => {
+    const eta = lr4('#e4' + k), r = race(kind, { ...o, eta }); $(`#e4${k}v`).textContent = eta; const X = (t) => 30 + t * 5.95, Y = (v) => 196 - (v + 0.1) / 1.9 * 184;
+    let g = `<clipPath id="cp4${k}"><rect x="28" y="4" width="250" height="198"/></clipPath>` + Ln(28, Y(0), 276, Y(0)) + Ln(28, Y(1), 276, Y(1), 'muted', 1.3, '5 4') + T(23, Y(1) + 5, '1', 'muted', 14, 'end') + T(23, Y(0) + 5, '0', 'muted', 14, 'end');
+    if (o.tb !== 1) g += Ln(28, Y(o.tb), 276, Y(o.tb), 'accent', 1.3, '2 4') + T(23, Y(o.tb) + 5, String(o.tb), 'accent', 14, 'end');
+    const cl = (v) => Math.max(-900, Math.min(1200, v)); g += `<g clip-path="url(#cp4${k})">` + Pl(r.tr.map((p, t) => [X(t), cl(Y(p[0]))]), 'warn', 3.4) + Pl(r.tr.map((p, t) => [X(t), cl(Y(p[1]))]), 'accent', 1.9) + '</g>'; for (const t of [0, 10, 20, 30, 40]) g += T(X(t), 216, String(t), 'muted', 13, 'middle'); $('#f4' + k).innerHTML = g;
+    $('#r4' + k).textContent = r.hit < 0 ? (isFinite(r.loss) && r.loss < 1e3 ? '40 步没到' : '发散') : `第 ${r.hit} 步`; return r;
+  });
+  $('#r4d').textContent = R.map((r) => !isFinite(r.loss) || r.loss > 1e3 ? '发散' : r.loss < 5e-4 ? '<0.001' : f1(r.loss, 3)).join(' / ');
+}
+['#s4s', '#e4a', '#e4b', '#e4c'].forEach((i) => $(i).addEventListener('input', draw4)); ['#b4', '#d4', '#t4'].forEach((i) => seg(i, draw4));
+/* 05 */
+const OPT5 = [['sgd', 'a', '带动量的 SGD', 'muted'], ['adam', 'b', 'Adam', 'fg'], ['muon', 'c', 'Muon', 'ok']];
+let seed5 = 1, run5 = {}, tab5 = null, tok5 = 0; const dat5 = {}; const get5 = () => { const d = +val('#i5'), k = seed5 + '/' + d; return dat5[k] || (dat5[k] = data5(seed5, d)); };
+const pc = (v) => !isFinite(v) ? '发散' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%';
+function plot5() {
+  const nar = innerWidth < 640, W5 = nar ? 420 : 800, x5 = nar ? 50 : 60; $('#f5a').setAttribute('viewBox', `0 0 ${W5} 280`);
+  const X = (t) => x5 + t / STEPS5 * (W5 - 16 - x5), lo = -1.6, hi = 0.3, Y = (v) => 20 + (hi - Math.max(lo, Math.min(hi, Math.log10(v)))) / (hi - lo) * 230;
+  let s = ''; for (const [v, l] of [[1, '100%'], [0.3, '30%'], [0.1, '10%'], [0.03, '3%']]) s += Ln(x5, Y(v), W5 - 16, Y(v)) + T(x5 - 6, Y(v) + 5, l, 'muted', 15, 'end'); for (const t of [0, 50, 100, 150, 200]) s += T(X(t), 272, String(t), 'muted', 15, 'middle');
+  for (const [k, , , col] of OPT5) if (run5[k]) s += Pl(run5[k].curve.map(([t, v]) => [X(t), Y(v)]), col, 2.8); $('#f5a').innerHTML = s;
+  OPT5.forEach(([k, c]) => { $('#r5' + c).textContent = run5[k] ? pc(run5[k].final) : '–'; }); spec5();
+}
+function spec5() {
+  const t = +$('#t5').value; $('#t5v').textContent = '第 ' + t + ' 步';
+  OPT5.forEach(([k, , name, col], i) => { const S = run5[k] && run5[k].spec[t]; let s = Ln(26, 150, 276, 150) + T(21, 25, '1', 'muted', 14, 'end') + T(21, 155, '0', 'muted', 14, 'end') + Ln(26, 20, 276, 20, 'line', 1.2, '4 4'); if (S) S.forEach((v, j) => { const h = v / S[0] * 130; s += Rc(29 + j * 10.3, 150 - h, 7.4, h, col, 0.85); }); $('#f5s' + i).innerHTML = s; $('#c5s' + i).textContent = S ? `${name}：超过最大值一半的有 ${S.filter((v) => v > S[0] / 2).length} 个` : `${name}：这一步没有数据`; });
+}
+function train5all() { OPT5.forEach(([k, c]) => { const lr = LR5[k][+$('#l5' + c).value]; $(`#l5${c}v`).textContent = lr; run5[k] = train5(k, lr, get5(), seed5, true); }); plot5(); }
+function table5() { if (!tab5) { $('#tab5').innerHTML = ''; return; } $('#tab5').innerHTML = '<table><tbody>' + OPT5.map(([k, , name]) => { const r = tab5[k], b = Math.min(...r.filter((v) => v !== undefined)); return `<tr><th>${name.replace('带动量的 ', '')} 学习率</th>${LR5[k].map((l) => `<th>${l}</th>`).join('')}</tr><tr><td>误差</td>${LR5[k].map((_, i) => r[i] === undefined ? '<td>…</td>' : `<td class="${r[i] === b ? 'best' : isFinite(r[i]) ? '' : 'bad'}">${pc(r[i])}</td>`).join('')}</tr>`; }).join('') + '</tbody></table>'; }
+async function sweep5() {
+  const me = ++tok5, D = get5(), sd = seed5, bt = $('#sweep5'); bt.disabled = true; tab5 = { sgd: [], adam: [], muon: [] };
+  for (const [k] of OPT5) for (let i = 0; i < 6; i++) { tab5[k][i] = train5(k, LR5[k][i], D, sd, false).final; table5(); await new Promise((r) => setTimeout(r, 0)); if (me !== tok5) return; }
+  OPT5.forEach(([k, c]) => { $('#l5' + c).value = tab5[k].indexOf(Math.min(...tab5[k])); }); bt.disabled = false; train5all();
+}
+const reset5 = () => { tok5++; tab5 = null; table5(); $('#sweep5').disabled = false; train5all(); };
+OPT5.forEach(([k, c]) => $('#l5' + c).addEventListener('input', () => { const lr = LR5[k][+$('#l5' + c).value]; $(`#l5${c}v`).textContent = lr; run5[k] = train5(k, lr, get5(), seed5, true); plot5(); }));
+let nar5 = innerWidth < 640; addEventListener('resize', () => { if (nar5 !== innerWidth < 640) { nar5 = !nar5; plot5(); } });
+seg('#i5', reset5); $('#seed5').addEventListener('click', () => { seed5++; reset5(); }); $('#sweep5').addEventListener('click', sweep5); $('#t5').addEventListener('input', spec5);
+/* 06 */
+function draw6() {
+  const k = +$('#k6').value, H = heads6(k, val('#o6') === '1'); $('#k6v').textContent = f1(k) + ' 倍';
+  [['a', H.raw, 9], ['b', H.whole, 1], ['c', H.split, 1]].forEach(([id, D, top]) => {
+    const Y = (v) => 184 - v / top * 146; let s = Ln(20, 184, 268, 184) + (top === 1 ? Ln(20, Y(1), 268, Y(1), 'muted', 1.2, '4 4') : '');
+    D.forEach((h, i) => { h.forEach((v, j) => { const x = 32 + i * 122 + j * 50; s += Rc(x, Y(v), 40, 184 - Y(v), j ? 'accent' : 'warn') + T(x + 20, Y(v) - 7, f1(v, v < 0.1 ? 4 : v < 0.9995 ? 3 : 2), j ? 'accent' : 'warn', 14, 'middle'); }); s += T(77 + i * 122, 207, `头 ${i + 1}`, 'fg', 16, 'middle'); }); $('#f6' + id).innerHTML = s;
+  });
+  const tw = (h) => h.map((v) => f1(v, v < 0.1 ? 4 : 3)).join(' 和 '); $('#r6a').textContent = tw(H.whole[0]); $('#r6b').textContent = tw(H.whole[1]); $('#r6c').textContent = tw(H.split[1]);
+}
+$('#k6').addEventListener('input', draw6); seg('#o6', draw6);
+draw1(); draw2(); draw3(); draw4(); draw6();
+OPT5.forEach(([k, c]) => { $(`#l5${c}v`).textContent = LR5[k][+$('#l5' + c).value]; }); plot5(); setTimeout(train5all, 60);
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
