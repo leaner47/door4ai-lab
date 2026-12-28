@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>模型量化实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
-  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --gold:#a8730f; --gold-soft:#f5e8c8;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe3; --gold:#a8730f; --gold-soft:#f5e8c8;
   --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
-  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --gold:#f2b84b; --gold-soft:#3d3018; color-scheme:dark } }
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#17352a; --gold:#f2b84b; --gold-soft:#3d3018; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
-  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --gold:#f2b84b; --gold-soft:#3d3018; color-scheme:dark }
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#17352a; --gold:#f2b84b; --gold-soft:#3d3018; color-scheme:dark }
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
 .wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
 header{margin-bottom:48px}
@@ -28,7 +29,10 @@ h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
 p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0;min-width:0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -54,7 +58,8 @@ svg text{font-family:var(--sans)}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px;min-width:0}
 .ro b{display:block;font-size:20px;font-weight:600;overflow-wrap:anywhere}
-.ro span{font-size:12px;color:var(--muted)}
+.ro>span{font-size:12px;color:var(--muted)}
+.ro b .katex{font-size:1em}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
@@ -62,7 +67,8 @@ svg text{font-family:var(--sans)}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--muted);font-size:12px}
-td.num{text-align:right}
+td.num,th.num{text-align:right}
+td.num{white-space:nowrap}
 .tw{overflow-x:auto}
 /* 位模式 */
 .fmt{margin:14px 0 4px}
@@ -72,15 +78,17 @@ td.num{text-align:right}
 .bits{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
 .bits i{display:inline-block;width:17px;height:24px;border-radius:3px;font-size:13px;text-align:center;line-height:24px;font-style:normal;font-variant-numeric:tabular-nums}
 .bits i.s{background:var(--warn-soft);color:var(--warn)}
-.bits i.e{background:var(--gold-soft);color:var(--gold)}
+.bits i.e{background:var(--ok-soft);color:var(--ok)}
 .bits i.m{background:var(--accent-soft);color:var(--accent)}
 .bits i.cut{background:none;color:var(--line);text-decoration:line-through}
 .bits i.gap{width:6px;background:none}
 @media (max-width:480px){.bits i{width:13px;height:20px;line-height:20px;font-size:11px}}
 .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.fmt .rd{font-size:15px;margin-top:6px}
+table.toy td,table.toy th{text-align:center;padding:6px 4px;white-space:nowrap}
+table.toy td:first-child{text-align:left;color:var(--muted)}
+@media (max-width:480px){table.toy{font-size:12px}table.toy td{padding:6px 1px}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -93,94 +101,135 @@ td.num{text-align:right}
 
 <section id="s0">
   <h2><span class="n">00</span>一个数在内存里的样子</h2>
-  <p>浮点数把一串比特分成三段：<b style="color:var(--warn)">符号</b>（正负）、<b style="color:var(--gold)">指数</b>（小数点放在哪，决定范围）、<b style="color:var(--accent)">尾数</b>（有效数字，决定精度）。三种常见格式只是三段的位数不同。输入任意一个数，看它分别存成什么、存进去以后再读出来变成多少。</p>
-  <p class="formula">值 = (−1)<sup>符号</sup> × 2<sup>指数 − 偏移</sup> × 1.尾数</p>
+  <p>计算机把一个小数写成「一点几，乘上 2 的几次方」，分三段存：<b style="color:var(--warn)">符号</b>（正还是负）、<b style="color:var(--ok)">指数</b>（2 的几次方，决定能存多大多小的数）、<b style="color:var(--accent)">尾数</b>（小数点后面的部分，决定存得多准）。指数要先加上一个固定的偏移再存，因为几位二进制写不出负数。BF16 是这样读回来的：</p>
+  <div class="eq">\[ \pm\left(1+\frac{\text{尾数}}{128}\right)\times 2^{\,\text{指数}-127} \]</div>
+  <p>三种常见格式的做法一样，只是三段的位数不同。输入任意一个数，看它在每种格式里存成什么，读回来是多少。默认的 −0.32 是正文里一步步拆过的那个数。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="num0">输入一个数</label><input id="num0" type="text" value="0.1" inputmode="decimal" autocomplete="off"></div>
-      <div class="seg" id="pre0"><button data-v="0.1" aria-pressed="true">0.1</button><button data-v="3.14159265" aria-pressed="false">π</button><button data-v="-0.0123" aria-pressed="false">−0.0123</button><button data-v="1000.5" aria-pressed="false">1000.5</button><button data-v="70000" aria-pressed="false">70000</button><button data-v="0.00000001" aria-pressed="false">10⁻⁸</button></div>
+      <div class="ctrl"><label for="num0">输入一个数</label><input id="num0" type="text" value="-0.32" inputmode="text" autocomplete="off"></div>
+      <div class="seg" id="pre0"><button data-v="-0.32" aria-pressed="true">−0.32</button><button data-v="0.1" aria-pressed="false">0.1</button><button data-v="3.14159265" aria-pressed="false">π</button><button data-v="-0.0123" aria-pressed="false">−0.0123</button><button data-v="1000.5" aria-pressed="false">1000.5</button><button data-v="70000" aria-pressed="false">70000</button><button data-v="0.00000001" aria-pressed="false">\(10^{-8}\)</button></div>
     </div>
     <div id="bits0"></div>
-    <div class="lg"><span><i style="background:var(--warn-soft)"></i>符号</span><span><i style="background:var(--gold-soft)"></i>指数</span><span><i style="background:var(--accent-soft)"></i>尾数</span></div>
+    <div class="lg"><span><i style="background:var(--warn-soft)"></i>符号</span><span><i style="background:var(--ok-soft)"></i>指数</span><span><i style="background:var(--accent-soft)"></i>尾数</span><span><s>划掉的</s>是 BF16 比 FP32 少存的 16 位</span></div>
     <div class="tw"><table>
       <thead><tr><th>格式</th><th>位数</th><th class="num">最大值</th><th class="num">1 附近的间距</th><th class="num">读回的值</th><th class="num">相对误差</th></tr></thead>
       <tbody id="tb0"></tbody>
     </table></div>
-    <p class="note">BF16 就是 FP32 截掉后 16 位尾数（再四舍五入）：指数还是 8 位，范围和 FP32 一样大，只是有效数字少了。FP16 指数只有 5 位，试试 70000：它装不下，变成 ∞；10⁻⁸ 太小，变成 0。训练时数值跨度大，所以大模型普遍用 BF16。</p>
+    <p class="note">先看 −0.32：尾数越长，读回来越准。再点 70000：FP16 的指数只有 5 位，装不下，变成 ∞；BF16 的指数和 FP32 一样长，读回 70144，差一点但装得下。\(10^{-8}\) 相反，太小了，FP16 里变成 0。训练时会冒出很大和很小的数，所以大模型多用 BF16。</p>
   </div>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>量化一组数：吸附到整数格点上</h2>
-  <p>整数格式（INT8、INT4）没有指数，只能表示等距的整数。量化就是给一组权重配一把尺子：<b>scale</b> 是相邻格点之间的距离，<b>zero-point</b> 是「0」对应第几格。每个权重只存它最近的格点编号，用的时候乘回 scale 还原。</p>
-  <p class="formula"><i>q</i> = round(<i>x</i> / scale) + zero　　<i>x̂</i> = (<i>q</i> − zero) × scale</p>
-  <p><b>对称</b>量化让 0 正好落在格点上、正负两边各一半（zero = 0，只需存 scale）；<b>非对称</b>量化按这组数的最小值到最大值铺格子，多存一个 zero，适合整组数偏向一边的情况。下面是 4096 个随机生成的权重（固定种子），换成「全为正」看两种方式的差别。</p>
+  <h2><span class="n">01</span>量化一组数：吸附到格线上</h2>
+  <p>INT8、INT4 只能存整数，所以要在外面铺一组等距的格线，整数是格线的编号。相邻两条线的距离叫 <b>scale</b>。压一个权重分三步：除以 scale，看它是几格；四舍五入成编号 \(n\)，存下来；用的时候再乘回 scale，得到还原值 \(\hat w\)。</p>
+  <p>格线有两种铺法。<b>对称</b>：以 0 为中心，两边一样多，0 号线正好是 0，只要存一个 scale。<b>非对称</b>：从最小值铺到最大值，要多记一个数，也就是 0 落在第几号线上，叫 zero-point，记作 \(z\)。上一讲存的起点是最小值本身，这里存的是 0 的编号，铺出来的格线基本相同，好处是 0 一定正好在线上。对称时 \(z=0\)，所以两种铺法可以写成同一组式子：</p>
+  <div class="eq">\[ \begin{aligned} n&=\operatorname{round}\!\left(\frac{w}{\text{scale}}\right)+z\\[4pt] \hat w&=(n-z)\times\text{scale} \end{aligned} \]</div>
+  <p>先用正文的 8 个权重。上排蓝点是原值，下排橙点是还原值。拖位数，看格线变密变疏；再把 1.40 换成 7.00，看其余的数怎么挤到 0 旁边。然后切到 4096 个随机权重（固定种子），那时上半（蓝）是原始权重的分布，下半（橙）是落在每条线上的个数。</p>
   <div class="lab">
     <div class="ctrls">
+      <div class="ctrl"><label>数据</label><div class="seg" id="dist1"><button data-v="toy" aria-pressed="true">正文的 8 个权重</button><button data-v="normal" aria-pressed="false">4096 个，有正有负</button><button data-v="pos" aria-pressed="false">4096 个，全为正</button></div></div>
       <div class="ctrl"><label for="b1">位数</label><input id="b1" type="range" min="2" max="8" value="4"><b id="b1v">4</b></div>
-      <div class="ctrl"><label>方式</label><div class="seg" id="sym1"><button data-v="sym" aria-pressed="true">对称</button><button data-v="asym" aria-pressed="false">非对称</button></div></div>
-      <div class="ctrl"><label>分布</label><div class="seg" id="dist1"><button data-v="normal" aria-pressed="true">正态（像权重）</button><button data-v="pos" aria-pressed="false">全为正</button></div></div>
-      <label class="toggle"><input type="checkbox" id="out1"> 放入 4 个离群值（约 12σ）</label>
+      <div class="ctrl"><label>铺法</label><div class="seg" id="sym1"><button data-v="sym" aria-pressed="true">对称</button><button data-v="asym" aria-pressed="false">非对称</button></div></div>
+      <label class="toggle"><input type="checkbox" id="out1"> <span id="out1t">把 1.40 换成 7.00</span></label>
     </div>
-    <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="权重分布直方图与量化格点"></svg>
-    <p class="cap">上：原始权重的直方图；竖线：量化格点；下：落在每个格点上的权重个数</p>
+    <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="权重与量化格线"></svg>
+    <div class="tw" id="toy1"></div>
     <div class="readout">
-      <div class="ro"><b id="r1a">–</b><span>可用格点 / 实际用到</span></div>
+      <div class="ro"><b id="r1a">–</b><span>一共几条线 / 用到几条</span></div>
       <div class="ro"><b id="r1b">–</b><span>scale · zero-point</span></div>
-      <div class="ro warn"><b id="r1c">–</b><span>均方误差 MSE</span></div>
-      <div class="ro warn"><b id="r1d">–</b><span>最大误差（单位：scale）</span></div>
-      <div class="ro acc"><b id="r1e">–</b><span>相对误差 ‖x − x̂‖ / ‖x‖</span></div>
+      <div class="ro warn"><b id="r1c">–</b><span>误差平方的平均（MSE）</span></div>
+      <div class="ro warn"><b id="r1d">–</b><span>最大误差（单位：格）</span></div>
+      <div class="ro acc"><b id="r1e">–</b><span>相对误差 \(\lVert w-\hat w\rVert / \lVert w\rVert\)</span></div>
     </div>
-    <p class="note">最大误差总是半个 scale（四舍五入最多偏半格）。打开离群值：4 个大数把范围撑宽，scale 跟着变大，其余 4092 个数挤进中间几格，误差成倍上升。数据全为正时，对称量化有一半格点（负数那边）永远用不上，非对称把它们都用上了。</p>
+    <p class="note">不管怎么调，最大误差都不超过半格。但一个大数会把格子撑宽，半格也就跟着变大，别的数全受连累。换成 7.00 以后别只看相对误差：它是和整组数的大小比，分母里有 7.00，所以 10.8% 看着不大，其实已经有 6 个权重变成了 0。数据全为正时，对称铺法有将近一半的线（负数那边）永远用不上，换成非对称就都用上了。</p>
   </div>
 </section>
 
 <section id="s2">
-  <h2><span class="n">02</span>粒度：多少个权重共用一把尺子</h2>
-  <p>一个 scale 管多少个数，叫量化粒度。<b>按张量</b>：整个矩阵一个 scale；<b>按通道</b>：每个输出通道（矩阵的一行）一个；<b>按组</b>：每行再切成长度为 <i>g</i> 的小段，每段一个（GPTQ、AWQ 常用 <i>g</i> = 128）。粒度越细，每把尺子越贴合它管的那几个数，但 scale 本身也要存：每组一个 FP16 scale，平均每个权重多出 16 / <i>g</i> 位。</p>
-  <p>下面是一个 64 × 1024 的随机矩阵（固定种子），每一行的幅度不同（真实模型里各通道的权重幅度也不一样）。</p>
+  <h2><span class="n">02</span>粒度：多少个权重共用一个 scale</h2>
+  <p>上一个实验里，8 个权重共用一个 scale，一个大数就把 7 个同伴都连累了。办法是分组，让大数只能影响自己那一组。<b>按张量</b>：整个矩阵一个 scale；<b>按通道</b>：矩阵的一行一个；<b>按组</b>：每行再切成小段，一段一个。</p>
+  <p>先看正文的小矩阵，按组时 2 个数一段。同一个方框里的数共用一个 scale，橙色的格子偏离原值三成以上。从左到右点三种粒度，数橙色的格子剩几个；再看读数里的输出，\(x=(2,\ 1,\ -1,\ 3)\)。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>粒度</label><div class="seg" id="gr2"><button data-v="tensor" aria-pressed="true">按张量</button><button data-v="channel" aria-pressed="false">按通道</button><button data-v="group" aria-pressed="false">按组</button></div></div>
+      <div class="ctrl"><label for="b2t">位数</label><input id="b2t" type="range" min="2" max="8" value="4"><b id="b2tv">4</b></div>
+      <label class="toggle"><input type="checkbox" id="out2t" checked> 把 1.40 换成 7.00</label>
+    </div>
+    <svg id="fig2t" viewBox="0 0 800 220" role="img" aria-label="小矩阵在三种粒度下还原出来的权重"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r2ta">–</b><span id="r2tas"></span></div>
+      <div class="ro warn"><b id="r2tb">–</b><span id="r2tbs"></span></div>
+      <div class="ro"><b id="r2tc">–</b><span>每个权重的位数（算上 scale）</span></div>
+    </div>
+    <p class="note">小矩阵里每 2 个数就配一个 16 位的 scale，反而更占地方。真实的矩阵很大，一组 128 个，这笔开销就摊薄了，看下面。</p>
+  </div>
+  <p>换成一个 64 × 1024 的随机矩阵（固定种子），每一行的大小不同，真实模型里也是这样。每组 \(g\) 个权重存一个 16 位的 scale，平均每个权重多占 \(16/g\) 位。先看不放离群值时误差怎么一级一级降下来，再放进去看哪几条突然变长。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="b2">位数</label><input id="b2" type="range" min="2" max="8" value="4"><b id="b2v">4</b></div>
-      <label class="toggle"><input type="checkbox" id="out2"> 放入少量离群权重（0.1%，约 40σ）</label>
+      <label class="toggle"><input type="checkbox" id="out2"> 放入少量离群权重（0.1%，约 40 倍标准差）</label>
     </div>
     <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="不同粒度下的量化误差"></svg>
-    <p class="cap">每条：对称量化后的相对误差 ‖W − Ŵ‖ / ‖W‖；右侧括号里是算上 scale 后每个权重实际占的位数</p>
+    <p class="cap">每条：对称量化后的相对误差；括号里是算上 scale 后每个权重实际占的位数</p>
     <div class="readout">
       <div class="ro warn"><b id="r2a">–</b><span>按张量：相对误差</span></div>
       <div class="ro warn"><b id="r2b">–</b><span>按通道：相对误差</span></div>
-      <div class="ro acc"><b id="r2c">–</b><span>按组 g = 128：相对误差</span></div>
-      <div class="ro"><b id="r2d">–</b><span>g = 128 时每个权重实际位数</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>按组 \(g=128\)：相对误差</span></div>
+      <div class="ro"><b id="r2d">–</b><span>\(g=128\) 时每个权重实际位数</span></div>
     </div>
-    <p class="note">按张量时，幅度最大的那一行决定了所有行的 scale，幅度小的行大多被舍成 0。按通道解决了行与行之间的差别，但挡不住离群值：打开离群权重后，几乎每一行都分到一两个，每行的 scale 都被撑大，按通道的误差涨到接近按张量。按组时一个离群值只拖累同组的 127 个邻居。代价只是每个权重多存 0.125 位。</p>
+    <p class="note">按张量时，最大的那一行决定了所有行的 scale，数值小的行大多被压成 0。按通道解决了行与行的差别，但放进离群值以后，大多数行都分到一两个，每行的 scale 都被撑大，误差又涨回来。按组时，一个离群值只连累同组的 127 个邻居，代价只是每个权重多存 0.125 位。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>真的做一次矩阵乘法</h2>
-  <p>权重量化以后，要看的不是权重本身差多少，而是这一层的<b>输出</b>差多少。下面用一个 128 × 512 的权重矩阵乘 32 个输入向量（模拟 32 个 token），比较量化前后的输出。权重按组量化（<i>g</i> = 128，对称）。</p>
-  <p>大模型的<b>激活</b>（流过网络的中间向量）里有少数几个维度幅值特别大，这是 LLM.int8() 论文（Dettmers 等，2022）的观察。这些维度对应的那几列权重，误差会被放大。AWQ 的做法是：量化前先把这几列权重放大 <i>s</i> 倍（激活相应缩小 <i>s</i> 倍，乘积不变），让它们在格点上的相对误差变小；<i>s</i> 由一批校准数据的激活幅度决定。</p>
+  <p>要紧的不是每个权重偏了多少，而是乘出来的<b>输出</b>偏了多少。一个权重给输出带来的偏差，等于它的误差乘上对应的 \(x\)。所以 \(x\) 里有一个大数时，和它相乘的那个权重必须特别准。</p>
+  <p>先看正文矩阵的第一行：\(w=(0.49,\ -0.32,\ 1.40,\ -0.62)\)，\(x=(2,\ x_2,\ -1,\ 3)\)，压到 4 位，整行一个 scale。每条橙条是一个权重带来的偏差，最下面是合计。</p>
+  <ul>
+    <li><b>直接舍入</b>：每个权重各找最近的格线。现在 \(x_2=20\)，看第二条有多长；把 \(x_2\) 拖小，它跟着变短。</li>
+    <li><b>AWQ</b>：先把第 2 个权重放大几倍再压，同时把 \(x_2\) 缩小同样的倍数，乘积不变。拖「放大」看效果。</li>
+    <li><b>GPTQ</b>：从左到右压，每压完一个，就让下一个权重把累计的偏差补回来。把 \(x_2\) 拖到 1，合计正好是 0，就是正文算过的那一次。</li>
+  </ul>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>压法</label><div class="seg" id="m3t"><button data-v="rtn" aria-pressed="true">直接舍入</button><button data-v="awq" aria-pressed="false">AWQ</button><button data-v="gptq" aria-pressed="false">GPTQ</button></div></div>
+      <div class="ctrl"><label for="x3t">\(x_2\)</label><input id="x3t" type="range" min="1" max="20" value="20"><b id="x3tv">20</b></div>
+      <div class="ctrl"><label for="c3t">AWQ 放大几倍</label><input id="c3t" type="range" min="1" max="10" value="2"><b id="c3tv">2</b></div>
+    </div>
+    <svg id="fig3t" viewBox="0 0 800 230" role="img" aria-label="四个权重各自给输出带来的偏差"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r3ta">–</b><span>标准答案 \(y_1\)</span></div>
+      <div class="ro"><b id="r3tb">–</b><span>压过以后 \(\hat y_1\)</span></div>
+      <div class="ro warn"><b id="r3tc">–</b><span>偏差</span></div>
+      <div class="ro"><b id="r3td">–</b><span>scale</span></div>
+    </div>
+    <p class="note">AWQ 放大到 5 倍以上时，第 2 个权重变成了整行最大的数，scale 开始变宽，别的权重跟着变差。所以倍数不是越大越好。GPTQ 看着最准，是因为它正好对着这一个 \(x\) 补；真实的 GPTQ 要对着一大批输入，补不到这么准。</p>
+  </div>
+  <p>再换成大的：一个 128 × 512 的权重矩阵，乘 32 个输入向量（相当于 32 个 token），按组量化，\(g=128\)。流过网络的 \(x\) 叫<b>激活</b>。真实大模型的激活里有少数几个维度特别大（LLM.int8() 论文，2022），这里放 6 个大 20 倍的维度来模拟。</p>
+  <p>这里的 AWQ 是简化版：第 \(j\) 列放大 \(s_j\) 倍，\(s_j\) 取这一列激活平均大小的 \(\alpha\) 次方，\(\alpha\) 从 0 到 1 试 6 个值，用一批校准输入挑最好的。\(\alpha=0\) 就是不放大。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="b3">位数</label><input id="b3" type="range" min="2" max="8" value="4"><b id="b3v">4</b></div>
-      <label class="toggle"><input type="checkbox" id="out3" checked> 激活里有 6 个大幅值维度（×20）</label>
+      <label class="toggle"><input type="checkbox" id="out3" checked> 激活里有 6 个大 20 倍的维度</label>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>直接四舍五入（RTN）</span><span><i style="background:var(--ok)"></i>AWQ 式按列缩放</span><span><i style="background:var(--muted)"></i>权重本身的相对误差</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>直接舍入，输出的误差</span><span><i style="background:var(--ok)"></i>简化版 AWQ，输出的误差</span><span><i style="background:var(--muted)"></i>权重本身的误差</span></div>
     <svg id="fig3" viewBox="0 0 800 300" role="img" aria-label="输出相对误差随位数变化"></svg>
-    <p class="cap">横轴：位数；纵轴：相对误差（对数坐标）。输出误差在另一批没参与校准的输入上测</p>
+    <p class="cap">横轴：位数；纵轴：相对误差，每往下一大格小 10 倍。输出误差在另一批没参与校准的输入上测</p>
     <div class="readout">
-      <div class="ro"><b id="r3a">–</b><span>权重相对误差</span></div>
-      <div class="ro warn"><b id="r3b">–</b><span>输出相对误差（RTN）</span></div>
-      <div class="ro ok"><b id="r3c">–</b><span>输出相对误差（AWQ 式）</span></div>
-      <div class="ro"><b id="r3d">–</b><span>校准选出的 α（s = 激活幅度^α）</span></div>
+      <div class="ro"><b id="r3a">–</b><span>权重的相对误差</span></div>
+      <div class="ro warn"><b id="r3b">–</b><span>输出的相对误差（直接舍入）</span></div>
+      <div class="ro ok"><b id="r3c">–</b><span>输出的相对误差（AWQ）</span></div>
+      <div class="ro"><b id="r3d">–</b><span>校准选出的 \(\alpha\)</span></div>
     </div>
-    <p class="note">每多 1 位，格点翻倍，误差大约减半：对数坐标上接近一条直线。关掉大幅值维度时，三条线几乎重合，缩放帮不上忙。打开后，输出主要由那 6 列权重决定，把它们放大后再量化，同样 4 位，输出误差降到 RTN 的七成左右，而存储一点没多。</p>
+    <p class="note">橙线和灰线几乎重合：一行有 512 个权重，输出的误差却没有比单个权重的误差更大，因为正负抵消了。每多 1 位，格线密一倍，误差大约减半。关掉大维度时，三条线都差不多（4 位时权重偏 11.8%，输出偏 11.7%，正文引的就是这一组），放大帮不上忙；打开时，同样 4 位，AWQ 的输出误差是直接舍入的七成左右，一位也没多存。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>显存放不放得下，每秒能出几个 token</h2>
-  <p>权重大小 = 参数量 × 每个参数的位数 ÷ 8。参数量按公开的模型结构逐层算出。生成阶段（decode）每出一个 token 都要把全部权重从显存读一遍，计算量却很小，所以速度上限约等于 <b>显存带宽 ÷ 权重大小</b>。权重压到 1/4，要读的字节就少到 1/4，上限提高约 4 倍。</p>
+  <p>先算大小：参数量乘上每个参数的位数，再除以 8。参数量是按公开的模型结构一个矩阵一个矩阵加出来的。再算速度：每写一个 token，全部权重都要从显存读一遍，计算只占很小一部分，所以</p>
+  <div class="eq">\[ \text{每秒最多几个 token}\approx\frac{\text{显存带宽}}{\text{权重大小}} \]</div>
+  <p>权重压到四分之一，要读的字节也是四分之一，上限就提高到约 4 倍。先选 Llama-3-8B 和 RTX 4090，和正文的 63、126、243 对一下；再换成 70B，看一张 H100 从哪一种精度开始放得下。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>模型</label><div class="seg" id="m4"><button data-v="0" aria-pressed="true">Llama-3-8B</button><button data-v="1" aria-pressed="false">Llama-3-70B</button><button data-v="2" aria-pressed="false">Llama-3.1-405B</button></div></div>
@@ -195,22 +244,23 @@ td.num{text-align:right}
       <div class="ro acc"><b id="r4c">–</b><span>放得下的最高精度</span></div>
       <div class="ro ok"><b id="r4d">–</b><span>INT4 g128 时 token/s 上限</span></div>
     </div>
-    <p class="note">这里只算权重，还没算 KV cache 和运行时开销，实际要留余量。多卡按理想的张量并行算（带宽相加），实际有通信损耗。token/s 是单个请求的理论上限，真实速度通常只能到它的一部分。规格：RTX 4090 24 GB / 1008 GB/s，RTX 5090 32 GB / 1792 GB/s，M4 Max 128 GB / 546 GB/s（统一内存，CPU 与 GPU 共用），H100 SXM 80 GB / 3.35 TB/s。Q4_K_M 的 4.89 位取自 llama.cpp 量化工具文档里 Llama-3.1-8B 的实测。</p>
+    <p class="note">这里只算权重，还没算 KV cache 和运行时的开销，实际要留余量。多卡按最理想的情况算（带宽相加），实际有通信损耗。token/s 是只有一个人用时的理论上限，真实速度会低一些。规格：RTX 4090 24 GB / 1008 GB/s，RTX 5090 32 GB / 1792 GB/s，M4 Max 128 GB / 546 GB/s（统一内存，CPU 与 GPU 共用），H100 SXM 80 GB / 3.35 TB/s。Q4_K_M 的 4.89 位取自 llama.cpp 量化工具的文档（Llama-3.1-8B）。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>量化一个训练好的小网络</h2>
-  <p>页面加载时在浏览器里训练了一个小网络（输入 1 维 → 32 → 32 → 输出 1 维，tanh 激活，Adam 训练 3000 步），拟合下面的虚线。训练完以后，把后两层的权重（1056 个）量化到不同位数，看预测曲线怎么变。第一层只有 32 个权重，保留原精度，就像实际做法里常把嵌入层等少数敏感部分留在较高精度。</p>
+  <p>前面看的都是一次矩阵乘法。一个完整的网络有好几层，误差会从前一层传到后一层，最后的结果还对不对？页面加载时，在浏览器里现场训练了一个小网络，让它学会画出下面的灰色虚线：输入一个横坐标，输出对应的高度。它有三层，1 → 32 → 32 → 1，训练 3000 步。</p>
+  <p>训练完以后，把后两层的 1056 个权重压到不同位数，看橙色曲线还贴不贴得住。第一层只有 32 个权重，保留原精度，实际做法里也常把少数敏感的部分留在较高精度。从 8 位往左拖，看曲线从第几位开始走样。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="b5">位数</label><input id="b5" type="range" min="2" max="8" value="4"><b id="b5v">4</b></div>
       <div class="ctrl"><label>粒度</label><div class="seg" id="gr5"><button data-v="tensor" aria-pressed="false">按张量</button><button data-v="channel" aria-pressed="true">按通道</button></div></div>
     </div>
-    <div class="key"><span><i style="background:var(--muted)"></i>目标</span><span><i style="background:var(--accent)"></i>原始网络（FP64）</span><span><i style="background:var(--warn)"></i>量化后</span></div>
+    <div class="key"><span><i style="background:var(--muted)"></i>目标</span><span><i style="background:var(--accent)"></i>原始网络（没压）</span><span><i style="background:var(--warn)"></i>量化后</span></div>
     <div class="two">
       <div><svg id="fig5a" viewBox="0 0 400 280" role="img" aria-label="原始与量化后的预测曲线"></svg><p class="cap">预测曲线</p></div>
-      <div><svg id="fig5b" viewBox="0 0 400 280" role="img" aria-label="拟合误差随位数变化"></svg><p class="cap">拟合误差 MSE 随位数（对数坐标）</p></div>
+      <div><svg id="fig5b" viewBox="0 0 400 280" role="img" aria-label="拟合误差随位数变化"></svg><p class="cap">和目标的误差（MSE）随位数变化，每往下一大格小 10 倍</p></div>
     </div>
     <div class="readout">
       <div class="ro acc"><b id="r5a">–</b><span>原始网络 MSE</span></div>
@@ -218,11 +268,14 @@ td.num{text-align:right}
       <div class="ro"><b id="r5c">–</b><span>两者输出的最大差</span></div>
       <div class="ro"><b id="r5d">–</b><span>权重占用（原始 FP32 → 量化后）</span></div>
     </div>
-    <p class="note">8 位、6 位与原始曲线几乎重合；4 位能看出细小偏差；3 位以下曲线明显走样。同样位数下按通道比按张量好。这个网络很小、几乎没有冗余，大模型参数多、冗余大，4 位时通常只损失一点困惑度。</p>
+    <p class="note">8 位、6 位和原始曲线几乎重合；4 位能看出细小的偏差；3 位以下明显走样。同样的位数，按通道比按张量好。</p>
   </div>
 </section>
 
 </div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 /*CORE 纯计算：浏览器与 node 共用*/
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -380,11 +433,39 @@ function quantNet(net, bits, mode) { return net.Ws.map((W, l) => l === 0 ? W : q
 function mse5(net, Ws) { let s = 0; for (let k = 0; k < X5.length; k++) s += (mlpForward(net, X5[k], Ws) - Y5[k]) ** 2; return s / X5.length; }
 /*ENDCORE*/
 
+// —— 正文的贯穿算例：2 × 4 的权重和输入，由 labs-src/weight-quantization/toy.py 写入 ——
+const TOY = /*TOY*/{"W": [[0.49, -0.32, 1.4, -0.62], [0.14, 0.08, -0.21, 0.17]], "x": [2.0, 1.0, -1.0, 3.0], "big": 7.0, "xbig": 20.0, "y": [-2.6, 1.08]}/*END*/;
+const toyW = (big) => TOY.W.map((r, i) => r.map((v, j) => big && i === 0 && j === 2 ? TOY.big : v));
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const f2 = (v, plus) => { const s = Math.abs(v).toFixed(2); return (+s === 0 ? '' : v < 0 ? '−' : plus ? '+' : '') + s; };
+// 小矩阵按 2 个一组
+function toyQuant(W, bits, mode) {
+  const flat = Float64Array.from(W.flat()), out = quantMat(flat, 2, 4, bits, mode, 2), qm = 2 ** (bits - 1) - 1;
+  const mx = (i0, n) => Math.max(...flat.slice(i0, i0 + n).map(Math.abs)) / qm;
+  const scales = mode === 'tensor' ? [mx(0, 8)] : mode === 'channel' ? [mx(0, 4), mx(4, 4)] : [mx(0, 2), mx(2, 2), mx(4, 2), mx(6, 2)];
+  return { Q: [[...out.slice(0, 4)], [...out.slice(4)]], scales };
+}
+// 第一行三种压法（4 位，整行一个 scale）。返回每个权重最后等效的值、它给输出带来的偏差
+function toyRow(method, x2, c) {
+  const w = TOY.W[0], x = [TOY.x[0], x2, TOY.x[2], TOY.x[3]], out = new Float64Array(4);
+  if (method === 'gptq') {
+    const scale = Math.max(...w.map(Math.abs)) / 7; let acc = 0;
+    for (let j = 0; j < 4; j++) { const q = Math.max(-7, Math.min(7, Math.round((w[j] - acc / x[j]) / scale))); out[j] = q * scale; acc += (out[j] - w[j]) * x[j]; }
+    return { w, x, hat: [...out], scale };
+  }
+  const k = method === 'awq' ? c : 1, ws = Float64Array.from([w[0], w[1] * k, w[2], w[3]]), q = quantSlice(ws, 0, 4, 4, true, out);
+  out[1] /= k;
+  return { w, x, hat: [...out], scale: q.scale };
+}
+
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
 const sci = (v, d = 2) => { if (!isFinite(v)) return v > 0 ? '∞' : '–'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 0.01 && a < 10000) return +v.toPrecision(d + 1) + ''; const [m, e] = v.toExponential(d - 1).split('e'); return `${m}×10${sup(+e)}`; };
+const K = (t) => katex.renderToString(t, { throwOnError: false });
+// 表格和读数里的科学记数法用 KaTeX 排版；图里的刻度仍用 sci()
+const sciH = (v, d = 2) => { if (!isFinite(v) || v === 0 || (Math.abs(v) >= 0.01 && Math.abs(v) < 10000)) return sci(v, d); const [m, e] = v.toExponential(d - 1).split('e'); return K(`${m}\\times 10^{${+e}}`); };
 const pct = (v) => v >= 0.1 ? (v * 100).toFixed(1) + '%' : (v * 100).toFixed(2) + '%';
 function seg(id, cb) {
   const el = $(id);
@@ -401,9 +482,10 @@ const FMT0 = [
   { n: 'BF16', e: 8, m: 7, bias: 127, bits: (v) => bf16bits(v), val: (v) => bf16val(bf16bits(v)), max: bf16val(0x7f7f), eps: 2 ** -7 },
   { n: 'FP16', e: 5, m: 10, bias: 15, bits: (v) => f16bits(v), val: (v) => f16val(f16bits(v)), max: 65504, eps: 2 ** -10 },
 ];
-function fmtNum(v) { if (!isFinite(v)) return isNaN(v) ? 'NaN' : (v > 0 ? '∞' : '−∞'); if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-4 && a < 1e7) return String(+v.toPrecision(11)); return sci(v, 6); }
+const texNum = (v) => { const a = Math.abs(v); if (a >= 1e-4 && a < 1e7) return String(+v.toPrecision(9)); const [m, e] = v.toExponential(5).split('e'); return `${+m}\\times 10^{${+e}}`; };
+function fmtNum(v) { if (!isFinite(v)) return isNaN(v) ? 'NaN' : (v > 0 ? '∞' : '−∞'); if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-4 && a < 1e7) return String(+v.toPrecision(9)).replace('-', '−'); return sciH(v, 6); }
 function draw0() {
-  const raw = $('#num0').value.trim().replace(/[−–]/g, '-').replace(/×10\^?/g, 'e'); const v = Number(raw);
+  const raw = $('#num0').value.trim().replace(/[−–]/g, '-').replace(/×10\^?/g, 'e'); const v = Number(raw.replace(/[\s,]/g, ''));
   if (raw === '' || isNaN(v)) { $('#bits0').innerHTML = `<p class="note">请输入一个数，例如 0.1、-2.5、1e-8</p>`; $('#tb0').innerHTML = ''; return; }
   let html = '', rows = '';
   FMT0.forEach((f, k) => {
@@ -411,11 +493,13 @@ function draw0() {
     let cells = '';
     for (let i = 0; i < nb; i++) { const c = i === 0 ? 's' : i <= f.e ? 'e' : 'm'; cells += `<i class="${c}">${str[i]}</i>`; if (i === 0 || i === f.e) cells += '<i class="gap"></i>'; }
     if (f.n === 'BF16') for (let i = 0; i < 16; i++) cells += `<i class="cut">${f32bits(v).toString(2).padStart(32, '0')[16 + i]}</i>`;
-    const ex = parseInt(str.slice(1, 1 + f.e), 2), sign = str[0] === '1' ? '−' : '+';
-    const expTxt = ex === 0 ? '非规格化 / 0' : ex === 2 ** f.e - 1 ? '全 1：∞ 或 NaN' : `指数 ${ex} − ${f.bias} = ${ex - f.bias}`;
-    html += `<div class="fmt"><div class="hd"><b>${f.n}</b><span class="v">${sign} · ${expTxt}</span><span class="v">读回 = ${fmtNum(rv)}</span></div><div class="bits">${cells}</div></div>`;
+    const ex = parseInt(str.slice(1, 1 + f.e), 2);
+    const ma = parseInt(str.slice(1 + f.e), 2), den = 2 ** f.m, sg = str[0] === '1' ? '-' : '';
+    // 指数全 0：没有前面那个 1，指数固定为 1 − 偏移（留给特别小的数）；指数全 1：∞
+    const tex = ex === 2 ** f.e - 1 ? `\\text{指数全是 1，约定表示}\\ ${sg}\\infty` : ex === 0 ? (ma === 0 ? `\\text{全是 0，就是 }0` : `${sg}\\left(0+\\tfrac{${ma}}{${den}}\\right)\\times 2^{1-${f.bias}}=${texNum(rv)}`) : `${sg}\\left(1+\\tfrac{${ma}}{${den}}\\right)\\times 2^{${ex}-${f.bias}}=${texNum(rv)}`;
+    html += `<div class="fmt"><div class="hd"><b>${f.n}</b><span class="v">读回 ${fmtNum(rv)}</span></div><div class="bits">${cells}</div><div class="rd">${K(tex)}</div></div>`;
     const re = v === 0 ? (rv === 0 ? 0 : Infinity) : Math.abs(rv - v) / Math.abs(v);
-    rows += `<tr><td>${f.n}</td><td style="white-space:nowrap">${nb}（1+${f.e}+${f.m}）</td><td class="num">${sci(f.max, 3)}</td><td class="num">${sci(f.eps, 3)}</td><td class="num">${fmtNum(rv)}</td><td class="num" style="color:${re > 0.01 ? css('--warn') : 'inherit'}">${!isFinite(re) ? '∞' : re === 0 ? '0' : sci(re, 2)}</td></tr>`;
+    rows += `<tr><td>${f.n}</td><td style="white-space:nowrap">${nb}（1+${f.e}+${f.m}）</td><td class="num">${sciH(f.max, 3)}</td><td class="num">${sciH(f.eps, 3)}</td><td class="num">${fmtNum(rv)}</td><td class="num" style="color:${re > 0.01 ? css('--warn') : 'inherit'}">${!isFinite(re) ? '∞' : re === 0 ? '0' : sciH(re, 2)}</td></tr>`;
   });
   rows += `<tr><td>INT8</td><td>8（整数 −128…127）</td><td class="num">127</td><td class="num">1</td><td class="num">–</td><td class="num">–</td></tr>`;
   rows += `<tr><td>INT4</td><td>4（整数 −8…7）</td><td class="num">7</td><td class="num">1</td><td class="num">–</td><td class="num">–</td></tr>`;
@@ -428,7 +512,9 @@ seg('#pre0', (v) => { $('#num0').value = v; draw0(); });
 const get1s = seg('#sym1', () => draw1()), get1d = seg('#dist1', () => draw1());
 function draw1() {
   const bits = +$('#b1').value; $('#b1v').textContent = bits;
-  const sym = get1s() === 'sym', x = data1(get1d(), $('#out1').checked), xq = new Float64Array(x.length);
+  const dist = get1d(), isToy = dist === 'toy', big1 = $('#out1').checked; $('#out1t').textContent = isToy ? '把 1.40 换成 7.00' : '放入 4 个离群值（标准差的 11–14 倍）';
+  $('#toy1').hidden = !isToy;
+  const sym = get1s() === 'sym', x = isToy ? Float64Array.from(toyW(big1).flat()) : data1(dist, big1), xq = new Float64Array(x.length);
   const Q = quantSlice(x, 0, x.length, bits, sym, xq);
   const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn');
   const [W, H, nar] = vb('#fig1', 800, 300, 420, 320), pl = 14, pr = 14, fs = nar ? 15 : 13;
@@ -443,26 +529,75 @@ function draw1() {
   const levels = Q.qmax - Q.qmin + 1, counts = new Map(); for (const v of xq) { const k = Math.round(v / Q.scale); counts.set(k, (counts.get(k) || 0) + 1); }
   if (levels <= 64) for (let q = Q.qmin; q <= Q.qmax; q++) { const gx = X((q - Q.zero) * Q.scale); s += `<line x1="${gx}" y1="${top}" x2="${gx}" y2="${bot}" stroke="${li}" stroke-width="1"/>`; }
   const bw = (W - pl - pr) / nb;
-  hist.forEach((c, i) => { const h = c / hm * (yMid - top - 8); s += `<rect x="${pl + i * bw}" y="${yMid - 8 - h}" width="${Math.max(0.5, bw - 0.6)}" height="${h}" fill="${mu}" fill-opacity="0.55"/>`; });
+  hist.forEach((c, i) => { const h = c / hm * (yMid - top - 8); s += `<rect x="${pl + i * bw}" y="${yMid - 8 - h}" width="${Math.max(0.5, bw - 0.6)}" height="${h}" fill="${ac}" fill-opacity="0.55"/>`; });
   s += `<line x1="${pl}" y1="${yMid}" x2="${W - pr}" y2="${yMid}" stroke="${mu}"/>`;
   const cm = Math.max(...counts.values());
-  counts.forEach((c, k) => { const gx = X(k * Q.scale), h = Math.sqrt(c / cm) * (bot - yMid - 10); s += `<line x1="${gx}" y1="${yMid}" x2="${gx}" y2="${yMid + h}" stroke="${ac}" stroke-width="${levels <= 16 ? 3 : 1.5}"/><circle cx="${gx}" cy="${yMid + h}" r="${levels <= 16 ? 3.5 : 2}" fill="${ac}"/>`; });
+  counts.forEach((c, k) => { const gx = X(k * Q.scale), h = Math.sqrt(c / cm) * (bot - yMid - 10); s += `<line x1="${gx}" y1="${yMid}" x2="${gx}" y2="${yMid + h}" stroke="${wa}" stroke-width="${levels <= 16 ? 3 : 1.5}"/><circle cx="${gx}" cy="${yMid + h}" r="${levels <= 16 ? 3.5 : 2}" fill="${wa}"/>`; });
   // 离群值标记
-  if ($('#out1').checked) [97, 1201, 2333, 3780].forEach((k) => s += `<circle cx="${X(x[k])}" cy="${yMid - 12}" r="5" fill="${wa}"/>`);
+  if ($('#out1').checked) [97, 1201, 2333, 3780].forEach((k) => s += `<circle cx="${X(x[k])}" cy="${yMid - 12}" r="5" fill="${ac}"/>`);
   // 0 与端点
-  s += `<text x="${X(0)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">0</text>`;
-  s += `<text x="${pl}" y="${H - 8}" font-size="${fs}" fill="${mu}">${(lo).toFixed(3)}</text><text x="${W - pr}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="end">${(hi).toFixed(3)}</text>`;
+  if (X(0) > pl + 60 && X(0) < W - pr - 60) s += `<text x="${X(0)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">0</text>`;
+  s += `<text x="${pl}" y="${H - 8}" font-size="${fs}" fill="${mu}">${(lo).toFixed(3).replace('-', '−')}</text><text x="${W - pr}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="end">${(hi).toFixed(3)}</text>`;
+  if (isToy) s = drawToy1(x, xq, Q, W, H, nar, bits);
   $('#fig1').innerHTML = s;
   let mse = 0, mx = 0; for (let i = 0; i < x.length; i++) { const e = x[i] - xq[i]; mse += e * e; mx = Math.max(mx, Math.abs(e)); } mse /= x.length;
   $('#r1a').textContent = `${levels} / ${counts.size}`;
-  $('#r1b').textContent = `${Q.scale.toPrecision(3)} · ${Q.zero}`;
-  $('#r1c').textContent = sci(mse, 3);
+  $('#r1b').textContent = `${+Q.scale.toPrecision(3)} · ${Q.zero}`;
+  $('#r1c').innerHTML = sciH(mse, 3);
   $('#r1d').textContent = (mx / Q.scale).toFixed(3);
   $('#r1e').textContent = pct(relErr(x, xq));
 }
 $('#b1').addEventListener('input', draw1); $('#out1').addEventListener('change', draw1);
 
-/* ---------- 02 粒度 ---------- */
+/* ---------- 02 粒度：小矩阵 ---------- */
+const get2g = seg('#gr2', () => draw2t());
+function drawToy1(x, xq, Q, W, H, nar, bits) {
+  const mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fs = nar ? 15 : 14, pl = 26, pr = 26;
+  const gLo = (Q.qmin - Q.zero) * Q.scale, gHi = (Q.qmax - Q.zero) * Q.scale, X = (v) => pl + (v - gLo) / (gHi - gLo) * (W - pl - pr);
+  const y0 = 92, y1 = H - 78, n = Q.qmax - Q.qmin + 1; let s = '';
+  if (n <= 64) for (let q = Q.qmin; q <= Q.qmax; q++) { const z = q === Q.zero; s += `<line x1="${X((q - Q.zero) * Q.scale)}" y1="${y0 - 14}" x2="${X((q - Q.zero) * Q.scale)}" y2="${y1 + 14}" stroke="${z ? mu : li}" stroke-width="1.5"/>`; }
+  const step = Math.max(1, Math.ceil((n - 1) * (nar ? 28 : 34) / (W - pl - pr)));
+  for (let q = Q.zero; q <= Q.qmax; q += step) s += `<text x="${X((q - Q.zero) * Q.scale)}" y="${H - 40}" font-size="${fs}" fill="${mu}" text-anchor="middle">${q}</text>`;
+  for (let q = Q.zero - step; q >= Q.qmin; q -= step) s += `<text x="${X((q - Q.zero) * Q.scale)}" y="${H - 40}" font-size="${fs}" fill="${mu}" text-anchor="middle">${String(q).replace('-', '−')}</text>`;
+  s += `<text x="${W / 2}" y="${H - 12}" font-size="${fs}" fill="${mu}" text-anchor="middle">格线的编号</text>`;
+  x.forEach((v, i) => s += `<line x1="${X(v)}" y1="${y0}" x2="${X(xq[i])}" y2="${y1}" stroke="${wa}" stroke-width="2"/>`);
+  xq.forEach((v) => s += `<circle cx="${X(v)}" cy="${y1}" r="5" fill="${wa}"/>`);
+  // 标签：[层, 对齐, 偏移]，层数越大放得越高；换成 7.00 以后横轴太挤，只标三个（下面的表里都有）
+  const L = x[2] > 2 ? { 0: [0, 'start', -4], 2: [0, 'end', 14], 3: [0, 'end', 4] } : { 0: [0, 'start', -4], 1: [0, 'end', 10], 2: [0, 'end', 16], 3: [0, 'end', 0], 4: [1, 'start', -4], 5: [2, 'middle', 0], 6: [1, 'end', 4], 7: [0, 'start', 2] };
+  Object.entries(L).forEach(([i, [k, an, dx]]) => {
+    if (k) s += `<line x1="${X(x[i])}" y1="${y0 - 6}" x2="${X(x[i])}" y2="${y0 - 16 - k * 22}" stroke="${ac}"/>`;
+    const lab = f2(x[i]), wd = lab.length * fs * 0.52, left = Math.max(2, Math.min(W - wd - 4, X(x[i]) + dx - (an === 'end' ? wd : an === 'middle' ? wd / 2 : 0)));   // 不出画布
+    s += `<text x="${left}" y="${y0 - 20 - k * 22}" font-size="${fs}" fill="${ac}">${lab}</text>`;
+  });
+  x.forEach((v) => s += `<circle cx="${X(v)}" cy="${y0}" r="5.5" fill="${ac}"/>`);
+  const row = (h, g) => `<tr><td>${h}</td>${[...x.keys()].map((i) => `<td>${g(i)}</td>`).join('')}</tr>`;
+  $('#toy1').innerHTML = `<table class="toy"><tbody>${row('原来 ' + K('w'), (i) => f2(x[i]))}${row('编号 ' + K('n'), (i) => String(Math.round(xq[i] / Q.scale) + Q.zero).replace('-', '−'))}${row('还原 ' + K('\\hat w'), (i) => (xq[i] < 0 ? '−' : '') + Math.abs(xq[i]).toFixed(bits > 5 ? 3 : 2))}</tbody></table>`;
+  return s;
+}
+function draw2t() {
+  const bits = +$('#b2t').value; $('#b2tv').textContent = bits;
+  const mode = get2g(), W0 = toyW($('#out2t').checked), { Q, scales } = toyQuant(W0, bits, mode);
+  const mu = css('--muted'), fg = css('--fg'), ac = css('--accent'), wa = css('--warn'), [W, H, nar] = vb('#fig2t', 800, 220, 420, 230), fs = nar ? 16 : 15;
+  const cw = nar ? 74 : 104, ch = nar ? 46 : 52, x0 = nar ? 10 : 160, sx = x0 + 4 * cw + 18, y0 = 44; let s = '', bad = 0;
+  s += `<text x="${x0 + 2 * cw}" y="26" font-size="${fs}" fill="${mu}" text-anchor="middle">还原出来的权重</text><text x="${sx}" y="26" font-size="${fs}" fill="${mu}">scale</text>`;
+  Q.forEach((row, i) => row.forEach((v, j) => {
+    const b = Math.abs(v - W0[i][j]) > 0.3 * Math.abs(W0[i][j]) + 1e-12; if (b) bad++;
+    s += `<rect x="${x0 + j * cw + 7}" y="${y0 + i * ch + 7}" width="${cw - 14}" height="${ch - 14}" rx="4" fill="${b ? wa : ac}" fill-opacity="${b ? 0.3 : 0.14}"/><text x="${x0 + (j + 0.5) * cw}" y="${y0 + (i + 0.5) * ch + 6}" font-size="${fs}" fill="${b ? wa : fg}" text-anchor="middle">${f2(v)}</text>`;
+  }));
+  const boxes = mode === 'tensor' ? [[0, 0, 4, 2]] : mode === 'channel' ? [[0, 0, 4, 1], [0, 1, 4, 1]] : [[0, 0, 2, 1], [2, 0, 2, 1], [0, 1, 2, 1], [2, 1, 2, 1]];
+  boxes.forEach(([c, r, w, h]) => s += `<rect x="${x0 + c * cw + 2}" y="${y0 + r * ch + 2}" width="${w * cw - 4}" height="${h * ch - 4}" rx="7" fill="none" stroke="${mu}" stroke-width="1.5"/>`);
+  const sc = (v) => v >= 0.1 ? v.toFixed(2) : v.toFixed(3).replace(/0$/, ''), rows = mode === 'tensor' ? null : mode === 'channel' ? scales.map(sc) : [`${sc(scales[0])}，${sc(scales[1])}`, `${sc(scales[2])}，${sc(scales[3])}`];
+  if (rows) rows.forEach((v, i) => s += `<text x="${sx}" y="${y0 + (i + 0.5) * ch + 6}" font-size="${nar ? 14 : fs}" fill="${mu}">${v}</text>`);
+  else s += `<text x="${sx}" y="${y0 + ch + 6}" font-size="${fs}" fill="${mu}">${sc(scales[0])}</text>`;
+  s += `<text x="${x0 + 2 * cw}" y="${H - 14}" font-size="${fs}" fill="${bad ? wa : mu}" text-anchor="middle">偏离原值三成以上：${bad} 个</text>`;
+  $('#fig2t').innerHTML = s;
+  const y = W0.map((r) => dot(r, TOY.x)), yh = Q.map((r) => dot(r, TOY.x)), g = mode === 'tensor' ? 8 : mode === 'channel' ? 4 : 2;
+  [['a', 0], ['b', 1]].forEach(([k, i]) => { $('#r2t' + k).textContent = f2(yh[i]); $('#r2t' + k + 's').innerHTML = `${K('\\hat y_' + (i + 1))}，标准答案 ${f2(y[i])}，偏 ${f2(yh[i] - y[i], true)}`; });
+  $('#r2tc').textContent = `${bits} + 16/${g} = ${bits + 16 / g}`;
+}
+$('#b2t').addEventListener('input', draw2t); $('#out2t').addEventListener('change', draw2t);
+
+/* ---------- 02 粒度：大矩阵 ---------- */
 function draw2() {
   const bits = +$('#b2').value; $('#b2v').textContent = bits;
   const res = run2(bits, $('#out2').checked);
@@ -482,7 +617,26 @@ function draw2() {
 }
 $('#b2').addEventListener('input', draw2); $('#out2').addEventListener('change', draw2);
 
-/* ---------- 03 矩阵乘法 ---------- */
+/* ---------- 03 矩阵乘法：第一行 ---------- */
+const get3m = seg('#m3t', () => draw3t());
+function draw3t() {
+  const x2 = +$('#x3t').value, c = +$('#c3t').value, m = get3m(); $('#x3tv').textContent = x2; $('#c3tv').textContent = c; $('#c3t').disabled = m !== 'awq';
+  const { w, x, hat, scale } = toyRow(m, x2, c), con = hat.map((h, j) => (h - w[j]) * x[j]), tot = con.reduce((a, b) => a + b, 0);
+  const mu = css('--muted'), fg = css('--fg'), wa = css('--warn'), [W, H, nar] = vb('#fig3t', 800, 230, 420, 240), fs = nar ? 16 : 14, rh = nar ? 44 : 42, lw = nar ? 142 : 170;
+  const mx = Math.max(0.3, ...con.map(Math.abs), Math.abs(tot)), half = (W - lw - 20) / 2, zero = lw + half, u = (half - 58) / mx;
+  let s = `<line x1="${zero}" y1="6" x2="${zero}" y2="${H - 6}" stroke="${mu}"/>`;
+  [...con.map((v, j) => [`${f2(w[j])} → ${f2(hat[j])}`, v, wa]), ['合计', tot, fg]].forEach(([lab, v, col], i) => {
+    const y = 10 + i * rh, wd = Math.abs(v) * u, sg = v < 0 ? -1 : 1;
+    s += `<text x="8" y="${y + 24}" font-size="${fs}" fill="${i === 4 ? fg : mu}"${i === 4 ? ' font-weight="600"' : ''}>${lab}</text>`;
+    if (wd > 0.3) s += `<rect x="${v < 0 ? zero - wd : zero}" y="${y + 6}" width="${wd}" height="24" rx="3" fill="${col}" fill-opacity="0.8"/>`;
+    s += `<text x="${zero + sg * (wd + 8)}" y="${y + 24}" font-size="${fs}" fill="${col}" text-anchor="${v < 0 ? 'end' : 'start'}"${i === 4 ? ' font-weight="600"' : ''}>${f2(v, true)}</text>`;
+  });
+  $('#fig3t').innerHTML = s;
+  $('#r3ta').textContent = f2(dot(w, x)); $('#r3tb').textContent = f2(dot(hat, x)); $('#r3tc').textContent = f2(tot, true); $('#r3td').textContent = scale.toFixed(3).replace(/0$/, '');
+}
+$('#x3t').addEventListener('input', draw3t); $('#c3t').addEventListener('input', draw3t);
+
+/* ---------- 03 矩阵乘法：大矩阵 ---------- */
 const cache3 = {};
 function draw3() {
   const bits = +$('#b3').value; $('#b3v').textContent = bits;
@@ -520,15 +674,15 @@ function draw4() {
     const y = pt + i * rh, w = X(r.gb) - pl, c = r.fit ? (i >= 2 ? ok : ac) : wa;
     s += `<text x="${pl - 10}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${fg}" text-anchor="end">${r.n}</text>`;
     s += `<rect x="${pl}" y="${y + rh * 0.2}" width="${w}" height="${rh * 0.6}" rx="3" fill="${c}" fill-opacity="0.8"/>`;
-    const txt = `${r.gb.toFixed(1)} GB · ${r.fit ? '≤ ' + Math.floor(r.tps) + ' token/s' : '放不下'}`;
-    const inside = pl + w + 8 + txt.length * fs * 0.5 > W && w > txt.length * fs * 0.5 + 12; s += `<text x="${inside ? pl + 8 : pl + w + 8}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${inside ? '#fff' : fg}">${txt}</text>`;
+    const txt = `${r.gb.toFixed(1)} GB · ${r.fit ? '≤ ' + Math.round(r.tps) + ' token/s' : '放不下'}`;
+    const inside = pl + w + 8 + txt.length * fs * 0.5 > W && w > txt.length * fs * 0.5 + 12; s += `<text x="${inside ? pl + 8 : pl + w + 8}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${inside ? '#fff' : fg}"${inside ? '' : ` style="paint-order:stroke;stroke:var(--paper);stroke-width:9px;stroke-linejoin:round"`}>${txt}</text>`;
   });
   $('#fig4').innerHTML = s;
   const best = R.rows.find((r) => r.fit);
-  $('#r4a').textContent = (R.P / 1e9).toFixed(2) + ' B';
+  $('#r4a').textContent = (R.P / 1e8).toFixed(1) + ' 亿';
   $('#r4b').textContent = `${R.mem} GB · ${R.bw >= 2000 ? (R.bw / 1000).toFixed(2) + ' TB/s' : R.bw + ' GB/s'}`;
   $('#r4c').textContent = best ? best.n : '都放不下';
-  $('#r4d').textContent = R.rows[3].fit ? Math.floor(R.rows[3].tps) + ' token/s' : '放不下';
+  $('#r4d').textContent = R.rows[3].fit ? Math.round(R.rows[3].tps) + ' token/s' : '放不下';
 }
 
 /* ---------- 05 小网络 ---------- */
@@ -542,7 +696,7 @@ function draw5() {
   const Wd = 400, Hd = 280, pl = 36, pr = 10, pt = 10, pb = 26;
   const Xf = (x) => pl + (x + 1) / 2 * (Wd - pl - pr), Yf = (y) => pt + (1.6 - y) / 3.2 * (Hd - pt - pb);
   let s = `<line x1="${pl}" y1="${Yf(0)}" x2="${Wd - pr}" y2="${Yf(0)}" stroke="${li}"/>`;
-  [-1, 0, 1].forEach((v) => { s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text><text x="${Xf(v)}" y="${Hd - 8}" font-size="12" fill="${mu}" text-anchor="middle">${v}</text>`; });
+  [-1, 0, 1].forEach((v) => { s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v < 0 ? '−1' : v}</text><text x="${Xf(v)}" y="${Hd - 8}" font-size="12" fill="${mu}" text-anchor="middle">${v < 0 ? '−1' : v}</text>`; });
   const xs = Array.from({ length: 161 }, (_, i) => -1 + i / 80), cl = (y) => Math.max(-1.6, Math.min(1.6, y));
   s += polyline(xs.map((x) => [Xf(x), Yf(F5(x))]), mu, 1.6, 'stroke-dasharray="5 4"');
   s += polyline(xs.map((x) => [Xf(x), Yf(cl(mlpForward(net5, x)))]), ac, 2.4);
@@ -556,12 +710,12 @@ function draw5() {
   [['tensor', css('--gold'), '按张量'], ['channel', wa, '按通道']].forEach(([k, c, nm]) => {
     s += polyline(curve5[k].map((v, i) => [Xb(i + 2), Yb(v)]), c, 2.2, k === mode ? '' : 'stroke-opacity="0.45"');
     curve5[k].forEach((v, i) => s += `<circle cx="${Xb(i + 2)}" cy="${Yb(v)}" r="${i + 2 === bits && k === mode ? 5 : 2.5}" fill="${c}" ${k === mode ? '' : 'fill-opacity="0.45"'}/>`);
-    s += `<text x="${Xb(2) + 4}" y="${Yb(curve5[k][0]) + (k === 'tensor' ? -8 : 18)}" font-size="12" fill="${c}">${nm}</text>`;
+    s += `<text x="${Xb(2) + 4}" y="${Yb(curve5[k][0]) + (k === 'tensor' ? -8 : 18)}" font-size="12" fill="${c}" style="paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round">${nm}</text>`;
   });
   $('#fig5b').innerHTML = s;
   let md = 0; xs.forEach((x) => md = Math.max(md, Math.abs(mlpForward(net5, x) - mlpForward(net5, x, Wq))));
   const nQ = net5.Ws[1].length + net5.Ws[2].length;
-  $('#r5a').textContent = sci(curve5.base, 2); $('#r5b').textContent = sci(curve5[mode][bits - 2], 2); $('#r5c').textContent = md.toFixed(3);
+  $('#r5a').innerHTML = sciH(curve5.base, 2); $('#r5b').innerHTML = sciH(curve5[mode][bits - 2], 2); $('#r5c').textContent = md.toFixed(3);
   $('#r5d').textContent = `${nQ * 4} B → ${Math.ceil(nQ * bits / 8)} B`;
 }
 $('#b5').addEventListener('input', draw5);
@@ -576,11 +730,12 @@ const tr5 = makeTrainer();
 })();
 
 /* ---------- 启动与重绘 ---------- */
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
+const all = () => { draw0(); draw1(); draw2t(); draw2(); draw3t(); draw3(); draw4(); draw5(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2(); draw3(); draw4(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2t(); draw2(); draw3t(); draw3(); draw4(); }, 150); });
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
