@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <title>LayerNorm 实验室</title>
 <style>
 :root{
@@ -27,7 +28,7 @@ section{margin-top:64px}
 h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:14px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -65,8 +66,9 @@ th{font-weight:500;color:var(--muted);font-size:12px}
 td:first-child,th:first-child{text-align:left}
 td.ok{background:var(--ok-soft)} td.bad{background:var(--warn-soft);color:var(--warn)} td.so{color:var(--muted)}
 .tw{overflow-x:auto}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+@media (max-width:640px){#eq0a .katex,#eq0b .katex{font-size:.84em}}
+ol.steps{padding-left:1.4em;margin:12px 0}ol.steps li{margin:4px 0}
+.fig{margin:22px 0}.fig figcaption{font-size:14px;color:var(--muted);text-align:center;margin-top:8px}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
@@ -74,128 +76,168 @@ td.ok{background:var(--ok-soft)} td.bad{background:var(--warn-soft);color:var(--
 <header class="lab-intro">
   <div class="eyebrow">LayerNorm · RMSNorm · Pre-Norm · 尺度漂移</div>
   <h1>LayerNorm 实验室</h1>
-  <p class="lede">深网络里每一层的数字大小会随层数漂移。下面每个向量、每个梯度都是浏览器里真实算出来的。</p>
+  <p class="lede">深网络里每一层的数字大小会随层数漂移，归一化把它们拉回同一把尺子。下面每个向量、每个梯度都是浏览器里真实算出来的。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>把一个向量拉回同一把尺子</h2>
-  <p>一个 token 在某一层是一个向量，这里取 8 维。LayerNorm 对它做三件事：减去这 8 个数的均值，除以它们的标准差，再逐维乘 <i>γ</i> 加 <i>β</i>。拖动「整体放大」和「整体平移」改变输入，看输出动不动。</p>
+  <p>一个 token 在某一层是一个向量，这里取 4 个数：\(x = (5,\ -1,\ 7,\ 5)\)。三张图依次是归一化的三步：</p>
+  <ol class="steps">
+    <li>第一张是输入，虚线是这 4 个数的均值 \(\mu\)。</li>
+    <li>第二张把每个数都减去 \(\mu\)，四根柱子一起往下挪，中心到了 0。</li>
+    <li>第三张再把每个数除以标准差 \(\sigma\)，然后乘 \(\gamma\)、加 \(\beta\)（这里 4 个数共用一个 \(\gamma\) 和一个 \(\beta\)，真实模型里每一维各有一个）。</li>
+  </ol>
+  <p>先拖「整体放大」和「整体平移」，改的是输入，看第三张图动不动；再拖 \(\gamma\) 和 \(\beta\)，这两个才改得动输出。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label for="a0">整体放大 ×</label><input id="a0" type="range" min="-1" max="1" step="0.05" value="0"><b id="a0v"></b></div>
       <div class="ctrl"><label for="c0">整体平移 +</label><input id="c0" type="range" min="-5" max="5" step="0.1" value="0"><b id="c0v"></b></div>
-      <div class="ctrl"><label for="g0">γ</label><input id="g0" type="range" min="0.2" max="3" step="0.1" value="1"><b id="g0v"></b></div>
-      <div class="ctrl"><label for="b0">β</label><input id="b0" type="range" min="-2" max="2" step="0.1" value="0"><b id="b0v"></b></div>
+      <div class="ctrl"><label for="g0">\(\gamma\)</label><input id="g0" type="range" min="0.2" max="3" step="0.1" value="1"><b id="g0v"></b></div>
+      <div class="ctrl"><label for="b0">\(\beta\)</label><input id="b0" type="range" min="-2" max="2" step="0.1" value="0"><b id="b0v"></b></div>
     </div>
-    <div class="two">
-      <div><svg id="fig0a" viewBox="0 0 400 200" role="img" aria-label="输入向量的 8 个分量"></svg><p class="cap">输入 <i>x</i>（纵轴随数据缩放）</p></div>
-      <div><svg id="fig0b" viewBox="0 0 400 200" role="img" aria-label="LayerNorm 输出的 8 个分量"></svg><p class="cap">输出 <i>γ</i> · (<i>x</i> − <i>μ</i>) / <i>σ</i> + <i>β</i></p></div>
+    <div class="three">
+      <div><svg id="fig0a" viewBox="0 0 260 190" role="img" aria-label="输入向量的 4 个数"></svg><p class="cap">① 输入 \(x\)</p></div>
+      <div><svg id="fig0m" viewBox="0 0 260 190" role="img" aria-label="减去均值之后的 4 个数"></svg><p class="cap">② 减均值：\(x - \mu\)</p></div>
+      <div><svg id="fig0b" viewBox="0 0 260 190" role="img" aria-label="归一化输出的 4 个数"></svg><p class="cap">③ 输出：\(\gamma\,(x - \mu)/\sigma + \beta\)</p></div>
     </div>
+    <div class="eq" id="eq0a"></div>
+    <div class="eq" id="eq0b"></div>
     <div class="readout">
-      <div class="ro"><b id="r0a">–</b><span>输入均值 μ</span></div>
-      <div class="ro"><b id="r0b">–</b><span>输入标准差 σ</span></div>
+      <div class="ro warn"><b id="r0a">–</b><span>输入均值 \(\mu\)</span></div>
+      <div class="ro warn"><b id="r0b">–</b><span>输入标准差 \(\sigma\)</span></div>
       <div class="ro acc"><b id="r0c">–</b><span>输出均值</span></div>
       <div class="ro acc"><b id="r0d">–</b><span>输出标准差</span></div>
     </div>
-    <p class="note">不管输入整体放大多少倍、平移多少，输出一动不动：均值永远是 <i>β</i>，标准差永远是 <i>γ</i>。放大和平移这两个自由度被抹掉了，网络要表达的信息都在各分量的相对大小里。</p>
+    <p class="note">前两张图的纵轴跟着数据缩放，所以看柱子上的数。不管输入放大多少倍、平移多少，第三张图一动不动：均值永远是 \(\beta\)，标准差永远是 \(\gamma\)。留下来的只有 4 个数之间的相对关系。</p>
   </div>
-  <figure class="clip"><video src="/videos/layernorm/NormalizeVector.webm" poster="/videos/layernorm/NormalizeVector.png" controls loop muted playsinline preload="metadata"></video></figure>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>残差流越加越大</h2>
-  <p>残差那一讲说过，Transformer 的每一层都往主干上加一个修正量：<i>h</i> ← <i>h</i> + <i>F</i>(<i>h</i>)。这里用随机矩阵真实地算 64 维向量一路往下走的范数（长度）：<i>F</i>(<i>h</i>) = <i>W</i> · ReLU(<i>h</i>)，<i>W</i> 的大小用「分支增益」控制，增益 1 表示分支输出和输入差不多长。三种做法：不做 Norm；Pre-Norm 把 Norm 放在分支里（<i>h</i> + <i>F</i>(Norm(<i>h</i>))）；Post-Norm 把 Norm 放在主干上（Norm(<i>h</i> + <i>F</i>(<i>h</i>))）。</p>
+  <h2><span class="n">01</span>残差流越加越长</h2>
+  <p>每一层都往主干上加一个修正量：\(h \leftarrow h + F(h)\)。文章里的分支是手工挑的，这里换成随机矩阵：\(h\) 有 64 个数，\(F(h) = W\,\operatorname{ReLU}(h)\)，\(W\) 每层各抽一个。「分支增益」控制 \(W\) 的大小，增益 1 表示分支的输出平均和输入一样长。</p>
+  <p>三条线是三种做法，纵轴是主干向量的长度 \(\lVert h \rVert\)（对数坐标：往上每走一格，都是乘一个固定的倍数）：</p>
+  <ol class="steps">
+    <li>不做 Norm：\(h + F(h)\)。</li>
+    <li>Pre-Norm，Norm 放在分支里：\(h + F(\operatorname{Norm}(h))\)。</li>
+    <li>Post-Norm，Norm 放在主干上：\(\operatorname{Norm}(h + F(h))\)。</li>
+  </ol>
+  <p>先看默认的 32 层，再拖「分支增益」，看哪条线对它最敏感。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="L1">层数 L</label><input id="L1" type="range" min="1" max="64" value="32"><b id="L1v"></b></div>
+      <div class="ctrl"><label for="L1">层数 \(L\)</label><input id="L1" type="range" min="1" max="64" value="32"><b id="L1v"></b></div>
       <div class="ctrl"><label for="g1">分支增益</label><input id="g1" type="range" min="0.25" max="2" step="0.25" value="1"><b id="g1v"></b></div>
       <div class="btns"><button class="btn" id="seed1">重新随机</button></div>
     </div>
     <div class="key"><span><i style="background:var(--warn)"></i>不做 Norm</span><span><i style="background:var(--accent)"></i>Pre-Norm</span><span><i style="background:var(--ok)"></i>Post-Norm</span></div>
-    <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="向量范数随层数的变化（对数坐标）"></svg>
-    <p class="cap">横轴：第几层；纵轴：‖<i>h</i>‖（对数坐标）</p>
+    <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="向量长度随层数的变化（对数坐标）"></svg>
+    <p class="cap">横轴：第几层；纵轴：\(\lVert h \rVert\)</p>
     <div class="readout">
-      <div class="ro warn"><b id="r1a">–</b><span>不做 Norm：第 L 层 ÷ 第 0 层</span></div>
-      <div class="ro acc"><b id="r1b">–</b><span>Pre-Norm：第 L 层 ÷ 第 0 层</span></div>
-      <div class="ro ok"><b id="r1c">–</b><span>Post-Norm：第 L 层 ÷ 第 0 层</span></div>
+      <div class="ro warn"><b id="r1a">–</b><span>不做 Norm：第 \(L\) 层 ÷ 第 0 层</span></div>
+      <div class="ro acc"><b id="r1b">–</b><span>Pre-Norm：第 \(L\) 层 ÷ 第 0 层</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>Post-Norm：第 \(L\) 层 ÷ 第 0 层</span></div>
     </div>
-    <p class="note">不做 Norm 时，分支的输出跟着输入一起变大，于是范数按指数增长：增益 1 时每层乘约 √2，32 层后是几万倍。Pre-Norm 让每层分支看到的都是一样长的向量，加上去的量固定，主干只按 √<i>L</i> 慢慢长。Post-Norm 每层都把主干重新拉回来，范数不变。</p>
+    <p class="note">不做 Norm 时，分支的输出跟着输入一起变长，长度按指数增长：增益 1 时平均每层乘约 \(\sqrt{2}\)，32 层后是几千到十几万倍（每抽一次随机矩阵，结果会差几倍到几十倍）。Pre-Norm 的分支每层看到的都是一样长的向量，加上去的量固定，主干只按 \(\sqrt{L}\) 慢慢变长。Post-Norm 每层都把主干拉回同一个长度。</p>
   </div>
 </section>
 
 <section id="s2">
   <h2><span class="n">02</span>不同的 token，长度差几十倍</h2>
-  <p>同一层里的不同 token 也不在一把尺子上。把 256 个随机初始化的 token 向量（64 维）送进同一个不做 Norm 的残差流，看走到第 <i>L</i> 层时它们的范数分布；第二张图是同一批向量经过 LayerNorm 之后、真正送进分支的长度。</p>
+  <p>同一层里的不同 token 也会越走越不一样长。这里把 256 个随机的 token 向量（64 个数，一开始长度都在 8 左右）送进同一个不做 Norm 的残差流。</p>
+  <ol class="steps">
+    <li>第一张图是走到第 \(L\) 层时，256 个 token 各自的长度分布（对数坐标）。</li>
+    <li>第二张图是同一批向量过一次 LayerNorm 之后、真正送进下一层分支的长度分布。</li>
+  </ol>
+  <p>把层数从 1 往右拖，看第一张图怎么越摊越开、第二张图怎么始终是一根柱子。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="L2">层数 L</label><input id="L2" type="range" min="1" max="32" value="32"><b id="L2v"></b></div>
+      <div class="ctrl"><label for="L2">层数 \(L\)</label><input id="L2" type="range" min="1" max="32" value="32"><b id="L2v"></b></div>
       <div class="btns"><button class="btn" id="seed2">重新随机</button></div>
     </div>
     <div class="two">
-      <div><svg id="fig2a" viewBox="0 0 400 220" role="img" aria-label="Norm 之前各 token 范数的直方图"></svg><p class="cap">Norm 之前：256 个 token 的 ‖<i>h</i>‖（对数坐标）</p></div>
-      <div><svg id="fig2b" viewBox="0 0 400 220" role="img" aria-label="Norm 之后各 token 范数的直方图"></svg><p class="cap">LayerNorm 之后：‖Norm(<i>h</i>)‖</p></div>
+      <div><svg id="fig2a" viewBox="0 0 400 220" role="img" aria-label="Norm 之前各 token 长度的直方图"></svg><p class="cap">Norm 之前：256 个 token 的 \(\lVert h \rVert\)（对数坐标）</p></div>
+      <div><svg id="fig2b" viewBox="0 0 400 220" role="img" aria-label="Norm 之后各 token 长度的直方图"></svg><p class="cap">LayerNorm 之后：\(\lVert \operatorname{Norm}(h) \rVert\)</p></div>
     </div>
     <div class="readout">
       <div class="ro warn"><b id="r2a">–</b><span>Norm 之前：最长 ÷ 最短</span></div>
       <div class="ro warn"><b id="r2b">–</b><span>Norm 之前：中位数</span></div>
       <div class="ro acc"><b id="r2c">–</b><span>Norm 之后：最长 ÷ 最短</span></div>
-      <div class="ro acc"><b id="r2d">–</b><span>Norm 之后：全部等于 √64</span></div>
+      <div class="ro acc"><b id="r2d">–</b><span>Norm 之后：全部等于 \(\sqrt{64}\)</span></div>
     </div>
-    <p class="note">每个 token 走的 ReLU 路径不一样，范数像随机游走一样越走越散：32 层后最长和最短的差几十倍。同一个矩阵 <i>W</i> 要同时伺候这些长短悬殊的向量，没法用同一组参数做好；LayerNorm 之后它们长度全部相等，只剩方向不同。</p>
+    <p class="note">每一层给每个 token 乘的倍数都略有不同，一层差一点，乘上 32 层就差几十倍。LayerNorm 之后长度全部相等，只剩方向不同。</p>
   </div>
 </section>
 
 <section id="s3">
   <h2><span class="n">03</span>LayerNorm 还是 RMSNorm</h2>
-  <p>RMSNorm 比 LayerNorm 少做一步：不减均值，直接除以均方根 RMS = √(mean(<i>x</i>²))，也没有 <i>β</i>。还是实验 00 那个 8 维向量，拖动它的均值，看两种结果差多少。</p>
+  <p>还是实验 00 的那个向量。RMSNorm 少做一步：不减均值，直接除以均方根</p>
+  <div class="eq">\[\operatorname{RMS}(x) = \sqrt{\frac{x_1^2 + x_2^2 + x_3^2 + x_4^2}{4}}\]</div>
+  <p>默认的均值是 4，标准差是 3，均方根正好是 5。拖动均值，四个数一起平移：看 LayerNorm 和 RMSNorm 的输出，哪个会跟着变。再把均值拖到 0，看两种输出是不是变得一样。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="m3">把均值移到</label><input id="m3" type="range" min="-4" max="4" step="0.1" value="1.5"><b id="m3v"></b></div>
+      <div class="ctrl"><label for="m3">把均值移到</label><input id="m3" type="range" min="-6" max="6" step="0.1" value="4"><b id="m3v"></b></div>
     </div>
     <div class="three">
-      <div><svg id="fig3a" viewBox="0 0 260 200" role="img" aria-label="输入向量"></svg><p class="cap">输入 <i>x</i></p></div>
-      <div><svg id="fig3b" viewBox="0 0 260 200" role="img" aria-label="LayerNorm 结果"></svg><p class="cap">LayerNorm：(<i>x</i> − <i>μ</i>) / <i>σ</i></p></div>
-      <div><svg id="fig3c" viewBox="0 0 260 200" role="img" aria-label="RMSNorm 结果"></svg><p class="cap">RMSNorm：<i>x</i> / RMS(<i>x</i>)</p></div>
+      <div><svg id="fig3a" viewBox="0 0 260 190" role="img" aria-label="输入向量"></svg><p class="cap">输入 \(x\)</p></div>
+      <div><svg id="fig3b" viewBox="0 0 260 190" role="img" aria-label="LayerNorm 结果"></svg><p class="cap">LayerNorm：\((x - \mu)/\sigma\)</p></div>
+      <div><svg id="fig3c" viewBox="0 0 260 190" role="img" aria-label="RMSNorm 结果"></svg><p class="cap">RMSNorm：\(x / \operatorname{RMS}(x)\)</p></div>
     </div>
     <div class="readout">
-      <div class="ro"><b id="r3a">–</b><span>均值 μ</span></div>
-      <div class="ro"><b id="r3b">–</b><span>标准差 σ</span></div>
-      <div class="ro"><b id="r3c">–</b><span>均方根 RMS</span></div>
-      <div class="ro warn"><b id="r3d">–</b><span>两种结果最大差异</span></div>
+      <div class="ro warn"><b id="r3a">–</b><span>均值 \(\mu\)</span></div>
+      <div class="ro warn"><b id="r3b">–</b><span>标准差 \(\sigma\)</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>均方根 RMS</span></div>
+      <div class="ro acc"><b id="r3d">–</b><span>两种结果最大差多少</span></div>
     </div>
-    <p class="note">RMS² = σ² + μ²。均值为 0 时两者一模一样；均值越偏，RMSNorm 的输出被整体压得越小，但各分量的相对大小不变。Llama、Qwen、Gemma 这些模型用 RMSNorm：少算一次均值，效果不差。</p>
+    <p class="note">\(\operatorname{RMS}^2 = \sigma^2 + \mu^2\)，均值为 0 时两种结果一模一样，均值越偏差得越多。但不管均值是多少，两种结果的长度都是 2。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>Norm 放在哪：梯度的量级</h2>
-  <p>反向传播那一讲说过，学习率乘的是梯度。这里用一个 16 维、<i>L</i> 层的小残差网络真实反向传播一次（刚初始化，任务和残差那讲一样是拟合一条曲线），比较三种设计里每一层权重 <i>W</i> 的梯度有多大。「分支增益」和实验 01 相同。</p>
+  <p>两种接法只差一处：Norm 在主干上，还是在分支里。下图是文章里那个手算小网络的两层，沿着主干从上往下看，梯度在每个地方乘的是几。</p>
+  <!--FIGNORM-->
+<figure class="fig">
+<svg viewBox="0 0 480 390" role="img" aria-label="Post-Norm 的归一化在主干上，Pre-Norm 的归一化在分支里">
+<text x="154.0" y="20.0" font-size="17" text-anchor="middle" font-weight="600" style="fill:var(--ok)">Post-Norm</text><line x1="120.0" y1="356.0" x2="120.0" y2="44.8" style="stroke:var(--ok);stroke-width:4;fill:none"/><path d="M120.0 36.0 L124.5 46.0 L115.5 46.0 z" style="fill:var(--ok)"/><line x1="76.0" y1="36.0" x2="76.0" y2="347.2" style="stroke:var(--fg);stroke-width:2.2;fill:none"/><path d="M76.0 356.0 L71.5 346.0 L80.5 346.0 z" style="fill:var(--fg)"/><line x1="120.0" y1="334.0" x2="204.0" y2="334.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><rect x="182.0" y="282.0" width="44" height="28" rx="6" style="fill:var(--paper);stroke:var(--muted);stroke-width:2"/><text x="204.0" y="301.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--muted)"><tspan font-style="italic">F</tspan></text><line x1="204.0" y1="334.0" x2="204.0" y2="310.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="204.0" y1="282.0" x2="204.0" y2="258.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="204.0" y1="258.0" x2="140.8" y2="258.0" style="stroke:var(--muted);stroke-width:1.8;fill:none"/><path d="M132.0 258.0 L142.0 253.5 L142.0 262.5 z" style="fill:var(--muted)"/><circle cx="120" cy="258" r="11" style="fill:var(--paper);stroke:var(--fg);stroke-width:2"/><line x1="115.0" y1="258.0" x2="125.0" y2="258.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><line x1="120.0" y1="253.0" x2="120.0" y2="263.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><rect x="91.0" y="210.0" width="58" height="28" rx="6" style="fill:var(--paper);stroke:var(--ok);stroke-width:2"/><text x="120.0" y="229.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--ok)">Norm</text><text x="68.0" y="263.0" font-size="15" text-anchor="end" style="fill:var(--fg)">×1</text><text x="68.0" y="230.0" font-size="15" text-anchor="end" font-weight="600" style="fill:var(--fg)">×0.707</text><line x1="120.0" y1="192.0" x2="204.0" y2="192.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><rect x="182.0" y="140.0" width="44" height="28" rx="6" style="fill:var(--paper);stroke:var(--muted);stroke-width:2"/><text x="204.0" y="159.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--muted)"><tspan font-style="italic">F</tspan></text><line x1="204.0" y1="192.0" x2="204.0" y2="168.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="204.0" y1="140.0" x2="204.0" y2="116.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="204.0" y1="116.0" x2="140.8" y2="116.0" style="stroke:var(--muted);stroke-width:1.8;fill:none"/><path d="M132.0 116.0 L142.0 111.5 L142.0 120.5 z" style="fill:var(--muted)"/><circle cx="120" cy="116" r="11" style="fill:var(--paper);stroke:var(--fg);stroke-width:2"/><line x1="115.0" y1="116.0" x2="125.0" y2="116.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><line x1="120.0" y1="111.0" x2="120.0" y2="121.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><rect x="91.0" y="68.0" width="58" height="28" rx="6" style="fill:var(--paper);stroke:var(--ok);stroke-width:2"/><text x="120.0" y="87.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--ok)">Norm</text><text x="68.0" y="121.0" font-size="15" text-anchor="end" style="fill:var(--fg)">×1</text><text x="68.0" y="88.0" font-size="15" text-anchor="end" font-weight="600" style="fill:var(--fg)">×0.707</text><text x="144.0" y="382.0" font-size="16" text-anchor="middle" font-weight="600" style="fill:var(--fg)">0.707 × 0.707 = 0.5</text><text x="380.0" y="20.0" font-size="17" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Pre-Norm</text><line x1="346.0" y1="356.0" x2="346.0" y2="44.8" style="stroke:var(--accent);stroke-width:4;fill:none"/><path d="M346.0 36.0 L350.5 46.0 L341.5 46.0 z" style="fill:var(--accent)"/><line x1="302.0" y1="36.0" x2="302.0" y2="347.2" style="stroke:var(--fg);stroke-width:2.2;fill:none"/><path d="M302.0 356.0 L297.5 346.0 L306.5 346.0 z" style="fill:var(--fg)"/><line x1="346.0" y1="334.0" x2="430.0" y2="334.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><rect x="401.0" y="294.0" width="58" height="28" rx="6" style="fill:var(--paper);stroke:var(--accent);stroke-width:2"/><text x="430.0" y="313.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Norm</text><rect x="408.0" y="250.0" width="44" height="28" rx="6" style="fill:var(--paper);stroke:var(--muted);stroke-width:2"/><text x="430.0" y="269.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--muted)"><tspan font-style="italic">F</tspan></text><line x1="430.0" y1="334.0" x2="430.0" y2="322.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="294.0" x2="430.0" y2="278.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="250.0" x2="430.0" y2="234.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="234.0" x2="366.8" y2="234.0" style="stroke:var(--muted);stroke-width:1.8;fill:none"/><path d="M358.0 234.0 L368.0 229.5 L368.0 238.5 z" style="fill:var(--muted)"/><circle cx="346" cy="234" r="11" style="fill:var(--paper);stroke:var(--fg);stroke-width:2"/><line x1="341.0" y1="234.0" x2="351.0" y2="234.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><line x1="346.0" y1="229.0" x2="346.0" y2="239.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><text x="294.0" y="239.0" font-size="15" text-anchor="end" style="fill:var(--fg)">×1</text><line x1="346.0" y1="192.0" x2="430.0" y2="192.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><rect x="401.0" y="152.0" width="58" height="28" rx="6" style="fill:var(--paper);stroke:var(--accent);stroke-width:2"/><text x="430.0" y="171.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Norm</text><rect x="408.0" y="108.0" width="44" height="28" rx="6" style="fill:var(--paper);stroke:var(--muted);stroke-width:2"/><text x="430.0" y="127.5" font-size="15" text-anchor="middle" font-weight="600" style="fill:var(--muted)"><tspan font-style="italic">F</tspan></text><line x1="430.0" y1="192.0" x2="430.0" y2="180.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="152.0" x2="430.0" y2="136.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="108.0" x2="430.0" y2="92.0" style="stroke:var(--muted);stroke-width:1.5;fill:none"/><line x1="430.0" y1="92.0" x2="366.8" y2="92.0" style="stroke:var(--muted);stroke-width:1.8;fill:none"/><path d="M358.0 92.0 L368.0 87.5 L368.0 96.5 z" style="fill:var(--muted)"/><circle cx="346" cy="92" r="11" style="fill:var(--paper);stroke:var(--fg);stroke-width:2"/><line x1="341.0" y1="92.0" x2="351.0" y2="92.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><line x1="346.0" y1="87.0" x2="346.0" y2="97.0" style="stroke:var(--fg);stroke-width:2;fill:none"/><text x="294.0" y="97.0" font-size="15" text-anchor="end" style="fill:var(--fg)">×1</text><text x="370.0" y="382.0" font-size="16" text-anchor="middle" font-weight="600" style="fill:var(--fg)">1 × 1 = 1</text>
+</svg>
+<figcaption>粗线是主干，数据从下往上走；左边向下的箭头是沿主干往回走的梯度，旁边是它经过每一处要乘的倍数，最下面是乘起来的结果。</figcaption>
+</figure>
+<!--/FIGNORM-->
+  <p>现在换成一个 16 维、\(L\) 层的小残差网络，刚初始化，真实反向传播一次（任务是拟合一条曲线），比较每一层权重 \(W\) 的梯度有多大。「分支增益」的意思和实验 01 一样。</p>
+  <ol class="steps">
+    <li>先看图：三条线分别是三种做法，每一层的梯度有多大（对数坐标）。</li>
+    <li>拖层数和增益，看橙线跑多远，蓝线和绿线动多少。</li>
+    <li>再看第四个读数：沿 Post-Norm 的主干从输出走回第 1 层，每过一层要除以那一层 Norm 除掉的标准差 \(\sigma_l\)，全部乘起来还剩多少。</li>
+    <li>最后把层数拖到 64、增益拖到 2，多点几次「重新初始化」，比较蓝线和绿线靠左（靠近输入）的那一头。</li>
+  </ol>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="L4">层数 L</label><input id="L4" type="range" min="2" max="64" value="32"><b id="L4v"></b></div>
+      <div class="ctrl"><label for="L4">层数 \(L\)</label><input id="L4" type="range" min="2" max="64" value="32"><b id="L4v"></b></div>
       <div class="ctrl"><label for="g4">分支增益</label><input id="g4" type="range" min="0.25" max="2" step="0.25" value="1"><b id="g4v"></b></div>
       <div class="btns"><button class="btn" id="seed4">重新初始化</button></div>
     </div>
     <div class="key"><span><i style="background:var(--warn)"></i>不做 Norm</span><span><i style="background:var(--accent)"></i>Pre-Norm</span><span><i style="background:var(--ok)"></i>Post-Norm</span></div>
     <svg id="fig4" viewBox="0 0 800 300" role="img" aria-label="每一层权重梯度的大小（对数坐标）"></svg>
-    <p class="cap">横轴：第几层；纵轴：‖∂<i>L</i>/∂<i>W</i><sub><i>l</i></sub>‖（对数坐标）</p>
+    <p class="cap">横轴：第几层；纵轴：\(\lVert \partial \mathcal{L} / \partial W_l \rVert\)</p>
     <div class="readout">
       <div class="ro warn"><b id="r4a">–</b><span>不做 Norm：第 1 层梯度</span></div>
       <div class="ro acc"><b id="r4b">–</b><span>Pre-Norm：第 1 层梯度</span></div>
       <div class="ro ok"><b id="r4c">–</b><span>Post-Norm：第 1 层梯度</span></div>
-      <div class="ro"><b id="r4d">–</b><span>Post-Norm 直达通路的增益 ∏ 1/σ</span></div>
+      <div class="ro ok"><b id="r4d">–</b><span>Post-Norm 直达通路 \(\prod 1/\sigma_l\)</span></div>
     </div>
-    <p class="note">不做 Norm 时，梯度跟着实验 01 里的范数一起漂：层数或增益一变，梯度就差几个数量级，昨天调好的学习率今天就不能用。两种 Norm 都把梯度压回同一个量级。区别在直达通路：Pre-Norm 的主干不经过任何变换，从输出到第 1 层始终有一条增益为 1 的路；Post-Norm 的主干每层都被除以一次 σ，这条路的增益是 ∏ 1/σ，层数一多就指数级消失，梯度只能靠一层层分支接力。</p>
+    <p class="note">不做 Norm 时，层数或增益一变，梯度就差几个到几十个数量级。两种 Norm 都稳得多。默认配置下，Post-Norm 的直达通路几乎是 0，梯度却没有消失：它是从各层的分支绕回来的。这条路并不总是可靠：64 层、增益 2 时，绿线靠近输入的一头常常只剩另一头的十几分之一，有时更低，蓝线不会。</p>
   </div>
-  <figure class="clip"><video src="/videos/layernorm/PrePostNorm.webm" poster="/videos/layernorm/PrePostNorm.png" controls loop muted playsinline preload="metadata"></video></figure>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>没有 Norm 时，学习率的可用范围</h2>
-  <p>同一个小网络、同一个任务，用带动量的 SGD 训练 200 步，7 档学习率各试一遍。换层数和分支增益，看哪些学习率能把误差压到 0.1 以下，哪些直接发散。</p>
+  <p>同一个小网络、同一个任务，用带动量的 SGD 真的训练 200 步。表里每一行是一种做法，每一列是一档学习率，格子里是训练完的误差：</p>
+  <ol class="steps">
+    <li>先点「开始训练」，等 21 个格子填满。误差低于 0.1 算这一档能用（绿底），「发散」是误差越训越大。</li>
+    <li>换层数或分支增益，再点一次，看绿格子往哪边挪、还剩几个。</li>
+  </ol>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>层数 L</label><div class="seg" id="L5"><button data-v="8" aria-pressed="true">8</button><button data-v="16" aria-pressed="false">16</button></div></div>
+      <div class="ctrl"><label>层数 \(L\)</label><div class="seg" id="L5"><button data-v="8" aria-pressed="true">8</button><button data-v="16" aria-pressed="false">16</button></div></div>
       <div class="ctrl"><label>分支增益</label><div class="seg" id="g5"><button data-v="0.25" aria-pressed="false">0.25</button><button data-v="0.5" aria-pressed="false">0.5</button><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button></div></div>
       <div class="btns"><button class="btn pri" id="run5">开始训练</button></div>
       <div class="ctrl"><label id="p5"></label></div>
@@ -206,13 +248,67 @@ td.ok{background:var(--ok-soft)} td.bad{background:var(--warn-soft);color:var(--
       <div class="ro acc sm"><b id="r5b">–</b><span>Pre-Norm：可用学习率</span></div>
       <div class="ro ok sm"><b id="r5c">–</b><span>Post-Norm：可用学习率</span></div>
     </div>
-    <p class="note">不做 Norm 时，可用的学习率范围随层数和分支增益剧烈移动，增益 1、16 层时一档都不剩；有 Norm 时，不管分支多大、多少层，可用范围基本停在同一个位置。这就是「同一把尺子」的意思：学习率可以统一定，不用每换一种网络就重新摸索。这个小网络里 Post-Norm 并不吃亏，它的麻烦出在几十层以上的大模型里（见实验 04）。</p>
+    <p class="note" id="n5"></p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>BatchNorm 和 LayerNorm：换掉别人，我变不变</h2>
+  <p>一批里有三个 token，每个 4 个数，A 就是实验 00 的 \(x\)。两种 Norm 的公式一样，差别只在「哪几个数放在一起算 \(\mu\) 和 \(\sigma\)」：LayerNorm 一行一行算，BatchNorm 一列一列算。蓝框框住的，就是算 A 的第 1 个数时用到的那几个数。</p>
+  <ol class="steps">
+    <li>拖动 C 的第 1 个数。A 的四个数一个都没改，看 A 的两种输出谁会变。</li>
+    <li>把一批里的 token 减到只剩 A，看 BatchNorm 还能输出什么。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="c6">C 的第 1 个数</label><input id="c6" type="range" min="-10" max="20" step="1" value="0"><b id="c6v"></b></div>
+      <div class="ctrl"><label>一批里有</label><div class="seg" id="n6"><button data-v="3" aria-pressed="true">A、B、C</button><button data-v="2" aria-pressed="false">A、B</button><button data-v="1" aria-pressed="false">只有 A</button></div></div>
+    </div>
+    <div class="two">
+      <div><svg id="fig6a" viewBox="0 0 380 210" role="img" aria-label="LayerNorm 按行计算均值和标准差"></svg><p class="cap">LayerNorm：每一行自己算</p></div>
+      <div><svg id="fig6b" viewBox="0 0 380 210" role="img" aria-label="BatchNorm 按列计算均值和标准差"></svg><p class="cap">BatchNorm：每一列自己算</p></div>
+    </div>
+    <div class="readout">
+      <div class="ro acc sm"><b id="r6a">–</b><span>A 过 LayerNorm</span></div>
+      <div class="ro sm"><b id="r6b">–</b><span>A 过 BatchNorm</span></div>
+    </div>
+    <p class="note">LayerNorm 的输出只看 A 自己，所以换掉谁都不变。BatchNorm 里 A 的第 1 个数会跟着 C 变，甚至变号；一批里只剩 A 时，每一列只有一个数，减掉均值就全是 0。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">07</span>同一个学习率，放到不同的层</h2>
+  <p>文章里算过：一个神经元走一步，误差会乘上 \(1 - \eta\lVert h \rVert^2\)，\(\eta\) 是学习率，\(h\) 是送进来的向量。这个倍数在 −1 和 1 之间（灰色区域）误差才会变小。这里用那个手算的小网络：\(\lVert h \rVert^2\) 在第 0 层是 100，每过一层翻一倍；最后一行是第 0 层里一个短 10 倍的 token。</p>
+  <ol class="steps">
+    <li>先不做 Norm，拖学习率，试试能不能让 8 行全部落在灰色区域里，而且都不太慢。</li>
+    <li>再切到「先过 Norm」，每一行送进来的都是长度为 2 的向量，重新拖一遍。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="e7">学习率 \(\eta\)</label><input id="e7" type="range" min="0" max="16" step="1" value="6"><b id="e7v"></b></div>
+      <div class="ctrl"><label>送进神经元之前</label><div class="seg" id="m7"><button data-v="none" aria-pressed="true">不做 Norm</button><button data-v="norm" aria-pressed="false">先过 Norm</button></div></div>
+    </div>
+    <svg id="fig7" viewBox="0 0 800 330" role="img" aria-label="每一层走一步之后误差乘的倍数"></svg>
+    <p class="cap">横轴：走一步之后误差乘的倍数；右边一列是走 10 步之后误差变成原来的几倍</p>
+    <div class="readout">
+      <div class="ro"><b id="r7a">–</b><span>误差会变小的行</span></div>
+      <div class="ro"><b id="r7b">–</b><span>误差会变大或原地打转的行</span></div>
+      <div class="ro"><b id="r7c">–</b><span>最慢的那行，误差减半要走几步</span></div>
+    </div>
+    <p class="note">不做 Norm 时，照顾了深层，短的 token 就几乎不动；照顾了短的 token，深层就发散。过了 Norm，8 行永远重合在一起，一个学习率管所有行。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
-// ========== 计算核心（与 node 核对用的是同一份） ==========
+/* 公式：行内 \( ... \)，独立 \[ ... \]；JS 里拼的公式用 katex.renderToString */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 贯穿算例，由 labs-src/layernorm/toy.py 写入，与文章共用 */
+const TOY = /*TOY*/{"x": [5, -1, 7, 5], "B": [1, 3, 3, 1], "C": [0, 4, 2, 6], "eta": 0.005}/*END*/;
+/*CORE*/
+// ========== 计算核心（labs-src/layernorm/lab_numbers.mjs 在 node 里跑的是同一份） ==========
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
 const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; };
@@ -315,41 +411,48 @@ function backward(net, xs, ys) {
 }
 function sgdStep(net, lr, mom = 0.9) { net.params.forEach((p, k) => { const v = net.vel[k], gk = net.grads[k]; for (let i = 0; i < p.length; i++) { v[i] = mom * v[i] + gk[i]; p[i] -= lr * v[i]; } }); }
 const TASK = (() => { const xs = [], ys = []; for (let i = 0; i < 32; i++) { const x = -1 + 2 * i / 31; xs.push(x); ys.push(Math.sin(5 * x) + 0.5 * Math.sin(13 * x)); } return { xs, ys }; })();
+/*END-CORE*/
 
 // ========== 画图工具 ==========
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tex = (el, s, display = true) => { el.innerHTML = katex.renderToString(s, { displayMode: display, throwOnError: false }); };
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
 const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v < 10 ? v.toFixed(2) : v.toFixed(1); const [m, e] = v.toExponential(1).split('e'); return `${m}×10${sup(+e)}`; };
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+const neg = (s) => String(s).replace('-', '−');                     // SVG 与读数里用真正的减号
+const trim = (v, d = 2) => neg(String(+(Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d)));
 function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
 function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n ? 16 : 13]; }
 function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
 function logAxis(lo, hi, X0, X1, Y, mu, li, fs) { let s = ''; const span = hi - lo, step = span > 24 ? 8 : span > 12 ? 4 : span > 6 ? 2 : 1; for (let e = Math.ceil(lo / step) * step; e <= hi; e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/><text x="${X0 - 6}" y="${Y(e) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">10${sup(e)}</text>`; return s; }
-// 条形图：values 画在 [W×H] 里，纵轴范围 [lo,hi]，带 0 线与均值虚线
+// 条形图（和文章里的图同一套画法）：4 根柱子，数写在柱子头上，虚线是均值
 function bars(id, values, col, lo, hi, opts = {}) {
-  const W = +$(id).viewBox.baseVal.width, H = +$(id).viewBox.baseVal.height, pl = 34, pr = 8, pt = 10, pb = 22, mu = css('--muted'), li = css('--line');
+  const W = 260, H = 190, pl = 12, pr = 12, pt = 22, pb = 22, li = css('--line'), fg = css('--fg');
   const Y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb), n = values.length, bw = (W - pl - pr) / n;
-  let s = '';
-  const ticks = [lo, (lo + hi) / 2, hi].concat(lo < 0 && hi > 0 ? [0] : []);
-  ticks.forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 5}" y="${Y(v) + 4}" font-size="11" fill="${mu}" text-anchor="end">${+v.toFixed(1)}</text>`);
-  values.forEach((v, i) => { const x = pl + i * bw + bw * 0.2, y0 = Y(0), y1 = Y(Math.max(lo, Math.min(hi, v))); s += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${bw * 0.6}" height="${Math.abs(y1 - y0)}" rx="2" fill="${col}"/><text x="${x + bw * 0.3}" y="${H - 7}" font-size="11" fill="${mu}" text-anchor="middle">${i + 1}</text>`; });
-  if (opts.mean !== undefined) s += `<line x1="${pl}" y1="${Y(opts.mean)}" x2="${W - pr}" y2="${Y(opts.mean)}" stroke="${css('--warn')}" stroke-dasharray="4 3"/><text x="${W - pr}" y="${Y(opts.mean) - 4}" font-size="11" fill="${css('--warn')}" text-anchor="end">μ = ${f2(opts.mean)}</text>`;
+  let s = `<line x1="${pl}" y1="${Y(0)}" x2="${W - pr}" y2="${Y(0)}" stroke="${li}" stroke-width="1.5"/>`;
+  values.forEach((v, i) => { const x = pl + i * bw + bw * 0.22, y0 = Y(0), y1 = Y(v), up = v >= 0; s += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${bw * 0.56}" height="${Math.max(Math.abs(y1 - y0), 1)}" rx="3" fill="${col}"/><text x="${x + bw * 0.28}" y="${up ? y1 - 6 : y1 + 15}" font-size="14" fill="${col}" text-anchor="middle">${trim(v)}</text>`; });
+  if (opts.mean !== undefined) s += `<line x1="${pl}" y1="${Y(opts.mean)}" x2="${W - pr}" y2="${Y(opts.mean)}" stroke="${fg}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
   $(id).innerHTML = s;
 }
-const X0 = [2.1, -0.4, 3.7, 0.9, -1.2, 5.3, 0.2, 1.6];
-const range = (vals, min = 3) => { const m = Math.max(min, ...vals.map((v) => Math.abs(v))) * 1.1; return [-m, m]; };
+const X0 = TOY.x;
+const span = (vals) => { const hi = Math.max(0.3, ...vals), lo = Math.min(-0.3, ...vals), p = (hi - lo) * 0.06; return [lo - p, hi + p]; };
 
 /* ---------- 00 ---------- */
 function draw0() {
   const a = Math.pow(10, +$('#a0').value), c = +$('#c0').value, g = +$('#g0').value, b = +$('#b0').value;
-  $('#a0v').textContent = a.toFixed(2); $('#c0v').textContent = f2(c); $('#g0v').textContent = g.toFixed(1); $('#b0v').textContent = f2(b);
-  const x = X0.map((v) => v * a + c), st = stats(x);
+  $('#a0v').textContent = a.toFixed(2); $('#c0v').textContent = neg(f2(c)); $('#g0v').textContent = g.toFixed(1); $('#b0v').textContent = neg(f2(b));
+  const x = X0.map((v) => v * a + c), st = stats(x), cen = x.map((v) => v - st.mean);
   const y = layerNorm(x, X0.map(() => g), X0.map(() => b)), sy = stats(y);
-  bars('#fig0a', x, css('--warn'), ...range(x), { mean: st.mean });
-  bars('#fig0b', y, css('--accent'), ...range(y), { mean: sy.mean });
-  $('#r0a').textContent = f2(st.mean); $('#r0b').textContent = f2(st.std); $('#r0c').textContent = f2(sy.mean); $('#r0d').textContent = f2(sy.std);
+  bars('#fig0a', x, css('--warn'), ...span(x), { mean: st.mean });
+  bars('#fig0m', cen, css('--warn'), ...span(cen));
+  const top = Math.max(...y.map(Math.abs)), R = [1.9, 3.6, 7.2].find((r) => top <= r) || 7.2;   // 纵轴只分三档，免得输出没变、柱子却跟着缩放
+  bars('#fig0b', y, css('--accent'), -R, R);
+  const p2 = (v) => String(+f2(v)), par = (v) => (v < -0.005 ? `(${p2(v)})` : p2(v));
+  tex($('#eq0a'), `\\mu = \\frac{${x.map(par).join(' + ')}}{4} = ${p2(st.mean)}`);
+  tex($('#eq0b'), `\\sigma = \\sqrt{\\frac{${cen.map((v) => `${par(v)}^2`).join(' + ')}}{4}} = ${p2(st.std)}`);
+  $('#r0a').textContent = neg(f2(st.mean)); $('#r0b').textContent = f2(st.std); $('#r0c').textContent = neg(f2(sy.mean)); $('#r0d').textContent = f2(sy.std);
 }
 ['#a0', '#c0', '#g0', '#b0'].forEach((id) => $(id).addEventListener('input', draw0));
 
@@ -366,7 +469,7 @@ function draw1() {
   const lo = Math.floor(Math.min(...logs)), hi = Math.max(lo + 1, Math.ceil(Math.max(...logs)));
   const X = (l) => pl + l / L * (W - pl - pr), Y = (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb);
   let s = logAxis(lo, hi, pl, W - pr, Y, mu, li, fs);
-  [0, Math.round(L / 2), L].forEach((l) => s += `<text x="${X(l)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
+  [...new Set([0, Math.round(L / 2), L])].forEach((l) => s += `<text x="${X(l)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
   runs.forEach((ns, i) => { s += polyline(ns.map((v, l) => [X(l), Y(Math.log10(v))]), cols[i], 2.5); if (L <= 24) ns.forEach((v, l) => s += `<circle cx="${X(l)}" cy="${Y(Math.log10(v))}" r="2.5" fill="${cols[i]}"/>`); });
   $('#fig1').innerHTML = s;
   ['#r1a', '#r1b', '#r1c'].forEach((id, i) => $(id).textContent = sci(runs[i][L] / runs[i][0]));
@@ -380,12 +483,13 @@ function hist(id, vals, col, logScale, fixed) {
   const [W, H, fs] = vb(id, 400, 220, 400, 220), pl = 10, pr = 10, pt = 14, pb = 26, mu = css('--muted'), li = css('--line');
   const xs = logScale ? vals.map((v) => Math.log10(v)) : vals;
   let lo = Math.min(...xs), hi = Math.max(...xs); if (fixed) { lo = fixed[0]; hi = fixed[1]; } if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
-  const nb = 24, cnt = new Array(nb).fill(0); xs.forEach((v) => { const k = Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / (hi - lo) * nb))); cnt[k]++; });
+  if (logScale) { lo = Math.floor(lo); hi = Math.ceil(hi); }
+  const nb = logScale ? 12 * (hi - lo) : 25, cnt = new Array(nb).fill(0); xs.forEach((v) => { const k = Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / (hi - lo) * nb))); cnt[k]++; });
   const mx = Math.max(...cnt), bw = (W - pl - pr) / nb; let s = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="${li}"/>`;
-  cnt.forEach((c, k) => { const h = c / mx * (H - pt - pb); s += `<rect x="${pl + k * bw + 1}" y="${H - pb - h}" width="${bw - 2}" height="${h}" fill="${col}"/>`; });
+  cnt.forEach((c, k) => { const h = c / mx * (H - pt - pb); if (c) s += `<rect x="${pl + k * bw + 1}" y="${H - pb - h}" width="${bw - 2}" height="${h}" fill="${col}"/>`; });
   const ticks = logScale ? [] : [lo, (lo + hi) / 2, hi];
-  if (logScale) for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) ticks.push(e);
-  ticks.forEach((v) => { const x = pl + (v - lo) / (hi - lo) * (W - pl - pr); s += `<text x="${x}" y="${H - 8}" font-size="${fs - 1}" fill="${mu}" text-anchor="middle">${logScale ? '10' + sup(v) : +v.toFixed(1)}</text>`; });
+  if (logScale) for (let e = lo; e <= hi; e++) ticks.push(e);
+  ticks.forEach((v) => { const x = pl + (v - lo) / (hi - lo) * (W - pl - pr), an = v === lo ? 'start' : v === hi ? 'end' : 'middle'; s += `<text x="${x}" y="${H - 8}" font-size="${fs - 1}" fill="${mu}" text-anchor="${an}">${logScale ? '10' + sup(v) : +v.toFixed(1)}</text>`; });
   $(id).innerHTML = s;
 }
 function draw2() {
@@ -396,21 +500,20 @@ function draw2() {
   const srt = [...before].sort((a, b) => a - b), sa = [...after].sort((a, b) => a - b);
   hist('#fig2a', before, css('--warn'), true);
   hist('#fig2b', after, css('--accent'), false, [0, 16]);
-  $('#r2a').textContent = sci(srt[255] / srt[0]) + '×'; $('#r2b').textContent = sci((srt[127] + srt[128]) / 2);
-  $('#r2c').textContent = (sa[255] / sa[0]).toFixed(2) + '×'; $('#r2d').textContent = sa[128].toFixed(2);
+  $('#r2a').textContent = sci(srt[255] / srt[0]) + ' 倍'; $('#r2b').textContent = sci((srt[127] + srt[128]) / 2);
+  $('#r2c').textContent = (sa[255] / sa[0]).toFixed(2) + ' 倍'; $('#r2d').textContent = sa[128].toFixed(2);
 }
 $('#L2').addEventListener('input', draw2); $('#seed2').addEventListener('click', () => { seed2++; draw2(); });
 
 /* ---------- 03 ---------- */
 function draw3() {
-  const m = +$('#m3').value; $('#m3v').textContent = f2(m);
+  const m = +$('#m3').value; $('#m3v').textContent = neg(f2(m));
   const s0 = stats(X0), x = X0.map((v) => v - s0.mean + m), st = stats(x);
   const a = layerNorm(x), b = rmsNorm(x);
-  const rg = range(x);
-  bars('#fig3a', x, css('--warn'), ...rg, { mean: st.mean });
-  bars('#fig3b', a, css('--accent'), -2.5, 2.5);
-  bars('#fig3c', b, css('--ok'), -2.5, 2.5);
-  $('#r3a').textContent = f2(st.mean); $('#r3b').textContent = f2(st.std); $('#r3c').textContent = f2(st.rms);
+  bars('#fig3a', x, css('--warn'), -12, 10, { mean: st.mean });
+  bars('#fig3b', a, css('--accent'), -2.1, 1.9);
+  bars('#fig3c', b, css('--accent'), -2.1, 1.9);
+  $('#r3a').textContent = neg(f2(st.mean)); $('#r3b').textContent = f2(st.std); $('#r3c').textContent = f2(st.rms);
   $('#r3d').textContent = f2(Math.max(...a.map((v, i) => Math.abs(v - b[i]))));
 }
 $('#m3').addEventListener('input', draw3);
@@ -428,7 +531,7 @@ function draw4() {
   const lo = Math.min(-1, Math.floor(Math.min(...logs))), hi = Math.max(lo + 2, Math.ceil(Math.max(...logs)));
   const X = (l) => pl + (l + 0.5) / L * (W - pl - pr), Y = (e) => pt + (hi - e) / (hi - lo) * (H - pt - pb);
   let s = logAxis(lo, hi, pl, W - pr, Y, mu, li, fs);
-  [1, Math.round(L / 2), L].forEach((l) => s += `<text x="${X(l - 1)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
+  [...new Set([1, Math.round(L / 2), L])].forEach((l) => s += `<text x="${X(l - 1)}" y="${H - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${l}</text>`);
   nets.forEach((n, i) => { const pts = [...n.pg].map((v, l) => [X(l), Y(lg(v))]); s += polyline(pts, cols[i], 2.5); if (L <= 24) pts.forEach((p) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${cols[i]}"/>`); });
   $('#fig4').innerHTML = s;
   ['#r4a', '#r4b', '#r4c'].forEach((id, i) => $(id).textContent = sci(nets[i].pg[0]));
@@ -440,8 +543,9 @@ function draw4() {
 /* ---------- 05 ---------- */
 const LRS = [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3], STEPS5 = 200, GOOD = 0.1;
 const s5 = { L: 8, g: 1, res: null, busy: false, token: 0 };
-const getL5 = seg('#L5', (v) => { s5.L = +v; s5.res = null; draw5(); });
-const getG5 = seg('#g5', (v) => { s5.g = +v; s5.res = null; draw5(); });
+const clear5 = () => { s5.token++; s5.busy = false; s5.res = null; $('#run5').disabled = false; $('#p5').textContent = ''; draw5(); };
+seg('#L5', (v) => { s5.L = +v; clear5(); });
+seg('#g5', (v) => { s5.g = +v; clear5(); });
 const MODES5 = [['none', '不做 Norm'], ['pre', 'Pre-Norm'], ['post', 'Post-Norm']];
 function run5() {
   if (s5.busy) return; s5.busy = true; $('#run5').disabled = true; const token = ++s5.token;
@@ -463,20 +567,80 @@ function run5() {
   setTimeout(step, 0);
 }
 function draw5() {
-  const fmtLr = (v) => v >= 0.001 ? String(v) : v.toString();
-  let h = `<tr><th>设计</th>${LRS.map((v) => `<th>${fmtLr(v)}</th>`).join('')}</tr>`;
-  MODES5.forEach(([m, name], i) => { h += `<tr><td>${name}</td>${LRS.map((_, j) => { const v = s5.res ? s5.res[i][j] : undefined; if (v === undefined) return '<td class="so">·</td>'; if (v === null) return '<td class="so">…</td>'; if (!isFinite(v)) return '<td class="bad">发散</td>'; return `<td class="${v < GOOD ? 'ok' : 'so'}">${sci(v)}</td>`; }).join('')}</tr>`; });
+  const loss = (v) => (Math.abs(v - GOOD) < 0.002 ? v.toFixed(4) : sci(v));
+  let h = `<tr><th>做法</th>${LRS.map((v) => `<th>${v}</th>`).join('')}</tr>`;
+  MODES5.forEach(([m, name], i) => { h += `<tr><td>${name}</td>${LRS.map((_, j) => { const v = s5.res ? s5.res[i][j] : undefined; if (v === undefined) return '<td class="so">·</td>'; if (v === null) return '<td class="so">…</td>'; if (!isFinite(v)) return '<td class="bad">发散</td>'; return `<td class="${v < GOOD ? 'ok' : 'so'}">${loss(v)}</td>`; }).join('')}</tr>`; });
   $('#tab5').innerHTML = h;
-  ['#r5a', '#r5b', '#r5c'].forEach((id, i) => { if (!s5.res || s5.res[i].some((v) => v === null)) { $(id).textContent = '–'; return; } const ok = LRS.filter((_, j) => s5.res[i][j] < GOOD); $(id).textContent = ok.length ? `${fmtLr(ok[0])} – ${fmtLr(ok[ok.length - 1])} · ${ok.length} 档` : '一档都没有'; });
+  ['#r5a', '#r5b', '#r5c'].forEach((id, i) => { if (!s5.res || s5.res[i].some((v) => v === null)) { $(id).textContent = '–'; return; } const ok = LRS.filter((_, j) => s5.res[i][j] < GOOD); $(id).textContent = ok.length ? `${ok[0]} – ${ok[ok.length - 1]} · ${ok.length} 档` : '一档都没有'; });
 }
 $('#run5').addEventListener('click', run5);
 
+/* ---------- 06 ---------- */
+let n6 = 3;
+seg('#n6', (v) => { n6 = +v; draw6(); });
+function draw6() {
+  const c = +$('#c6').value; $('#c6v').textContent = neg(c);
+  const rows = [TOY.x, TOY.B, [c, ...TOY.C.slice(1)]].slice(0, n6), names = ['A', 'B', 'C'];
+  const colst = [0, 1, 2, 3].map((j) => stats(rows.map((r) => r[j])));
+  const lnA = layerNorm(TOY.x), bnA = TOY.x.map((v, j) => (v - colst[j].mean) / Math.sqrt(colst[j].std ** 2 + EPS));
+  const fg = css('--fg'), mu = css('--muted'), li = css('--line'), ac = css('--accent');
+  const cw = 56, ch = 36, y0 = 34;
+  const it = (x, y, sym, val, an) => `<text x="${x}" y="${y}" font-size="14" fill="${mu}" text-anchor="${an}"><tspan font-style="italic">${sym}</tspan> ${val}</text>`;
+  const grid = (byRow) => {
+    const x0 = byRow ? 34 : 78; let s = '';
+    for (let j = 0; j < 4; j++) s += `<text x="${x0 + (j + 0.5) * cw}" y="22" font-size="14" fill="${mu}" text-anchor="middle">第 ${j + 1} 个</text>`;
+    rows.forEach((r, i) => { const y = y0 + i * ch; s += `<text x="${x0 - 18}" y="${y + 24}" font-size="16" font-weight="600" fill="${i ? mu : fg}" text-anchor="middle">${names[i]}</text>`;
+      r.forEach((v, j) => { s += `<rect x="${x0 + j * cw + 2}" y="${y + 2}" width="${cw - 4}" height="${ch - 4}" rx="4" fill="none" stroke="${li}"/><text x="${x0 + (j + 0.5) * cw}" y="${y + 24}" font-size="16" fill="${i === 0 && j === 0 ? ac : fg}" text-anchor="middle">${neg(v)}</text>`; }); });
+    if (byRow) { s += `<rect x="${x0 - 1}" y="${y0 - 1}" width="${4 * cw + 2}" height="${ch + 2}" rx="7" fill="none" stroke="${ac}" stroke-width="2.5"/>`; rows.forEach((r, i) => { const t = stats(r), y = y0 + i * ch + 24; s += it(x0 + 4 * cw + 12, y, 'μ', trim(t.mean), 'start') + it(x0 + 4 * cw + 62, y, 'σ', trim(t.std), 'start'); }); }
+    else { s += `<rect x="${x0 - 1}" y="${y0 - 1}" width="${cw + 2}" height="${n6 * ch + 2}" rx="7" fill="none" stroke="${ac}" stroke-width="2.5"/>`; colst.forEach((t, j) => { const x = x0 + (j + 0.5) * cw, y = y0 + n6 * ch; s += it(x, y + 22, 'μ', trim(t.mean), 'middle') + it(x, y + 42, 'σ', trim(t.std), 'middle'); }); }
+    return s;
+  };
+  $('#fig6a').innerHTML = grid(true); $('#fig6b').innerHTML = grid(false);
+  $('#r6a').textContent = '(' + lnA.map((v) => trim(v, 3)).join(', ') + ')'; $('#r6b').textContent = '(' + bnA.map((v) => trim(v, 3)).join(', ') + ')';
+}
+$('#c6').addEventListener('input', draw6);
+
+/* ---------- 07 ---------- */
+const ETAS = [0.0001, 0.0002, 0.0003125, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.125, 0.2, 0.25, 0.4, 0.6];
+let m7 = 'none';
+seg('#m7', (v) => { m7 = v; draw7(); });
+function rows7() { // 手算小网络：F(h) = (−h2, h1, −h4, h3)，每层都真的加一遍
+  let h = TOY.x.slice(); const out = [];
+  for (let l = 0; l <= 6; l++) { out.push([`第 ${l} 层`, h]); h = [h[0] - h[1], h[1] + h[0], h[2] - h[3], h[3] + h[2]]; }
+  out.push(['短 10 倍的 token', TOY.x.map((v) => v / 10)]);
+  return out.map(([n, v]) => { const u = m7 === 'norm' ? rmsNorm(v) : v; return [n, u.reduce((a, b) => a + b * b, 0)]; });
+}
+function draw7() {
+  const eta = ETAS[+$('#e7').value]; $('#e7v').textContent = eta;
+  const rows = rows7().map(([n, q]) => [n, q, 1 - eta * q]);
+  const narrow = $('#fig7').clientWidth < 600, W = narrow ? 420 : 800, rh = narrow ? 40 : 36, H = 34 + rows.length * rh + 26; $('#fig7').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const fs = narrow ? 15 : 14, pl = narrow ? 126 : 210, pr = narrow ? 84 : 130, lo = -8, hi = 1.4, X = (v) => pl + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - pl - pr);
+  const fg = css('--fg'), mu = css('--muted'), li = css('--line'), col = m7 === 'norm' ? css('--accent') : css('--warn');
+  let s = `<rect x="${X(-1)}" y="26" width="${X(1) - X(-1)}" height="${rows.length * rh + 8}" rx="4" fill="${li}" opacity=".75"/><line x1="${X(0)}" y1="26" x2="${X(0)}" y2="${34 + rows.length * rh}" stroke="${mu}" stroke-width="1.2"/>`;
+  s += `<text x="${X(0)}" y="17" font-size="${fs}" fill="${mu}" text-anchor="middle">误差变小</text><text x="${X(-4.5)}" y="17" font-size="${fs}" fill="${mu}" text-anchor="middle">误差变大</text><text x="${W - 4}" y="17" font-size="${fs}" fill="${mu}" text-anchor="end">10 步后</text>`;
+  [-7, -5, -3, -1, 1].forEach((v) => s += `<text x="${X(v)}" y="${H - 6}" font-size="${fs}" fill="${mu}" text-anchor="middle">${neg(v)}</text>`);
+  rows.forEach(([n, q, m], i) => {
+    const y = 34 + i * rh, a = X(Math.min(0, m)), b = X(Math.max(0, m)), after = Math.abs(m) ** 10;
+    s += `<text x="${pl - 10}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${fg}" text-anchor="end">${n}${narrow ? '' : `，‖<tspan font-style="italic">h</tspan>‖² = ${+q.toPrecision(5)}`}</text>`;
+    s += `<rect x="${a}" y="${y + 7}" width="${Math.max(b - a, 2)}" height="${rh - 14}" rx="3" fill="${col}"/>`;
+    s += m < lo ? `<text x="${X(lo) + 8}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${css('--paper')}">◀ ${trim(m, 2)}</text>` : `<text x="${m < 0 ? a - 6 : b + 6}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${col}" text-anchor="${m < 0 ? 'end' : 'start'}">${trim(m, 3)}</text>`;
+    s += `<text x="${W - 4}" y="${y + rh / 2 + 5}" font-size="${fs}" fill="${fg}" text-anchor="end">${after < 5e-4 && after > 0 ? '<0.001' : sci(after)}</text>`;
+  });
+  $('#fig7').innerHTML = s.replace(/<0\.001/g, '&lt;0.001');
+  const good = rows.filter((r) => Math.abs(r[2]) < 1 - 1e-9), slow = Math.max(...good.map((r) => Math.abs(r[2])));
+  $('#r7a').textContent = `${good.length} / ${rows.length}`; $('#r7b').textContent = `${rows.length - good.length} / ${rows.length}`;
+  $('#r7c').textContent = !good.length ? '–' : Math.max(1, Math.ceil(Math.log(0.5) / Math.log(slow) - 0.01)).toLocaleString('en-US');
+}
+$('#e7').addEventListener('input', draw7);
+
 /* ---------- 启动与重绘 ---------- */
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+$('#n5').textContent = /*N5*/"把两种层数、四种增益的 8 种组合都试一遍，只看学习率 0.003 这一列：不做 Norm 时 4 种能用、4 种发散；Pre-Norm 7 种能用、1 种发散；Post-Norm 7 种能用、1 种没训好。有 Norm 时，可用的那几档大体停在同一个位置，不用每换一种网络就重新摸索。例外是 16 层、增益 2：Pre-Norm 只剩两档，Post-Norm 一档都没有；其余 7 种组合里看不出 Post-Norm 吃亏。"/*END-N5*/;
+const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); draw7(); };
 all();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2(); draw4(); }, 150); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2(); draw4(); draw7(); }, 150); });
+
 </script>
 <script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
 (()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
