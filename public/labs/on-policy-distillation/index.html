@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>在线蒸馏实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.ctrl input[type=range]{width:min(180px,33vw)}
+.ctrl b{min-width:2.6em;font-variant-numeric:tabular-nums}
+.toks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.tk{background:none;border:1px solid var(--line);border-radius:6px;padding:4px 7px 2px;font:inherit;color:var(--fg);cursor:pointer;min-width:44px;text-align:center;line-height:1.35}
+.tk i{display:block;font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tk[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:1px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 8px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.leg i.ln{height:0;border-top:3px solid;border-radius:0;width:22px;background:none}
+.leg i.ds{height:0;border-top:3px dashed;border-radius:0;width:22px;background:none}
+button:disabled{opacity:.4;cursor:default}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">在线蒸馏 · 逐字打分 · 反向 KL · 多位老师</div>
+  <h1>在线蒸馏实验室</h1>
+  <p class="lede">学生自己写，老师只打分。六个实验都是页面里现算的：抽卷子、逐字批改、两个方向的 KL、两种训法各训 200 个学生、两位老师教一个学生。老师是蓝色，学生是绿色，写错的地方是橙色。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>两叠卷子：谁会站在「已经写错」的地方</h2>
+  <p>一道题要写好几步。每一步只有两种情形：前面没错，或者前面有一个还没改的错。</p>
+  <ul>
+    <li>前面没错时，这一步写对的概率：老师 0.95，学生的由你定。</li>
+    <li>前面有错时，回头改过来的概率：老师 0.90，学生的由你定。</li>
+  </ul>
+  <p>下面让老师和学生各写 40 份。一行是一份卷子，从左往右一格是一步；橙色表示写完这一步，卷面上有没改的错。先看左右两边橙色各有多少，再把「学生每步写对」拖到 0.95，和老师一样，看右边的橙色还剩多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="a1">学生每步写对</label><input id="a1" type="range" min="0.5" max="0.99" step="0.01" value="0.7"><b id="a1v"></b></div>
+      <div class="ctrl"><label for="r1">学生错了回头改</label><input id="r1" type="range" min="0" max="0.95" step="0.05" value="0.05"><b id="r1v"></b></div>
+      <div class="ctrl"><label for="k1">步数</label><input id="k1" type="range" min="1" max="20" step="1" value="10"><b id="k1v"></b></div>
+      <button class="btn" id="re1">重新抽</button>
+    </div>
+    <svg id="fig1" role="img" aria-label="老师和学生各四十份卷子，橙色是有错没改的步"></svg>
+    <div class="readout">
+      <div class="ro"><b id="o1a">–</b><span>老师的橙色格子</span></div>
+      <div class="ro warn"><b id="o1b">–</b><span>学生的橙色格子</span></div>
+      <div class="ro"><b id="o1c">–</b><span>老师最后没有错的份数</span></div>
+      <div class="ro"><b id="o1d">–</b><span>学生最后没有错的份数</span></div>
+      <div class="ro"><b id="o1e">–</b><span>学生没有错的概率（算出来的）</span></div>
+    </div>
+    <p class="note">每步写对拖到 0.95、回头改拖到 0，10 步之后没有错的概率是 59.9%，20 步是 35.8%；老师同样是 0.95，却一直是 94.7%。差的只有「回头改」。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>逐字批改：分扣在哪个字上</h2>
+  <p>学生写了一篇解答。老师从头读一遍，在每个位置给出自己的概率 \(p\)，和学生的概率 \(q\) 一比，就是这个字的得分：</p>
+  <div class="eq">\[ s = \ln \frac{p}{q} \]</div>
+  <p>先看默认的这一篇：第一步写成了 32。点每个字，下面会列出这个字的两个概率和算式。然后换一个分叉：写成 36 会怎样？写成 32 之后马上回头改，又会怎样？最后把「上色」切到强化学习，看同一篇只有一个对错时每个字拿到多少（按同一组两对两错算：答对整篇 +1，答错整篇 −1）。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>「12 × 3 =」后面写</label><span class="seg" id="br2"><button data-v="36" aria-pressed="false">36</button><button data-v="32" aria-pressed="true">32</button></span></div>
+      <div class="ctrl"><label>写完 32 以后</label><span class="seg" id="go2"><button data-v="go" aria-pressed="true">往下写</button><button data-v="fix" aria-pressed="false">回头改</button></span></div>
+      <div class="ctrl"><label>上色</label><span class="seg" id="co2"><button data-v="t" aria-pressed="true">老师打的分</button><button data-v="rl" aria-pressed="false">强化学习</button></span></div>
+    </div>
+    <div class="toks" id="tk2"></div>
+    <svg id="fig2" role="img" aria-label="选中的字上老师和学生的概率"></svg>
+    <div class="ctrls" style="margin-top:12px">
+      <div class="ctrl"><label for="p2">老师的概率</label><input id="p2" type="range" min="0.01" max="0.99" step="0.01"><b id="p2v"></b></div>
+      <div class="ctrl"><label for="q2">学生的概率</label><input id="q2" type="range" min="0.01" max="0.99" step="0.01"><b id="q2v"></b></div>
+      <button class="btn" id="rs2">恢复原来的概率</button>
+    </div>
+    <div class="sum" id="eq2"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="o2a">–</b><span>扣分最重的字</span></div>
+      <div class="ro"><b id="o2b">–</b><span>整篇得分合计</span></div>
+      <div class="ro"><b id="o2c">–</b><span>最后的答案</span></div>
+      <div class="ro"><b id="o2d">–</b><span>强化学习给每个字</span></div>
+    </div>
+    <p class="note">算出来的「25」是错的答案，得分却是 +0.04：前文已经是「32 − 7 =」，写 25 没有错。选「回头改」，那个「？」得 +2.89，因为老师有九成会这么写，学生只有 5%。再切到强化学习：这一篇最后答对了，连写错的那个「32」也跟着得 +1。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>两个方向的 KL：学不像的时候，各自选哪一边</h2>
+  <p>要写「3 箱一共多少个」，老师有两种对的写法，乘法「12 × 3」和加法「12 + 12 + 12」；偶尔会把两种混着写，「12 + 3」，那是错的。</p>
+  <p>学生太小，写第二个字时记不住第一个字，能调的只有一个数 \(t\)：写成乘法的概率是 \(t^2\)，加法是 \((1-t)^2\)，混写是 \(2t(1-t)\)。它怎么调都不可能和老师一样，只能挑一个「最像」的。最像是哪一个，要看 KL 往哪边算：</p>
+  <div class="eq">\[ \mathrm{KL}(p\,\|\,q)=\sum_i p_i \ln\frac{p_i}{q_i} \]</div>
+  <div class="eq">\[ \mathrm{KL}(q\,\|\,p)=\sum_i q_i \ln\frac{q_i}{p_i} \]</div>
+  <p>先拖 \(t\)，看两条曲线上的圆点怎么走。再点两个按钮，跳到各自的最低点，看橙色的「混写」差多少。最后改老师的写法，看最低点往哪儿挪。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="t3">学生的 <i>t</i></label><input id="t3" type="range" min="0.001" max="0.999" step="0.001" value="0.5"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="m3">老师偏爱乘法</label><input id="m3" type="range" min="0.05" max="0.95" step="0.05" value="0.5"><b id="m3v"></b></div>
+      <div class="ctrl"><label for="e3">老师混写</label><input id="e3" type="range" min="0.01" max="0.3" step="0.01" value="0.04"><b id="e3v"></b></div>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="f3">到正向 KL 的最低点</button>
+      <button class="btn" id="g3">到反向 KL 的最低点</button>
+    </div>
+    <svg id="fig3" role="img" aria-label="左边是三种写法的概率，右边是两个方向的 KL 随 t 的变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="o3a" style="color:var(--accent)">–</b><span>正向 KL（按老师加权）</span></div>
+      <div class="ro ok"><b id="o3b">–</b><span>反向 KL（按学生加权）</span></div>
+      <div class="ro warn"><b id="o3c">–</b><span>学生写混的概率</span></div>
+      <div class="ro"><b id="o3d">–</b><span>正向最低点的 <i>t</i></span></div>
+      <div class="ro"><b id="o3e">–</b><span>反向最低点的 <i>t</i></span></div>
+    </div>
+    <p class="note">老师两种写法各半时，正向的最低点在中间，把两种都盖住，代价是常常写混；反向的最低点靠在一头，只认准一种。把「老师混写」一点点拖大，老师自己也常写混，反向就不再怕它，两头的最低点会往中间挪，到 0.12 左右并成一个。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>真的训一次：抄范文，还是自己写让老师批</h2>
+  <p>学生只有两样本事：每步写对（起点 0.70），错了回头改（起点 0.05）。老师是 0.95 和 0.90。两种训法从同一个起点出发，学习率一样，每练一篇改一次参数：</p>
+  <ul>
+    <li><b>抄范文</b>：老师写，学生在每个位置照着学。</li>
+    <li><b>在线</b>：学生自己写，老师给信号。信号有三种给法，可以切换。</li>
+  </ul>
+  <p>页面里两种训法各训 200 个学生，画平均和中间 80% 的范围。拖「练到第几篇」，读下面的表：先看「回头改」那一行，再看「见过几次错」。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n4">练到第几篇</label><input id="n4" type="range" min="0" max="200" step="1" value="20"><b id="n4v"></b></div>
+      <div class="ctrl"><label for="k4">一题写几步</label><input id="k4" type="range" min="2" max="20" step="1" value="10"><b id="k4v"></b></div>
+      <div class="ctrl"><label for="l4">学习率</label><input id="l4" type="range" min="0.02" max="0.3" step="0.02" value="0.1"><b id="l4v"></b></div>
+      <div class="ctrl"><label>在线时老师怎么给信号</label><span class="seg" id="md4"><button data-v="grade" aria-pressed="true">给写出来的字打分</button><button data-v="show" aria-pressed="false">示范一个字</button><button data-v="full" aria-pressed="false">看整个词表</button></span></div>
+    </div>
+    <div class="leg"><span><i class="ln" style="border-color:var(--accent)"></i>抄范文</span><span><i class="ln" style="border-color:var(--ok)"></i>在线</span><span><i class="ds" style="border-color:var(--muted)"></i>老师自己</span></div>
+    <svg id="fig4" role="img" aria-label="两种训法的做对率随篇数的变化"></svg>
+    <div class="tw"><table id="tb4"><thead><tr><th></th><th>抄范文</th><th>在线</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">三种信号的绿线几乎重合，都明显快过蓝线：起作用的是「谁写」。蓝带到最后也收不窄，因为照抄的那一票永远不为 0；打分的绿带会收成一条线，学生越像老师，得分越接近 0。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>抽一个字，还是看整个词表</h2>
+  <p>只盯「12 × 3 =」后面这一个位置。学生写「36」的概率从 0.70 出发，老师是 0.95。写出一个字，就投一票：</p>
+  <ul>
+    <li>写出「36」，票是 \(0.305 \times 0.30 = 0.092\)，几乎推不动。</li>
+    <li>写出「32」，票是 \(-1.792 \times (-0.70) = 1.254\)，一下推很远。</li>
+    <li>看整个词表，不用抽，<span style="white-space:nowrap">直接用平均票 \(0.440\)。</span></li>
+  </ul>
+  <p>20 个学生各走 20 步。先看每步只写 1 份时路线散得多开，再把份数加到 64，看它怎么慢慢收成「看整个词表」的那条线。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n5">每步写几份</label><input id="n5" type="range" min="0" max="6" step="1" value="0"><b id="n5v"></b></div>
+      <div class="ctrl"><label for="l5">学习率</label><input id="l5" type="range" min="0.1" max="1.5" step="0.1" value="1"><b id="l5v"></b></div>
+      <button class="btn" id="re5">重新抽</button>
+    </div>
+    <svg id="fig5" role="img" aria-label="左边是抽字打分的二十个学生，右边是看整个词表的二十个学生"></svg>
+    <div class="readout">
+      <div class="ro"><b id="o5a">–</b><span>走 1 步之后，20 个学生的范围</span></div>
+      <div class="ro ok"><b id="o5b">–</b><span>看整个词表，走 1 步之后</span></div>
+      <div class="ro warn"><b id="o5c">–</b><span>中途冲过老师的学生</span></div>
+      <div class="ro"><b id="o5d">–</b><span>平均票的标准差（算出来的）</span></div>
+    </div>
+    <p class="note">份数乘 4，标准差减半。靠多写来压抖动，写的份数涨得很快；看整个词表一步到位，代价是每个位置都要老师的整张概率表。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>两位老师教一个学生</h2>
+  <p>数学题该先写步骤，代码题该直接写代码。学生只有两个数：\(b\) 是总的习惯，\(u\) 是代码题专用的修正。「先写步骤」的分数，数学题是 \(b\)，代码题是 \(b+u\)，过 sigmoid 变成概率。开头选对了，就算这道题做对。</p>
+  <p>先看「先后练」：前 50 步练数学，后 50 步练代码，实线在换老师之后掉下来。再切到「混着练」。最后看「先后练完，再补一轮」：把两位老师一起请回来，再练 50 步。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>怎么练</label><span class="seg" id="md6"><button data-v="seq" aria-pressed="true">先后练</button><button data-v="mix" aria-pressed="false">混着练</button><button data-v="fix" aria-pressed="false">先后练完，再补一轮</button></span></div>
+      <div class="ctrl"><label>代码题归谁批</label><span class="seg" id="tc6"><button data-v="c" aria-pressed="true">代码老师</button><button data-v="m" aria-pressed="false">数学老师</button></span></div>
+      <div class="ctrl"><label for="w6">数学题占多少</label><input id="w6" type="range" min="0.1" max="0.9" step="0.1" value="0.5"><b id="w6v"></b></div>
+      <div class="ctrl"><label for="s6x">走到第几步</label><input id="s6x" type="range" min="0" max="100" step="1" value="100"><b id="s6v"></b></div>
+    </div>
+    <div class="leg"><span><i class="ln" style="border-color:var(--ok)"></i>数学题</span><span><i class="ds" style="border-color:var(--ok)"></i>代码题</span></div>
+    <svg id="fig6" role="img" aria-label="两科做对率随步数的变化"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="o6a">–</b><span>数学题做对率</span></div>
+      <div class="ro ok"><b id="o6b">–</b><span>代码题做对率</span></div>
+      <div class="ro"><b id="o6c">–</b><span>总的习惯 <i>b</i></span></div>
+      <div class="ro"><b id="o6d">–</b><span>代码专用的修正 <i>u</i></span></div>
+    </div>
+    <p class="note">把代码题也交给数学老师，混着练，代码题的做对率只有 9% 左右：老师在哪一科不行，学生就在哪一科不行。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/*CORE*/
+/* 在线蒸馏一讲的计算核心：文章里的训练结果和实验页用的是同一份代码。
+   toy.py 会把这个文件原样写进实验页 「CORE」标记之间，并用 run_core.mjs 在 node 里跑出文章要的数字。 */
+const OPD = (() => {
+  const T = { a: 0.95, r: 0.90 };          // 老师：每步写对的概率、写错以后回头改的概率
+  const S0 = { a: 0.70, r: 0.05 };         // 学生的起点
+  const sg = (x) => 1 / (1 + Math.exp(-x)), lg = (p) => Math.log(p / (1 - p));
+  function rng(seed) { let t = (seed * 2654435761) >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+  // 写 K 步之后，卷面上没有错的概率（精确递推）
+  function chain(a, r, K) { const out = [1]; for (let k = 0; k < K; k++) { const on = out[k]; out.push(on * a + (1 - on) * r); } return out; }
+  const final = (a, r, K) => chain(a, r, K)[K];
+  // 抽 n 份卷子，每份 K 步；返回每一步写完之后卷面上有没有没改的错（1 = 有错）
+  function papers(a, r, K, n, rand) { const P = []; for (let i = 0; i < n; i++) { let on = true; const row = []; for (let k = 0; k < K; k++) { on = rand() < (on ? a : r); row.push(on ? 0 : 1); } P.push(row); } return P; }
+  // 一个字的得分：老师的概率除以学生的概率，取对数
+  const score = (p, q) => Math.log(p / q);
+  /* 训练一个小学生。它只有两个数可调：za（每步写对的分数差）、zr（写错以后回头改的分数差）。
+     mode: 'copy'  老师写，学生照抄（离线，one-hot）
+           'show'  学生写，老师在每个位置示范一个字（在线，one-hot）
+           'grade' 学生写，老师给写出来的那个字打分（在线，得分 × (y − q)）
+           'full'  学生写，老师给整个分布，精确算反向 KL 的梯度（在线） */
+  function train(mode, n, K, lr, rand, t = T, s0 = S0) {
+    let za = lg(s0.a), zr = lg(s0.r), vis = 0;
+    const A = [s0.a], R = [s0.r], F = [final(s0.a, s0.r, K)], V = [0];
+    for (let i = 0; i < n; i++) {
+      let ga = 0, gr = 0, on = true;
+      for (let k = 0; k < K; k++) {
+        const q = sg(on ? za : zr), p = on ? t.a : t.r; let g;
+        if (!on) vis++;
+        const y = rand() < (mode === 'copy' ? p : q);
+        if (mode === 'copy') g = y ? 1 - q : -q;
+        else if (mode === 'show') g = rand() < p ? 1 - q : -q;
+        else if (mode === 'grade') g = (y ? score(p, q) : score(1 - p, 1 - q)) * (y ? 1 - q : -q);
+        else g = q * (1 - q) * (score(p, q) - score(1 - p, 1 - q));
+        if (on) ga += g; else gr += g;
+        on = y;
+      }
+      za += 2 * lr * ga; zr += 2 * lr * gr;   // 两个分数一升一降，差变 2 倍
+      A.push(sg(za)); R.push(sg(zr)); F.push(final(sg(za), sg(zr), K)); V.push(vis);
+    }
+    return { A, R, F, V };
+  }
+  // M 个学生各训一遍，取平均和 10%–90% 的范围
+  function trainMany(mode, M, n, K, lr, seed, t = T, s0 = S0) {
+    const runs = []; for (let m = 0; m < M; m++) runs.push(train(mode, n, K, lr, rng(seed * 1000 + m + 1), t, s0));
+    const mean = (k, i) => runs.reduce((s, r) => s + r[k][i], 0) / M;
+    const o = { F: [], A: [], R: [], V: [], lo: [], hi: [] };
+    for (let i = 0; i <= n; i++) { for (const k of ['F', 'A', 'R', 'V']) o[k].push(mean(k, i)); const v = runs.map((r) => r.F[i]).sort((x, y) => x - y); o.lo.push(v[Math.floor(M * 0.1)]); o.hi.push(v[Math.min(M - 1, Math.floor(M * 0.9))]); }
+    return o;
+  }
+  // 只盯一个位置：每次更新抽 N 个字打分（N = 0 表示看整个词表）
+  function onePlace(N, steps, lr, rand, p = T.a, q0 = S0.a) {
+    let z = lg(q0); const out = [q0];
+    for (let i = 0; i < steps; i++) {
+      const q = sg(z); let g = 0;
+      if (N === 0) g = q * (1 - q) * (score(p, q) - score(1 - p, 1 - q));
+      else { for (let j = 0; j < N; j++) { const y = rand() < q; g += (y ? score(p, q) : score(1 - p, 1 - q)) * (y ? 1 - q : -q); } g /= N; }
+      z += 2 * lr * g; out.push(sg(z));
+    }
+    return out;
+  }
+  // 两种 KL
+  const kl = (x, y) => x.reduce((s, v, i) => s + (v > 0 ? v * Math.log(v / y[i]) : 0), 0);
+  const shape = (t) => [t * t, 2 * t * (1 - t), (1 - t) * (1 - t)];   // 学生写两个字各写各的：乘法、混写、加法
+  function best(f) { let b = [Infinity, 0]; for (let i = 1; i < 2000; i++) { const t = i / 2000, v = f(t); if (v < b[0]) b = [v, t]; } return b; }
+  // 两位老师：学生有两个数 b（总的习惯）和 u（代码题专用）；数学题的分数是 b，代码题是 b + u
+  const TM = { m: 0.95, c: 0.90 }, TC = { m: 0.20, c: 0.05 };   // 先写步骤的概率
+  function twoTeachers(plan, steps, lr) {
+    let b = 0, u = 0; const out = [[0.5, 0.5, 0, 0]];
+    for (let i = 0; i < steps; i++) {
+      for (const [kind, t, w] of plan(i)) { const z = kind === 'm' ? b : b + u, q = sg(z), g = w * q * (1 - q) * (score(t[kind], q) - score(1 - t[kind], 1 - q)); b += lr * g; if (kind === 'c') u += lr * g; }
+      out.push([sg(b), 1 - sg(b + u), b, u]);
+    }
+    return out;
+  }
+  return { T, S0, sg, lg, rng, chain, final, papers, score, train, trainMany, onePlace, kl, shape, best, TM, TC, twoTeachers };
+})();
+/*END CORE*/
+</script>
+<script>
+/* 玩具数字由 labs-src/on-policy-distillation/toy.py 写入，和文章是同一组 */
+const TOY = /*TOY*/{"P": [0.95, 0.05], "Q": [0.7, 0.3], "R_T": 0.9, "R_S": 0.05, "sent": [["3", 0.9, 0.88], ["箱", 0.99, 0.98], ["是", 0.8, 0.78], ["12", 0.97, 0.95], ["×", 0.96, 0.92], ["3", 0.99, 0.97], ["=", 0.99, 0.98], ["32", 0.05, 0.3], ["。", 0.1, 0.95], ["吃掉", 0.92, 0.9], ["7", 0.99, 0.98], ["个", 0.99, 0.98], ["，", 0.95, 0.94], ["32", 0.93, 0.91], ["−", 0.98, 0.95], ["7", 0.99, 0.97], ["=", 0.99, 0.98], ["25", 0.97, 0.93], ["。", 0.96, 0.95], ["答案", 0.92, 0.9], ["是", 0.98, 0.97], ["25", 0.98, 0.96]], "iBad": 7, "iGo": 8, "iAns": 17, "PP": [0.48, 0.04, 0.48], "opt": ["乘法", "混写", "加法"]}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (id) => document.getElementById(id);
+const V = (v) => `var(--${v})`;
+const pc = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const sgn = (v, d = 3) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+const neg = (v, d = 2) => (v.toFixed(d)).replace('-', '−');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
+/* 窄屏用另一套画布尺寸，字才不会缩得太小 */
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth < 620, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+const tx = (x, y, s, col = 'fg', size = 14, anchor = 'start', extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${anchor}" style="fill:${V(col)}" ${extra}>${s}</text>`;
+const it = (s) => `<tspan font-style="italic">${s}</tspan>`;
+const ln = (x1, y1, x2, y2, col = 'line', w = 1.5, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${V(col)};stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const rc = (x, y, w, h, col, rx = 3, op = 1) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .8).toFixed(1)}" height="${Math.max(h, .8).toFixed(1)}" rx="${rx}" style="fill:${V(col)};fill-opacity:${op}"/>`;
+const pl = (pts, col, w = 2.6, dash = '', op = 1) => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:none;stroke:${V(col)};stroke-width:${w};stroke-opacity:${op}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const dt = (x, y, col, r = 5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:${V(col)}"/>`;
+
+/* ———— 01 两叠卷子 ———— */
+let seed1 = 1;
+$('re1').addEventListener('click', () => { seed1++; draw1(); });
+['a1', 'r1', 'k1'].forEach((id) => $(id).addEventListener('input', draw1));
+function draw1() {
+  const a = +$('a1').value, r = +$('r1').value, K = +$('k1').value, n = 40;
+  $('a1v').textContent = a.toFixed(2); $('r1v').textContent = r.toFixed(2); $('k1v').textContent = K;
+  const A = OPD.papers(OPD.T.a, OPD.T.r, K, n, OPD.rng(seed1 * 2 - 1)), B = OPD.papers(a, r, K, n, OPD.rng(seed1 * 2));
+  const [W, H, nr] = vb('fig1', 800, 310, 360, 300), gap = nr ? 18 : 60, pw = (W - gap - 4) / 2, rh = (H - 52) / n;
+  let s = '';
+  [[A, '老师写的 40 份', 'accent', 2], [B, '学生写的 40 份', 'ok', 2 + pw + gap]].forEach(([P, name, col, x0]) => {
+    s += tx(x0, 18, name, col, 15, 'start', 'font-weight="600"');
+    const cw = pw / K;
+    P.forEach((row, i) => row.forEach((v, k) => { s += rc(x0 + k * cw, 28 + i * rh, cw - (K > 12 ? 1 : 2), rh - 1.4, v ? 'warn' : 'line', 1.5, v ? 1 : .75); }));
+    s += tx(x0, H - 5, '第 1 步', 'muted', 13) + (K > 1 ? tx(x0 + pw, H - 5, `第 ${K} 步`, 'muted', 13, 'end') : '');
+  });
+  $('fig1').innerHTML = s;
+  const cnt = (P) => P.flat().reduce((x, y) => x + y, 0), ok = (P) => P.filter((x) => !x[K - 1]).length;
+  $('o1a').textContent = `${cnt(A)} / ${n * K}`; $('o1b').textContent = `${cnt(B)} / ${n * K}`;
+  $('o1c').textContent = `${ok(A)} / ${n}`; $('o1d').textContent = `${ok(B)} / ${n}`; $('o1e').textContent = pc(OPD.final(a, r, K));
+}
+
+/* ———— 02 逐字批改 ———— */
+const S2 = TOY.sent, i2 = TOY.iBad;
+const head2 = S2.slice(0, i2), rest36 = [['。', .97, .95], ...S2.slice(i2 + 2, i2 + 6), ['36', .97, .95], ...S2.slice(i2 + 7, i2 + 10), ['29', .97, .90], ['。', .96, .95], ['答案', .92, .90], ['是', .98, .97], ['29', .98, .96]];
+const PATH2 = { '36': [...head2, ['36', TOY.P[0], TOY.Q[0]], ...rest36], go: S2, fix: [...head2, S2[i2], ['？', TOY.R_T, TOY.R_S], ['不对', .98, .95], ['，', .97, .96], ['应该', .92, .89], ['是', .98, .96], ['36', .95, .90], ...rest36] };
+let edit2 = {}, sel2 = i2;
+const get2 = seg('br2', () => { sel2 = i2; draw2(); }), getg2 = seg('go2', () => { sel2 = getg2() === 'fix' ? i2 + 1 : i2; draw2(); }), getc2 = seg('co2', draw2);
+const key2 = () => (get2() === '36' ? '36' : getg2());
+$('tk2').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { sel2 = +b.dataset.i; draw2(); } });
+['p2', 'q2'].forEach((id) => $(id).addEventListener('input', () => { edit2[key2() + sel2] = [+$('p2').value, +$('q2').value]; draw2(); }));
+$('rs2').addEventListener('click', () => { edit2 = {}; draw2(); });
+function draw2() {
+  const k = key2(), T = PATH2[k].map(([t, p, q], i) => [t, ...(edit2[k + i] || [p, q])]), rl = getc2() === 'rl', right = k !== 'go';
+  $('go2').querySelectorAll('button').forEach((b) => { b.disabled = get2() === '36'; });
+  const sc = T.map(([, p, q]) => OPD.score(p, q));
+  $('tk2').innerHTML = T.map(([t], i) => { const v = rl ? (right ? 1 : -1) : sc[i], c = v < 0 ? 'warn' : 'accent', m = Math.round(Math.min(Math.abs(v) / 2.4, 1) * 72); return `<button class="tk" data-i="${i}" aria-pressed="${i === sel2}" style="background:color-mix(in srgb, var(--${c}) ${m}%, transparent)">${esc(t)}<i style="${m > 30 ? 'color:var(--fg)' : ''}">${rl ? (right ? '+1' : '−1') : sgn(v, 2)}</i></button>`; }).join('');
+  const [t, p, q] = T[sel2], s0 = sc[sel2];
+  $('p2').value = p; $('q2').value = q; $('p2v').textContent = p.toFixed(2); $('q2v').textContent = q.toFixed(2);
+  const [W, , nr] = vb('fig2', 800, 96, 360, 96), x0 = nr ? 46 : 62, bw = nr ? 260 : 480;
+  $('fig2').innerHTML = [[p, 'accent', '老师'], [q, 'ok', '学生']].map(([v, c, n], i) => tx(x0 - 10, 34 + i * 36, n, c, 15, 'end') + ln(x0, 16 + i * 36, x0, 42 + i * 36) + rc(x0, 17 + i * 36, bw * v, 24, c) + tx(x0 + bw * v + 8, 34 + i * 36, v.toFixed(2), c, 15)).join('');
+  $('eq2').innerHTML = `「${esc(t)}」：` + katex.renderToString(`s=\\ln\\frac{${p.toFixed(2)}}{${q.toFixed(2)}}=${s0 < 0 ? '-' : '+'}${Math.abs(s0).toFixed(3)}`);
+  const lo = sc.indexOf(Math.min(...sc));
+  $('o2a').textContent = sc[lo] < 0 ? `「${T[lo][0]}」${sgn(sc[lo], 2)}` : '没有'; $('o2b').textContent = sgn(sc.reduce((x, y) => x + y, 0), 2);
+  $('o2c').textContent = right ? '29，对' : '25，错'; $('o2d').textContent = right ? '+1' : '−1';
+}
+
+/* ———— 03 两个方向的 KL ———— */
+const P3 = () => { const m = +$('m3').value, e = +$('e3').value; return [(1 - e) * m, e, (1 - e) * (1 - m)]; };
+const fwd3 = (t, P) => OPD.kl(P, OPD.shape(t)), rev3 = (t, P) => OPD.kl(OPD.shape(t), P);
+function min3(f) { let b = [Infinity, 0]; for (let i = 1; i < 1000; i++) { const t = i / 1000, v = f(t); if (v < b[0] - 1e-9 || (Math.abs(v - b[0]) < 1e-9 && t > .5)) b = [v, t]; } return b; }
+['t3', 'm3', 'e3'].forEach((id) => $(id).addEventListener('input', draw3));
+$('f3').addEventListener('click', () => { const P = P3(); $('t3').value = min3((t) => fwd3(t, P))[1]; draw3(); });
+$('g3').addEventListener('click', () => { const P = P3(); $('t3').value = min3((t) => rev3(t, P))[1]; draw3(); });
+function draw3() {
+  const t = +$('t3').value, P = P3(), Q = OPD.shape(t), F = fwd3(t, P), R = rev3(t, P), mf = min3((x) => fwd3(x, P)), mr = min3((x) => rev3(x, P));
+  $('t3v').textContent = t.toFixed(3); $('m3v').textContent = pc(+$('m3').value, 0); $('e3v').textContent = (+$('e3').value).toFixed(2);
+  const [W, H, nr] = vb('fig3', 800, 280, 360, 450);
+  // 左（窄屏在上）：三种写法
+  const bw = nr ? 340 : 300, bh = 150, bx = 10, by = nr ? 190 : 200, gw = bw / 3; let s = '';
+  s += rc(bx, 8, 14, 14, 'accent') + tx(bx + 20, 20, '老师', 'accent') + rc(bx + 70, 8, 14, 14, 'ok') + tx(bx + 90, 20, '学生', 'ok') + ln(bx, by, bx + bw, by);
+  TOY.opt.forEach((n, i) => { const x = bx + i * gw + gw / 2, w = Math.min(38, gw / 2 - 6);
+    s += rc(x - w - 2, by - bh * P[i], w, bh * P[i], 'accent') + rc(x + 2, by - bh * Q[i], w, bh * Q[i], i === 1 ? 'warn' : 'ok');
+    s += tx(x - w / 2 - 2, by - bh * P[i] - 6, P[i].toFixed(2), 'accent', 13, 'middle') + tx(x + w / 2 + 2, by - bh * Q[i] - 6, Q[i].toFixed(2), i === 1 ? 'warn' : 'ok', 13, 'middle');
+    s += tx(x, by + 20, n, i === 1 ? 'warn' : 'muted', 14, 'middle'); });
+  // 右（窄屏在下）：两条曲线
+  const x0 = nr ? 26 : 380, x1 = nr ? 352 : 788, y0 = nr ? 258 : 34, y1 = nr ? 418 : 226, vm = 2.4, X = (v) => x0 + (x1 - x0) * v, Y = (v) => y1 - (y1 - y0) * Math.min(v, vm) / vm;
+  s += ln(x0, y1, x1, y1) + ln(x0, y0, x0, y1); [0, 1, 2].forEach((v) => { s += tx(x0 - 7, Y(v) + 5, v, 'muted', 13, 'end'); });
+  for (const [f, c] of [[fwd3, 'accent'], [rev3, 'ok']]) { let run = []; for (let i = 1; i < 300; i++) { const v = f(i / 300, P); if (v <= vm) run.push([X(i / 300), Y(v)]); else if (run.length) { s += pl(run, c); run = []; } } if (run.length) s += pl(run, c); }
+  s += ln(X(t), y0, X(t), y1, 'muted', 1.2, '3 4'); if (F <= vm) s += dt(X(t), Y(F), 'accent', 6); if (R <= vm) s += dt(X(t), Y(R), 'ok', 6);
+  s += tx(x0, y1 + 20, '全写加法', 'muted', 13) + tx(x1, y1 + 20, '全写乘法', 'muted', 13, 'end') + tx((x0 + x1) / 2, y1 + 20, `${it('t')} = 0.5`, 'muted', 13, 'middle');
+  s += tx(x0 + 8, y0 - 12, `正向 KL(${it('p')} ‖ ${it('q')})`, 'accent', 14) + tx(x0 + 150, y0 - 12, `反向 KL(${it('q')} ‖ ${it('p')})`, 'ok', 14);
+  $('fig3').innerHTML = s;
+  $('o3a').textContent = F.toFixed(3); $('o3b').textContent = R.toFixed(3); $('o3c').textContent = pc(Q[1]); $('o3d').textContent = mf[1].toFixed(3); $('o3e').textContent = mr[1].toFixed(3);
+}
+
+/* ———— 04 真的训一次 ———— */
+const cache4 = {};
+const run4 = (m, K, lr) => { const k = [m, K, lr].join(); return cache4[k] || (cache4[k] = OPD.trainMany(m, 200, 200, K, lr, 1)); };
+const get4 = seg('md4', draw4);
+['n4', 'k4', 'l4'].forEach((id) => $(id).addEventListener('input', draw4));
+function draw4() {
+  const n = +$('n4').value, K = +$('k4').value, lr = +(+$('l4').value).toFixed(2), A = run4('copy', K, lr), B = run4(get4(), K, lr), tf = OPD.final(OPD.T.a, OPD.T.r, K);
+  $('n4v').textContent = n; $('k4v').textContent = K; $('l4v').textContent = lr.toFixed(2);
+  const [W, H, nr] = vb('fig4', 800, 300, 360, 270), x0 = 48, x1 = W - 12, y0 = 14, y1 = H - 34, X = (k) => x0 + (x1 - x0) * k / 200, Y = (v) => y1 - (y1 - y0) * v;
+  let s = ln(x0, y1, x1, y1) + ln(x0, y0, x0, y1);
+  [[1, '100%'], [.5, '50%'], [0, '0']].forEach(([v, t]) => { s += tx(x0 - 6, Y(v) + 5, t, 'muted', 13, 'end'); });
+  [0, 50, 100, 150].forEach((k) => { s += tx(X(k), y1 + 20, k, 'muted', 13, 'middle'); }); s += tx(x1, y1 + 20, '200 篇', 'muted', 13, 'end');
+  s += ln(x0, Y(tf), x1, Y(tf), 'muted', 1.4, '5 4');
+  for (const [D, c] of [[A, 'accent'], [B, 'ok']]) { const up = D.hi.map((v, k) => [X(k), Y(v)]), dn = D.lo.map((v, k) => [X(k), Y(v)]).reverse(); s += `<polygon points="${[...up, ...dn].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:${V(c)};fill-opacity:.16"/>`; }
+  for (const [D, c] of [[A, 'accent'], [B, 'ok']]) s += pl(D.F.map((v, k) => [X(k), Y(v)]), c, 2.8);
+  s += ln(X(n), y0, X(n), y1, 'muted', 1.2, '3 4') + dt(X(n), Y(A.F[n]), 'accent') + dt(X(n), Y(B.F[n]), 'ok');
+  $('fig4').innerHTML = s;
+  const row = (t, a, b, hl) => `<tr><td>${t}</td><td style="color:var(--accent)${hl ? ';font-weight:600' : ''}">${a}</td><td style="color:var(--ok)${hl ? ';font-weight:600' : ''}">${b}</td></tr>`;
+  $('tb4').querySelector('tbody').innerHTML = row(`${K} 步写完没有错`, pc(A.F[n]), pc(B.F[n]), 1) + row('见过几次「前面有错」', A.V[n].toFixed(1), B.V[n].toFixed(1)) + row('每步写对', pc(A.A[n]), pc(B.A[n])) + row('错了回头改', pc(A.R[n]), pc(B.R[n]));
+}
+
+/* ———— 05 抽一个字，还是看整个词表 ———— */
+let seed5 = 0;
+$('re5').addEventListener('click', () => { seed5 += 20; draw5(); });
+['n5', 'l5'].forEach((id) => $(id).addEventListener('input', draw5));
+function draw5() {
+  const N = 2 ** +$('n5').value, lr = +$('l5').value, M = 20, st = 20;
+  $('n5v').textContent = N; $('l5v').textContent = lr.toFixed(1);
+  const R = Array.from({ length: M }, (_, i) => OPD.onePlace(N, st, lr, OPD.rng(seed5 + i + 1))), F = OPD.onePlace(0, st, lr, OPD.rng(1));
+  const [W, H, nr] = vb('fig5', 800, 260, 360, 430), ylo = .65; let s = '';
+  const panel = (x0, x1, y0, y1, title, runs, w, op) => { const X = (k) => x0 + (x1 - x0) * k / st, Y = (v) => y1 - (y1 - y0) * (Math.max(v, ylo) - ylo) / (1 - ylo);
+    let p = tx(x0, y0 - 14, title, 'fg', 15, 'start', 'font-weight="600"') + ln(x0, y1, x1, y1) + ln(x0, y0, x0, y1); [.7, .8, .9, 1].forEach((v) => { p += tx(x0 - 6, Y(v) + 5, pc(v, 0), 'muted', 13, 'end'); });
+    p += ln(x0, Y(.95), x1, Y(.95), 'accent', 1.6, '5 4'); runs.forEach((r) => { p += pl(r.map((v, k) => [X(k), Y(v)]), 'ok', w, '', op); });
+    return p + tx(x0, y1 + 19, '0', 'muted', 13, 'middle') + tx(x1, y1 + 19, '20 步', 'muted', 13, 'end'); };
+  const t1 = `每步写 ${N} 份，只看写出来的字`;
+  s += nr ? panel(46, 350, 32, 176, t1, R, 1.5, .7) + panel(46, 350, 248, 396, '看整个词表', [F], 3, 1) : panel(46, 384, 34, 226, t1, R, 1.5, .7) + panel(462, 788, 34, 226, '看整个词表', [F], 3, 1);
+  $('fig5').innerHTML = s;
+  const one = R.map((r) => r[1]), p = OPD.T.a, q = OPD.S0.a, va = OPD.score(p, q) * (1 - q), vb_ = OPD.score(1 - p, 1 - q) * -q;
+  $('o5a').textContent = `${pc(Math.min(...one))} – ${pc(Math.max(...one))}`; $('o5b').textContent = pc(F[1]);
+  $('o5c').textContent = `${R.filter((r) => r.some((v) => v > p + 1e-9)).length} / ${M}`; $('o5d').textContent = '±' + (Math.abs(vb_ - va) * Math.sqrt(q * (1 - q) / N)).toFixed(3);
+}
+
+/* ———— 06 两位老师 ———— */
+const get6 = seg('md6', (v) => { $('s6x').max = v === 'fix' ? 150 : 100; $('s6x').value = $('s6x').max; draw6(); }), gett6 = seg('tc6', draw6);
+['w6', 's6x'].forEach((id) => $(id).addEventListener('input', draw6));
+function draw6() {
+  const mode = get6(), w = +$('w6').value, C = gett6() === 'c' ? OPD.TC : OPD.TM, n = mode === 'fix' ? 150 : 100, cut = Math.round(100 * w);
+  const both = [['m', OPD.TM, w], ['c', C, 1 - w]], plan = (i) => (mode === 'mix' || i >= 100 ? both : i < cut ? [['m', OPD.TM, 1]] : [['c', C, 1]]);
+  const D = OPD.twoTeachers(plan, n, 1); $('s6x').max = n; const k = Math.min(+$('s6x').value, n);
+  $('w6v').textContent = pc(w, 0); $('s6v').textContent = k;
+  const [W, H, nr] = vb('fig6', 800, 280, 360, 270), x0 = 48, x1 = W - 12, y0 = 14, y1 = H - 40, X = (i) => x0 + (x1 - x0) * i / n, Y = (v) => y1 - (y1 - y0) * v;
+  let s = ln(x0, y1, x1, y1) + ln(x0, y0, x0, y1);
+  [[1, '100%'], [.5, '50%'], [0, '0']].forEach(([v, t]) => { s += tx(x0 - 6, Y(v) + 5, t, 'muted', 13, 'end'); });
+  const mark = (a, b, t) => tx((X(a) + X(b)) / 2, y1 + 20, t, 'muted', 13, 'middle');
+  if (mode === 'mix') s += tx(x1, y1 + 20, '100 步', 'muted', 13, 'end') + tx(x0, y1 + 20, '0', 'muted', 13, 'middle');
+  else { s += ln(X(cut), y0, X(cut), y1, 'line', 1.4, '3 4') + mark(0, cut, cut < 20 ? '数学' : '练数学') + mark(cut, 100, 100 - cut < 20 ? '代码' : '练代码'); if (mode === 'fix') s += ln(X(100), y0, X(100), y1, 'line', 1.4, '3 4') + mark(100, 150, '一起练'); }
+  s += pl(D.map((d, i) => [X(i), Y(d[0])]), 'ok', 2.8) + pl(D.map((d, i) => [X(i), Y(d[1])]), 'ok', 2.4, '7 5');
+  s += ln(X(k), y0, X(k), y1, 'muted', 1.2, '2 4') + dt(X(k), Y(D[k][0]), 'ok') + dt(X(k), Y(D[k][1]), 'ok');
+  $('fig6').innerHTML = s;
+  $('o6a').textContent = pc(D[k][0]); $('o6b').textContent = pc(D[k][1]); $('o6c').textContent = neg(D[k][2]); $('o6d').textContent = neg(D[k][3]);
+}
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+all();
+/* 颜色都写成 CSS 变量，切换主题自动跟着变；宽度变了要换画布尺寸 */
+let rz, w0 = innerWidth; addEventListener('resize', () => { if (innerWidth === w0) return; w0 = innerWidth; clearTimeout(rz); rz = setTimeout(() => { all(); dispatchEvent(new Event('resize')); }, 120); });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

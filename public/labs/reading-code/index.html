@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>读懂代码实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+p code,li code,.note code,.stage code,.ctrl code{font-family:var(--mono)}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+input[type=number],input[type=text],select{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 6px;box-sizing:border-box}
+input[type=number]{width:58px;font-variant-numeric:tabular-nums}
+input.path{font-family:var(--mono);font-size:15px;width:min(280px,100%)}
+.menu{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-bottom:12px}
+.menu span{display:inline-flex;align-items:center;gap:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.two.eq2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (min-width:861px){.two.wide{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.fw{max-width:680px;margin:16px auto 0}
+@media (max-width:860px){.two,.two.eq2{grid-template-columns:minmax(0,1fr)}}
+.pt{font-size:13px;color:var(--muted);margin:0 0 4px}
+.code{font-family:var(--mono);font-size:13px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 0;overflow-x:auto}
+.code .cl{display:flex;min-width:max-content;width:100%;box-sizing:border-box;padding:0 12px 0 0;white-space:pre;border:0;background:none;font:inherit;color:var(--fg);text-align:left}
+.code button.cl{cursor:pointer}
+.code button.cl:hover{background:var(--accent-soft)}
+.code .cl i{flex:0 0 2.6em;text-align:right;padding-right:1em;color:var(--muted);font-style:normal;user-select:none}
+.code .cl em{margin-left:auto;padding-left:16px;color:var(--muted);font-style:normal;font-size:12px}
+.code .cl.on{background:var(--warn-soft)}
+.code .cl.hi{background:var(--accent-soft)}
+.code .cl.good{box-shadow:inset 3px 0 0 var(--ok)}
+.code .cl.bad{box-shadow:inset 3px 0 0 var(--warn)}
+.room{border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;margin-bottom:10px;background:var(--bg)}
+.room .v{display:flex;gap:10px;align-items:flex-start;margin-top:6px;font-size:13px}
+.room .nm{flex:none;font-family:var(--mono);font-weight:600;color:var(--accent);border:1.6px solid var(--accent);border-radius:14px;padding:0 9px;line-height:1.65}
+.room .vl{font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:1.3px solid var(--line);border-radius:5px;padding:0 8px;line-height:1.75;min-width:0}
+.room .v.new .vl{border-color:var(--warn);color:var(--warn)}
+.room .empty{font-size:13px;color:var(--muted);margin-top:4px}
+.stage{font-size:15.5px;margin:12px 0 0;min-height:3.6em}
+.stage b{color:var(--warn)}
+.stage .good{color:var(--ok)} .stage .bad{color:var(--warn)}
+.term{font-family:var(--mono);font-size:13px;line-height:1.65;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.65em}
+.trace{font-family:var(--mono);font-size:13px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 0;overflow-x:auto}
+.trace button{display:block;min-width:100%;border:0;background:none;font:inherit;color:var(--fg);text-align:left;white-space:pre;padding:0 12px;cursor:pointer}
+.trace button:hover{background:var(--accent-soft)}
+.trace button[aria-pressed=true]{background:var(--warn-soft)}
+svg text.mono{font-family:var(--mono)}
+svg .cell{cursor:pointer}
+svg .cell:focus-visible{outline:2px solid var(--accent)}
+.ro.acc b{color:var(--accent)}
+.ro b{overflow-wrap:anywhere}
+.key2{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:10px 0 4px}
+.key2 i{display:inline-block;width:16px;height:4px;vertical-align:middle;margin-right:6px;border-radius:2px}
+
+@media (max-width:520px){.lab .fw{margin-inline:-10px}.code,.trace,.term{font-size:11.5px}.code .cl i{flex-basis:2.3em;padding-right:.8em}}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">变量 · 列表 · 字典 · 循环 · 函数 · 报错</div>
+  <h1>读懂代码实验室</h1>
+  <p class="lede">这一页里装了一个真的会跑代码的小解释器。你当电脑，一行一行走，看每个名字此刻装着什么。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>一行一行走</h2>
+  <p>下面是奶茶店的单子和算总价的 15 行 Python，旁边是一张<b>变量表</b>：每个名字此刻装着什么。每点一次「下一步」，程序走一句话。</p>
+  <p>每走一步，按这个顺序看三个地方：代码里橙色的是刚走完的那一行；变量表里橙色的是这一步改动的名字；最下面那张图多出来一个点，横着是第几步，竖着是第几行。</p>
+  <p>走到第 6 步停一下：第 10 行算的是 \(0 + 12 \times 2 = 24\)。先猜第 8 步 <code>s</code> 会变成几，再往下点。</p>
+  <div class="lab">
+    <div class="menu" id="menu1"></div>
+    <div class="btns"><button class="btn pri" id="next1">下一步</button><button class="btn" id="prev1">上一步</button><button class="btn" id="end1">走到底</button><button class="btn" id="reset1">从头来</button></div>
+    <p class="stage" id="stage1" aria-live="polite"></p>
+    <div class="two"><div><div class="code" id="code1"></div></div><div id="vars1"></div></div>
+    <div class="fw"><svg id="fig1" viewBox="0 0 480 292" role="img" aria-label="横轴是第几步，纵轴是第几行，折线是程序走过的路"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>走到第几步 / 一共几步</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>此刻的 s</span></div>
+      <div class="ro"><b id="r1c">–</b><span>第 10 行走过几次</span></div>
+      <div class="ro ok"><b id="r1d">–</b><span>屏幕上打印了什么</span></div>
+    </div>
+    <p class="note">走完一遍之后，把奶茶改成 0 杯：总数不够 60，第 12 行不再走，少了一步。再把「满」改成 40，又走回来了。图里的点可以直接点，跳到那一步。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>取值练习：先选行，再选栏</h2>
+  <p><code>orders</code> 是一个列表，里面装着三个字典。画出来是一张表：左边蓝色的是位置，从 0 数起；上面是每一栏的名字。</p>
+  <p>取一个格子分两步：<code>orders[1]</code> 先选中位置 1 的那一行，后面再接 <code>["qty"]</code>，选中那一行里的 qty 栏。点任意一格，看它怎么写；也可以自己在框里写，看它落在哪里。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p2">写一个取值的式子</label><input class="path" id="p2" type="text" value='orders[1]["qty"]' autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="btns" id="pre2"></div>
+    </div>
+    <div class="fw"><svg id="fig2" viewBox="0 0 480 182" role="img" aria-label="三行三栏的单子，高亮式子选中的行和格子"></svg></div>
+    <p class="stage" id="stage2" aria-live="polite"></p>
+    <div class="ctrls" style="margin:6px 0 0"><button class="btn pri" id="quiz2">出一道题</button><span id="q2" style="font-size:15px"></span></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>取到的值</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>走了几层方括号</span></div>
+      <div class="ro ok"><b id="r2c">0</b><span>答对几题</span></div>
+    </div>
+    <p class="note">试试最后那三个写错的式子：位置超出、栏目拼错、把名字用在列表上，报错的种类各不相同。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>只改一处，先猜再跑</h2>
+  <p>同一段代码，只改动一个地方。有的改动让结果大变，有的看起来一点事都没有。</p>
+  <p>先选一种改动，在代码里找到橙色的行，自己走一遍，把你猜的结果填进去，再点「运行」。函数什么都没交回来时，打印出来的是 <code>None</code>。</p>
+  <p>运行之后看图：横着是第几圈，竖着是那一圈之后 <code>s</code> 是多少，虚线是 60。蓝线是原来的代码，橙线是改过的，两条线从哪里分开，就是从哪里开始走错的。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>改哪里</label><span class="seg q" id="v3"></span></div>
+      <div class="ctrl"><label>用哪张单子</label><span class="seg" id="d3"></span></div>
+      <div class="ctrl"><label for="g3">我猜会打印</label><input type="text" id="g3" size="6" autocomplete="off"><button class="btn pri" id="run3">运行</button></div>
+    </div>
+    <div class="two eq2"><div class="code" id="code3"></div>
+    <div><svg id="fig3" viewBox="0 0 480 300" role="img" aria-label="原来的代码和改过的代码，每一圈之后的 s"></svg>
+    <div class="key2"><span><i style="background:var(--accent)"></i>原来的代码</span><span><i style="background:var(--warn)"></i>改过的代码</span></div></div></div>
+    <p class="stage" id="stage3" aria-live="polite"></p>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>原来的代码打印</span></div>
+      <div class="ro warn"><b id="r3b">–</b><span>改过的代码打印</span></div>
+      <div class="ro ok"><b id="r3c">0 / 0</b><span>猜对 / 猜过</span></div>
+    </div>
+    <p class="note">用原来的单子把五种改动都跑一遍，记下哪几种结果还是 61。再换另外三张单子跑这几种，看它们各在哪张单子上露馅。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>读报错：从最后一行往上</h2>
+  <p>下面是五份真实的 Python 报错，每一份都是把那 15 行改坏一处得到的。先看最后一行，它说的是出了什么错；再往上看一组，它说的是停在哪一行。</p>
+  <p>报错里的每一行都能点，点了就在代码里标出它指着的位置。看明白之后，在代码里点一下你认为<b>真正该改</b>的那一行。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>哪一种错</label><span class="seg q" id="e4"></span></div></div>
+    <div class="two eq2"><div><p class="pt">报错（点任意一行）</p><div class="trace" id="tr4"></div></div>
+    <div><p class="pt">代码（点你认为该改的那一行）</p><div class="code" id="code4"></div></div></div>
+    <p class="stage" id="stage4" aria-live="polite"></p>
+    <div class="readout">
+      <div class="ro warn"><b id="r4a">–</b><span>错的种类</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span>报错停在第几行</span></div>
+      <div class="ro ok"><b id="r4c">？</b><span>该改第几行</span></div>
+      <div class="ro"><b id="r4d">–</b><span>停下之前走了几步</span></div>
+    </div>
+    <p class="note">重点看 TypeError 和 IndentationError。前一个，报错的行和该改的行不是同一行；后一个，程序一步都没走。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>同一段程序，两种语言</h2>
+  <p>一份是 Python，一份是逐句翻译的 JavaScript。点任意一行，另一份里对应的行会一起亮，最下面写着这一句有什么不同。</p>
+  <p>再把两边改坏同一处，看它们的反应。Python 由页内的小解释器跑，JavaScript 由你正在用的浏览器真的执行。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>两边都改成</label><span class="seg q" id="v5"></span></div></div>
+    <div class="two eq2"><div><p class="pt">order.py</p><div class="code" id="py5"></div><p class="pt" style="margin-top:10px">Python 的输出</p><pre class="term" id="o5p"></pre></div>
+    <div><p class="pt">order.js</p><div class="code" id="js5"></div><p class="pt" style="margin-top:10px">JavaScript 的输出</p><pre class="term" id="o5j"></pre></div></div>
+    <p class="stage" id="stage5" aria-live="polite"></p>
+    <p class="note">「price 拼成 prise」这一项，Python 当场停下，JavaScript 走完全程，交回一个 NaN。报错的措辞由浏览器决定，换一个浏览器会略有不同。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>读真的 Agent Loop</h2>
+  <p>这段代码来自《Agent Loop》那一讲，一字未改。这里不管它为什么叫 Agent，只练三件事：哪一行让它停，哪一行在用工具，<code>messages</code> 每圈多几条。</p>
+  <p>模型是页面里的一个替身：问题里还缺哪个城市的气温，就要求查它，每次只查一个；都有了就回答。天气是示例数据。换一个问题，代码里只有第 1 行引号里的字会变。点「下一步」走一句话，或者「走完这一圈」，看图里 <code>messages</code> 的末尾新接上去的彩色格子。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="c6">用户问</label><select id="c6"></select></div>
+      <div class="btns"><button class="btn pri" id="next6">下一步</button><button class="btn" id="lap6">走完这一圈</button><button class="btn" id="end6">走到底</button><button class="btn" id="reset6">从头来</button></div>
+    </div>
+    <p class="stage" id="stage6" aria-live="polite"></p>
+    <div class="two wide"><div><div class="code" id="code6"></div></div><div id="vars6"></div></div>
+    <div class="fw"><svg id="fig6" viewBox="0 0 480 296" role="img" aria-label="每一圈之后 messages 里有几条"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>第几圈</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>messages 里有几条</span></div>
+      <div class="ro ok"><b id="r6c">–</b><span>run_tool 走了几次</span></div>
+      <div class="ro"><b id="r6d">–</b><span>走了几步</span></div>
+    </div>
+    <div class="ctrls" style="margin:18px 0 0"><div class="ctrl"><label>在上面的代码里点出来</label><span class="seg" id="q6"></span></div></div>
+    <p class="stage" id="ans6" aria-live="polite"></p>
+    <p class="note">换四个问题各走到底：要查 0、1、2、3 个城市，圈数总比要查的城市多 1，messages 最后是 2、4、6、8 条。</p>
+  </div>
+</section>
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/*CORE*/
+/* 页内的 Python 小解释器：只支持这一讲用到的写法。每执行一句话就记一步，附上那一刻所有名字装着的值。
+   和真 Python 的对照见 labs-src/reading-code/check_core.py（同一段代码两边各跑一遍，输出、步、报错都要一样）。 */
+const Py=(()=>{
+  class Err{constructor(type,msg,line){this.type=type;this.msg=msg;this.line=line;this.calls=[]}get last(){return this.type+(this.msg?': '+this.msg:'')}}
+  class Obj{constructor(attrs){this.a=attrs}}                     // 点后面能取到东西的值，比如 out.stop_reason
+  const isInt=Number.isInteger;
+  const tname=v=>v===null?'NoneType':typeof v==='boolean'?'bool':typeof v==='number'?(isInt(v)?'int':'float'):typeof v==='string'?'str':Array.isArray(v)?'list':v instanceof Map?'dict':v&&v.fn?'function':'object';
+  const q1=s=>s.includes("'")&&!s.includes('"')?'"'+s+'"':"'"+s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')+"'";
+  const repr=(v,q)=>v===null?'None':v===true?'True':v===false?'False':typeof v==='number'?String(v):typeof v==='string'?(q?'"'+v+'"':q1(v)):Array.isArray(v)?'['+v.map(x=>repr(x,q)).join(', ')+']':v instanceof Map?'{'+[...v].map(([k,x])=>repr(k,q)+': '+repr(x,q)).join(', ')+'}':v&&v.fn?'<function '+v.name+'>':'<object>';
+  const str=v=>typeof v==='string'?v:repr(v);
+  const truth=v=>!(v===null||v===false||v===0||v===''||(Array.isArray(v)&&!v.length)||(v instanceof Map&&!v.size));
+  const eq=(a,b)=>{if(typeof a==='boolean')a=+a;if(typeof b==='boolean')b=+b;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>eq(x,b[i]));if(a instanceof Map&&b instanceof Map)return a.size===b.size&&[...a].every(([k,x])=>b.has(k)&&eq(x,b.get(k)));return a===b};
+  const RE=/\s+|(#.*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\d+(?:\.\d+)?)|([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)|(==|!=|<=|>=|\/\/|[-+*\/%=<>()[\]{},:.])/y;
+  function lex(src){                                              // 切成「逻辑行」：括号没关上之前，换行不算结束
+    const out=[];let cur=null,depth=0;
+    src.split('\n').forEach((raw,i)=>{const line=i+1;if(!cur&&/^\s*(#.*)?$/.test(raw))return;
+      if(!cur)cur={line,end:line,indent:raw.match(/^ */)[0].length,t:[]};cur.end=line;RE.lastIndex=0;
+      while(RE.lastIndex<raw.length){const at=RE.lastIndex,m=RE.exec(raw);if(!m)throw new Err('SyntaxError','invalid syntax',line);
+        if(m[2]!==undefined)cur.t.push(['s',m[2].slice(1,-1).replace(/\\n/g,'\n').replace(/\\(["'\\])/g,'$1'),line]);else if(m[3]!==undefined)cur.t.push(['n',+m[3],line]);else if(m[4]!==undefined)cur.t.push(['w',m[4],line]);
+        else if(m[5]!==undefined){cur.t.push(['o',m[5],line]);if('([{'.includes(m[5]))depth++;if(')]}'.includes(m[5]))depth--}void at}
+      if(depth<=0){out.push(cur);cur=null;depth=0}});
+    if(cur)throw new Err('SyntaxError',"'"+(cur.t.find(t=>'([{'.includes(t[1]))||['','('])[1]+"' was never closed",cur.line);
+    return out}
+  const KW={for:"'for' statement",if:"'if' statement",while:"'while' statement",else:"'else' statement",def:'function definition'};
+  function parse(src){
+    const L=lex(src);let i=0;
+    function expr(ln){                                            // 一行里的式子：优先级从低到高
+      const T=ln.t;let p=ln.p||0;const at=(v,k='o')=>T[p]&&T[p][0]===k&&T[p][1]===v;const bad=()=>{throw new Err('SyntaxError','invalid syntax',(T[p]||T[T.length-1])[2])};
+      const eat=v=>{if(!at(v))bad();p++};
+      const or=()=>{let a=and();while(at('or','w')){p++;a={k:'or',a,b:and()}}return a},and=()=>{let a=not();while(at('and','w')){p++;a={k:'and',a,b:not()}}return a};
+      const not=()=>{if(at('not','w')){p++;return{k:'not',a:not()}}return cmp()};
+      const cmp=()=>{let a=add();if(T[p]&&T[p][0]==='o'&&['==','!=','<','>','<=','>='].includes(T[p][1])){const o=T[p++][1];return{k:'cmp',o,a,b:add()}}return a};
+      const bin=(next,ops)=>()=>{let a=next();while(T[p]&&T[p][0]==='o'&&ops.includes(T[p][1])){const o=T[p++][1];a={k:'bin',o,a,b:next()}}return a};
+      const un=()=>{if(at('-')){p++;return{k:'neg',a:un()}}return post()},mul=bin(()=>un(),['*','/','//','%']),add=bin(()=>mul(),['+','-']);
+      const post=()=>{let a=atom();for(;;){if(at('[')){p++;const i_=or();eat(']');a={k:'idx',a,i:i_}}else if(at('.')){p++;if(!T[p]||T[p][0]!=='w')bad();a={k:'attr',a,n:T[p++][1]}}
+        else if(at('(')){p++;const args=[],kw=[];while(!at(')')){if(T[p]&&T[p][0]==='w'&&T[p+1]&&T[p+1][0]==='o'&&T[p+1][1]==='='){const n=T[p][1];p+=2;kw.push([n,or()])}else args.push(or());if(!at(')'))eat(',')}eat(')');a={k:'call',f:a,args,kw}}else return a}};
+      const atom=()=>{const t=T[p];if(!t)bad();if(t[0]==='n'||t[0]==='s'){p++;return{k:'lit',v:t[1]}}
+        if(t[0]==='w'){p++;const c={True:true,False:false,None:null};return t[1] in c?{k:'lit',v:c[t[1]]}:{k:'name',n:t[1]}}
+        if(at('(')){p++;const a=or();eat(')');return a}
+        if(at('[')){p++;const xs=[];while(!at(']')){xs.push(or());if(!at(']'))eat(',')}eat(']');return{k:'list',xs}}
+        if(at('{')){p++;const xs=[];while(!at('}')){const k=or();eat(':');xs.push([k,or()]);if(!at('}'))eat(',')}eat('}');return{k:'dict',xs}}bad()};
+      const r=or();ln.p=p;return r}
+    const done=ln=>{if(ln.p<ln.t.length)throw new Err('SyntaxError','invalid syntax',ln.t[ln.p][2])};
+    function body(kw,ln){const c=ln.t[ln.t.length-1];if(!(c[0]==='o'&&c[1]===':'))throw new Err('SyntaxError',"expected ':'",ln.end);
+      if(!L[i]||L[i].indent<=ln.indent)throw new Err('IndentationError',`expected an indented block after ${KW[kw]} on line ${ln.line}`,L[i]?L[i].line:ln.end);return block(L[i].indent)}
+    function block(ind){const out=[];while(L[i]&&L[i].indent>=ind){const ln=L[i];if(ln.indent>ind)throw new Err('IndentationError','unexpected indent',ln.line);out.push(stmt(ln))}
+      if(L[i]&&L[i].indent>0&&ind>0&&L[i].indent<ind&&!inds.has(L[i].indent))throw new Err('IndentationError','unindent does not match any outer indentation level',L[i].line);return out}
+    const inds=new Set([0]);
+    function stmt(ln){i++;inds.add(ln.indent);const w=ln.t[0][0]==='w'?ln.t[0][1]:'',S=(o)=>Object.assign({line:ln.line,end:ln.end},o);
+      const head=()=>{ln.p=1;const e=expr(ln);if(!(ln.t[ln.p]&&ln.t[ln.p][1]===':'))throw new Err('SyntaxError',"expected ':'",ln.end);ln.p++;done(ln);return e};
+      if(w==='def'){const n=ln.t[1][1],ps=ln.t.slice(3).filter(t=>t[0]==='w').map(t=>t[1]);return S({k:'def',n,ps,body:body('def',ln)})}
+      if(w==='for'){const n=ln.t[1][1];if(!(ln.t[2]&&ln.t[2][1]==='in'))throw new Err('SyntaxError','invalid syntax',ln.line);ln.p=3;const it=expr(ln);ln.p++;return S({k:'for',n,it,body:body('for',ln)})}
+      if(w==='while'){const c=head();return S({k:'while',c,body:body('while',ln)})}
+      if(w==='if'){const c=head(),b=body('if',ln);let e=null;if(L[i]&&L[i].indent===ln.indent&&L[i].t[0][1]==='else'&&L[i].t[0][0]==='w'){const el=L[i++];e=body('else',el)}return S({k:'if',c,body:b,els:e})}
+      if(w==='return'){ln.p=1;const e=ln.t.length>1?expr(ln):{k:'lit',v:null};done(ln);return S({k:'return',e})}
+      if(w==='break')return S({k:'break'});
+      const e=expr(ln);if(ln.t[ln.p]&&ln.t[ln.p][1]==='='){if(e.k!=='name')throw new Err('SyntaxError','cannot assign here',ln.line);ln.p++;const v=expr(ln);done(ln);return S({k:'assign',n:e.n,e:v})}
+      done(ln);return S({k:'expr',e})}
+    const out=[];while(i<L.length){if(L[i].indent>0)throw new Err('IndentationError','unexpected indent',L[i].line);out.push(...block(0))}return out}
+  const clone=(v,seen=new Map())=>{if(v===null||typeof v!=='object'||v.fn)return v;if(seen.has(v))return seen.get(v);let c;if(Array.isArray(v)){c=[];seen.set(v,c);v.forEach(x=>c.push(clone(x,seen)))}else if(v instanceof Map){c=new Map();seen.set(v,c);for(const[k,x]of v)c.set(k,clone(x,seen))}else{c=new Obj({});seen.set(v,c);for(const k in v.a)c.a[k]=clone(v.a[k],seen)}return c};
+  function run(src,opt={}){
+    const steps=[],out=[],G=new Map(Object.entries(opt.globals||{})),hide=new Set(G.keys());let err=null,line=0;const max=opt.max||4000,frames=[];
+    const fail=(t,m)=>{throw new Err(t,m,line)};
+    const rec=(s,kind,extra)=>{if(steps.length>=max)throw new Err('停止','走了 '+max+' 步还没结束',s.line);
+      const f=frames.map(x=>({name:x.name,vars:[...x.env].map(([n,v])=>[n,clone(v)])}));steps.push(Object.assign({line:s.line,end:s.end,kind,globals:[...G].filter(([n])=>!hide.has(n)).map(([n,v])=>[n,clone(v)]),frames:f,out:out.slice()},extra))};
+    const BI={print:{fn:'b',name:'print',f:a=>{out.push(a.map(str).join(' '));return null}},len:{fn:'b',name:'len',f:([v])=>typeof v==='string'||Array.isArray(v)?v.length:v instanceof Map?v.size:fail('TypeError',`object of type '${tname(v)}' has no len()`)},
+      range:{fn:'b',name:'range',f:a=>{const[s,e]=a.length>1?a:[0,a[0]];const r=[];for(let i=s;i<e;i++)r.push(i);return r}}};
+    const look=(n,env)=>{if(env&&env.has(n))return env.get(n);if(G.has(n))return G.get(n);if(n in BI)return BI[n];
+      const names=[...(env?env.keys():[]),...G.keys()].filter(x=>Math.abs(x.length-n.length)<=1&&(x.startsWith(n)||n.startsWith(x))&&Math.min(x.length,n.length)>2);
+      fail('NameError',`name '${n}' is not defined`+(names.length?`. Did you mean: '${names[0]}'?`:''))};
+    const bin=(o,a,b)=>{const na=typeof a==='number'||typeof a==='boolean',nb=typeof b==='number'||typeof b==='boolean',ta=tname(a),tb=tname(b);
+      if(na&&nb){a=+a;b=+b;if((o==='/'||o==='//'||o==='%')&&b===0)fail('ZeroDivisionError',o==='/'?'division by zero':o==='%'?'integer modulo by zero':'integer division or modulo by zero');return o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:o==='/'?a/b:o==='//'?Math.floor(a/b):a-b*Math.floor(a/b)}
+      if(o==='+'){if(ta==='str'&&tb==='str')return a+b;if(ta==='list'&&tb==='list')return a.concat(b);if(ta==='str')fail('TypeError',`can only concatenate str (not "${tb}") to str`);if(ta==='list')fail('TypeError',`can only concatenate list (not "${tb}") to list`)}
+      if(o==='*'){const s=ta==='str'||ta==='list'?a:b,n=s===a?b:a;if((tname(s)==='str'||tname(s)==='list')){if(!isInt(n))fail('TypeError',`can't multiply sequence by non-int of type '${tname(n)}'`);return typeof s==='string'?s.repeat(Math.max(0,n)):Array.from({length:Math.max(0,n)},()=>s).flat()}}
+      fail('TypeError',`unsupported operand type(s) for ${o}: '${ta}' and '${tb}'`)};
+    const idx=(a,i)=>{if(Array.isArray(a)||typeof a==='string'){const w=Array.isArray(a)?'list':'string';if(!isInt(i)&&typeof i!=='boolean')fail('TypeError',w==='list'?`list indices must be integers or slices, not ${tname(i)}`:`string indices must be integers, not '${tname(i)}'`);const j=i<0?+i+a.length:+i;if(j<0||j>=a.length)fail('IndexError',w+' index out of range');return a[j]}
+      if(a instanceof Map){if(!a.has(i))fail('KeyError',repr(i));return a.get(i)}fail('TypeError',`'${tname(a)}' object is not subscriptable`)};
+    function*ev(e,env,s){switch(e.k){
+      case'lit':return e.v;case'name':return look(e.n,env);
+      case'list':{const r=[];for(const x of e.xs)r.push(yield*ev(x,env,s));return r}
+      case'dict':{const r=new Map();for(const[k,x]of e.xs){const kk=yield*ev(k,env,s);r.set(kk,yield*ev(x,env,s))}return r}
+      case'and':{const a=yield*ev(e.a,env,s);return truth(a)?yield*ev(e.b,env,s):a}case'or':{const a=yield*ev(e.a,env,s);return truth(a)?a:yield*ev(e.b,env,s)}case'not':return!truth(yield*ev(e.a,env,s));
+      case'neg':{const a=yield*ev(e.a,env,s);if(typeof a!=='number')fail('TypeError',`bad operand type for unary -: '${tname(a)}'`);return-a}
+      case'bin':{const a=yield*ev(e.a,env,s),b=yield*ev(e.b,env,s);return bin(e.o,a,b)}
+      case'cmp':{const a=yield*ev(e.a,env,s),b=yield*ev(e.b,env,s);if(e.o==='==')return eq(a,b);if(e.o==='!=')return!eq(a,b);if(tname(a)!==tname(b)||!['int','float','str'].includes(tname(a)))fail('TypeError',`'${e.o}' not supported between instances of '${tname(a)}' and '${tname(b)}'`);return e.o==='<'?a<b:e.o==='>'?a>b:e.o==='<='?a<=b:a>=b}
+      case'idx':{const a=yield*ev(e.a,env,s);return idx(a,yield*ev(e.i,env,s))}
+      case'attr':{const a=yield*ev(e.a,env,s);if(a instanceof Obj&&e.n in a.a)return a.a[e.n];if(Array.isArray(a)&&e.n==='append')return{fn:'b',name:'append',f:([x])=>{a.push(x);return null}};fail('AttributeError',`'${tname(a)}' object has no attribute '${e.n}'`)}
+      case'call':{const f=yield*ev(e.f,env,s),a=[],kw={};for(const x of e.args)a.push(yield*ev(x,env,s));for(const[n,x]of e.kw)kw[n]=yield*ev(x,env,s);
+        if(!f||!f.fn)fail('TypeError',`'${tname(f)}' object is not callable`);if(f.fn==='b')return f.f(a,kw);
+        const fe=new Map(f.d.ps.map((n,i)=>[n,a[i]]));frames.push({name:f.name,env:fe});rec(s,'call',{fname:f.name});yield;
+        const back=line;let r=null;try{const c=yield*exec(f.d.body,fe);if(c&&c.k==='return')r=c.v}catch(x){if(x instanceof Err)x.calls.push({line:back,name:f.name});throw x}frames.pop();line=back;return r}}}
+    function*exec(B,env){for(const s of B){line=s.line;switch(s.k){
+      case'def':(env||G).set(s.n,{fn:'u',name:s.n,d:s});rec(s,'def',{name:s.n});yield;break;
+      case'assign':{const v=yield*ev(s.e,env,s);(env||G).set(s.n,v);rec(s,'assign',{name:s.n});yield;break}
+      case'expr':{yield*ev(s.e,env,s);rec(s,'expr');yield;break}
+      case'if':{const c=truth(yield*ev(s.c,env,s));rec(s,'if',{ok:c});yield;const b=c?s.body:s.els;if(b){const r=yield*exec(b,env);if(r)return r}break}
+      case'while':for(;;){line=s.line;const c=truth(yield*ev(s.c,env,s));rec(s,'while',{ok:c});yield;if(!c)break;const r=yield*exec(s.body,env);if(r){if(r.k==='break')break;return r}}break;
+      case'for':{const xs=yield*ev(s.it,env,s);if(!Array.isArray(xs)&&typeof xs!=='string'&&!(xs instanceof Map))fail('TypeError',`'${tname(xs)}' object is not iterable`);const it=Array.isArray(xs)?xs:[...(xs.keys?xs.keys():xs)];
+        let i=0,stop=false;for(;;){line=s.line;if(i>=it.length){rec(s,'forend',{name:s.n,i});yield;break}(env||G).set(s.n,it[i]);rec(s,'for',{name:s.n,i});yield;i++;const r=yield*exec(s.body,env);if(r){if(r.k==='break')break;stop=r;break}}if(stop)return stop;break}
+      case'return':{const v=yield*ev(s.e,env,s);rec(s,'return',{value:clone(v)});yield;return{k:'return',v}}
+      case'break':rec(s,'break');yield;return{k:'break'}}}return null}
+    try{const P=parse(src);const g=exec(P,null);while(!g.next().done);}catch(x){if(!(x instanceof Err))throw x;err=x}
+    return{steps,out,err,G}}
+  return{run,parse,repr,str,Obj,Err,tname}})();
+/* 把 Python 数据和 JS 数据互转 */
+const toPy=v=>Array.isArray(v)?v.map(toPy):v&&typeof v==='object'&&!(v instanceof Py.Obj)&&!(v instanceof Map)&&!v.fn?new Map(Object.entries(v).map(([k,x])=>[k,toPy(x)])):v;
+/* 假模型：问题里还缺哪个城市的气温，就写一张查它的便条；都有了就回答 */
+const WX={'北京':[19,'小雨',86],'上海':[24,'多云',71],'合肥':[22,'阴',64]};
+function fakeWorld(cities,answer){
+  const N=a=>new Py.Obj(a);
+  const create=(a,kw)=>{let done=0;for(const m of kw.messages)if(m.get('role')==='user'&&Array.isArray(m.get('content')))done+=m.get('content').length;
+    if(done<cities.length)return N({stop_reason:'tool_use',content:[N({type:'tool_use',id:'toolu_0'+(done+1),name:'get_weather',input:new Map([['city',cities[done]]])})]});
+    return N({stop_reason:'end_turn',content:[N({type:'text',text:answer})]})};
+  return{client:N({messages:N({create:{fn:'b',name:'create',f:create}})}),TOOLS:[],
+    run_tool:{fn:'b',name:'run_tool',f:([n,args])=>{const c=args.get('city'),[t,w,h]=WX[c];return`{"city": "${c}", "temperature": ${t}, "unit": "C", "condition": "${w}", "humidity": ${h}}`}}}}
+/*ENDCORE*/
+/* 贯穿的程序、五份真实报错、Agent Loop 的原文，都由 labs-src/reading-code/toy.py 写进来 */
+const TOY=/*TOY*/{"order": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))", "js": "const orders = [\n  { name: \"奶茶\", price: 12, qty: 2 },\n  { name: \"咖啡\", price: 15, qty: 1 },\n  { name: \"果汁\", price: 10, qty: 3 },\n];\n\nfunction total(items) {\n  let s = 0;\n  for (const it of items) {\n    s = s + it.price * it.qty;\n  }\n  if (s >= 60) {\n    s = s - 8;\n  }\n  return s;\n}\n\nconsole.log(total(orders));", "agent": "messages = [{\"role\": \"user\", \"content\": \"北京和上海现在哪个更热？\"}]    # ①\n\nwhile True:\n    out = client.messages.create(    # ②\n        model=\"claude-sonnet-5-6\", max_tokens=1024,\n        tools=TOOLS, messages=messages)\n    messages.append({\"role\": \"assistant\", \"content\": out.content})    # ③\n    if out.stop_reason != \"tool_use\":    # ④\n        break\n    results = []\n    for block in out.content:    # ⑤\n        if block.type == \"tool_use\":\n            text = run_tool(block.name, block.input)\n            results.append({\"type\": \"tool_result\",\n                            \"tool_use_id\": block.id, \"content\": text})\n    messages.append({\"role\": \"user\", \"content\": results})    # ⑥\n\nprint(out.content[-1].text)", "orders": [{"name": "奶茶", "price": 12, "qty": 2}, {"name": "咖啡", "price": 15, "qty": 1}, {"name": "果汁", "price": 10, "qty": 3}], "steps": [[1, null], [7, null], [15, null], [8, 0], [9, 0], [10, 24], [9, 24], [10, 39], [9, 39], [10, 69], [9, 69], [11, 69], [12, 61], [13, 61], [15, null]], "errs": {"key": {"src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"prise\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))", "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 10, in total\n    s = s + it[\"prise\"] * it[\"qty\"]\n            ~~^^^^^^^^^\nKeyError: 'prise'"}, "type": {"src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": \"15\", \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))", "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 10, in total\n    s = s + it[\"price\"] * it[\"qty\"]\n        ~~^~~~~~~~~~~~~~~~~~~~~~~~~\nTypeError: unsupported operand type(s) for +: 'int' and 'str'"}, "index": {"src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(orders[3][\"name\"])", "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(orders[3][\"name\"])\n          ~~~~~~^^^\nIndexError: list index out of range"}, "name": {"src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in item:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))", "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 9, in total\n    for it in item:\n              ^^^^\nNameError: name 'item' is not defined. Did you mean: 'items'?"}, "indent": {"src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n    s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))", "err": "  File \"/home/your-name/order.py\", line 10\n    s = s + it[\"price\"] * it[\"qty\"]\n    ^\nIndentationError: expected an indented block after 'for' statement on line 9"}}, "python": "3.15"}/*END*/;
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $=(s)=>document.querySelector(s);
+const K=(t)=>katex.renderToString(t,{throwOnError:false});
+const esc=(s)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const C=(v)=>`style="fill:var(--${v})"`;
+const L_=(x1,y1,x2,y2,c,w=2,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${c});stroke-width:${w};${d?'stroke-dasharray:'+d:''}"/>`;
+const TX=(x,y,s,c='fg',z=16,a='start',o='')=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" ${C(c)} ${o}>${esc(s)}</text>`;
+const BX=(x,y,w,h,c,sw=1.6,rx=5,d='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" style="fill:none;stroke:var(--${c});stroke-width:${sw};${d?'stroke-dasharray:'+d:''}"/>`;
+const code=(s)=>`<code>${esc(s)}</code>`;
+/* 代码框：opt.on 橙底（刚走的行）、opt.hi 蓝底、opt.note 右边的小字、opt.click 点一行 */
+function codeView(el,src,opt={}){const on=opt.on||[],hi=opt.hi||[],tag=opt.click?'button':'div';
+  el.innerHTML=src.split('\n').map((t,i)=>{const n=i+1,cls=['cl',on.includes(n)?'on':'',hi.includes(n)?'hi':'',opt.good===n?'good':'',opt.bad===n?'bad':''].filter(Boolean).join(' ');
+    return`<${tag} class="${cls}" data-n="${n}"${opt.click?' type="button"':''}><i>${n}</i><span>${esc(t)||' '}</span>${opt.note&&opt.note[n]?`<em>${esc(opt.note[n])}</em>`:''}</${tag}>`}).join('');
+  if(opt.click)el.querySelectorAll('.cl').forEach(b=>b.addEventListener('click',()=>opt.click(+b.dataset.n)))}
+/* 分段按钮 */
+function seg(el,items,get,set){el.innerHTML=items.map(([v,t])=>`<button type="button" data-v="${v}">${esc(t)}</button>`).join('');const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(get()))));
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{set(b.dataset.v);sync()}));sync();return sync}
+const span=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
+/* 一个值在变量表里怎么写：列表里装字典时一样一行 */
+const show=(v)=>Array.isArray(v)&&v.length&&v[0] instanceof Map?'['+v.map(x=>Py.repr(x,1)).join(',\n ')+']':v&&v.fn?'一个函数':Py.repr(v,1);
+function room(title,vars,changed,empty){return`<div class="room"><div class="pt">${title}</div>${vars.length?vars.map(([n,v])=>`<div class="v${changed.includes(n)?' new':''}"><span class="nm">${esc(n)}</span><span class="vl">${esc(typeof v==='object'&&v&&v.html!==undefined?v.html:show(v))}</span></div>`).join(''):`<div class="empty">${empty}</div>`}</div>`}
+
+/* ———— 01 一行一行走 ———— */
+const ORD0=TOY.orders.map(o=>[o.name,o.price,o.qty]);
+const S1={ord:ORD0.map(r=>r.slice()),need:60,cut:8,k:0,r:null};
+const lines0=TOY.order.split('\n');
+const src1=(ord,need,cut)=>['orders = [',...ord.map(([n,p,q])=>`    {"name": "${n}", "price": ${p}, "qty": ${q}},`),']',...lines0.slice(5,10),lines0[10].replace('60',need),lines0[11].replace('8',cut),...lines0.slice(12)].join('\n');
+$('#menu1').innerHTML=S1.ord.map((r,i)=>`<span>${r[0]} <input type="number" min="0" max="99" value="${r[1]}" data-i="${i}" data-j="1" aria-label="${r[0]}的价格"> 元 × <input type="number" min="0" max="9" value="${r[2]}" data-i="${i}" data-j="2" aria-label="${r[0]}的杯数"> 杯</span>`).join('')+`<span>满 <input type="number" min="0" max="999" value="60" id="need1" aria-label="满多少"> 减 <input type="number" min="0" max="99" value="8" id="cut1" aria-label="减多少"></span>`;
+const clampIn=(el)=>{const v=Math.round(+el.value);return Number.isFinite(v)?Math.max(+el.min,Math.min(+el.max,v)):0};
+const ROW1=[[1,'orders = […]'],[7,'def total'],[8,'s = 0'],[9,'for it in items'],[10,'s = s + …'],[11,'if s >= …'],[12,'s = s - …'],[13,'return s'],[15,'print(…)']];
+const sOf=(st)=>{const f=st&&st.frames[0];const v=f&&f.vars.find(x=>x[0]==='s');return v?v[1]:null};
+function desc1(k){const R=S1.r.steps,st=R[k],pv=k>0?sOf(R[k-1]):null,f=st.frames[0],it=f&&f.vars.find(x=>x[0]==='it'),L=`<b>第 ${st.line===1?'1–5':st.line} 行</b>　`;
+  if(st.line===1)return L+'这五行是一句话。等号右边是一个列表，里面三个字典；把名字 '+code('orders')+' 贴上去。';
+  if(st.kind==='def')return L+'记住有个函数叫 '+code('total')+'。里面的几行现在一行都不走，直接跳到第 15 行。';
+  if(st.kind==='call')return L+'要打印 '+code('total(orders)')+'，得先算出它。进入函数，名字 '+code('items')+' 贴到 '+code('orders')+' 那张单子上。';
+  if(st.line===8)return L+'函数里的第一句：名字 '+code('s')+' 贴到 0 上。';
+  if(st.kind==='for')return L+`第 ${st.i+1} 圈，${code('it')} 贴到位置 ${st.i} 的字典上，也就是「${esc(it[1].get('name'))}」。`;
+  if(st.kind==='forend')return L+'再来取下一样，没有了。循环结束，往下走。';
+  if(st.line===10){const p=it[1].get('price'),q=it[1].get('qty');return L+'先算右边：'+K(`${pv} + ${p} \\times ${q} = ${sOf(st)}`)+'，再把 '+code('s')+' 挪过去。'}
+  if(st.kind==='if')return L+`${code('s >= '+S1.need)} 成立吗？${code('s')} 是 ${sOf(st)}，${st.ok?'成立，走进第 12 行。':'不成立，跳过第 12 行。'}`;
+  if(st.line===12)return L+K(`${pv} - ${S1.cut} = ${sOf(st)}`)+'，把 '+code('s')+' 挪过去。';
+  if(st.kind==='return')return L+`带着 ${sOf(st)} 离开函数，回到第 15 行。`;
+  return L+`${code('total(orders)')} 已经算出来了，把它打印在屏幕上：${esc(st.out[st.out.length-1])}。函数里面的名字都没有了。`}
+function draw1(){const R=S1.r.steps,n=R.length,st=R[S1.k],cnt={};for(let i=0;i<=S1.k;i++)cnt[R[i].line]=(cnt[R[i].line]||0)+1;
+  const note={};for(const l in cnt)note[l]='走过 '+cnt[l]+' 次';
+  codeView($('#code1'),S1.src,{on:st.line===1?span(1,5):[st.line],note});
+  const ch=st.kind==='call'?['items']:st.name?[st.name]:[],f=st.frames[0];
+  const outv=st.globals.map(([a,v])=>[a,v]),inv=f?f.vars.map(([a,v])=>a==='items'?[a,{html:'就是 orders 那张单子'}]:[a,v]):[];
+  $('#vars1').innerHTML=room('函数外面',outv,f?[]:ch,'')+room('total 里面',inv,ch,S1.k<2?'还没进去过':f?'':'已经离开，里面的名字都没有了');
+  $('#stage1').innerHTML=desc1(S1.k);
+  const X=(k)=>190+k*(276/Math.max(n-1,1)),Y={};ROW1.forEach(([l],i)=>Y[l]=22+i*28);let s='';
+  ROW1.forEach(([l,t])=>{s+=TX(28,Y[l]+5,l===1?'1–5':l,'muted',14,'end')+TX(38,Y[l]+5,t,st.line===l?'warn':'fg',14,'start','class="mono"')+L_(182,Y[l],476,Y[l],'line',1)});
+  s+=`<polyline points="${R.map((r,i)=>X(i)+','+Y[r.line]).join(' ')}" style="fill:none;stroke:var(--line);stroke-width:2"/><polyline points="${R.slice(0,S1.k+1).map((r,i)=>X(i)+','+Y[r.line]).join(' ')}" style="fill:none;stroke:var(--warn);stroke-width:2.2"/>`;
+  R.forEach((r,i)=>{const past=i<=S1.k;s+=`<circle class="cell" data-k="${i}" cx="${X(i)}" cy="${Y[r.line]}" r="${i===S1.k?7.5:5}" style="fill:var(--${past?'warn':'line'})"/>`;
+    if(past&&(r.line===10||r.line===12))s+=TX(r.line===12?X(i)-8:X(i),Y[r.line]+20,sOf(r),'fg',14,r.line===12?'end':'middle','font-weight="700"');
+    s+=TX(X(i),Y[15]+27,i+1,i===S1.k?'warn':'muted',13,'middle')});
+  s+=TX(38,Y[15]+27,'第几步','muted',13);const g=$('#fig1');g.innerHTML=s;g.querySelectorAll('circle').forEach(c=>c.addEventListener('click',()=>{S1.k=+c.dataset.k;draw1()}));
+  $('#r1a').textContent=`${S1.k+1} / ${n}`;$('#r1b').textContent=sOf(st)===null?'–':sOf(st);$('#r1c').textContent=cnt[10]||0;$('#r1d').textContent=st.out.length?st.out.join(' '):'–';
+  $('#next1').disabled=S1.k>=n-1;$('#prev1').disabled=S1.k<=0}
+function run1(k){S1.src=src1(S1.ord,S1.need,S1.cut);S1.r=Py.run(S1.src);S1.k=Math.min(k,S1.r.steps.length-1);draw1()}
+$('#menu1').querySelectorAll('input[data-i]').forEach(e=>{e.addEventListener('input',()=>{S1.ord[+e.dataset.i][+e.dataset.j]=clampIn(e);run1(S1.k)});e.addEventListener('change',()=>{e.value=clampIn(e)})});
+[['#need1','need'],['#cut1','cut']].forEach(([q,k])=>{$(q).addEventListener('input',()=>{S1[k]=clampIn($(q));run1(S1.k)});$(q).addEventListener('change',()=>{$(q).value=clampIn($(q))})});
+$('#next1').onclick=()=>{S1.k++;draw1()};$('#prev1').onclick=()=>{S1.k--;draw1()};$('#end1').onclick=()=>{S1.k=S1.r.steps.length-1;draw1()};$('#reset1').onclick=()=>{S1.k=0;draw1()};
+
+/* ———— 02 取值练习 ———— */
+const KEYS=['name','price','qty'],S2={target:null,ok:0,done:false,cell:null};
+const HEAD=lines0.slice(0,5).join('\n')+'\n';
+function look2(src){                                              // 真的交给解释器算；再看式子落在哪一行哪一格
+  let node=null,chain=[];try{const p=Py.parse(src);if(p.length!==1||p[0].k!=='expr')return{odd:1};node=p[0].e}catch(e){return{odd:1}}
+  while(node.k==='idx'){chain.unshift(node.i);node=node.a}
+  const num=(e)=>e&&e.k==='lit'?e.v:e&&e.k==='neg'&&e.a.k==='lit'?-e.a.v:undefined,r={depth:chain.length};
+  if(node.k==='name'&&node.n==='orders'&&chain.length){const i=num(chain[0]);if(Number.isInteger(i)){const j=i<0?i+3:i;if(j>=0&&j<3)r.row=j}if(r.row!==undefined&&chain.length>1){const c=KEYS.indexOf(num(chain[1]));if(c>=0)r.col=c}}
+  const o=Py.run(HEAD+'r = '+src);if(o.err)r.err=o.err.last;else r.v=o.G.get('r');return r}
+function draw2(){const src=$('#p2').value.trim(),r=src?look2(src):{odd:1},CX=[92,222,352];let s='';
+  KEYS.forEach((k,c)=>s+=TX(CX[c]+56,22,`"${k}"`,r.col===c?'warn':'accent',16,'middle','class="mono"'));
+  TOY.orders.forEach((o,i)=>{const y=36+i*48;s+=TX(48,y+24,`[${i}]`,'accent',16,'middle',`class="mono" ${r.row===i?'font-weight="700"':''}`);
+    KEYS.forEach((k,c)=>{const hot=r.row===i&&r.col===c&&!r.err,tg=S2.target&&S2.target[0]===i&&S2.target[1]===c;
+      s+=`<g class="cell" data-i="${i}" data-c="${c}" tabindex="0" role="button" aria-label="第 ${i} 行 ${k}"><rect x="${CX[c]}" y="${y}" width="112" height="36" rx="5" style="fill:var(--${tg?'accent-soft':'paper'});stroke:var(--${hot?'warn':'fg'});stroke-width:${hot?2.8:1.3}"/>${TX(CX[c]+56,y+24,Py.repr(o[k],1),hot?'warn':'fg',16,'middle','class="mono"')}</g>`});
+    if(r.row===i)s+=BX(84,y-6,388,48,'accent',2.4,8)});
+  const g=$('#fig2');g.innerHTML=s;g.querySelectorAll('.cell').forEach(e=>{const go=()=>{const i=+e.dataset.i,c=+e.dataset.c;if(S2.target&&!S2.done&&S2.target[0]===i&&S2.target[1]===c)S2.peek=true;$('#p2').value=`orders[${i}]["${KEYS[c]}"]`;draw2()};e.addEventListener('click',go);e.addEventListener('keydown',(ev)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go()}})});
+  let t='';if(r.odd)t='这个小解释器读不懂这一句。取值的写法是：名字后面接方括号，方括号里写位置，或者写带引号的栏目名。';
+  else if(r.err){const why={IndexError:'位置超出了队伍，这里只有 0、1、2',KeyError:'字典里没有这一栏，看看是不是拼错了',TypeError:'方括号里的东西种类不对。列表只认位置，字典只认栏目名',NameError:'不认识这个名字。是不是忘了引号？'}[r.err.split(':')[0]]||'';t=`<span class="bad">${esc(r.err)}</span><br>${why}。`}
+  else{const m=src.match(/^orders\s*\[[^\]]*\]/);if(r.depth===0)t=code(src)+' 就是 '+code(Py.repr(r.v,1))+'，一层方括号都没有。';else{t=`① ${code(m?m[0]:src)} 选中一整行`+(r.row!==undefined?`（蓝框）：${code(Py.repr(toPy(TOY.orders[r.row]),1))}`:'')+'。';if(r.depth>1)t+=`<br>② 再接 ${code(src.slice(m?m[0].length:0))}，得到 <b>${esc(Py.repr(r.v,1))}</b>。`}}
+  if(S2.target){const hit=r.row===S2.target[0]&&r.col===S2.target[1]&&r.depth===2&&!r.err;if(hit&&!S2.done){S2.done=true;if(!S2.peek)S2.ok++}
+    $('#q2').innerHTML=hit?(S2.peek?'这一题是点出来的，不算。再来一题。':'<span style="color:var(--ok)">对了。</span>'):'写出取到<b>浅蓝底那一格</b>的式子'}
+  $('#stage2').innerHTML=t;$('#r2a').textContent=r.odd||r.err?'–':r.v instanceof Map?'一整行':Array.isArray(r.v)?'整张单子':Py.repr(r.v,1);$('#r2b').textContent=r.odd?'–':r.depth;$('#r2c').textContent=S2.ok}
+$('#p2').addEventListener('input',draw2);
+$('#pre2').innerHTML=['orders[0]["price"]','orders[-1]["name"]','orders[2]','orders[3]["name"]','orders[0]["prise"]','orders["price"]'].map(t=>`<button class="btn" type="button" style="font-family:var(--mono)">${esc(t)}</button>`).join('');
+$('#pre2').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#p2').value=b.textContent;draw2()});
+$('#quiz2').onclick=()=>{let t;do t=[Math.floor(Math.random()*3),Math.floor(Math.random()*3)];while(S2.target&&t[0]===S2.target[0]&&t[1]===S2.target[1]);S2.target=t;S2.done=false;S2.peek=false;$('#p2').value='';$('#quiz2').textContent='换一题';draw2();$('#p2').focus({preventScroll:true})};
+
+/* ———— 03 只改一处 ———— */
+const DATA3={a:['原来的单子',ORD0],b:['只买前两样',ORD0.slice(0,2)],c:['只买 5 杯奶茶',[['奶茶',12,5]]],d:['奶茶加到 5 杯',[['奶茶',12,5],ORD0[1],ORD0[2]]]};
+const VAR3={A:['>= 写成 >'],B:['s = 0 挪进循环'],C:['减 8 挪进循环'],D:['return 缩进到 if 里'],E:['return 挪进循环']};
+const S3={v:'A',d:'a',ran:false,ok:0,all:0};
+function src3(d,v){const ord=DATA3[d][1],h=['orders = [',...ord.map(([n,p,q])=>`    {"name": "${n}", "price": ${p}, "qty": ${q}},`),']',''],[def,s0,fr,add,iff,cut,ret]=lines0.slice(6,13),end=['',lines0[14]],base=h.length;let b=[def,s0,fr,add,iff,cut,ret],ch=[];
+  if(v==='A'){b[4]=iff.replace('>=','>');ch=[4]}if(v==='B'){b=[def,fr,'    '+s0,add,iff,cut,ret];ch=[2]}if(v==='C'){b[4]='    '+iff;b[5]='    '+cut;ch=[4,5]}if(v==='D'){b[6]='    '+ret;ch=[6]}if(v==='E'){b=[def,s0,fr,add,'    '+ret,iff,cut];ch=[4]}
+  return{src:[...h,...b,...end].join('\n'),ch:ch.map(i=>base+i+1)}}
+function series(r){const pts=[];let i=0,over=false,ret=null;for(const st of r.steps){const f=st.frames[0];if(!f)continue;const s=sOf(st);if(st.kind==='for'){if(s!==null)pts.push([st.i,s]);i=st.i+1}if(st.kind==='forend'){pts.push([st.i,s]);over=true}if(st.kind==='return'){if(!over)pts.push([i,s]);ret=st.value}}return{pts,ret}}
+function draw3(){const a=src3(S3.d,''),b=src3(S3.d,S3.v),ra=Py.run(a.src),rb=Py.run(b.src),A=ra.out[0],B=rb.out[0];codeView($('#code3'),b.src,{on:b.ch});
+  const n=DATA3[S3.d][1].length,sa=series(ra),sb=series(rb),top=Math.max(70,...sa.pts.map(p=>p[1]),...sb.pts.map(p=>p[1]))*1.1,X=(i)=>62+i*(376/(n+1)),Y=(v)=>250-v/top*222;let s=L_(46,250,472,250,'line',1.5);
+  s+=L_(46,Y(60),X(n+1)+7,Y(60),'fg',1.4,'5 4')+TX(40,Y(60)+5,60,'fg',15,'end')+TX(40,255,0,'muted',14,'end');
+  for(let i=0;i<=n+1;i++)s+=TX(X(i),274,i===0?'开始':i===n+1?'交回':`第 ${i} 圈`,'muted',14,'middle');
+  const pl=(z,c,w,r)=>{const P=[...z.pts.map(([i,v])=>[X(i),Y(v)]),...(z.ret===null?[]:[[X(n+1),Y(z.ret)]])];return`<polyline points="${P.map(p=>p.join(',')).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w}"/>`+P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" ${C(c)}/>`).join('')};
+  s+=pl(sa,'accent',S3.ran?6:3,S3.ran?7:5);const lab=(z,c,dy)=>z.ret===null?'':TX(X(n+1)+10,Y(z.ret)+dy,z.ret,c,16,'start','font-weight="700"');
+  if(S3.ran){s+=pl(sb,'warn',2.4,3.6);const near=sb.ret!==null&&Math.abs(Y(sa.ret)-Y(sb.ret))<18,up=sb.ret!==null&&Y(sb.ret)<=Y(sa.ret);s+=lab(sa,'accent',near?(up?14:-4):5)+(sb.ret===null?TX(X(n+1),236,'None','warn',16,'middle','font-weight="700"'):sb.ret===sa.ret?'':lab(sb,'warn',near?(up?-4:14):5))}else s+=lab(sa,'accent',5);
+  $('#fig3').innerHTML=s;$('#r3a').textContent=A;$('#r3b').textContent=S3.ran?B:'？';$('#r3c').textContent=`${S3.ok} / ${S3.all}`;
+  if(!S3.ran){$('#stage3').innerHTML='改动在橙色那一行。先自己走一遍，填一个数，再点「运行」。';return}
+  const g=S3.guess,hit=g===''?'':g===B?'<span class="good">猜对了。</span>':`你猜的是 ${esc(g)}。`;
+  const why={A:()=>`只有总数正好是 60 的时候，「大于」和「大于或等于」才不一样。这张单子的总数是 ${sa.pts[sa.pts.length-1][1]}。`,B:()=>'每一圈都从 0 重新开始，最后只剩最后一样的钱。'+(n===1?'这张单子只有一样，转一圈就完，所以看不出来。':''),
+    C:()=>{let k=0;for(const x of rb.steps)if(x.kind==='if'&&x.ok)k++;return`每一圈都检查一次，够 60 就减一次，这里一共减了 ${k} 次。`+(k===1?'只减一次的时候，和原来一样。':k===0?'一次都没够，和原来一样。':'')},
+    D:()=>B==='None'?'总数不够 60，没走进 if，也就没走到 return。函数走完了却什么都没交回来，得到 None。':'总数够 60，走进了 if，return 就在里面，碰巧没事。',E:()=>'第 1 圈刚加完第一样，就碰到 return，立刻离开函数。后面几样和「满 60 减 8」都没走到。'}[S3.v]();
+  $('#stage3').innerHTML=`${hit}改过的代码打印 <b>${esc(B)}</b>，原来的打印 ${esc(A)}${A===B?'，<b>结果一样，代码却不一样</b>':''}。${why}`}
+const reset3=()=>{S3.ran=false;$('#g3').value='';draw3()};
+seg($('#v3'),Object.entries(VAR3).map(([k,v])=>[k,v[0]]),()=>S3.v,(v)=>{S3.v=v;reset3()});seg($('#d3'),Object.entries(DATA3).map(([k,v])=>[k,v[0]]),()=>S3.d,(v)=>{S3.d=v;reset3()});
+const go3=()=>{S3.guess=$('#g3').value.trim();const first=!S3.ran;S3.ran=true;if(first&&S3.guess!==''){S3.all++;const b=Py.run(src3(S3.d,S3.v).src).out[0];if(/^none$/i.test(S3.guess))S3.guess='None';if(S3.guess===b)S3.ok++}draw3()};
+$('#run3').onclick=go3;$('#g3').addEventListener('keydown',(e)=>{if(e.key==='Enter')go3()});
+
+/* ———— 04 读报错 ———— */
+const ERR4={
+ key:{fix:10,what:'按名字取值时，字典里没有这个名字。它找的是 <code>prise</code>。',good:'第 10 行的 <code>prise</code> 拼错了，应该是 <code>price</code>。'},
+ type:{fix:3,what:'两样东西的种类对不上：一个是整数（<code>int</code>），一个是文字（<code>str</code>），不能相加。',good:'第 3 行咖啡的价格写成了带引号的 <code>"15"</code>，变成了文字。第 10 行本身没有写错，它只是第一个碰到这段文字的地方。',near:{10:'报错确实停在这里，但这一行和原来一字不差。想一想：<code>it["price"]</code> 怎么会是文字？'}},
+ index:{fix:15,what:'位置超出了队伍的长度。',good:'只有三样，位置是 0、1、2。想要最后一样，应该写 <code>orders[2]</code>。'},
+ name:{fix:9,what:'没有哪个名字叫 <code>item</code>。Python 还猜了一下，你是不是想写 <code>items</code>。',good:'第 7 行给参数起的名字是 <code>items</code>，第 9 行少写了一个 <code>s</code>。',near:{7:'也说得通：把这里改成 <code>item</code>，两边就对上了。不过名字是这里起的，写错的是用它的那一行。'}},
+ indent:{fix:10,what:'第 9 行的 <code>for</code> 后面，应该有往里缩一层的代码。',good:'第 10 行少缩了一层，<code>for</code> 下面就没有归它管的代码了。',near:{9:'报错提到了第 9 行，但第 9 行没写错，是它下面那一行没缩进去。'}}};
+const S4={e:'key',sel:null,pick:null};
+function draw4(){const E=TOY.errs[S4.e],M=ERR4[S4.e],T=E.err.split('\n'),last=T.length-1;let cur=null;const files=[],info=T.map((t,i)=>{const m=t.match(/^  File ".*", line (\d+)(?:, in (.*))?/);if(m){cur={n:+m[1],w:m[2]};files.push(cur);return{k:'file',g:cur}}if(i===last)return{k:'last'};if(/^Traceback/.test(t))return{k:'head'};return{k:/^[ ~^]+$/.test(t)?'mark':'src',g:cur}});
+  $('#tr4').innerHTML=T.map((t,i)=>`<button type="button" data-i="${i}" aria-pressed="${S4.sel===i}">${esc(t)}</button>`).join('');$('#tr4').querySelectorAll('button').forEach(b=>b.onclick=()=>{S4.sel=+b.dataset.i;S4.pick=null;draw4()});
+  const stop=files[files.length-1].n,sel=S4.sel===null?null:info[S4.sel],x=sel&&{k:sel.k,...sel.g,stop:sel.g===files[files.length-1]},type=T[last].split(':')[0],hit=S4.pick===M.fix;
+  codeView($('#code4'),E.src,{on:x&&x.n?[x.n]:[],good:hit?S4.pick:0,bad:S4.pick&&!hit?S4.pick:0,click:(n)=>{S4.pick=n;S4.sel=null;draw4()}});
+  let t='先点报错的最后一行。';
+  if(S4.pick)t=hit?`<span class="good">对，该改第 ${M.fix} 行。</span>${M.good}改好再运行，打印的是 ${esc(Py.run(fixed4(S4.e)).out.join(' '))}。`:`<span class="bad">不是第 ${S4.pick} 行。</span>${M.near&&M.near[S4.pick]||'从报错的最后一行重新往上读一遍。'}`;
+  else if(x)t=x.k==='last'?`<b>出了什么错。</b>${code(type)}：${M.what}`:x.k==='head'?'<b>表头。</b>意思是「下面是一层层的调用，最后走到的在最下面」。每次都一样，跳过。':
+    x.k==='mark'?`<b>指出是哪一截。</b>${code('^')} 和 ${code('~')} 标着这一行里出问题的地方。`:x.stop&&x.w!==undefined?`<b>停在哪一行。</b>第 ${x.n} 行${x.w==='<module>'?'，在函数外面':`，在函数 ${code(x.w)} 里`}。代码里标出来了。`:
+    x.w===undefined?`<b>停在哪一行。</b>第 ${x.n} 行。没有「in …」，因为程序还没开始走，是读代码的时候就读不下去了。`:`<b>谁叫它来的。</b>第 ${x.n} 行${x.w==='<module>'?'（函数外面）':''}调用了 ${code('total')}，才走到下面那一行。`;
+  $('#stage4').innerHTML=t;$('#r4a').textContent=type;$('#r4b').textContent=stop;$('#r4c').textContent=hit?M.fix:'？';$('#r4d').textContent=Py.run(E.src).steps.length}
+function fixed4(k){const L=TOY.errs[k].src.split('\n');L[ERR4[k].fix-1]=k==='index'?'print(orders[2]["name"])':lines0[ERR4[k].fix-1];return L.join('\n')}
+seg($('#e4'),[['key','KeyError'],['type','TypeError'],['index','IndexError'],['name','NameError'],['indent','IndentationError']],()=>S4.e,(v)=>{S4.e=v;S4.sel=null;S4.pick=null;draw4()});
+
+/* ———— 05 两种语言 ———— */
+const MAP5=[[1,[1],'第一次给值起名，JavaScript 前面要写 <code>const</code>（以后不再挪）或 <code>let</code>（以后还会挪）。'],[2,[2],'字典的栏目名，JavaScript 里可以不加引号。冒号、逗号、花括号都一样。'],[3,[3],'和上一行一样。'],[4,[4],'和上一行一样。'],[5,[5],'JavaScript 习惯在每句话结尾写一个分号。'],
+ [7,[7,16],'<code>def</code> 换成 <code>function</code>，冒号换成一对花括号。右花括号自己占一行，对应 Python 里缩进退回来的地方。'],[8,[8],'<code>s</code> 以后还要挪，所以写 <code>let</code>。'],[9,[9,11],'<code>in</code> 换成 <code>of</code>，外面多一对圆括号，管哪几行看花括号。这里能写 <code>const</code>，是因为每一圈都新起一个 <code>it</code>。'],[10,[10],'<code>it["price"]</code> 换成 <code>it.price</code>，都是「it 的 price」。'],[11,[12,14],'多一对圆括号，管哪几行看花括号。'],[12,[13],'除了分号，一模一样。'],[13,[15],'除了分号，一模一样。'],[15,[18],'<code>print</code> 换成 <code>console.log</code>。']];
+const VAR5={o:['原样'],k:['price 拼成 prise'],i:['取第 4 样的名称'],t:['咖啡 15 加上引号']};
+const S5={v:'o',m:9};
+function src5(v){let p=TOY.order,j=TOY.js,cp=[],cj=[];if(v==='k'){p=p.replace('it["price"]','it["prise"]');j=j.replace('it.price','it.prise');cp=[10];cj=[10]}if(v==='i'){p=p.replace('print(total(orders))','print(orders[3]["name"])');j=j.replace('console.log(total(orders))','console.log(orders[3].name)');cp=[15];cj=[18]}if(v==='t'){p=p.replace('"price": 15','"price": "15"');j=j.replace('price: 15','price: "15"');cp=[3];cj=[3]}return{p,j,cp,cj}}
+function runJS(src){const out=[];try{new Function('console',src)({log:(...a)=>out.push(a.map(String).join(' '))})}catch(e){out.push(e.name+': '+e.message)}return out.join('\n')}
+function draw5(){const {p,j,cp,cj}=src5(S5.v),m=S5.m&&MAP5.find(x=>x[0]===S5.m),r=Py.run(p);
+  codeView($('#py5'),p,{hi:m?[m[0]]:[],on:cp,click:(n)=>{const f=MAP5.find(x=>x[0]===n);S5.m=f?n:null;draw5()}});codeView($('#js5'),j,{hi:m?m[1]:[],on:cj,click:(n)=>{const f=MAP5.find(x=>x[1].includes(n));S5.m=f?f[0]:null;draw5()}});
+  const oj=runJS(j);$('#o5p').textContent=r.out.concat(r.err?[(r.err.type==='SyntaxError'?'':'第 '+r.err.line+' 行　')+r.err.last]:[]).join('\n');$('#o5j').textContent=oj;
+  const why={o:'',k:'　Python 在第 10 行停下。JavaScript 取一个不存在的栏目，得到 <code>undefined</code>，乘完变成 <code>NaN</code>，一路走到了最后。',i:'　位置超出时，Python 当场停下。JavaScript 的 <code>orders[3]</code> 先得到 <code>undefined</code>，再去取它的 <code>name</code>，这时才停下。',t:'　Python 里文字 <code>"15"</code> 乘 1 还是文字，接着整数加文字，停下。JavaScript 碰到乘号，会先把文字 <code>"15"</code> 变成数，结果反而对了。'}[S5.v];
+  $('#stage5').innerHTML=(m?`<b style="color:var(--accent)">Python 第 ${m[0]} 行</b>　${m[2]}`:'这一行没有对应的句子，点别的行试试。')+(why?'<br>'+`<b>改坏的这一处</b>${why}`:'')}
+seg($('#v5'),Object.entries(VAR5).map(([k,v])=>[k,v[0]]),()=>S5.v,(v)=>{S5.v=v;draw5()});
+
+/* ———— 06 Agent Loop ———— */
+const Q6=[['水的沸点是多少？',[],'标准大气压下是 100 ℃。'],['上海现在天气怎么样？',['上海'],'上海现在多云，气温 24 ℃，相对湿度 71%。'],['北京和上海现在哪个更热？',['北京','上海'],'上海更热：上海 24 ℃，北京 19 ℃，高 5 ℃。'],['北京、上海、合肥哪个最热？',['北京','上海','合肥'],'上海最热，24 ℃；合肥 22 ℃，北京 19 ℃。']];
+const S6={q:2,k:0,r:null,ask:'stop',pick:null};
+$('#c6').innerHTML=Q6.map((q,i)=>`<option value="${i}">${q[0]}</option>`).join('');
+const gv=(st,n)=>{const x=st.globals.find(v=>v[0]===n);return x?x[1]:undefined};
+function run6(){const q=Q6[S6.q];S6.src=TOY.agent.replace('北京和上海现在哪个更热？',q[0]);S6.r=Py.run(S6.src,{globals:fakeWorld(q[1],q[2])});S6.k=0;let lap=0,tools=0;S6.meta=S6.r.steps.map(s=>{if(s.kind==='while')lap++;if(s.line===13)tools++;return{lap,tools}});draw6()}
+const CB=(b)=>{const a=b.a;return a.type==='tool_use'?`要求用工具 ${a.name}，参数 ${Py.repr(a.input,1)}`:`一段文字：${a.text}`};
+function desc6(st){const L=`<b>第 ${st.line===st.end?st.line:st.line+'–'+st.end} 行</b>　`,out=gv(st,'out'),ms=gv(st,'messages'),bl=gv(st,'block');
+  switch(st.line){case 1:return L+'<code>messages</code> 是一个列表，现在只有 1 条：用户的问题。';case 3:return L+`条件是 <code>True</code>，永远成立。第 ${S6.meta[S6.k].lap} 圈开始。`;case 4:return L+`把整个 <code>messages</code>（${ms.length} 条）交给模型，交回来的叫 <code>out</code>。`;
+    case 7:return L+`把模型的回复追加进去，变成 ${ms.length} 条。`;case 8:return L+`<code>stop_reason</code> 是 ${code(Py.repr(out.a.stop_reason,1))}，「不等于 "tool_use"」${st.ok?'成立，走进第 9 行。':'不成立，跳过第 9 行。'}`;case 9:return L+'跳出 <code>while</code>，直接到第 18 行。';case 10:return L+'准备一个空列表，装这一圈的工具结果。';
+    case 11:return L+(st.kind==='for'?`拿出回复里的第 ${st.i+1} 段，叫它 <code>block</code>：${esc(CB(bl))}。`:'回复里没有下一段了，<code>for</code> 结束。');case 12:return L+(st.ok?'这一段的种类是 <code>"tool_use"</code>，成立，往里走。':'这一段不是要求用工具，跳过。');case 13:return L+`真的去查：${code('run_tool("get_weather", '+Py.repr(bl.a.input,1)+')')}，交回一段文字，叫 <code>text</code>。`;
+    case 14:return L+'把结果装成一个字典，追加进 <code>results</code>。';case 16:return L+`把 <code>results</code> 作为一条追加进去，变成 ${ms.length} 条。这是 <code>while</code> 里的最后一句，回到第 3 行。`;default:return L+`打印最后一段文字：${esc(st.out[st.out.length-1])}`}}
+const ASK6={stop:['哪一行让循环停下',[9,8],{9:'对。<code>break</code> 立刻跳出 <code>while</code>，它归第 8 行的 <code>if</code> 管：<code>stop_reason</code> 不等于 <code>"tool_use"</code> 时才走到。',8:'对，这是停下的条件；真正跳出去的那一句是它管着的第 9 行 <code>break</code>。'},{3:'<code>while True</code> 自己永远不会停。去找 <code>break</code>。'}],
+ tool:['哪一行在用工具',[13],{13:'对。<code>run_tool(…)</code> 是另外写好的函数，走到这一句才真的去查天气。'},{4:'这一句是问模型。模型只会说「我想用工具」，自己不会动手。',14:'这一句是把已经拿到的结果收起来，再往上看一行。',12:'这一行只是在挑，挑中之后才动手。'}],
+ grow:['哪两行让 messages 变长',[7,16],{7:'对，这是其中一行，每一圈都会走到。另一行在 <code>break</code> 的下面。',16:'对，这是其中一行。停下的那一圈走不到这里，所以最后一圈只多 1 条。另一行在 <code>break</code> 的上面。'},{1:'这一行只在最开头走一次，放进去第 1 条。循环里面找 <code>messages.append</code>。',14:'这里追加的是 <code>results</code>，不是 <code>messages</code>。看点前面的名字。'}]};
+function draw6(){const R=S6.r.steps,st=R[S6.k],m=S6.meta[S6.k],q=ASK6[S6.ask],ok=S6.pick&&q[1].includes(S6.pick);
+  codeView($('#code6'),S6.src,{on:span(st.line,st.end),good:ok?S6.pick:0,bad:S6.pick&&!ok?S6.pick:0,click:(n)=>{S6.pick=n;draw6()}});$('#stage6').innerHTML=desc6(st);
+  const ms=gv(st,'messages'),out=gv(st,'out'),res=gv(st,'results'),bl=gv(st,'block'),tx=gv(st,'text'),v=[['messages',{html:`${ms.length} 条，最后一条是${last6(ms)}`}]];if(out)v.push(['out',{html:`stop_reason：${Py.repr(out.a.stop_reason,1)}\ncontent：${out.a.content.map(CB).join('\n')}`}]);if(res)v.push(['results',{html:res.length?`${res.length} 个工具结果`:'[]（空的）'}]);if(bl)v.push(['block',{html:CB(bl)}]);if(tx)v.push(['text',tx]);
+  const ch=st.name?[st.name]:[7,16].includes(st.line)?['messages']:st.line===14?['results']:[];$('#vars6').innerHTML=room('此刻的名字',v,ch,'');
+  const laps=S6.meta[R.length-1].lap,by=[];for(let i=0;i<=laps;i++)by.push(0);R.slice(0,S6.k+1).forEach((s,i)=>{by[S6.meta[i].lap]=gv(s,'messages').length});const mx=Q6[S6.q][1].length*2+2,h=Math.min(32,240/mx),w=Math.min(104,440/(laps+1)-10);let s='';
+  const kind=(i)=>i===0?['问题','fg']:i%2?['模型回复','accent']:['工具结果','ok'];
+  for(let c=0;c<=laps;c++){const x=16+c*(448/(laps+1)),from=c?by[c-1]:0,on=c<=m.lap;s+=TX(x+w/2,18,c?`第 ${c} 圈`:'开始',on?'fg':'muted',14,'middle')+TX(x+w/2,40,on&&by[c]?by[c]+' 条':'–',on?'fg':'muted',14,'middle',on?'font-weight="700"':'');if(!on)continue;
+    for(let i=0;i<by[c];i++){const[t,col]=kind(i),nw=i>=from,y=54+i*h;s+=BX(x,y,w,h-5,nw?col:'line',nw?2.2:1.3)+TX(x+w/2,y+(h-5)/2+5,t,nw?col:'muted',14,'middle')}}
+  $('#fig6').innerHTML=s;$('#r6a').textContent=m.lap||'–';$('#r6b').textContent=ms.length;$('#r6c').textContent=m.tools;$('#r6d').textContent=`${S6.k+1} / ${R.length}`;const e=S6.k>=R.length-1;$('#next6').disabled=e;$('#lap6').disabled=e;$('#end6').disabled=e;
+  $('#ans6').innerHTML=!S6.pick?`问题：<b style="color:var(--accent)">${q[0]}？</b>在上面的代码里点一下。`:ok?`<span class="good">第 ${S6.pick} 行。</span>${q[2][S6.pick]}`:`<span class="bad">不是第 ${S6.pick} 行。</span>${q[3][S6.pick]||'再看一眼缩进和每一行的动词。'}`}
+const last6=(ms)=>ms.length===1?'用户的问题':ms[ms.length-1].get('role')==='assistant'?'模型的回复':'工具的结果';
+$('#c6').value='2';$('#c6').addEventListener('change',()=>{S6.q=+$('#c6').value;run6()});
+$('#next6').onclick=()=>{S6.k++;draw6()};$('#reset6').onclick=()=>{S6.k=0;draw6()};$('#end6').onclick=()=>{S6.k=S6.r.steps.length-1;draw6()};
+$('#lap6').onclick=()=>{const n=S6.r.steps.length,g=Math.max(1,S6.meta[S6.k].lap+(S6.k+1<n&&S6.meta[S6.k+1].lap>S6.meta[S6.k].lap?1:0));let k=S6.k+1;while(k+1<n&&S6.meta[k+1].lap<=g&&S6.r.steps[k+1].line!==18)k++;S6.k=Math.min(k,n-1);draw6()};
+seg($('#q6'),Object.entries(ASK6).map(([k,v])=>[k,v[0]]),()=>S6.ask,(v)=>{S6.ask=v;S6.pick=null;draw6()});
+
+run1(0);draw2();draw3();draw4();draw5();run6();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

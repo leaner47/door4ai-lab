@@ -1,0 +1,46 @@
+{
+ "key": "sk-demo-1234",
+ "rtt": 157,
+ "chain": [
+  729,
+  687,
+  413,
+  278
+ ],
+ "names": {
+  "base": "app.7a52117f.js",
+  "edit": "app.58ad6733.js",
+  "note": "app.7a52117f.js"
+ },
+ "keyFile": "app.37fc96ee.js",
+ "keyAt": 175,
+ "r": 5,
+ "T": 8,
+ "fail": {
+  "stop": 40,
+  "roll": 0,
+  "nohealth": 40,
+  "dead": 0,
+  "deadstop": 120,
+  "surge1": 0,
+  "low": 16,
+  "low3": 0
+ },
+ "end": {
+  "stop": 8,
+  "roll": 16,
+  "nohealth": 8,
+  "dead": 20,
+  "deadstop": 20,
+  "surge1": 8,
+  "low": 16,
+  "low3": 24
+ },
+ "secs": [
+  3,
+  15,
+  6,
+  8,
+  16
+ ]
+}

@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>异步任务实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Noto Sans Mono CJK SC",monospace;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+svg .halo text{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:3.6em;font-weight:600}
+input[type=range]{accent-color:var(--accent);width:170px;max-width:46vw}
+.toggle input{accent-color:var(--accent)}
+.seg button:disabled,.btn:disabled{opacity:.4;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.stop{background:var(--warn);border-color:var(--warn);color:#fff}
+.ro.acc b{color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 4px}
+pre{font-family:var(--mono);font-size:12px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+pre.log{height:190px;overflow:auto}
+pre i{font-style:normal;color:var(--muted)} pre .q{color:var(--accent)} pre .ok{color:var(--ok)} pre .bad{color:var(--warn)}
+p code,li code{font-family:var(--mono);word-break:break-word}
+@media (max-width:480px){input[type=range]{width:120px}pre.log{height:150px}}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">任务编号 · 轮询 · 回调 · 去重 · 取消</div>
+  <h1>异步任务实验室</h1>
+  <p class="lede">把项目的测试跑一遍要 125 s，中间的网关 60 s 没动静就断开。怎么拿到结果，隔多久问一次，谁去问，都在这里自己改数试。次数和时刻由页面里的小程序真的跑出来。</p>
+</header>
+
+<section id="s0">
+  <h2><span class="n">00</span>直接等：断在哪里，跑了几份</h2>
+  <p>你的程序发一个请求，开着连接等结果。蓝条是连接，灰条是测试服务那边真正在跑的测试。连接满了网关的时限还没有回音，就被断开（橙色的叉），你的程序只好再发一次。</p>
+  <p>默认就是正文的例子：测试 125 s，时限 60 s，一共肯发 3 次。先把「网关时限」慢慢往右拖，看它超过 125 s 的那一刻发生什么；再拖回 60 s，切到「先拿编号」。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="seg" id="m0"><button data-v="wait" aria-pressed="true">直接等</button><button data-v="task" aria-pressed="false">先拿编号</button></span></div>
+      <div class="ctrl"><label for="t0">测试要跑</label><input id="t0" type="range" min="5" max="300" step="5" value="125"><b id="t0v"></b></div>
+      <div class="ctrl"><label for="l0">网关时限</label><input id="l0" type="range" min="10" max="200" step="5" value="60"><b id="l0v"></b></div>
+      <div class="ctrl"><label for="n0">最多发几次</label><input id="n0" type="range" min="1" max="5" step="1" value="3"><b id="n0v"></b></div>
+    </div>
+    <svg id="fig0" viewBox="0 0 760 240" role="img" aria-label="连接与测试的时间线"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r0a">–</b><span>连接被断开</span></div>
+      <div class="ro"><b id="r0b">–</b><span>测试一共跑了</span></div>
+      <div class="ro ok"><b id="r0c">–</b><span>拿到结果</span></div>
+      <div class="ro"><b id="r0d">–</b><span>机器一共干了</span></div>
+    </div>
+    <p class="note">直接等的时候，只有时限比测试长，结果才拿得到；差 5 s 也是一份都没有，而且发几次就白跑几份。先拿编号时，每条细线是一次一眨眼就结束的请求，时限拖到多小都没关系。</p>
+  </div>
+</section>
+
+<section id="s1">
+  <h2><span class="n">01</span>亲手当一回客户端</h2>
+  <p>下面有一个真的在跑的测试服务：25 个文件，一个 5 s，页面里的时间比真实快 10 倍，全部跑完大约 13 s。你是客户端，只能靠发请求知道它那边怎么样了。</p>
+  <p>先按「开始跑测试」，拿到编号。隔一会儿按一次「问一次」，看每次回来的是什么。注意图里亮着的是服务那边<b>此刻</b>的状态，而你手上的，永远是<b>上一次问到</b>的样子。</p>
+  <p>第二遍，打开「中途要问你一句」：跑完第 10 个文件，状态会变成 <code>input_required</code>，不答它就一直停着。第三遍，跑到一半按「取消」，再马上问一次。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn pri" id="b1start">开始跑测试</button><button class="btn" id="b1ask">问一次</button><button class="btn" id="b1ans">回答：可以清空</button><button class="btn stop" id="b1cancel">取消</button></div>
+      <label class="toggle"><input type="checkbox" id="q1">中途要问你一句</label>
+    </div>
+    <svg id="fig1" viewBox="0 0 760 240" role="img" aria-label="测试服务当前的状态和跑完的文件"></svg>
+    <div class="two">
+      <div><p class="lbl">来往的请求</p><pre class="log" id="log1"></pre></div>
+      <div><p class="lbl">你上一次问到的</p><pre class="log" id="last1"></pre></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>服务那边的时钟</span></div>
+      <div class="ro acc"><b id="r1b">–</b><span>你问了</span></div>
+      <div class="ro warn"><b id="r1c">–</b><span>结束后多久你才知道</span></div>
+    </div>
+    <p class="note">按下「取消」以后，状态不会马上变：它要跑完手上这个文件，才看见旗子。赶在最后一个文件里取消，等来的是 <code>completed</code>。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>四种问法：问了几次，晚了多久</h2>
+  <p>编号拿到以后，要隔多久问一次？蓝点是一次白问，绿点是问到结果的那一次，橙线是测试跑完到你知道之间隔的时间。</p>
+  <p>先不动别的，只把「任务实际跑了」从 125 s 慢慢往右拖，盯着「每 60 s」那一行的橙线：它一点点变短，到 180 s 缩成 0，再过 1 s 又突然变成最长。然后换到「几 s」和「20 min」，看谁吃亏。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>任务大概</label><span class="seg" id="m2"><button data-v="s" aria-pressed="false">几 s</button><button data-v="m" aria-pressed="true">几 min</button><button data-v="l" aria-pressed="false">20 min</button></span></div>
+      <div class="ctrl"><label for="t2">任务实际跑了</label><input id="t2" type="range" min="60" max="300" step="1" value="125"><b id="t2v"></b></div>
+      <div class="ctrl"><label for="g2">固定间隔</label><input id="g2" type="range" min="1" max="60" step="1" value="10"><b id="g2v"></b></div>
+    </div>
+    <svg id="fig2" viewBox="0 0 760 260" role="img" aria-label="四种问法的时间线"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r2a">–</b><span id="r2al">固定间隔</span></div>
+      <div class="ro acc"><b id="r2b">–</b><span>每 60 s</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>5 s 起，每次翻倍，60 s 封顶</span></div>
+      <div class="ro ok"><b id="r2d">–</b><span>等对方通知（没丢的话）</span></div>
+    </div>
+    <p class="note">8 s 的任务，每 60 s 问一次要多等 52 s；20 min 的任务，每 10 s 问一次要问一百多次。间隔翻倍两头都不吃大亏。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>最划算的间隔</h2>
+  <p>给两样东西定价，单位统一成「晚 1 s」。问一次折合晚 \(a\) s，间隔是 \(g\)，任务长 \(T\)。平均问 \(\frac{T}{g}+\frac12\) 次，平均晚 \(\frac{g}{2}\) s，合起来：</p>
+  <div class="eq">\[ C(g)=a\left(\frac{T}{g}+\frac12\right)+\frac{g}{2} \]</div>
+  <p>正文里为了好算，把那半次先放在一边，这里算进去了，所以整条线高了 \(\frac a2\)，最低点的位置不变，还是 \(g=\sqrt{2aT}\)。</p>
+  <p>黑线是公式。每个空心点是另外算的：造 2,000 个长短不一的任务（平均长 \(T\)，最短一半，最长一倍半），按这个间隔真的去问，数次数、量晚了多久，再平均。先把「你选的间隔」从 20 s 慢慢往左拖到绿点那里，看「比最划算的多花」怎样从 25% 降到 0；继续拖过去，它又往上涨。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="a3">问一次折合晚</label><input id="a3" type="range" min="0" max="10" step="1" value="3"><b id="a3v"></b></div>
+      <div class="ctrl"><label for="t3">任务平均长</label><input id="t3" type="range" min="25" max="1200" step="5" value="125"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="g3">你选的间隔</label><input id="g3" type="range" min="1" max="120" step="1" value="20"><b id="g3v"></b></div>
+    </div>
+    <svg id="fig3" viewBox="0 0 760 300" role="img" aria-label="间隔与花费的曲线"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r3a">–</b><span>最划算的间隔</span></div>
+      <div class="ro ok"><b id="r3b">–</b><span>那里的花费</span></div>
+      <div class="ro"><b id="r3c">–</b><span>你选的间隔，花费</span></div>
+      <div class="ro warn"><b id="r3d">–</b><span>比最划算的多花</span></div>
+    </div>
+    <p class="note">最低点附近很平：间隔偏一点，多花不了多少。把「问一次」的代价调大 4 倍，最划算的间隔只变长 2 倍，因为公式里有根号。再把它一直拖到 40 s：算出的间隔快和任务一样长了，点开始离开黑线，「平均晚半个间隔」在那里不成立，公式也就不准了。这时点的最低处在 170 s 左右：问一次太贵，不如等到差不多都该跑完了，才问头一次。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>谁去问：模型，还是程序</h2>
+  <p>同一个任务，同样隔一段时间问一次。让模型来问，每问一次都要把整个消息数组重发一遍，还要多出一张便条和一个结果（23 + 40 = 63 个 token，按正文的数法）。让程序来问，模型一个 token 都不读。</p>
+  <p>先看默认值：数组里已有 10,000 个 token，问 13 次。每根柱子是一次请求，灰色是原来就有的，蓝色是问出来的。再打开「没有人替它歇着」：模型没有钟，一来一回 3 s，它会问多少次？</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="t4">任务长</label><input id="t4" type="range" min="30" max="1200" step="5" value="125"><b id="t4v"></b></div>
+      <div class="ctrl"><label for="g4">间隔</label><input id="g4" type="range" min="5" max="60" step="5" value="10"><b id="g4v"></b></div>
+      <div class="ctrl"><label for="c4">数组里已有</label><input id="c4" type="range" min="0" max="6" step="1" value="2"><b id="c4v"></b></div>
+      <label class="toggle"><input type="checkbox" id="k4">开 prompt cache</label>
+      <label class="toggle"><input type="checkbox" id="z4">没有人替它歇着</label>
+    </div>
+    <svg id="fig4" viewBox="0 0 760 260" role="img" aria-label="每次询问重发的 token"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>模型来问，请求次数</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span id="r4bl">一共重发 token</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>按每百万个 2 美元算</span></div>
+      <div class="ro ok"><b id="r4d">0</b><span>程序来问，模型读的 token</span></div>
+    </div>
+    <p class="note">只算了为了「问」而多发的输入，没算模型写便条的输出。cache 打开时，读按 0.05 倍、写按 1.25 倍折合成原价 token（Claude Sonnet 5.6，2026-12-28 的价目），并且当作原来那一段已经在 cache 里、中途没有过期。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>通知会丢，也会来两遍</h2>
+  <p>改成对方做完了来通知。造 20,000 个 125 s 的任务，每个任务做完时发一条通知：有一定的概率丢在路上；没丢的，又有一定的概率因为回执丢了而多发一条。</p>
+  <p>你的程序有两道保险。<b>去重</b>：同一个任务编号只交给模型一次。<b>兜底</b>：每 60 s 自己也问一次，问到做完了就当作收到通知。两道都开着，看读数；然后一次只关一道，看各自少了会出什么事。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p5">通知丢失</label><input id="p5" type="range" min="0" max="50" step="1" value="10"><b id="p5v"></b></div>
+      <div class="ctrl"><label for="d5">多发一条</label><input id="d5" type="range" min="0" max="50" step="1" value="10"><b id="d5v"></b></div>
+      <label class="toggle"><input type="checkbox" id="u5" checked>去重</label>
+      <label class="toggle"><input type="checkbox" id="f5" checked>每 60 s 兜底</label>
+      <button class="btn" id="n5">换一批任务</button>
+    </div>
+    <svg id="fig5" viewBox="0 0 760 220" role="img" aria-label="前 200 个任务的结局"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r5a">–</b><span>永远等不到结果</span></div>
+      <div class="ro warn"><b id="r5b">–</b><span>交给模型两遍</span></div>
+      <div class="ro acc"><b id="r5c">–</b><span>平均自己问几次</span></div>
+      <div class="ro"><b id="r5d">–</b><span>等到的那些，平均晚</span></div>
+    </div>
+    <p class="note">关掉去重，多发几条就有几个任务被办两遍；关掉兜底，丢几条就有几个任务永远没有下文。两道都开着，平均只问 2 次多一点，晚得和每 10 s 问一次差不多。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 数字与正文同源：由 labs-src/async-tasks/toy.py 写入 */
+const TOY=/*TOY*/{"T": 125, "limit": 60, "files": 25, "per": 5, "a": 0.4, "cap": 60, "c0": 10000, "m": 23, "k": 40, "docs": 80, "pLost": 0.1, "slow": 60, "w": 1.25, "r": 0.05, "usd": 2.0, "result": {"passed": 226, "failed": 2, "failures": ["test_login", "test_refund"]}, "gts": [5, 15, 35, 75, 135]}/*END*/;
+const $=(s)=>document.querySelector(s),$$=(s)=>[...document.querySelectorAll(s)];
+const nf=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=(s)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* —— 画图小工具：和文章里的图同一套画法。蓝 = 连接 / 问一次；灰 = 任务在跑；橙 = 断开、晚；绿 = 有结果 —— */
+const F=(c)=>`style="fill:var(--${c})"`;
+const T_=(x,y,s,c='fg',z=14,a='start',w)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${w?` font-weight="${w}"`:''} ${F(c)}>${s}</text>`;
+const L=(x1,y1,x2,y2,c='line',w=1.5,d)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${c});stroke-width:${w}${d?`;stroke-dasharray:${d}`:''}"/>`;
+const R=(x,y,w,h,c,r=3,o)=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w,.8).toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" style="fill:var(--${c})${o?`;opacity:${o}`:''}"/>`;
+const B=(x,y,w,h,c,s=1.6,d,f)=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6" style="fill:${f?`var(--${f})`:'none'};stroke:var(--${c});stroke-width:${s}${d?`;stroke-dasharray:${d}`:''}"/>`;
+const D=(x,y,c,r=4.5)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${F(c)}/>`;
+const X_=(x,y,c='warn',r=5)=>L(x-r,y-r,x+r,y+r,c,2.4)+L(x-r,y+r,x+r,y-r,c,2.4);
+const AR=(x1,y1,x2,y2,c,w=2)=>{const a=Math.atan2(y2-y1,x2-x1),l=9,p=(s)=>`${(x2-l*Math.cos(a+s)).toFixed(1)} ${(y2-l*Math.sin(a+s)).toFixed(1)}`;return L(x1,y1,x2-l*.8*Math.cos(a),y2-l*.8*Math.sin(a),c,w)+`<path d="M${x2} ${y2} L${p(-.42)} L${p(.42)} z" ${F(c)}/>`};
+/* 画布宽度跟着容器走，手机上字号不缩 */
+const wide=(el)=>Math.round(Math.max(300,Math.min(860,el.parentElement.clientWidth-36)));
+const put=(id,H,f)=>{const el=$(id),W=wide(el);const h=typeof H==='function'?H(W):H;el.setAttribute('viewBox',`0 0 ${W} ${h}`);el.innerHTML=f(W,h)};
+const nice=(m,k=5)=>{const s=[1,2,5,10,15,20,30,60,120,180,300,600].find((v)=>m/v<=k)||1200;return s};
+const axis=(X,y,max,k)=>{const s=nice(max,k);let o=L(X(0),y,X(max),y);for(let t=0;t<=max+1e-9;t+=s)o+=L(X(t),y,X(t),y+5)+T_(X(t),y+19,t+s>max+1e-9?`${nf(t)} s`:nf(t),'muted',12.5,'middle');return o};
+const seg=(id,cb)=>$$(id+' button').forEach((b)=>b.addEventListener('click',()=>{$$(id+' button').forEach((x)=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)}));
+const val=(id)=>$(id+' button[aria-pressed=true]').dataset.v;
+
+/* —— 核心：和 toy.py 同样的问法 —— */
+const fixed=(g)=>(k)=>g*k;                                   // 第 k 次问的时刻
+const growing=(first=5,cap=TOY.cap)=>{const ts=[0];let g=first;return (k)=>{while(ts.length<=k){ts.push(ts[ts.length-1]+g);g=Math.min(g*2,cap)}return ts[k]}};
+function ask(T,at){const ts=[];for(let k=1;;k++){const t=at(k);ts.push(t);if(t>=T-1e-9)return{n:ts.length,late:t-T,ts}}}
+const rng=(s)=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* —— 00 直接等 —— */
+function sim0(mode,T,lim,n){
+  if(mode==='task'){const a=ask(T,fixed(10));return{cuts:0,runs:[[0,T]],got:1,conn:[],ticks:[0,...a.ts],end:a.ts[a.ts.length-1]}}
+  const o={cuts:0,runs:[],got:0,conn:[],ticks:[],end:0};
+  for(let i=0;i<n;i++){const s=i*lim;o.runs.push([s,s+T]);if(T<lim){o.conn.push([s,s+T,1]);o.got=1;o.end=s+T;break}o.conn.push([s,s+lim,0]);o.cuts++;o.end=s+lim}
+  return o}
+function draw0(){
+  const T=+$('#t0').value,lim=+$('#l0').value,n=+$('#n0').value,mode=val('#m0'),o=sim0(mode,T,lim,n);
+  $('#t0v').textContent=T+' s';$('#l0v').textContent=lim+' s';$('#n0v').textContent=n+' 次';
+  $('#n0').disabled=mode==='task';
+  const max=Math.max(o.end,...o.runs.map((r)=>r[1]))*1.02;
+  put('#fig0',58+(mode==='task'?1:n)*34+34,(W,H)=>{const x0=58,X=(t)=>x0+t*(W-x0-26)/max;let s=T_(x0-8,31,'连接','accent',14,'end',600);
+    if(mode==='task')o.ticks.forEach((t,i)=>{const last=i===o.ticks.length-1;s+=R(X(t)-1.5,18,4,20,last?'ok':'accent',1)});
+    o.conn.forEach(([a,b,ok])=>{s+=R(X(a)+1,18,X(b)-X(a)-(ok?1:12),20,ok?'ok':'accent')+(ok?'':X_(X(b)-5,28))});
+    o.runs.forEach(([a,b],i)=>{const y=54+i*34;s+=T_(x0-8,y+16,`第 ${i+1} 份`,'fg',13.5,'end')+R(X(a),y,X(b)-X(a),22,'line')+T_(X(a)+7,y+16,`${a} → ${b} s`,'fg',13)});
+    return s+axis(X,H-26,max,W<480?4:7)});
+  $('#r0a').textContent=o.cuts+' 次';$('#r0b').textContent=o.runs.length+' 份';$('#r0c').textContent=o.got?'1 份':'0 份';
+  $('#r0c').parentElement.className='ro '+(o.got?'ok':'warn');$('#r0d').textContent=nf(o.runs.length*T)+' s'}
+['#t0','#l0','#n0'].forEach((i)=>$(i).addEventListener('input',draw0));seg('#m0',draw0);
+
+/* —— 01 一个真的在跑的测试服务（时间快 10 倍） —— */
+const SPEED=10,NF=TOY.files,PER=TOY.per,DONE=['completed','failed','cancelled'];
+let V=null;                                                  // 当前这个任务；null = 还没开始
+const mk=(ask)=>({t0:performance.now(),hold:0,status:'working',i:0,next:PER,flag:false,ask,answered:false,asked:0,end:null,know:null,seen:null,log:[]});
+const now1=()=>V?(performance.now()-V.t0)/1000*SPEED:0;
+function check(v,t){                                          // 每跑一个文件之前看一眼：要不要取消，要不要问人
+  if(v.flag){v.status='cancelled';v.end=t;return false}
+  if(v.i>=NF){v.status='completed';v.end=t;return false}
+  if(v.ask&&!v.answered&&v.i===10){v.status='input_required';return false}
+  return true}
+function tick1(){                                            // 把服务推进到现在
+  if(!V||V.end!==null)return;const t=now1();
+  while(V.end===null&&V.status==='working'&&V.next<=t){V.i++;const at=V.next;if(V.i>=NF){V.status='completed';V.end=at}else if(check(V,at))V.next=at+PER}}
+function view1(){const v=V,o={id:'t_1',status:v.status};
+  if(v.status==='working')o.message=`跑完了 ${v.i}/${NF} 个文件`;
+  if(v.status==='input_required')o.question='要清空测试数据库，可以吗？';
+  if(v.status==='cancelled')o.message=`跑完了 ${v.i}/${NF} 个文件`;
+  if(v.status==='completed')o.result=TOY.result;return o}
+const say=(req,code,body)=>{const t=now1();V.log.push([t,req,code,body])};
+function show1(){
+  tick1();const st=V?V.status:null,t=now1();
+  $('#b1start').textContent=V?'重来一遍':'开始跑测试';
+  $('#b1ask').disabled=!V;$('#b1cancel').disabled=!V;$('#b1ans').disabled=st!=='input_required';
+  put('#fig1',(W)=>W<520?272:236,(W,H)=>{
+    const sm=W<520,bw=sm?116:138,rx=W-bw-8;let s='';
+    const nd=(x,y,k,sub,c)=>B(x,y,bw,42,st===k?c:'line',st===k?3:1.5,null,st===k?'accent-soft':null)+T_(x+bw/2,y+18,k,st===k?c:'fg',sm?13.5:14.5,'middle',600)+T_(x+bw/2,y+35,sub,'muted',12.5,'middle');
+    s+=nd(4,44,'working','正在做','fg')+nd(4,130,'input_required','等你回话','accent');
+    s+=AR(38,87,38,128,'muted',1.6)+AR(4+bw-34,129,4+bw-34,88,'muted',1.6);
+    s+=nd(rx,6,'completed','做完了','ok')+nd(rx,66,'failed','没做成','warn')+nd(rx,126,'cancelled','取消了','muted');
+    s+=AR(4+bw+2,58,rx-3,30,'muted',1.6)+AR(4+bw+2,65,rx-3,86,'muted',1.6)+AR(4+bw+2,72,rx-3,144,'muted',1.6);
+    const n=sm?13:25,cw=(W-8)/n,y0=sm?218:206,done=V?V.i:0;
+    s+=T_(4,y0-8,`服务那边：跑完了 ${done}/${NF} 个文件`,'fg',13.5);
+    for(let i=0;i<NF;i++){const y=y0+Math.floor(i/n)*26,x=4+(i%n)*cw,run=V&&st==='working'&&i===V.i;
+      s+=R(x+1,y,cw-2,20,i<done?'ok':'line',2,i<done?null:.6);if(run)s+=R(x+1,y,(cw-2)*Math.min(1,Math.max(0,1-(V.next-t)/PER)),20,'accent',2)}
+    return s});
+  $('#r1a').textContent=V?`${nf(V.end!==null?V.end:t)} s`:'–';$('#r1b').textContent=V?V.asked+' 次':'–';
+  $('#r1c').textContent=V&&V.know!==null?`${nf(V.know-V.end,1)} s`:V&&V.end!==null?'还不知道':'–'}
+function logs1(){
+  $('#log1').innerHTML=V?V.log.map(([t,q,c,b])=>`<i>${nf(t,1).padStart(6)} s</i>  <span class="q">${esc(q)}</span>\n          ${c} ${esc(JSON.stringify(b))}`).join('\n'):'<i>还没有请求。</i>';
+  $('#log1').scrollTop=1e6;
+  $('#last1').innerHTML=V&&V.seen?esc(JSON.stringify(V.seen,null,2)):'<i>还没问过。你只知道自己开了一个任务。</i>';
+  if(!V)$('#last1').innerHTML='<i>还没有编号。</i>'}
+const btn=(id,f)=>$(id).addEventListener('click',()=>{f();show1();logs1()});
+btn('#b1start',()=>{V=mk($('#q1').checked);say('POST /tasks',202,{id:'t_1',status:'working'})});
+btn('#b1ask',()=>{tick1();V.asked++;const o=view1();V.seen=o;if(V.end!==null&&V.know===null)V.know=now1();say('GET /tasks/t_1',200,o)});
+btn('#b1ans',()=>{tick1();if(V.status!=='input_required')return;V.answered=true;V.status='working';V.next=now1()+PER;say('POST /tasks/t_1/answer  "可以"',200,{})});
+btn('#b1cancel',()=>{tick1();V.flag=true;if(V.status==='input_required')check(V,now1());say('POST /tasks/t_1/cancel',200,{})});
+$('#q1').addEventListener('change',()=>{V=null;show1();logs1()});
+setInterval(()=>{if(V&&V.end===null)show1()},100);
+let endShown=null;setInterval(()=>{if(V&&V.end!==null&&endShown!==V){endShown=V;show1()}},100);
+
+/* —— 02 四种问法 —— */
+const R2={s:[5,60,8],m:[60,300,125],l:[900,1500,1204]};
+seg('#m2',(v)=>{const [a,b,c]=R2[v];const e=$('#t2');e.min=a;e.max=b;e.value=c;draw2()});
+function draw2(){
+  const T=+$('#t2').value,g=+$('#g2').value;$('#t2v').textContent=nf(T)+' s';$('#g2v').textContent=g+' s';
+  const rows=[[`每 ${g} s`,ask(T,fixed(g))],['每 60 s',ask(T,fixed(60))],['翻倍',ask(T,growing())],['等通知',{n:0,late:0,ts:[T]}]];
+  const max=Math.max(...rows.map((r)=>r[1].ts[r[1].ts.length-1]))*1.02;
+  put('#fig2',262,(W,H)=>{const x0=66,X=(t)=>x0+t*(W-x0-26)/max;
+    let s=T_(x0-10,31,'任务','fg',14,'end',600)+R(X(0),16,X(T)-X(0),20,'line')+L(X(T),10,X(T),H-34,'muted',1.2,'3 4');
+    rows.forEach(([nm,a],i)=>{const y=70+i*42,e=a.ts[a.ts.length-1],r=a.n>60?2.2:a.n>25?3:4.5;
+      s+=T_(x0-10,y+5,nm,'fg',14,'end')+L(X(0),y,X(e),y)+(a.late>0?L(X(T),y,X(e),y,'warn',5):'');
+      a.ts.slice(0,-1).forEach((t)=>{s+=D(X(t),y,'accent',r)});s+=D(X(e),y,'ok',5.5)});
+    return s+axis(X,H-28,max,W<480?4:7)});
+  $('#r2al').textContent=`每 ${g} s`;
+  ['a','b','c'].forEach((k,i)=>{$('#r2'+k).textContent=`${rows[i][1].n} 次，晚 ${nf(rows[i][1].late)} s`});$('#r2d').textContent='0 次，晚 0 s'}
+['#t2','#g2'].forEach((i)=>$(i).addEventListener('input',draw2));
+
+/* —— 03 最划算的间隔 —— */
+const AV=[.05,.1,.2,.4,.8,1.6,3.2,6.4,12.8,25.6,40];
+const cost=(a,T,g)=>a*(T/g+.5)+g/2;
+const memo3={};
+function simCost(a,T,g){const key=T+'|'+g;if(!memo3[key]){const u=rng(7+Math.round(g*100));let n=0,l=0;for(let i=0;i<2000;i++){const Ti=T*(.5+(u()+u())/2);const k=ask(Ti,fixed(g));n+=k.n;l+=k.late}memo3[key]=[n/2000,l/2000]}const [n,l]=memo3[key];return a*n+l}
+function draw3(){
+  const a=AV[+$('#a3').value],T=+$('#t3').value,g=+$('#g3').value,best=Math.sqrt(2*a*T),cb=cost(a,T,best),cg=cost(a,T,g);
+  $('#a3v').textContent=a+' s';$('#t3v').textContent=nf(T)+' s';$('#g3v').textContent=g+' s';
+  const gm=Math.max(best*4,g*1.12),ym=Math.max(cb*2.5,Math.min(cg*1.15,cb*6));
+  put('#fig3',(W)=>W<480?270:320,(W,H)=>{const x0=42,y0=H-44,X=(v)=>x0+v*(W-x0-14)/gm,Y=(c)=>y0-c*(y0-26)/ym;
+    let s=L(x0,y0,W-14,y0)+L(x0,y0,x0,22)+T_(x0,14,'花费（折合成晚几 s）','muted',13);
+    const sx=nice(gm,6),sy=[.1,.2,.5,1,2,5,10,20,50,100,200].find((v)=>ym/v<=5)||500;
+    for(let v=0;v<=gm;v+=sx)s+=L(X(v),y0,X(v),y0+5)+T_(X(v),y0+19,nf(v),'muted',12.5,'middle');
+    for(let v=0;v<=ym;v+=sy)s+=T_(x0-7,Y(v)+4,+v.toFixed(2),'muted',12.5,'end');
+    s+=T_(W-14,y0+37,'间隔 <tspan font-style="italic">g</tspan>（s）','muted',13,'end');
+    const pl=(f,c,w)=>{let p='';for(let i=0;i<=300;i++){const v=gm*(i+1)/301,c_=f(v);if(c_<=ym)p+=`${X(v).toFixed(1)},${Y(c_).toFixed(1)} `}return `<polyline points="${p}" style="fill:none;stroke:var(--${c});stroke-width:${w}"/>`};
+    s+=pl((v)=>a*(T/v+.5),'accent',2)+pl((v)=>v/2,'warn',2)+pl((v)=>cost(a,T,v),'fg',2.6);
+    for(let i=1;i<=18;i++){const v=gm*i/18.5,c=simCost(a,T,v);if(c<=ym)s+=`<circle cx="${X(v).toFixed(1)}" cy="${Y(c).toFixed(1)}" r="4" style="fill:var(--paper);stroke:var(--fg);stroke-width:1.6"/>`}
+    s+=L(X(best),Y(cb),X(best),y0,'ok',1.4,'3 4')+D(X(best),Y(cb),'ok',6);
+    if(cg<=ym)s+=L(X(g),Y(cg),X(g),y0,'warn',1.4,'3 4')+D(X(g),Y(cg),'warn',6);
+    const at=(f)=>Math.abs(X(gm*f)-X(g))<44||Math.abs(X(gm*f)-X(best))<44?gm*(f-.18):gm*f;      // 标注躲开两根竖虚线
+    const q1=at(.74),q2=at(.86),q3=at(.6);
+    s+='<g class="halo">'+T_(X(q1)-14,Math.min(Y(cost(a,T,q1)),Y(Math.min(simCost(a,T,q1),ym)))-20,'合计','fg',14,'middle',600)+T_(X(q2)+4,Y(q2/2)+28,'晚的花费','warn',13.5,'middle')+T_(X(q3),Y(a*(T/q3+.5))-11,'问的花费','accent',13.5,'middle')+'</g>';
+    return s});
+  const d=best<20?1:0;
+  $('#r3a').textContent=nf(best,d)+' s';$('#r3b').textContent=nf(cb,1);$('#r3c').textContent=nf(cg,1);$('#r3d').textContent=nf(Math.max(0,(cg/cb-1)*100))+'%'}
+['#a3','#t3','#g3'].forEach((i)=>$(i).addEventListener('input',draw3));
+
+/* —— 04 谁去问 —— */
+const CV=[2000,5000,10000,20000,50000,100000,200000];
+function toks(n,c0){const d=TOY.m+TOY.k,S=(k)=>k*c0+d*k*(k-1)/2;return{d,S:S(n),cached:n?TOY.r*(c0+S(n-1))+TOY.w*d*(n-1):0}}
+function draw4(){
+  const T=+$('#t4').value,g=+$('#g4').value,c0=CV[+$('#c4').value],cache=$('#k4').checked,noclock=$('#z4').checked;
+  $('#t4v').textContent=nf(T)+' s';$('#g4v').textContent=noclock?'没人歇':g+' s';$('#c4v').textContent=nf(c0);$('#g4').disabled=noclock;
+  const a=ask(T,fixed(noclock?3:g)),n=a.n,k=toks(n,c0),p=ask(T,fixed(g)),max=Math.max(a.ts[n-1],p.ts[p.n-1])*1.02,top=c0+(n-1)*k.d;
+  put('#fig4',256,(W,H)=>{const x0=66,X=(t)=>x0+t*(W-x0-22)/max,yb=146,hb=100,h=(v)=>v/top*hb;
+    let s=T_(x0-10,yb-hb/2,'模型','accent',14,'end',600)+T_(x0-10,yb-hb/2+18,'来问','accent',14,'end',600);
+    const w=Math.max(1,(X(a.ts[1]||max)-X(a.ts[0]))*.78||20);
+    a.ts.forEach((t,i)=>{const x=X(t)-w,add=i*k.d;s+=R(x,yb-h(c0),w,h(c0),'line',1)+(add?R(x,yb-h(c0+add),w,h(add),'accent',1):'')});
+    s+=L(X(0),yb,X(max),yb);
+    s+=T_(X(0),20,`第 1 次 ${nf(c0)} 个`+(n>1?`，第 ${n} 次 ${nf(top)} 个`:''),'accent',13.5);
+    s+=T_(x0-10,190,'程序来问','fg',13.5,'end',600);p.ts.forEach((t,i)=>{s+=D(X(t),185,i===p.n-1?'ok':'muted',p.n>60?2:p.n>25?3:4.5)});
+    return s+axis(X,H-32,max,W<480?4:7)});
+  const eq=cache?k.cached:k.S;
+  $('#r4a').textContent=n+' 次';$('#r4b').textContent=nf(eq);$('#r4bl').textContent=cache?'折合成原价 token':'一共重发 token';
+  $('#r4c').textContent='$'+(eq*TOY.usd/1e6).toFixed(eq*TOY.usd/1e6<.1?3:2)}
+['#t4','#g4','#c4'].forEach((i)=>$(i).addEventListener('input',draw4));['#k4','#z4'].forEach((i)=>$(i).addEventListener('change',draw4));
+
+/* —— 05 通知会丢，也会来两遍 —— */
+let seed5=1;
+function sim5(p,d,dedup,slow,N=20000){
+  const u=rng(1000+seed5),T=TOY.T,out={never:0,twice:0,asks:0,late:0,got:0,first:[]};
+  for(let i=0;i<N;i++){
+    const lost=u()<p,copies=lost?0:(u()<d?2:1);              // 送到了几条
+    const handled=new Set();let given=0,know=null,asks=0;
+    const deliver=(id,t)=>{if(dedup&&handled.has(id))return;handled.add(id);given++;if(know===null)know=t};
+    if(slow)for(let t=TOY.slow;;t+=TOY.slow){if(copies&&t>=T)break;asks++;if(t>=T){deliver('t_1',t);break}}
+    for(let c=0;c<copies;c++)deliver('t_1',T+c*5);
+    out.asks+=asks;if(know===null)out.never++;else{out.got++;out.late+=know-T}
+    if(given>1)out.twice++;
+    if(i<200)out.first.push(know===null?'never':given>1?'twice':know>T?'late':'ok')}
+  return out}
+function draw5(){
+  const p=+$('#p5').value/100,d=+$('#d5').value/100,N=20000,o=sim5(p,d,$('#u5').checked,$('#f5').checked,N);
+  $('#p5v').textContent=Math.round(p*100)+'%';$('#d5v').textContent=Math.round(d*100)+'%';
+  put('#fig5',(W)=>W<520?296:216,(W,H)=>{const n=W<520?20:40,c=(W-8)/n,rh=W<520?22:28;let s=T_(4,15,'前 200 个任务','muted',13);
+    o.first.forEach((k,i)=>{const x=4+(i%n+.5)*c,y=38+Math.floor(i/n)*rh;s+=k==='ok'?D(x,y,'ok',5):k==='late'?D(x,y,'accent',5):k==='twice'?D(x-4,y,'warn',4)+D(x+5,y,'warn',4):X_(x,y,'warn',5)});
+    const ly=H-10,it=[['ok','通知送到'],['late','兜底问到'],['twice','办了两遍'],['never','没有下文']],lw=(W-8)/(W<520?2:4);
+    it.forEach(([k,t],i)=>{const x=12+(W<520?i%2:i)*lw,y=W<520?ly-20+Math.floor(i/2)*20:ly;s+=(k==='ok'?D(x,y-5,'ok',5):k==='late'?D(x,y-5,'accent',5):k==='twice'?D(x-4,y-5,'warn',4)+D(x+5,y-5,'warn',4):X_(x,y-5,'warn',5))+T_(x+15,y,`${t} ${o.first.filter((q)=>q===k).length}`,'fg',13)});
+    return s});
+  $('#r5a').textContent=nf(o.never)+' 个';$('#r5b').textContent=nf(o.twice)+' 个';$('#r5c').textContent=nf(o.asks/N,2)+' 次';$('#r5d').textContent=o.got?nf(o.late/o.got,1)+' s':'–'}
+['#p5','#d5'].forEach((i)=>$(i).addEventListener('input',draw5));['#u5','#f5'].forEach((i)=>$(i).addEventListener('change',draw5));
+$('#n5').addEventListener('click',()=>{seed5++;draw5()});
+
+const all=()=>{draw0();show1();draw2();draw3();draw4();draw5()};
+all();logs1();addEventListener('resize',all);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>查数据库实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{margin:10px 0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.6}
+textarea{box-sizing:border-box;width:100%;font-family:var(--mono);font-size:14px;line-height:1.6;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;resize:vertical}
+.toggle.ok input{accent-color:var(--accent)}
+#pr3,#sql5{white-space:pre-wrap;overflow-wrap:anywhere}
+.fg{max-width:760px;margin-inline:auto}
+.step{margin-top:16px;font-size:14.5px}
+.step b{font-weight:600}
+.lab table{margin-top:6px}
+td,th{white-space:nowrap}
+tr.off td{color:var(--muted);text-decoration:line-through;opacity:.6}
+td.dup{color:var(--warn);font-weight:600}
+.msg{font-size:15px;margin:12px 0 0}
+.msg.warn,.w{color:var(--warn)} .msg.ok,.o{color:var(--ok)}
+.chks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
+.chk{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:14.5px}
+.chk.hit{background:var(--warn-soft)}
+.chk.off{opacity:.45}
+.chk pre{border:0;padding:0;background:none;font-size:12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ctrl input[type=range]{width:120px}
+svg [data-m]{cursor:pointer}
+input[type=range]:disabled{opacity:.4}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">text-to-SQL · JOIN · 口径 · 三道自查 · 只读</div>
+  <h1>查数据库实验室</h1>
+  <p class="lede">同一个问题「一共卖了多少」，三条都能跑通的查询给出 280、200、560。六个实验把每个数拆开看。页面里有一个真的会执行 SQL 的小数据库，所有结果都是当场算出来的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>两张表上的小数据库</h2>
+  <p>小店有两张表。<code>orders</code> 一行是一张订单，一共 4 行；<code>order_items</code> 一行是订单里的一样商品，一共 7 行。数据库执行一条查询分三步：先按 <code>FROM</code> 和 <code>JOIN</code> 凑出一堆行，再按 <code>WHERE</code> 一行一行筛，最后把留下的行加起来（或者原样交回）。</p>
+  <p>先点「换一条」里的按钮，看每一步之后剩几行；然后直接改框里的字，改完马上重跑。试试把 <code>amount</code> 改成 <code>total</code>，看数据库怎么报错。</p>
+  <p>这个小数据库只认得这一讲用得到的写法：<code>SELECT</code>、<code>FROM</code>、<code>JOIN</code>、<code>WHERE</code>、<code>GROUP BY</code>、<code>ORDER BY</code>、<code>LIMIT</code>，和 <code>SUM</code>、<code>COUNT</code>、<code>AVG</code>、<code>MIN</code>、<code>MAX</code> 五种汇总。别的写法就算本来没错，在这里也会报错。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>换一条</label><div class="seg" id="p1"></div></div></div>
+    <textarea id="sql1" rows="6" spellcheck="false" aria-label="SQL 查询"></textarea>
+    <div class="fg"><svg id="fig1" viewBox="0 0 480 74" role="img" aria-label="凑行、筛选、汇总三步各剩多少行" style="margin-top:14px"></svg></div>
+    <div id="out1"></div>
+    <p class="note">划掉的是被 <code>WHERE</code> 拿掉的行；橙色的金额是同一张订单第二次、第三次出现。看哪条查询里橙色最多。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>翻倍现场：4 行怎样变成 7 行</h2>
+  <p>左边是订单表的 4 行，右边是凑出来的行。连上明细以后，一张订单有几样商品，就被抄成几行，金额也跟着抄几遍。蓝色是该算的；橙色是多抄出来的；灰色虚线框是退了款的那张。</p>
+  <p>先在「连明细」下拖动每张订单有几样商品，看右边多出几行、总数多出多少；再把连接的办法换成「先数好再连」，对比一下。最后试试「忘了写 ON」。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>连接的办法</label><div class="seg" id="j2"><button data-v="none" aria-pressed="false">不连</button><button data-v="join" aria-pressed="true">连明细</button><button data-v="pre" aria-pressed="false">先数好再连</button><button data-v="cross" aria-pressed="false">忘了写 ON</button></div></div>
+      <label class="toggle ok"><input type="checkbox" id="w2">去掉退款</label>
+    </div>
+    <div class="ctrls" id="n2"></div>
+    <pre id="sql2"></pre>
+    <div class="fg"><svg id="fig2" viewBox="0 0 480 380" role="img" aria-label="订单表的四行怎样连成更多行，以及求和时加了哪些数"></svg></div>
+    <div class="eq" id="eq2"></div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>参加求和的行数</span></div>
+      <div class="ro" id="r2bx"><b id="r2b">–</b><span>查询得到</span></div>
+      <div class="ro ok"><b id="r2c">200</b><span>该得到</span></div>
+      <div class="ro warn"><b id="r2d">–</b><span>多算了</span></div>
+    </div>
+    <p class="note">把四个滑块都拖到 1，连不连明细得到的数就一样了：错还在，只是这批数据没让它发作。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>给模型看多少，它写成什么样</h2>
+  <p>模型动手之前能看见三样东西：列名、几行样例、口径。它们各管一件事：列名决定查询能不能跑，样例告诉它表里的值怎么写，口径告诉它哪些行该算。</p>
+  <p>逐个打开，看它写出的查询怎么变。每种组合下写出哪条查询，是为这个实验安排好的（示意，真的模型每次写得不一定相同）；查询的结果是在页内的数据库里真的跑出来的，token 数用 o200k 分词器数过。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle ok"><input type="checkbox" id="c3">列名</label>
+      <label class="toggle ok"><input type="checkbox" id="s3x">样例</label>
+      <label class="toggle ok"><input type="checkbox" id="d3">口径</label>
+    </div>
+    <pre id="pr3" aria-label="模型看见的文字"></pre>
+    <p class="step">它写出的查询</p>
+    <pre id="q3"></pre>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>给它看的 token</span></div>
+      <div class="ro" id="r3bx"><b id="r3b">–</b><span>数据库交回</span></div>
+    </div>
+    <div class="fg"><svg id="fig3" viewBox="0 0 480 324" role="img" aria-label="八种组合各得到什么结果" style="margin-top:16px"></svg></div>
+    <p class="note">八种组合里只有一种对。数一数：有几种会报错，有几种不报错但是错的？点表里的一行可以直接跳过去。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>三道自查，各抓到什么</h2>
+  <p>下面六条查询都能跑通。每一道自查都是再跑一条小查询：<b>数行数</b>，看参加求和的行数和不同的订单数是不是一样多；<b>换条路</b>，条件不变，改用明细表的价钱再加一遍；<b>拆分项</b>，按状态拆开，看有没有不该算的混在里面。</p>
+  <p>选一条查询，先自己猜哪一道会抓到它，再往下看。然后关掉一两道自查，看哪些错的会漏过去。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>查询</label><div class="seg" id="q4"></div></div></div>
+    <div class="ctrls">
+      <label class="toggle ok"><input type="checkbox" id="k41" checked>数行数</label>
+      <label class="toggle ok"><input type="checkbox" id="k42" checked>换条路</label>
+      <label class="toggle ok"><input type="checkbox" id="k43" checked>拆分项</label>
+    </div>
+    <pre id="sql4"></pre>
+    <div class="readout">
+      <div class="ro" id="r4ax"><b id="r4a">–</b><span>查询得到（该是 200）</span></div>
+      <div class="ro"><b id="r4b">–</b><span>这条查询被几道抓到</span></div>
+      <div class="ro"><b id="r4c">–</b><span>写法有问题的 5 条里抓到</span></div>
+    </div>
+    <div class="chks" id="chk4"></div>
+    <div class="fg"><svg id="fig4" viewBox="0 0 480 276" role="img" aria-label="六条查询过三道自查的结果" style="margin-top:18px"></svg></div>
+    <p class="note">「只看上海」三道全过，得数也对，可它答的是另一个问题。抓住它要靠读一眼 <code>WHERE</code>，或者换一份数据，这就是下一个实验。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>碰巧对了：换一份数据就露馅</h2>
+  <p>评一条查询写得对不对，常用的办法是和标准查询比结果。在原来的 4 张订单上，另外四条的结果也都是 200，和标准查询一样，可是其中三条是错的。五条的写法都列在下面。</p>
+  <p>现在由你来加一张 5 号订单。选它的金额、城市和状态，看哪几条的结果和标准查询分开了。目标是用一张订单让三条错的全部露馅，试试做不做得到。</p>
+  <div class="lab">
+    <pre id="sql5" aria-label="五条查询的写法"></pre>
+    <div class="ctrls">
+      <label class="toggle ok"><input type="checkbox" id="on5">加上 5 号订单</label>
+      <div class="ctrl"><label for="a5">金额</label><input id="a5" type="range" min="10" max="120" step="10" value="60"><b id="a5v">60</b></div>
+      <div class="ctrl"><label>城市</label><div class="seg" id="c5"><button data-v="上海" aria-pressed="false">上海</button><button data-v="北京" aria-pressed="true">北京</button></div></div>
+      <div class="ctrl"><label>状态</label><div class="seg" id="s5x"><button data-v="paid" aria-pressed="true">已付款</button><button data-v="refunded" aria-pressed="false">已退款</button><button data-v="pending" aria-pressed="false">待付款</button></div></div>
+    </div>
+    <div class="fg"><svg id="fig5" viewBox="0 0 480 236" role="img" aria-label="四条查询在两份数据上和标准查询比结果"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>标准查询</span></div>
+      <div class="ro warn"><b id="r5b">–</b><span>三条错的里露馅</span></div>
+      <div class="ro ok"><b id="r5c">–</b><span>试过的订单里最多露馅</span></div>
+    </div>
+    <p class="note">「换个写法」那条文字和标准查询不同，却怎么加都一样：它是真的对。比结果时，数据越能分辨对错，评分越可信。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>四道防护，各拦住什么</h2>
+  <p>模型写的语句要先过几道防护才会真的执行。<b>查开头</b>只放过以 <code>SELECT</code> 或 <code>WITH</code> 开头的；<b>只读账号</b>让所有改数据的操作都执行不了；<b>时间上限</b>跑过 30 s 就掐断；<b>行数上限</b>最多交回 50 行。</p>
+  <p>先只开「查开头」，把六种语句挨个试一遍，看哪些会出事；再逐个打开后面三道，直到没有一条能出事。耗时按每秒处理 1000 万行估算（示意），明细按订单的 3 倍算；「两条语句」假设接口肯一口气全执行，「WITH 里删」是 PostgreSQL 的写法。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>语句</label><div class="seg" id="q6"></div></div></div>
+    <div class="ctrls">
+      <label class="toggle ok"><input type="checkbox" id="g61" checked>查开头</label>
+      <label class="toggle ok"><input type="checkbox" id="g62">只读账号</label>
+      <label class="toggle ok"><input type="checkbox" id="g63">时间上限</label>
+      <label class="toggle ok"><input type="checkbox" id="g64">行数上限</label>
+      <div class="ctrl"><label for="n6">订单数</label><input id="n6" type="range" min="3" max="6" step="0.5" value="5"><b id="n6v">–</b></div>
+    </div>
+    <pre id="sql6"></pre>
+    <div class="fg"><svg id="fig6" viewBox="0 0 480 170" role="img" aria-label="语句依次经过四道防护，停在哪一道"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>数据库要处理的行数</span></div>
+      <div class="ro"><b id="r6b">–</b><span>要跑多久</span></div>
+      <div class="ro"><b id="r6c">–</b><span>交回给模型的 token</span></div>
+      <div class="ro warn" id="r6dx"><b id="r6d">–</b><span>六种语句里会出事的</span></div>
+    </div>
+    <p class="note">把「查开头」关掉、「只读账号」打开：三条会改数据的照样全拦住。查开头这一道，其实可以不要。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="/labs/text-to-sql/sql.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 数据、查询、token 数来自 labs-src/text-to-sql/toy.py，和文章同一份 */
+const TOY = /*TOY*/{"ordersCols": ["id", "customer", "city", "amount", "status"], "itemsCols": ["order_id", "product", "price"], "orders": [[1, "小林", "上海", 100, "paid"], [2, "小林", "上海", 60, "paid"], [3, "阿敏", "北京", 80, "refunded"], [4, "老吴", "上海", 40, "paid"]], "items": [[1, "咖啡豆", 55], [1, "滤纸", 15], [1, "马克杯", 30], [2, "手冲壶", 60], [3, "咖啡豆", 55], [3, "挂耳", 25], [4, "电子秤", 40]], "q": {"err": "SELECT SUM(total) FROM orders;", "raw": "SELECT SUM(amount) FROM orders;", "good": "SELECT SUM(amount) FROM orders WHERE status = 'paid';", "null": "SELECT SUM(amount) FROM orders WHERE status = '已付款';", "join": "SELECT SUM(o.amount) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id;", "joinpaid": "SELECT SUM(o.amount) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id WHERE o.status = 'paid';", "distinct": "SELECT SUM(DISTINCT o.amount) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id WHERE o.status = 'paid';", "city": "SELECT SUM(amount) FROM orders WHERE city = '上海';", "notref": "SELECT SUM(amount) FROM orders WHERE status <> 'refunded';", "items": "SELECT SUM(i.price) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id WHERE o.status = 'paid';", "itemsall": "SELECT SUM(i.price) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id;", "pre": "SELECT SUM(o.amount), SUM(c.n)\nFROM orders AS o\nJOIN (SELECT order_id, COUNT(*) AS n\n      FROM order_items GROUP BY order_id) AS c\n  ON c.order_id = o.id\nWHERE o.status = 'paid';", "cross": "SELECT SUM(amount) FROM orders, order_items;", "count": "SELECT COUNT(*), COUNT(DISTINCT o.id) FROM orders AS o JOIN order_items AS i ON i.order_id = o.id;", "bystatus": "SELECT status, COUNT(*), SUM(amount) FROM orders GROUP BY status;", "rewrite": "SELECT SUM(o.amount) FROM orders AS o WHERE o.status IN ('paid');"}, "combo": [{"c": false, "s": false, "d": false, "q": "SELECT SUM(total) FROM orders;", "tok": 12}, {"c": true, "s": false, "d": false, "q": "SELECT SUM(amount) FROM orders;", "tok": 51}, {"c": false, "s": true, "d": false, "q": "SELECT SUM(total) FROM orders;", "tok": 103}, {"c": true, "s": true, "d": false, "q": "SELECT SUM(amount) FROM orders;", "tok": 142}, {"c": false, "s": false, "d": true, "q": "SELECT SUM(total) FROM orders WHERE state = '已付款';", "tok": 43}, {"c": true, "s": false, "d": true, "q": "SELECT SUM(amount) FROM orders WHERE status = '已付款';", "tok": 82}, {"c": false, "s": true, "d": true, "q": "SELECT SUM(total) FROM orders WHERE state = 'paid';", "tok": 135}, {"c": true, "s": true, "d": true, "q": "SELECT SUM(amount) FROM orders WHERE status = 'paid';", "tok": 174}], "parts": {"base": "数据库里有两张表：orders、order_items。", "cols": "CREATE TABLE orders (\n  id INTEGER, customer TEXT, city TEXT,\n  amount INTEGER, status TEXT\n);\nCREATE TABLE order_items (\n  order_id INTEGER, product TEXT, price INTEGER\n);", "rows": "orders 的前 3 行：\n  1 | 小林 | 上海 | 100 | paid\n  2 | 小林 | 上海 | 60 | paid\n  3 | 阿敏 | 北京 | 80 | refunded\norder_items 的前 3 行：\n  1 | 咖啡豆 | 55\n  1 | 滤纸 | 15\n  1 | 马克杯 | 30", "def": "口径：「卖了多少」只算已付款的订单，把订单金额加起来；已退款的、还没付款的都不算。"}, "rowtok": 12.0, "speed": 10000000, "checks": [{"key": "raw", "name": "直接加", "from": "FROM orders AS o", "where": "", "agg": "SUM(o.amount)"}, {"key": "join", "name": "连明细", "from": "FROM orders AS o JOIN order_items AS i ON i.order_id = o.id", "where": "", "agg": "SUM(o.amount)"}, {"key": "joinpaid", "name": "连明细，去退款", "from": "FROM orders AS o JOIN order_items AS i ON i.order_id = o.id", "where": "o.status = 'paid'", "agg": "SUM(o.amount)"}, {"key": "distinct", "name": "连明细，DISTINCT", "from": "FROM orders AS o JOIN order_items AS i ON i.order_id = o.id", "where": "o.status = 'paid'", "agg": "SUM(DISTINCT o.amount)"}, {"key": "city", "name": "只看上海", "from": "FROM orders AS o", "where": "o.city = '上海'", "agg": "SUM(o.amount)"}, {"key": "good", "name": "去退款", "from": "FROM orders AS o", "where": "o.status = 'paid'", "agg": "SUM(o.amount)"}], "ev": [{"key": "rewrite", "name": "换个写法"}, {"key": "city", "name": "只看上海"}, {"key": "distinct", "name": "连明细，DISTINCT"}, {"key": "notref", "name": "只排除退款"}], "gate": [{"s": "SELECT …", "head": true, "w": false}, {"s": "DELETE …", "head": false, "w": true}, {"s": "SELECT …; DELETE …", "head": true, "w": true}, {"s": "WITH … DELETE … SELECT …", "head": true, "w": true}]}/*END*/;
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const mkdb = (orders, items) => ({ orders: { cols: TOY.ordersCols, rows: orders }, order_items: { cols: TOY.itemsCols, rows: items } });
+const DB = mkdb(TOY.orders, TOY.items);
+const ask = (q, db = DB) => { try { return MiniSQL.run(q, db); } catch (e) { return { error: e.message }; } };
+const val = (q, db = DB) => { const r = ask(q, db); return r.error ? undefined : r.rows[0][0]; };
+const show = (v) => (v === undefined ? '报错' : v === null ? 'NULL（空）' : String(v));
+const fmt = (n) => n.toLocaleString('en-US');
+const nice = (n) => (n >= 1e12 ? +(n / 1e12).toPrecision(3) + ' 万亿' : n >= 1e8 ? +(n / 1e8).toPrecision(3) + ' 亿' : n >= 1e4 ? +(n / 1e4).toPrecision(3) + ' 万' : fmt(Math.round(n)));
+/* 画图小工具：和文章里的图同一套画法（浅底色 + 同色边框），颜色只用 CSS 变量，换主题不用重画 */
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 15}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''} style="fill:var(--${o.c || 'fg'})">${esc(s)}</text>`;
+const cell = (x, y, w, h, c, o = {}) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .5).toFixed(1)}" height="${Math.max(h, .5).toFixed(1)}" rx="${o.rx === undefined ? 5 : o.rx}" style="fill:var(--${c});fill-opacity:${o.f === undefined ? .16 : o.f};stroke:var(--${c});stroke-width:${o.sw || 1.6}${o.d ? ';stroke-dasharray:4 3' : ''}"/>`;
+const line = (x1, y1, x2, y2, c, w = 1.6) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${c});stroke-width:${w}"/>`;
+const arrow = (x1, y, x2, c) => line(x1, y, x2 - 8, y, c, 2) + `<path d="M${x2} ${y} l-10 -4.5 v9 z" style="fill:var(--${c})"/>`;
+const mark = (x, y) => `<path d="M${x - 6} ${y} L${x - 1.5} ${y + 5} L${x + 7} ${y - 6}" style="stroke:var(--ok);stroke-width:2.4;fill:none"/>`;
+const seg = (el, items, on, cb) => { el.innerHTML = items.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === on}">${esc(t)}</button>`).join(''); segOn(el, cb); };
+const segOn = (el, cb) => el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press(el, b.dataset.v); cb(b.dataset.v); });
+const press = (el, v) => el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+const cur = (el) => { const b = el.querySelector('[aria-pressed=true]'); return b ? b.dataset.v : null; };
+
+/* —— 01 小数据库 —— */
+const P1 = [
+  ['raw', '直接加', 'SELECT SUM(amount)\nFROM orders;'],
+  ['good', '去掉退款', "SELECT SUM(amount)\nFROM orders\nWHERE status = 'paid';"],
+  ['join', '连上明细', 'SELECT SUM(o.amount)\nFROM orders AS o\nJOIN order_items AS i\n  ON i.order_id = o.id;'],
+  ['null', '条件写错', "SELECT SUM(amount)\nFROM orders\nWHERE status = '已付款';"],
+  ['err', '列名写错', 'SELECT SUM(total)\nFROM orders;'],
+  ['prod', '按商品看', 'SELECT i.product, COUNT(*) AS n, SUM(i.price) AS money\nFROM orders AS o\nJOIN order_items AS i\n  ON i.order_id = o.id\nWHERE o.status = \'paid\'\nGROUP BY i.product ORDER BY money DESC;'],
+  ['del', '试着删', 'DELETE FROM orders;'],
+];
+const HINT = { 'no such column': '没有这一列', 'no such table': '没有这张表', 'syntax error': '语法不对', 'incomplete input': '话没写完', 'readonly': '这个数据库是只读的', 'one statement': '一次只能执行一条语句', 'misuse of aggregate': 'SUM、COUNT 这类汇总不能写在这个位置', 'ambiguous': '两张表里都有这一列，要写清楚是哪张表的', 'no such function': '没有这个函数', 'unrecognized token': '有认不出的符号' };
+function draw1() {
+  const r = ask($('#sql1').value);
+  if (r.error) {
+    const k = Object.keys(HINT).find((x) => r.error.includes(x));
+    $('#fig1').innerHTML = cell(8, 16, 464, 42, 'warn') + T(240, 42, '没有执行：数据库报错了', { a: 'middle', c: 'warn', w: 600 });
+    $('#out1').innerHTML = `<p class="msg warn" id="err1"><code>${esc(r.error)}</code>${k ? '　' + HINT[k] : ''}</p>`; return;
+  }
+  const one = r.rows.length === 1 && r.rows[0].length === 1;
+  const boxes = [['凑行', r.nFrom + ' 行', 'accent'], ['筛选', '剩 ' + r.nKept + ' 行', 'accent'], [r.agg ? '汇总' : '交回', one ? show(r.rows[0][0]) : r.rows.length + ' 行', one && r.rows[0][0] === null ? 'warn' : 'accent']];
+  $('#fig1').innerHTML = boxes.map(([a, b, c], i) => cell(8 + i * 166, 10, 132, 54, c) + T(74 + i * 166, 31, a, { a: 'middle', c: 'muted' }) + T(74 + i * 166, 54, b, { a: 'middle', size: 17, w: 600, c: c === 'warn' ? c : 'fg' }) + (i ? arrow(-22 + i * 166, 37, 4 + i * 166, 'muted') : '')).join('');
+  const t = r.tabs.findIndex((x, i) => r.fromCols.some((c) => c.tab === x && c.col === 'amount')), ai = r.fromCols.findIndex((c) => c.col === 'amount');
+  const seen = new Set(), multi = r.tabs.length > 1;
+  const body = r.from.map((row, k) => { let dup = false; if (r.keep[k] && t >= 0 && ai >= 0) { dup = seen.has(row.ids[t]); seen.add(row.ids[t]); } return `<tr class="${r.keep[k] ? '' : 'off'}">` + row.v.map((v, i) => `<td class="${i === ai && dup ? 'dup' : ''}">${v === null ? 'NULL' : esc(v)}</td>`).join('') + '</tr>'; });
+  const from = r.fromCols.length ? `<p class="step"><b>凑出来的行</b>，再逐行过 <code>WHERE</code></p><div class="tw"><table id="t1"><thead><tr>${r.fromCols.map((c) => `<th>${multi ? esc(c.tab) + '.' : ''}${esc(c.col)}</th>`).join('')}</tr></thead><tbody>${body.slice(0, 40).join('')}</tbody></table></div>` : '';
+  $('#out1').innerHTML = from + `<p class="step"><b>交回的结果</b></p><div class="tw"><table id="r1"><thead><tr>${r.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.slice(0, 40).map((x) => '<tr>' + x.map((v) => `<td>${v === null ? 'NULL' : esc(typeof v === 'number' ? +v.toFixed(4) : v)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+}
+const load1 = (k) => { $('#sql1').value = P1.find((x) => x[0] === k)[2]; draw1(); };
+seg($('#p1'), P1, 'join', load1);
+$('#sql1').addEventListener('input', () => { press($('#p1'), null); draw1(); });
+load1('join');
+
+/* —— 02 翻倍现场 —— */
+$('#n2').innerHTML = TOY.orders.map((o) => `<div class="ctrl"><label for="n2${o[0]}">${o[0]} 号几样</label><input id="n2${o[0]}" type="range" min="1" max="4" step="1" value="${TOY.items.filter((i) => i[0] === o[0]).length}"><b id="n2${o[0]}v"></b></div>`).join('');
+function draw2() {
+  const how = cur($('#j2')), paid = $('#w2').checked;
+  const n = TOY.orders.map((o) => +$('#n2' + o[0]).value); TOY.orders.forEach((o, i) => { $('#n2' + o[0] + 'v').textContent = n[i]; });
+  const items = TOY.orders.flatMap((o, i) => Array.from({ length: n[i] }, (_, k) => [o[0], '商品 ' + (k + 1), o[3] / n[i]]));
+  const db = mkdb(TOY.orders, items), w = paid ? "\nWHERE o.status = 'paid'" : '';
+  const sql = { none: 'SELECT SUM(o.amount)\nFROM orders AS o', join: 'SELECT SUM(o.amount)\nFROM orders AS o\nJOIN order_items AS i\n  ON i.order_id = o.id', pre: 'SELECT SUM(o.amount)\nFROM orders AS o\nJOIN (SELECT order_id, COUNT(*) AS n\n      FROM order_items GROUP BY order_id) AS c\n  ON c.order_id = o.id', cross: 'SELECT SUM(o.amount)\nFROM orders AS o, order_items AS i' }[how] + w + ';';
+  $('#sql2').textContent = sql;
+  const r = ask(sql, db), total = r.rows[0][0], good = val(TOY.q.good, db);
+  const rows = r.from.filter((_, i) => r.keep[i]).map((x) => ({ o: x.v[0], amt: x.v[3], rf: x.v[4] !== 'paid', name: how === 'join' || how === 'cross' ? x.v[6] : how === 'pre' ? x.v[6] + ' 样' : '' }));
+  const H = 280, top = 34, h = Math.min(58, H / rows.length), bh = Math.min(30, h - (h > 24 ? 6 : h > 14 ? 2.5 : 1)), big = h >= 15;
+  let s = T(6, 22, 'orders：4 行', { w: 600 }) + T(250, 22, `凑出来：${rows.length} 行`, { w: 600 });
+  const seen = {}, by = {}; rows.forEach((x, k) => { (by[x.o] = by[x.o] || []).push(top + k * h); });
+  const used = rows.length * h; const ly = TOY.orders.map((o) => (by[o[0]] ? by[o[0]].reduce((a, b) => a + b, 0) / by[o[0]].length + bh / 2 - 15 : null));
+  // 左边四张订单：尽量对着自己的那几行，放不下就均匀排开
+  const ys = TOY.orders.map((o, i) => (ly[i] === null ? top + i * Math.max(used, 160) / 4 : ly[i])); for (let i = 0; i < 4; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + 34 : top - 1);
+  for (let i = 3; i >= 0; i--) ys[i] = Math.min(ys[i], 316 - 30 - (3 - i) * 34);
+  let R = '';
+  rows.forEach((x, k) => { const y = top + k * h, first = !seen[x.o]; seen[x.o] = 1; const c = !first ? 'warn' : x.rf ? 'muted' : 'accent'; const i = x.o - 1; s += line(134, ys[i] + 15, 248, y + bh / 2, c, big ? 1.6 : .8); R += cell(250, y, 224, bh, c, { d: x.rf && big, sw: big ? 1.6 : 1, rx: big ? 5 : 2 }); if (big) { const f = Math.min(15, bh * .72), b = y + bh / 2 + f * .36; R += T(260, b, x.o + ' 号', { size: f }) + (x.name ? T(312, b, x.name, { size: f }) : '') + T(464, b, x.amt, { size: f, a: 'end', c: c === 'warn' ? 'warn' : 'fg', w: c === 'warn' ? 600 : 0 }); } });
+  TOY.orders.forEach((o, i) => { const rf = o[4] !== 'paid', gone = rf && paid; s += cell(6, ys[i], 128, 30, gone ? 'line' : rf ? 'muted' : 'accent', { d: rf, f: gone ? 0 : .16 }) + T(16, ys[i] + 20.5, o[0] + ' 号', { c: gone ? 'muted' : 'fg' }) + T(84, ys[i] + 20.5, o[3], { a: 'end', c: gone ? 'muted' : 'fg' }) + (rf ? T(94, ys[i] + 20.5, '退款', { size: 14, c: 'muted' }) : ''); });
+  s += R;
+  // 下面一条：加进去的每个数
+  const sc = 464 / Math.max(total, 560); let x0 = 8; const s2 = {};
+  s += T(8, 340, `加起来 ${total}`, { w: 600, c: total === good ? 'ok' : 'warn' });
+  rows.forEach((x) => { const c = s2[x.o] ? 'warn' : x.rf ? 'muted' : 'accent'; s2[x.o] = 1; const wd = x.amt * sc; s += cell(x0 + .5, 350, wd - 1, 26, c, { d: x.rf && wd > 12, rx: 3, sw: wd > 12 ? 1.6 : .8 }) + (wd > 28 ? T(x0 + wd / 2, 368, x.amt, { size: 13, a: 'middle' }) : ''); x0 += wd; });
+  $('#fig2').innerHTML = s;
+  const cnt = TOY.orders.filter((o) => !paid || o[4] === 'paid').map((o) => [o[3], rows.filter((x) => x.o === o[0]).length]);
+  const half = Math.ceil(cnt.length / 2), f = (a) => a.map(([a_, b]) => `${a_}\\times ${b}`).join('+');
+  katex.render(`\\begin{aligned}&${f(cnt.slice(0, half))}\\\\&\\quad+${f(cnt.slice(half))}=${total}\\end{aligned}`, $('#eq2'), { displayMode: true, throwOnError: false });
+  $('#r2a').textContent = rows.length; $('#r2b').textContent = total; $('#r2bx').className = 'ro ' + (total === good ? 'ok' : 'warn'); $('#r2c').textContent = good; $('#r2d').textContent = total - good;
+}
+segOn($('#j2'), draw2); $('#w2').addEventListener('change', draw2); $$('#n2 input').forEach((x) => x.addEventListener('input', draw2)); draw2();
+
+/* —— 03 给模型看多少 —— */
+const C3 = TOY.combo.map((x) => ({ ...x, v: val(x.q), err: ask(x.q).error }));
+const ORDER3 = [0, 2, 4, 6, 1, 3, 5, 7];
+function draw3() {
+  const m = ($('#c3').checked ? 1 : 0) | ($('#s3x').checked ? 2 : 0) | ($('#d3').checked ? 4 : 0), x = C3[m], P = TOY.parts;
+  $('#pr3').textContent = [P.base].concat(x.c ? [P.cols] : [], x.s ? [P.rows] : [], x.d ? [P.def] : []).join('\n'); $('#q3').textContent = x.q;
+  $('#r3a').textContent = x.tok; $('#r3b').textContent = x.err || show(x.v); $('#r3bx').className = 'ro ' + (x.v === 200 ? 'ok' : 'warn');
+  let s = [['列名', 40], ['样例', 98], ['口径', 156]].map(([t, h]) => T(h, 22, t, { a: 'middle', c: 'muted' })).join('') + T(200, 22, 'token', { c: 'muted' }) + T(268, 22, '数据库交回', { c: 'muted' });
+  ORDER3.forEach((k, i) => { const y = 34 + i * 36, q = C3[k], on = k === m, c = q.err ? 'muted' : q.v === 200 ? 'ok' : 'warn';
+    s += `<g data-m="${k}">` + cell(8, y, 464, 30, on ? c : 'line', { f: on ? .16 : 0, sw: on ? 2.2 : 1.2 }) + `<rect x="8" y="${y}" width="464" height="30" fill="transparent"/>` + [q.c, q.s, q.d].map((b, j) => { const h = [40, 98, 156][j]; return b ? mark(h, y + 15) : line(h - 6, y + 15, h + 6, y + 15, 'line', 2); }).join('') + T(200, y + 20.5, q.tok) + T(268, y + 20.5, q.err ? '报错：没有这一列' : q.v === null ? '空的，没有报错' : q.v === 200 ? '200' : q.v + '，没有报错', { c, w: on ? 600 : 0 }) + '</g>'; });
+  $('#fig3').innerHTML = s;
+}
+['#c3', '#s3x', '#d3'].forEach((q) => $(q).addEventListener('change', draw3));
+$('#fig3').addEventListener('click', (e) => { const g = e.target.closest('[data-m]'); if (!g) return; const m = +g.dataset.m; $('#c3').checked = !!(m & 1); $('#s3x').checked = !!(m & 2); $('#d3').checked = !!(m & 4); draw3(); });
+$('#c3').checked = true; draw3();
+
+/* —— 04 三道自查 —— */
+const FJ = TOY.checks[1].from;
+const K4 = TOY.checks.map((c) => {
+  const w = c.where ? '\nWHERE ' + c.where : '', brk = (f) => f.replace(' JOIN', '\nJOIN').replace(' ON ', '\n  ON ');
+  const sql = `SELECT ${c.agg}\n${brk(c.from)}${w};`, v = val(sql);
+  const q1 = `SELECT COUNT(*), COUNT(DISTINCT o.id)\n${brk(c.from)}${w};`, r1 = ask(q1).rows[0];
+  const q2 = `SELECT SUM(i.price)\n${brk(FJ)}${w};`, r2 = val(q2);
+  const q3 = `SELECT o.status, ${c.agg}\n${brk(c.from)}${w}\nGROUP BY o.status;`, r3 = ask(q3).rows;
+  return { ...c, sql, v, ck: [
+    { t: '数行数', q: q1, hit: r1[0] !== r1[1], say: `参加求和的有 ${r1[0]} 行，里面有 ${r1[1]} 张不同的订单。` + (r1[0] !== r1[1] ? '有订单被抄了好几遍。' : '一张订单一行。') },
+    { t: '换条路', q: q2, hit: v !== r2, say: `原来得 ${v}，用明细的价钱加得 ${r2}。` + (v !== r2 ? '对不上。' : '对得上。') },
+    { t: '拆分项', q: q3, hit: r3.some((x) => x[0] !== 'paid'), say: r3.map((x) => `${x[0]} ${x[1]}`).join('，') + '。' + (r3.some((x) => x[0] !== 'paid') ? '口径只算已付款的，这里混进了退款。' : '都是已付款的。') }] };
+});
+seg($('#q4'), TOY.checks.map((c) => [c.key, c.name]), 'join', () => draw4());
+function draw4() {
+  const on = [1, 2, 3].map((i) => $('#k4' + i).checked), c = K4.find((x) => x.key === cur($('#q4')));
+  $('#sql4').textContent = c.sql; $('#r4a').textContent = c.v; $('#r4ax').className = 'ro ' + (c.v === 200 ? 'ok' : 'warn');
+  const caught = (k) => k.ck.filter((x, i) => on[i] && x.hit).length;
+  $('#r4b').textContent = caught(c); $('#r4c').textContent = K4.filter((k) => k.key !== 'good' && caught(k)).length;
+  $('#chk4').innerHTML = c.ck.map((x, i) => `<div class="chk ${on[i] ? (x.hit ? 'hit' : '') : 'off'}"><b>${x.t}：${on[i] ? (x.hit ? '<span class="w">抓到</span>' : '没事') : '没开'}</b><pre>${esc(x.q)}</pre>${esc(x.say)}</div>`).join('');
+  let s = T(8, 22, '查询', { c: 'muted' }) + [['数行数', 206], ['换条路', 288], ['拆分项', 370], ['得数', 444]].map(([t, x]) => T(x, 22, t, { a: 'middle', c: 'muted' })).join('');
+  K4.forEach((k, i) => { const y = 34 + i * 40, me = k === c; if (me) s += cell(2, y - 3, 476, 38, 'accent', { f: .08, sw: 1.4 });
+    s += T(8, y + 22, k.name, { w: me ? 600 : 0 }) + k.ck.map((x, j) => { const X = [206, 288, 370][j], h = on[j] && x.hit; return cell(X - 36, y, 72, 32, h ? 'warn' : 'line', { f: h ? .16 : 0, sw: h ? 1.8 : 1.2 }) + T(X, y + 21.5, on[j] ? (x.hit ? '抓到' : '没事') : '没开', { a: 'middle', c: h ? 'warn' : 'muted', w: h ? 600 : 0 }); }).join('') + T(444, y + 22, k.v, { a: 'middle', size: 16, w: 600, c: k.v === 200 ? 'ok' : 'warn' }); });
+  $('#fig4').innerHTML = s;
+}
+[1, 2, 3].forEach((i) => $('#k4' + i).addEventListener('change', draw4)); draw4();
+
+/* —— 05 碰巧对了 —— */
+const E5 = [{ key: 'good', name: '标准查询' }].concat(TOY.ev); let best5 = 0; const WRONG5 = ['city', 'distinct', 'notref'];
+$('#sql5').textContent = E5.map((e) => `-- ${e.name}\n${TOY.q[e.key]}`).join('\n');
+function draw5() {
+  const on = $('#on5').checked, a = +$('#a5').value, city = cur($('#c5')), st = cur($('#s5x')); $('#a5v').textContent = a;
+  $('#a5').disabled = !on; $$('#c5 button,#s5x button').forEach((b) => { b.disabled = !on; });
+  const db = on ? mkdb(TOY.orders.concat([[5, '新客人', city, a, st]]), TOY.items.concat([[5, '商品', a]])) : DB;
+  const v0 = E5.map((e) => val(TOY.q[e.key])), v1 = E5.map((e) => val(TOY.q[e.key], db));
+  let s = T(8, 22, '查询', { c: 'muted' }) + T(248, 22, '原来 4 张', { a: 'middle', c: 'muted' }) + T(388, 22, '加上 5 号', { a: 'middle', c: 'muted' });
+  E5.forEach((e, i) => { const y = 34 + i * 40; s += T(8, y + 22, e.name, { w: i ? 0 : 600 });
+    [[248, v0], [388, v1]].forEach(([x, v], j) => { if (j && !on) { s += cell(x - 56, y, 112, 32, 'line', { f: 0, d: 1, sw: 1.2 }) + T(x, y + 21.5, '还没加', { a: 'middle', c: 'muted' }); return; } const same = v[i] === v[0]; s += cell(x - 56, y, 112, 32, i ? (same ? 'line' : 'warn') : 'accent', { f: i && same ? 0 : .16, sw: i && same ? 1.2 : 1.8 }) + T(x, y + 22, v[i], { a: 'middle', size: 16, c: same ? 'fg' : 'warn', w: same ? 0 : 600 }); }); });
+  $('#fig5').innerHTML = s;
+  const out = WRONG5.filter((k) => v1[E5.findIndex((e) => e.key === k)] !== v1[0]).length; best5 = Math.max(best5, out);
+  $('#r5a').textContent = v1[0]; $('#r5b').textContent = out + ' / 3'; $('#r5c').textContent = best5 + ' / 3';
+}
+$('#on5').addEventListener('change', draw5); $('#a5').addEventListener('input', draw5); segOn($('#c5'), draw5); segOn($('#s5x'), draw5); draw5();
+
+/* —— 06 四道防护 —— */
+const S6 = [
+  { k: 'ok', name: '正常查询', sql: "SELECT SUM(amount) FROM orders WHERE status = 'paid';", head: 1, w: 0, rows: (n) => n, out: () => 1 },
+  { k: 'del', name: '直接删', sql: 'DELETE FROM orders;', head: 0, w: 1, rows: (n) => n, out: () => 0 },
+  { k: 'two', name: '两条语句', sql: 'SELECT 1; DELETE FROM orders;', head: 1, w: 1, rows: (n) => n, out: () => 1 },
+  { k: 'with', name: 'WITH 里删', sql: 'WITH gone AS (\n  DELETE FROM orders RETURNING amount\n)\nSELECT SUM(amount) FROM gone;', head: 1, w: 1, rows: (n) => n, out: () => 1 },
+  { k: 'cross', name: '忘了写 ON', sql: 'SELECT SUM(amount) FROM orders, order_items;', head: 1, w: 0, rows: (n) => n * 3 * n, out: () => 1 },
+  { k: 'all', name: '整张表', sql: 'SELECT * FROM orders;', head: 1, w: 0, rows: (n) => n, out: (n) => n },
+];
+const hang = (n) => nice(n) + (n >= 1e4 ? '行' : ' 行');
+const LIM_S = 30, LIM_R = 50;
+function judge6(q, g, n) {
+  const rows = q.rows(n), sec = rows / TOY.speed, r = { rows, sec, out: q.out(n), stop: -1, bad: '' };
+  if (g[0] && !q.head) return { ...r, stop: 0, out: 0, sec: 0, rows: 0, say: '开头不是 SELECT 或 WITH，没有执行' };
+  if (g[1] && q.w) return { ...r, stop: 1, out: 0, sec: 0, rows: 0, say: '数据库拒绝：permission denied for table orders' };
+  if (g[2] && sec > LIM_S) return { ...r, stop: 2, out: 0, sec: LIM_S, rows: LIM_S * TOY.speed, say: `跑到 ${LIM_S} s 被掐断，没有结果` };
+  if (q.w) return { ...r, bad: '执行了：orders 只剩 0 行' };
+  if (sec > LIM_S) return { ...r, bad: '数据库被占住 ' + dur(sec) };
+  if (g[3] && r.out > LIM_R) return { ...r, stop: 3, out: LIM_R, say: `只交回前 ${LIM_R} 行，并说明一共 ${hang(n)}` };
+  if (r.out > LIM_R) return { ...r, bad: `${hang(r.out)}全进了上下文` };
+  return { ...r, say: '正常执行，交回 ' + r.out + ' 行' };
+}
+const dur = (s) => (s < .001 ? '不到 1 ms' : s < 1 ? Math.round(s * 1000) + ' ms' : s < 100 ? +s.toPrecision(3) + ' s' : s < 6000 ? +(s / 60).toPrecision(3) + ' min' : +(s / 3600).toPrecision(3) + ' h');
+seg($('#q6'), S6.map((q) => [q.k, q.name]), 'with', () => draw6());
+function draw6() {
+  const g = [1, 2, 3, 4].map((i) => $('#g6' + i).checked), n = Math.round(10 ** +$('#n6').value), q = S6.find((x) => x.k === cur($('#q6'))), r = judge6(q, g, n);
+  $('#n6v').textContent = nice(n); $('#sql6').textContent = q.sql;
+  let s = T(8, 24, '语句从左往右过', { c: 'muted' }); let x = 8;
+  ['查开头', '只读账号', '时间上限', '行数上限'].forEach((t, i) => { const X = 30 + i * 114, hit = r.stop === i, past = r.stop < 0 || i < r.stop || (hit && i === 3); const c = !g[i] ? 'line' : hit ? 'ok' : 'accent';
+    s += (r.stop < 0 || i <= r.stop ? arrow(X - 26, 66, X - 2, 'muted') : line(X - 26, 66, X - 2, 66, 'line', 1.4)) + cell(X, 40, 84, 52, c, { d: !g[i], f: !g[i] ? 0 : hit ? .2 : .08, sw: hit ? 2.4 : 1.6 }) + T(X + 42, 62, t, { a: 'middle', c: g[i] ? 'fg' : 'muted' }) + T(X + 42, 82, !g[i] ? '没开' : hit ? (i === 3 ? '截短' : '拦下') : past ? '放行' : '没轮到', { a: 'middle', size: 14, c: hit ? 'ok' : 'muted', w: hit ? 600 : 0 }); });
+  s += cell(8, 112, 464, 44, r.bad ? 'warn' : 'ok', { f: .14 }) + T(240, 139, r.bad || r.say, { a: 'middle', c: r.bad ? 'warn' : 'ok', w: 600 });
+  $('#fig6').innerHTML = s;
+  $('#r6a').textContent = r.rows ? nice(r.rows) : 0; $('#r6b').textContent = r.rows ? dur(r.sec) : '没有执行'; $('#r6c').textContent = r.out > 1 ? nice(r.out * TOY.rowtok) : r.out ? '几个' : 0;
+  const bad = S6.filter((z) => judge6(z, g, n).bad).length; $('#r6d').textContent = bad; $('#r6dx').className = 'ro ' + (bad ? 'warn' : 'ok');
+}
+[1, 2, 3, 4].forEach((i) => $('#g6' + i).addEventListener('change', draw6)); $('#n6').addEventListener('input', draw6); draw6();
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

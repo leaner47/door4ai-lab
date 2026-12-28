@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>策略梯度实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.rows{display:grid;gap:8px;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:8px 12px;font-size:14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.row .nm{width:24px;font-weight:600;text-align:right}
+.row input[type=range]{flex:0 1 170px;min-width:90px}
+.row .v{width:38px}
+.row .pv{width:64px;color:var(--muted)}
+.btn[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.dash{height:0;border-top:3px dashed var(--accent);border-radius:0}
+.lab svg+svg{margin-top:12px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">策略梯度 · 基准线 · 比值 · 裁剪</div>
+  <h1>策略梯度实验室</h1>
+  <p class="lede">模型只知道自己写的回答得了几分。同一道「17 × 3」，看它怎么从一次次抽样里估出该往哪边改，又怎么少晃一点、别走太远。抽样和更新都在页面里真实计算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>抽回答，估梯度</h2>
+  <p>「17 × 3 等于多少？」有四种答案，每种有一个分数 \(z\)，过 softmax 变成概率 \(p\)。只有 51 得 1 分。平均奖励是 \(R = \sum_k p_k r_k\)，它对四个分数的<b>真实梯度</b>可以直接算出来，画成蓝色。</p>
+  <p>假装我们不会算，只会抽：按概率抽一个答案 \(k\)，得分 \(r_k\)，投一票。一票有四个数，每个分数一个（\(y_{k,j}\) 在 \(k = j\) 时为 1，否则为 0）：</p>
+  <div class="eq">\[ r_k\,(y_{k,j} - p_j) \]</div>
+  <p>把所有票平均，就是<b>估计</b>，画成橙色。先点「抽 1 个」几次，看橙色怎么乱跳；再点「抽 1000 个」，看它怎么贴上蓝色。也可以拖分数，或者改哪些答案算对，改完重新抽。</p>
+  <div class="lab">
+    <div class="rows" id="rows1"></div>
+    <div class="ctrls">
+      <button class="btn" data-n1="1">抽 1 个</button>
+      <button class="btn" data-n1="10">抽 10 个</button>
+      <button class="btn" data-n1="100">抽 100 个</button>
+      <button class="btn" data-n1="1000">抽 1000 个</button>
+      <button class="btn" id="reset1">重置</button>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 250" role="img" aria-label="四个分数的真实梯度与抽样估计"></svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>真实梯度</span><span><i style="background:var(--warn)"></i>抽样估计</span></div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">0</b><span>抽了几个</span></div>
+      <div class="ro"><b id="r1b">–</b><span>最近抽到</span></div>
+      <div class="ro"><b id="r1c">–</b><span>真实的平均奖励 \(R\)</span></div>
+      <div class="ro warn"><b id="r1d">–</b><span>四格里最大的误差</span></div>
+    </div>
+    <p class="note">起点的真实梯度是 (0.2275, −0.1003, −0.0821, −0.0451)，和文章第一步一样。抽到错的得 0 分，票是四个 0，橙色只会缩短一点；抽到 51 才会一下子变长。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>基准线：平均不动，晃动变小</h2>
+  <p>从每个得分里减去同一个数 \(b\)，票变成 \((r_k - b)(y_{k,j} - p_j)\)。只看 51 那一格，一票只有两种取值：抽到 51（机会 35%）是 \((r - b) \times 0.65\)，抽到别的（机会 65%）是 \((r - b) \times (-0.35)\)。</p>
+  <p>上面的图把这两种取值画成两个圆，面积是机会，蓝线是它们的平均。下面的图是方差随 \(b\) 的变化。拖 \(b\)，先看蓝线动不动，再看两个圆离得多远。点「抽 1000 票」，用真的抽样对一遍。</p>
+  <p>然后把奖励换成 10 / 11：答错得 10 分，答对得 11 分，好坏没变，只是零点挪了，和文章第五步一样。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>答错 / 答对得几分</label><div class="seg" id="c2"><button data-c="0" aria-pressed="true">0 / 1</button><button data-c="10" aria-pressed="false">10 / 11</button></div></div>
+      <div class="ctrl"><label for="b2">基准线 \(b\)</label><input id="b2" type="range" min="0" max="1" step="0.01" value="0"><b id="b2v">0.00</b></div>
+      <button class="btn" id="avg2">设成平均奖励</button>
+      <button class="btn" id="draw2">抽 1000 票</button>
+    </div>
+    <svg id="fig2a" viewBox="0 0 800 150" role="img" aria-label="51 那一格的一票的两种取值与平均"></svg>
+    <svg id="fig2b" viewBox="0 0 800 240" role="img" aria-label="一票的方差随基准线变化"></svg>
+    <div class="legend"><span><i style="background:var(--fg)"></i>四格方差合计</span><span><i class="dash" style="border-color:var(--ok)"></i>51 那格的方差</span></div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>一票的平均（算出来的）</span></div>
+      <div class="ro"><b id="r2b">–</b><span>51 那格的方差（算出来的）</span></div>
+      <div class="ro"><b id="r2c">–</b><span>四格方差合计（算出来的）</span></div>
+      <div class="ro warn"><b id="r2d">–</b><span>1000 票的平均</span></div>
+      <div class="ro warn"><b id="r2e">–</b><span>1000 票的方差</span></div>
+    </div>
+    <p class="note">奖励 0 / 1 时，51 那格的方差从 \(b = 0\) 的 0.0961 降到 \(b = 0.35\) 的 0.0205，到 0.65 是 0，但那时四格合计反而比不减还大。换成 10 / 11，\(b = 0\) 时两种票是 7.15 和 −3.5，51 那格的方差涨到 25.8（开平方就是文章里的 5.1）；曲线的形状没变，只是跟着往右挪了 10，\(b = 10.35\) 时方差又回到 0.0205。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>同一批回答，反复走 k 步</h2>
+  <p>抽一组 4 个回答，按 GRPO 算优势（减同组平均，除以标准差），然后不再抽新的，拿这一组走很多步。每个回答的票要乘上比值 \(\rho = p / p_{\text{旧}}\)：现在写出它的概率，除以抽它时的概率。</p>
+  <p>上面的图有三条线。蓝实线：「17 × 3」真实的平均奖励。橙线：拿旧回答估出来的平均奖励，也就是 \(\rho\) 乘得分再平均。蓝虚线：另一道没被抽到的题「7 × 3」（正确答案 21）的平均奖励；这里假设两道题共用参数，「17 × 3」的分数每变 1，它的同一个分数跟着变 0.5。</p>
+  <p>下面的图是每个回答的比值，浅色带是裁剪划的范围。先不开裁剪，拖步数看三条线怎么分开；再打开裁剪，看线在哪里停住。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="on3">裁剪</label>
+      <div class="ctrl"><label for="k3">步数 \(k\)</label><input id="k3" type="range" min="0" max="30" step="1" value="10"><b id="k3v">10</b></div>
+      <div class="ctrl"><label for="eta3">学习率 \(\eta\)</label><input id="eta3" type="range" min="0.1" max="2" step="0.1" value="1"><b id="eta3v">1.0</b></div>
+      <div class="ctrl"><label for="eps3">裁剪宽度 \(\varepsilon\)</label><input id="eps3" type="range" min="0.05" max="1" step="0.05" value="0.2"><b id="eps3v">0.20</b></div>
+      <button class="btn" id="new3">换一组回答</button>
+      <button class="btn" id="reset3">回到 51、41、51、54</button>
+    </div>
+    <p class="sum" id="g3" style="margin-top:0"></p>
+    <svg id="fig3a" viewBox="0 0 800 260" role="img" aria-label="两道题的真实平均奖励与用旧回答估出的平均奖励随步数变化"></svg>
+    <svg id="fig3b" viewBox="0 0 800 220" role="img" aria-label="各个回答的新旧概率比值随步数变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>17 × 3 真实平均奖励</span></div>
+      <div class="ro warn"><b id="r3b">–</b><span>旧回答估出来的</span></div>
+      <div class="ro"><b id="r3c">–</b><span>7 × 3 真实平均奖励</span></div>
+      <div class="ro"><b id="r3d">–</b><span>这一步还在投票的回答</span></div>
+    </div>
+    <p class="note">不裁剪、学习率 1：第 3 步估计值就到 1.150，超过满分；第 10 步「7 × 3」从 0.599 掉到 0.424。打开裁剪，第 1 步之后四个回答全部出界，后面一动不动。把学习率调到 0.3 再看下面的图：51 的比值过了 1.2 还会再涨一步，因为 41 和 54 还没到 0.8，还在被压低。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>裁剪折线：哪一段不再推</h2>
+  <p>只看一个回答。它的比值是 \(\rho\)，优势是 \(A\)，裁剪之后的目标是两个数里小的那个：</p>
+  <div class="eq">\[ \min\big(\rho A,\ \operatorname{clip}(\rho)\,A\big) \]</div>
+  <p>虚线是不裁剪的 \(\rho A\)，粗线是裁剪之后的。<b>斜率</b>决定这个回答还推不推：斜率是正的，把概率往上推；负的，往下压；0，停手。拖比值，看点走到哪一段。下面几个按钮是文章里出现过的情形。</p>
+  <p>最后关掉「取小的」，只剩夹住比值这一步，再看「好回答掉到 0.7」那种情形。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><div class="seg" id="pre4"></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="rho4">比值 \(\rho\)</label><input id="rho4" type="range" min="0" max="2.5" step="0.01" value="1"><b id="rho4v">1.00</b></div>
+      <div class="ctrl"><label for="A4">优势 \(A\)</label><input id="A4" type="range" min="-2" max="2" step="0.1" value="1"><b id="A4v">1.0</b></div>
+      <div class="ctrl"><label for="eps4">裁剪宽度 \(\varepsilon\)</label><input id="eps4" type="range" min="0.05" max="0.8" step="0.05" value="0.2"><b id="eps4v">0.20</b></div>
+      <label class="toggle"><input type="checkbox" id="min4" checked>取小的（min）</label>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 306" role="img" aria-label="裁剪目标随比值变化的折线"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>不裁剪 \(\rho A\)</span></div>
+      <div class="ro"><b id="r4b">–</b><span>夹住之后 \(\operatorname{clip}(\rho) A\)</span></div>
+      <div class="ro ok"><b id="r4c">–</b><span>目标</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>斜率</span></div>
+      <div class="ro"><b id="r4e">–</b><span>这个回答现在</span></div>
+    </div>
+    <p class="note">好回答涨过 1.2 就停，差回答降过 0.8 就停；走反了的（好回答掉下去、差回答涨上来）斜率一直在。关掉「取小的」，走反了的也会停手，没人把它拉回来。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>四种做法，各训 200 步</h2>
+  <p>都从同一个起点（答对的概率 0.350）出发，每一步都抽同样多的新回答，区别只在怎么用：</p>
+  <ul>
+    <li><b>朴素策略梯度</b>：得分直接当优势，每批走一步。</li>
+    <li><b>加基准线</b>：减去价值 \(V\)。\(V\) 从第一批的平均分开始，每批往这一批的平均分挪 0.1。每批走一步。</li>
+    <li><b>PPO</b>：同样减 \(V\)，同一批走 \(K\) 小步，乘比值，裁剪在 0.8 到 1.2。</li>
+    <li><b>GRPO</b>：减同组平均、除以标准差，其余和 PPO 一样。</li>
+  </ul>
+  <p>每种做法换不同的随机数跑 60 遍。细橙线是其中 20 遍，粗蓝线是 60 遍的平均。默认的奖励是 10 / 11，也就是文章第五步里零点挪走的情形；看完再换成 0 / 1 对比。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>答错 / 答对得几分</label><div class="seg" id="c5"><button data-c="0" aria-pressed="false">0 / 1</button><button data-c="10" aria-pressed="true">10 / 11</button></div></div>
+      <div class="ctrl"><label for="G5">每批回答数 \(G\)</label><input id="G5" type="range" min="2" max="16" step="1" value="4"><b id="G5v">4</b></div>
+      <div class="ctrl"><label for="eta5">学习率 \(\eta\)</label><input id="eta5" type="range" min="0.05" max="0.5" step="0.05" value="0.2"><b id="eta5v">0.20</b></div>
+      <div class="ctrl"><label for="K5">同一批走几步 \(K\)</label><input id="K5" type="range" min="1" max="8" step="1" value="4"><b id="K5v">4</b></div>
+      <button class="btn" id="seed5">换一批随机数</button>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 400" role="img" aria-label="四种做法训练 200 步，答对概率的变化"></svg>
+    <div class="tw"><table><thead><tr><th>做法</th><th>第 20 步</th><th>第 200 步</th><th>60 遍里，第 200 步仍低于 10% 的</th></tr></thead><tbody id="t5"></tbody></table></div>
+    <p class="note">奖励 10 / 11 时，朴素做法的细线到处乱走：抽到什么都使劲往上推，有不少遍早早把概率几乎全押在一个错答案上，很难再抽到 51，到第 200 步也没拐回来（最后一列）。其余三种和 0 / 1 时一样，零点挪到哪都不受影响。PPO 和 GRPO 前 20 步更快，因为同一批回答用了 \(K\) 次；把 \(K\) 拖到 1，PPO 就和「加基准线」重合。换成 0 / 1，朴素做法其实也不差：抽错了得 0 分，只是白抽，不会推错。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const num = (v, d = 3) => { const s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? '−' : '') + s; };
+const sgn = (v, d = 4) => (v > 0 && +v.toFixed(d) !== 0 ? '+' : '') + num(v, d);
+const softmax = (z) => { const m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = (p, u) => { let k = 0; while (k < p.length - 1 && u >= p[k]) { u -= p[k]; k++; } return k; };
+/* 文字可以是字符串，也可以是 [[片段, 'i'], …]，'i' 为斜体变量 */
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 15}" text-anchor="${o.anchor || 'start'}" fill="${o.fill || css('--fg')}"${o.weight ? ` font-weight="${o.weight}"` : ''}>${typeof s === 'string' ? esc(s) : s.map(([a, k]) => k === 'i' ? `<tspan font-style="italic">${esc(a)}</tspan>` : esc(a)).join('')}</text>`;
+const LN = (x1, y1, x2, y2, c, w = 1.5, dash = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const PL = (pts, c, w = 2.5, dash = '', op = 1) => `<polyline points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}${op < 1 ? ` opacity="${op}"` : ''}/>`;
+const CI = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const RC = (x, y, w, h, c, rx = 3) => `<rect x="${x}" y="${y}" width="${Math.max(w, 1)}" height="${Math.max(h, 0.5)}" rx="${rx}" fill="${c}"/>`;
+/* 画布宽度跟着容器走：手机上用窄的布局，字号保持可读 */
+const vw = (id) => { const lab = document.getElementById(id).closest('.lab'); return Math.max(300, Math.min(800, lab ? lab.clientWidth - 36 : 800)); };
+
+/* 与文章同一组数，由 labs-src/policy-gradient-ppo/toy.py 写入 */
+const TOY = /*TOY*/{"ans": ["51", "41", "54", "21"], "z0": [0.4, 0.2, 0.0, -0.6], "r": [1.0, 0.0, 0.0, 0.0], "group": [0, 1, 0, 2], "adv": [1.0, -1.0, 1.0, -1.0], "c7": [0.0, 0.0, 0.0, 1.5], "share": 0.5}/*END*/;
+const ANS = TOY.ans, P0 = softmax(TOY.z0);
+
+/* 右侧标签互相错开：先往下让，再从底部往上收 */
+const spread = (a, maxY, gap = 18) => { a.sort((p, q) => p.y - q.y); for (let i = 1; i < a.length; i++) a[i].y = Math.max(a[i].y, a[i - 1].y + gap); for (let i = a.length - 1, m = maxY; i >= 0; i--, m -= gap) a[i].y = Math.min(a[i].y, m); return a; };
+
+/* ———— 01 抽样估梯度 ———— */
+const s1 = { z: TOY.z0.slice(), r: TOY.r.slice(), n: [0, 0, 0, 0], last: null, rand: rng(3) };
+const trueGrad = (p, r) => p.map((pj, j) => p.reduce((a, pk, k) => a + pk * r[k] * ((k === j ? 1 : 0) - pj), 0));
+const estGrad = (p, r, n) => { const N = n.reduce((a, b) => a + b, 0); return p.map((pj, j) => N ? n.reduce((a, c, k) => a + c * r[k] * ((k === j ? 1 : 0) - pj), 0) / N : 0); };
+$('#rows1').innerHTML = ANS.map((a, i) => `<div class="row"><span class="nm">${a}</span><input type="range" min="-2" max="2" step="0.1" data-z="${i}" aria-label="${a} 的分数"><b class="v" id="z1_${i}"></b><span class="pv" id="p1_${i}"></span><button class="btn" data-r="${i}"></button></div>`).join('');
+function draw1() {
+  const p = softmax(s1.z), N = s1.n.reduce((a, b) => a + b, 0), g = trueGrad(p, s1.r), e = estGrad(p, s1.r, s1.n);
+  ANS.forEach((a, i) => {
+    $(`[data-z="${i}"]`).value = s1.z[i]; $(`#z1_${i}`).textContent = num(s1.z[i], 1);
+    $(`#p1_${i}`).innerHTML = katex.renderToString(`p=${p[i].toFixed(3)}`);
+    const b = $(`[data-r="${i}"]`); b.textContent = s1.r[i] ? '得 1 分' : '得 0 分'; b.setAttribute('aria-pressed', !!s1.r[i]);
+  });
+  const W = vw('fig1'), narrow = W < 600, H = 20 + 4 * 56, cx = W * (narrow ? .5 : .46), full = W * (narrow ? .21 : .36);
+  const mx = Math.max(.12, ...g.map(Math.abs), ...e.map(Math.abs));
+  $('#fig1').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = LN(cx, 8, cx, H - 8, css('--muted'), 1.2);
+  ANS.forEach((a, j) => {
+    const y = 14 + j * 56; s += T(26, y + 26, a, { anchor: 'end', size: 16, fill: s1.r[j] ? css('--ok') : css('--fg'), weight: s1.r[j] ? 600 : null });
+    [[g[j], css('--accent'), 0], [e[j], css('--warn'), 22]].forEach(([v, c, dy], q) => {
+      if (q && !N) return; const w = full * Math.abs(v) / mx;
+      s += RC(v >= 0 ? cx : cx - w, y + dy, w, 18, c) + T(v >= 0 ? cx + w + 6 : cx - w - 6, y + dy + 14, sgn(v), { anchor: v >= 0 ? 'start' : 'end', size: 14, fill: c });
+    });
+  });
+  $('#fig1').innerHTML = s;
+  $('#r1a').textContent = N; $('#r1b').textContent = s1.last === null ? '–' : ANS[s1.last];
+  $('#r1c').textContent = p.reduce((a, v, k) => a + v * s1.r[k], 0).toFixed(3);
+  $('#r1d').textContent = N ? Math.max(...g.map((v, j) => Math.abs(v - e[j]))).toFixed(4) : '–';
+}
+const clear1 = () => { s1.n = [0, 0, 0, 0]; s1.last = null; };
+document.querySelectorAll('[data-n1]').forEach(b => b.onclick = () => { const p = softmax(s1.z); for (let i = 0; i < +b.dataset.n1; i++) { const k = pick(p, s1.rand()); s1.n[k]++; s1.last = k; } draw1(); });
+document.querySelectorAll('[data-z]').forEach(el => el.addEventListener('input', () => { s1.z[+el.dataset.z] = +el.value; clear1(); draw1(); }));
+document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const i = +b.dataset.r; s1.r[i] = s1.r[i] ? 0 : 1; clear1(); draw1(); });
+$('#reset1').onclick = () => { s1.z = TOY.z0.slice(); s1.r = TOY.r.slice(); s1.rand = rng(3); clear1(); draw1(); };
+
+/* ———— 02 基准线 ———— */
+const s2 = { c: 0, emp: null, rand: rng(8) };
+const cell = (j, b, c) => { const v = ANS.map((_, k) => (TOY.r[k] + c - b) * ((k === j ? 1 : 0) - P0[j])), m = v.reduce((a, x, k) => a + P0[k] * x, 0); return { m, v: v.reduce((a, x, k) => a + P0[k] * (x - m) ** 2, 0), vals: v }; };
+const total = (b, c) => [0, 1, 2, 3].reduce((a, j) => a + cell(j, b, c).v, 0);
+function draw2() {
+  const b = +$('#b2').value, c = s2.c, q = cell(0, b, c); $('#b2v').textContent = b.toFixed(2);
+  const W = vw('fig2a'), narrow = W < 600, rmax = narrow ? 18 : 24;
+  $('#fig2a').setAttribute('viewBox', `0 0 ${W} 150`); $('#fig2b').setAttribute('viewBox', `0 0 ${W} 240`);
+  const lo = -.35 * c - .04 * (1 + c), hi = .65 * (1 + c) + .04 * (1 + c), sx = (v) => 30 + (W - 60) * (v - lo) / (hi - lo), y = 78;
+  let s = LN(10, y, W - 10, y, css('--muted'), 1.2);
+  const xw = sx(q.vals[1]), xr = sx(q.vals[0]), cl = (x, w) => Math.min(Math.max(x, w), W - w), near = Math.abs(cl(xw, 62) - cl(xr, 62)) < 136;
+  s += CI(xw, y, rmax * Math.sqrt(1 - P0[0]), css('--line')) + CI(xr, y, rmax * Math.sqrt(P0[0]), css('--ok'));
+  s += LN(sx(q.m), y - 34, sx(q.m), y + 34, css('--accent'), 2.5);
+  s += T(cl(xw, 62), near ? 18 : 40, `抽到别的：${num(q.vals[1], 4)}`, { anchor: 'middle', size: 14, fill: css('--muted') });
+  s += T(cl(xr, 62), 40, `抽到 51：${num(q.vals[0], 4)}`, { anchor: 'middle', size: 14, fill: css('--ok') });
+  s += T(cl(sx(q.m), 52), 132, `平均 ${num(q.m, 4)}`, { anchor: 'middle', size: 15, fill: css('--accent') });
+  $('#fig2a').innerHTML = s;
+  const X0 = 48, X1 = W - 16, Y0 = 196, Y1 = 36, bm = 1 + c, mx = Math.max(total(0, c), total(bm, c)) * 1.04;
+  const px = (v) => X0 + (X1 - X0) * v / bm, py = (v) => Y0 - (Y0 - Y1) * v / mx, xs = Array.from({ length: 121 }, (_, i) => bm * i / 120);
+  let t = LN(X0, Y0, X1, Y0, css('--line')) + LN(X0, Y0, X0, Y1 - 6, css('--line'));
+  t += PL(xs.map(v => [px(v), py(total(v, c))]), css('--fg'), 2.5) + PL(xs.map(v => [px(v), py(cell(0, v, c).v)]), css('--ok'), 2, '6 4');
+  t += LN(px(b), Y0, px(b), py(total(b, c)), css('--warn'), 1.4, '4 4') + CI(px(b), py(total(b, c)), 6, css('--warn')) + CI(px(b), py(q.v), 5, css('--ok'));
+  t += T(X0 + 8, 20, '一票的方差', { size: 14, fill: css('--muted') });
+  [0, bm / 2, bm].forEach((v, i) => { t += T(px(v), Y0 + 18, String(v), { size: 13, anchor: i === 2 ? 'end' : 'middle', fill: css('--muted') }); });
+  [0, mx / 1.04].forEach(v => { t += T(X0 - 10, py(v) + 5, v ? v.toFixed(v > 9 ? 0 : 2) : '0', { size: 13, anchor: 'end', fill: css('--muted') }); });
+  t += T(X1, Y0 + 38, [['基准线 ', ''], ['b', 'i']], { size: 14, anchor: 'end', fill: css('--muted') });
+  $('#fig2b').innerHTML = t;
+  $('#r2a').textContent = num(q.m, 4); $('#r2b').textContent = q.v.toFixed(4); $('#r2c').textContent = total(b, c).toFixed(3);
+  $('#r2d').textContent = s2.emp ? num(s2.emp.m, 4) : '–'; $('#r2e').textContent = s2.emp ? s2.emp.v.toFixed(4) : '–';
+}
+$('#b2').addEventListener('input', () => { s2.emp = null; draw2(); });
+$('#c2').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; s2.c = +x.dataset.c; s2.emp = null; [...$('#c2').children].forEach(y => y.setAttribute('aria-pressed', y === x)); $('#b2').max = 1 + s2.c; $('#b2').value = 0; draw2(); });
+$('#avg2').onclick = () => { $('#b2').value = (P0[0] + s2.c).toFixed(2); s2.emp = null; draw2(); };
+$('#draw2').onclick = () => { const q = cell(0, +$('#b2').value, s2.c), v = Array.from({ length: 1000 }, () => q.vals[pick(P0, s2.rand())]), m = v.reduce((a, x) => a + x, 0) / 1000; s2.emp = { m, v: v.reduce((a, x) => a + (x - m) ** 2, 0) / 1000 }; draw2(); };
+
+/* ———— 03 同一批走 k 步 ———— */
+const s3 = { g: TOY.group.slice(), rand: rng(21) };
+function advGroup(ys, c = 0) { const r = ys.map(k => TOY.r[k] + c), m = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, v) => a + (v - m) ** 2, 0) / r.length); return r.map(v => sd > 1e-9 ? (v - m) / sd : 0); }
+/* 一个回答还有没有斜率：过头了（好回答涨过上限、差回答降过下限）就没有 */
+const active = (rho, A, eps) => A !== 0 && (eps === null || !((A > 0 && rho > 1 + eps) || (A < 0 && rho < 1 - eps)));
+function innerStep(z, old, ys, A, eta, eps) { const p = softmax(z), g = z.map(() => 0); ys.forEach((k, i) => { const rho = p[k] / old[k]; if (!active(rho, A[i], eps)) return; for (let j = 0; j < 4; j++) g[j] += A[i] * rho * ((k === j ? 1 : 0) - p[j]) / ys.length; }); return z.map((v, j) => v + eta * g[j]); }
+function walk(ys, eta, eps, K) {
+  const A = advGroup(ys); let z = TOY.z0.slice(); const out = [];
+  for (let t = 0; t <= K; t++) {
+    const p = softmax(z), rho = p.map((v, k) => v / P0[k]), q = softmax(TOY.c7.map((v, k) => v + TOY.share * (z[k] - TOY.z0[k])));
+    out.push({ p, rho, q, est: ys.reduce((a, k) => a + rho[k] * TOY.r[k], 0) / ys.length, act: ys.filter((k, i) => active(rho[k], A[i], eps)).length });
+    z = innerStep(z, P0, ys, A, eta, eps);
+  }
+  return out;
+}
+function draw3() {
+  const k = +$('#k3').value, eta = +$('#eta3').value, e0 = +$('#eps3').value, on = $('#on3').checked, eps = on ? e0 : null;
+  $('#k3v').textContent = k; $('#eta3v').textContent = eta.toFixed(1); $('#eps3v').textContent = e0.toFixed(2);
+  const A = advGroup(s3.g), w = walk(s3.g, eta, eps, 30), flat = A.every(a => a === 0);
+  $('#g3').textContent = '这一组：' + s3.g.map((y, i) => `${ANS[y]}（优势 ${sgn(A[i], 2)}）`).join('、') + (flat ? '。全对或全错，优势都是 0，一步也不会动，再换一组。' : '');
+  const W = vw('fig3a'), narrow = W < 600, X0 = 40, X1 = W - (narrow ? 12 : 150), px = (t) => X0 + (X1 - X0) * t / 30;
+  const mx = Math.max(1.1, ...w.map(o => o.est)) * 1.04, Y0 = 214, Y1 = 34, py = (v) => Y0 - (Y0 - Y1) * v / mx;
+  $('#fig3a').setAttribute('viewBox', `0 0 ${W} ${narrow ? 316 : 260}`); $('#fig3b').setAttribute('viewBox', `0 0 ${W} ${narrow ? 246 : 220}`);
+  let s = LN(X0, Y0, X1, Y0, css('--line')) + LN(X0, Y0, X0, Y1 - 6, css('--line')) + LN(X0, py(1), X1, py(1), css('--muted'), 1.2, '4 4');
+  s += T(px(29.5), py(1) - 7, '满分 1', { size: 13, anchor: 'end', fill: css('--muted') });
+  [0, .5, 1].forEach(v => { s += T(X0 - 6, py(v) + 5, String(v), { size: 13, anchor: 'end', fill: css('--muted') }); });
+  s += LN(px(k), Y0, px(k), Y1 - 4, css('--muted'), 1, '2 4');
+  const L = [['est', '旧回答估出来的', '--warn', '', o => o.est], ['p', '17 × 3 真实', '--accent', '', o => o.p[0]], ['q', '7 × 3 真实', '--accent', '6 4', o => o.q[3]]];
+  L.forEach(([, , c, d, f]) => { s += PL(w.map((o, t) => [px(t), py(f(o))]), css(c), 2.5, d) + CI(px(k), py(f(w[k])), 5, css(c)); });
+  if (narrow) L.forEach(([, n, c, d, f], i) => { s += LN(X0, 262 + i * 20, X0 + 24, 262 + i * 20, css(c), 2.5, d) + T(X0 + 32, 267 + i * 20, `${n}：${f(w[k]).toFixed(3)}`, { size: 14, fill: css(c) }); });
+  else spread(L.map(([, n, c, , f]) => ({ n, c, y: py(f(w[30])) + 5 })), Y0 + 4).forEach(o => { s += T(X1 + 10, o.y, o.n, { size: 14, fill: css(o.c) }); });
+  [0, 10, 20, 30].forEach(t => { s += T(px(t), Y0 + 18, String(t), { size: 13, anchor: 'middle', fill: css('--muted') }); });
+  s += T(X0 + 6, 18, '平均奖励', { size: 14, fill: css('--muted') }) + T(X1, Y0 + 36, '同一组用了几步', { size: 14, anchor: 'end', fill: css('--muted') });
+  $('#fig3a').innerHTML = s;
+  const uniq = [...new Set(s3.g)], rm = Math.max(1.6, ...uniq.map(y => Math.max(...w.map(o => o.rho[y])))) * 1.05, B0 = 176, B1 = 30, ry = (v) => B0 - (B0 - B1) * v / rm;
+  let t = RC(X0, ry(1 + e0), X1 - X0, ry(Math.max(0, 1 - e0)) - ry(1 + e0), css('--accent-soft'), 0).replace('/>', ` opacity="${on ? 1 : .35}"/>`);
+  t += LN(X0, B0, X1, B0, css('--line')) + LN(X0, B0, X0, B1 - 6, css('--line')) + LN(X0, ry(1), X1, ry(1), css('--muted'), 1, '4 4');
+  const RC3 = ['--ok', '--warn', '--fg', '--muted'], lab = spread(uniq.map(k => ({ k, y: ry(w[30].rho[k]) + 5 })), B0 + 4);
+  uniq.forEach(y => { t += PL(w.map((o, i) => [px(i), ry(o.rho[y])]), css(RC3[y]), 2.5, y > 1 ? '7 5' : '') + CI(px(k), ry(w[k].rho[y]), 4.5, css(RC3[y])); });
+  if (narrow) lab.forEach((o, i) => { const x = X0 + i * Math.min(88, (W - X0) / lab.length); t += T(x, 236, `${ANS[o.k]}：${w[k].rho[o.k].toFixed(3)}`, { size: 14, fill: css(RC3[o.k]) }); });
+  else lab.forEach(o => { t += T(X1 + 10, o.y, `${ANS[o.k]}：${w[k].rho[o.k].toFixed(3)}`, { size: 14, fill: css(RC3[o.k]) }); });
+  [0, 1, 2].filter(v => v < rm).forEach(v => { t += T(X0 - 6, ry(v) + 5, String(v), { size: 13, anchor: 'end', fill: css('--muted') }); });
+  [0, 10, 20, 30].forEach(i => { t += T(px(i), B0 + 18, String(i), { size: 13, anchor: 'middle', fill: css('--muted') }); });
+  t += T(X0 + 6, 16, [['比值 ', ''], ['ρ', 'i']], { size: 14, fill: css('--muted') });
+  $('#fig3b').innerHTML = t;
+  $('#r3a').textContent = w[k].p[0].toFixed(3); $('#r3b').textContent = w[k].est.toFixed(3); $('#r3c').textContent = w[k].q[3].toFixed(3); $('#r3d').textContent = `${w[k].act} / 4`;
+}
+['#k3', '#eta3', '#eps3', '#on3'].forEach(i => $(i).addEventListener('input', draw3));
+$('#new3').onclick = () => { s3.g = Array.from({ length: 4 }, () => pick(P0, s3.rand())); draw3(); };
+$('#reset3').onclick = () => { s3.g = TOY.group.slice(); draw3(); };
+
+/* ———— 04 裁剪折线 ———— */
+const PRE4 = [['好回答，刚开始', 1, 1], ['51 走完第一步', 1.48, 1], ['41 走完第一步', .7, -1], ['好回答掉到 0.7', .7, 1], ['差回答涨到 1.3', 1.3, -1]];
+$('#pre4').innerHTML = PRE4.map(([n], i) => `<button data-i="${i}" aria-pressed="${i === 0}">${n}</button>`).join('');
+const clip = (r, e) => Math.max(1 - e, Math.min(1 + e, r));
+const obj4 = (r, A, e, m) => m ? Math.min(r * A, clip(r, e) * A) : clip(r, e) * A;
+function slope4(r, A, e, m) { const inside = r >= 1 - e && r <= 1 + e; if (inside) return A; if (!m) return 0; return r * A < clip(r, e) * A ? A : 0; }
+function draw4() {
+  const r = +$('#rho4').value, A = +$('#A4').value, e = +$('#eps4').value, m = $('#min4').checked;
+  $('#rho4v').textContent = r.toFixed(2); $('#A4v').textContent = num(A, 1); $('#eps4v').textContent = e.toFixed(2);
+  const W = vw('fig4'), narrow = W < 600, H = 306, X0 = 44, X1 = W - 16, Y0 = 262, Y1 = 30, RM = 2.5;
+  const amp = Math.max(.5, Math.abs(A)) * RM, lo = A >= 0 ? 0 : -amp, hi = A >= 0 ? amp : 0, px = (v) => X0 + (X1 - X0) * v / RM, py = (v) => Y0 - (Y0 - Y1) * (v - lo) / (hi - lo);
+  $('#fig4').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = RC(px(1 - e), Y1 - 4, px(1 + e) - px(1 - e), Y0 - Y1 + 4, css('--accent-soft'), 0).replace('/>', ' opacity=".6"/>');
+  s += LN(X0, py(0), X1, py(0), css('--line')) + LN(X0, Y0, X0, Y1 - 6, css('--line'));
+  s += LN(px(0), py(0), px(RM), py(RM * A), css('--muted'), 1.8, '6 4');
+  s += PL([0, 1 - e, 1 + e, RM].map(v => [px(v), py(obj4(v, A, e, m))]), css('--fg'), 3);
+  const y = py(obj4(r, A, e, m)), sl = slope4(r, A, e, m), col = sl > 0 ? css('--ok') : sl < 0 ? css('--warn') : css('--muted');
+  s += LN(px(r), Y0, px(r), y, css('--muted'), 1, '2 4') + CI(px(r), y, 8, col);
+  const word = sl > 0 ? '往上推' : sl < 0 ? '往下压' : '停手', side = px(r) > W * .7;
+  s += T(px(r) + (side ? -14 : 14), y + (A >= 0 && y + 22 < Y0 - 8 ? 22 : -14), word, { size: 16, weight: 600, fill: col, anchor: side ? 'end' : 'start' });
+  s += T(X0 - 6, py(0) + 5, '0', { size: 13, anchor: 'end', fill: css('--muted') });
+  const tight = px(1 + e) - px(1 - e) < 40;   /* 两个边界挨得太近时，标签各往外让 */
+  [0, 1 - e, 1 + e, 2, RM].forEach((v, i) => { if (i === 3 && Math.abs(v - 1 - e) < .25) return; s += T(px(v) + (tight ? (i === 1 ? 4 : i === 2 ? -4 : 0) : 0), Y0 + 20, String(+v.toFixed(2)), { size: 13, anchor: v === RM || (tight && i === 1) ? 'end' : tight && i === 2 ? 'start' : 'middle', fill: css('--muted') }); });
+  s += T(X0 + 8, 18, '目标', { size: 14, fill: css('--muted') }) + T(X1, Y0 + 36, [['比值 ', ''], ['ρ', 'i']], { size: 14, anchor: 'end', fill: css('--muted') });
+  $('#fig4').innerHTML = s;
+  $('#r4a').textContent = num(r * A, 2); $('#r4b').textContent = num(clip(r, e) * A, 2); $('#r4c').textContent = num(obj4(r, A, e, m), 2); $('#r4d').textContent = num(sl, 1); $('#r4e').textContent = word;
+  [...$('#pre4').children].forEach((b, i) => b.setAttribute('aria-pressed', Math.abs(PRE4[i][1] - r) < 1e-9 && Math.abs(PRE4[i][2] - A) < 1e-9));
+}
+$('#pre4').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = PRE4[+b.dataset.i]; $('#rho4').value = q[1]; $('#A4').value = q[2]; draw4(); });
+['#rho4', '#A4', '#eps4', '#min4'].forEach(i => $(i).addEventListener('input', draw4));
+
+/* ———— 05 四种做法 ———— */
+const ALG = [['pg', '朴素策略梯度'], ['base', '加基准线'], ['ppo', 'PPO'], ['grpo', 'GRPO']], RUNS = 60, STEPS = 200;
+const s5 = { seed: 1, c: 10 };
+function train(kind, o, rand) {
+  let z = TOY.z0.slice(), V = null; const hist = [];
+  for (let t = 0; t <= STEPS; t++) {
+    const old = softmax(z); hist.push(old[0]); if (t === STEPS) break;
+    const ys = Array.from({ length: o.G }, () => pick(old, rand())), r = ys.map(k => TOY.r[k] + o.c), m = r.reduce((a, b) => a + b, 0) / o.G;
+    if (V === null) V = m;
+    const A = kind === 'pg' ? r : kind === 'grpo' ? advGroup(ys, o.c) : r.map(v => v - V), multi = kind === 'ppo' || kind === 'grpo';
+    for (let i = 0; i < (multi ? o.K : 1); i++) z = innerStep(z, old, ys, A, o.eta, multi ? .2 : null);
+    V += .1 * (m - V);
+  }
+  return hist;
+}
+function draw5() {
+  const o = { G: +$('#G5').value, eta: +$('#eta5').value, K: +$('#K5').value, c: s5.c };
+  $('#G5v').textContent = o.G; $('#eta5v').textContent = o.eta.toFixed(2); $('#K5v').textContent = o.K;
+  const W = vw('fig5'), narrow = W < 600, cols = narrow ? 1 : 2, cw = W / cols, ph = narrow ? 122 : 190, rows = 4 / cols;
+  $('#fig5').setAttribute('viewBox', `0 0 ${W} ${rows * ph + 22}`);
+  let s = '', tb = '';
+  ALG.forEach(([id, name], a) => {
+    const hs = Array.from({ length: RUNS }, (_, i) => train(id, o, rng(s5.seed * 1000 + i)));
+    const ox = (a % cols) * cw, oy = Math.floor(a / cols) * ph, X0 = ox + 40, X1 = ox + cw - 14, Y1 = oy + 28, Y0 = oy + ph - 10, px = (t) => X0 + (X1 - X0) * t / STEPS, py = (v) => Y0 - (Y0 - Y1) * v;
+    s += LN(X0, Y0, X1, Y0, css('--line')) + LN(X0, Y0, X0, Y1, css('--line')) + T(X0 + 2, oy + 18, name, { size: 15, weight: 600 });
+    [0, 1].forEach(v => { s += T(X0 - 6, py(v) + 5, v ? '100%' : '0', { size: 12, anchor: 'end', fill: css('--muted') }); });
+    for (let i = 0; i < 20; i++) s += PL(hs[i].filter((_, t) => t % 2 === 0).map((v, t) => [px(t * 2), py(v)]), css('--warn'), 1, '', .45);
+    const mean = hs[0].map((_, t) => hs.reduce((q, h) => q + h[t], 0) / RUNS);
+    s += PL(mean.map((v, t) => [px(t), py(v)]), css('--accent'), 3);
+    if (a >= 4 - cols) s += T(X1, Y0 + 24, '第 200 步', { size: 13, anchor: 'end', fill: css('--muted') });
+    tb += `<tr><td>${name}</td><td>${(mean[20] * 100).toFixed(1)}%</td><td>${(mean[STEPS] * 100).toFixed(1)}%</td><td>${hs.filter(h => h[STEPS] < .1).length} 遍</td></tr>`;
+  });
+  $('#fig5').innerHTML = s; $('#t5').innerHTML = tb;
+}
+['#G5', '#eta5', '#K5'].forEach(i => $(i).addEventListener('input', draw5));
+$('#c5').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; s5.c = +x.dataset.c; [...$('#c5').children].forEach(y => y.setAttribute('aria-pressed', y === x)); draw5(); });
+$('#seed5').onclick = () => { s5.seed++; draw5(); };
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); };
+all();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+let lastW = vw('fig1'); addEventListener('resize', () => { const w = vw('fig1'); if (w !== lastW) { lastW = w; all(); } });
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

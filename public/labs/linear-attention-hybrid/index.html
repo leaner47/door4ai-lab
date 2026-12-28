@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>线性注意力与混合架构 · 实验</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro>span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.ro.acc b{color:var(--accent)}
+.num{width:52px;font:inherit;font-size:15px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+.ctrls .off{opacity:.4;pointer-events:none}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">线性注意力 · DELTA 规则 · 遗忘门 · 混合架构</div>
+  <h1>线性注意力与混合架构：不留每个词的底稿，只改一个固定大小的本子</h1>
+  <p class="lede">三条消息写进一个 2 × 2 的本子，再从本子里读出答案。先看清一次写、一次读，再把本子塞满，最后和全看的层混着用。读数都在页面里现算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>读写机：三条消息，一个本子</h2>
+  <p>每条消息有一个 \(k\)（在说哪件事）和一个 \(v\)（楼层，桌号）。写一条，就是用 \(k\) 的每个数乘 \(v\) 的每个数，得到一张小表，加到本子上。上面一排画的就是最近这一次写。</p>
+  <p>读的时候，把 \(q\) 的两个数当作两行的权重，加起来。下面两张图是两个问题各读出什么：绿点是正确答案，橙色箭头是读出来的，两者重合就是读对了。</p>
+  <p>先点「第 1 条」「第 2 条」「第 3 条」，看本子一步步变。停在第 3 条，把规则从「只加不减」换成「先减再写」，看橙色箭头怎么回到绿点上。再看「坐几号桌」那张图：桌号为什么也不准了？把两个 \(k\) 的夹角拖到 90°，它就好了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>写到</label><div class="seg" id="t1"></div></div>
+      <div class="ctrl"><label>规则</label><div class="seg" id="m1"></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="a1">遗忘门 \(\alpha\)</label><input id="a1" type="range" min="0" max="1" step="0.05" value="1"><b id="a1v"></b></div>
+      <div class="ctrl"><label for="b1">写多重 \(\beta\)</label><input id="b1" type="range" min="0" max="1" step="0.05" value="1"><b id="b1v"></b></div>
+      <div class="ctrl"><label for="g1">两个 \(k\) 的夹角</label><input id="g1" type="range" min="0" max="180" step="1" value="53"><b id="g1v"></b></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="v1a">会议在</label><input class="num" id="v1a" type="number" min="0" max="9" value="3"><label for="v1a">楼</label></div>
+      <div class="ctrl"><label for="v1b">坐</label><input class="num" id="v1b" type="number" min="0" max="9" value="2"><label for="v1b">号桌</label></div>
+      <div class="ctrl"><label for="v1c">会议改到</label><input class="num" id="v1c" type="number" min="0" max="9" value="5"><label for="v1c">楼</label></div>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 390" role="img" aria-label="本子的写入过程和两个问题的读数"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r1a">–</b><span>问「会议在几楼」读出</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>应该是</span></div>
+      <div class="ro warn"><b id="r1c">–</b><span>问「坐几号桌」读出</span></div>
+      <div class="ro ok"><b id="r1d">–</b><span>应该是</span></div>
+      <div class="ro acc"><b id="r1e">–</b><span>两个 \(k\) 的点积：漏过去几成</span></div>
+    </div>
+    <p class="note">默认值就是正文的数：只加不减读出 (8, 1.2)，先减再写读出 (5, 0) 和 (1.85, 1.28)。\(\beta\) 对三条都起作用，拖到 0.5 会读出 (3.12, 0.3)；正文「停一下」里只有第 3 条写一半，所以是 (3.46, 0.6)。夹角超过 90° 时点积是负的，漏过去的那一份也变成负的。夹角为 0°，两件事的 \(k\) 完全一样，本子就分不清楼层和桌号了。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>对账：两种次序，同一个答案</h2>
+  <p>随机生成 \(n\) 个 token 的 \(q\)、\(k\)、\(v\)，每个 \(d\) 维。同一组数算两遍。一遍是留底稿：每个 token 拿 \(q\) 和前面每个 \(k\) 打分，再去乘 \(v\)。一遍是用本子：来一个写一次，读一次。</p>
+  <p>灰圈是留底稿算出来的，蓝点是本子读出来的（只画了结果的第 1 个数）。每个蓝点都应该落在灰圈正中。程序一边算一边数乘法，拖 \(n\)，看两个乘法次数各怎么涨。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n2">token 数 \(n\)</label><input id="n2" type="range" min="4" max="96" step="4" value="12"><b id="n2v"></b></div>
+      <div class="ctrl"><label for="d2">维数 \(d\)</label><input id="d2" type="range" min="1" max="6" step="1" value="1"><b id="d2v"></b></div>
+      <label class="toggle"><input type="checkbox" id="c2"> 留底稿的那一遍加上 softmax</label>
+      <button class="btn" id="rs2">换一组随机数</button>
+    </div>
+    <svg id="fig2" viewBox="0 0 800 270" role="img" aria-label="两种次序算出的结果逐个对照"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>两遍结果最多差</span></div>
+      <div class="ro"><b id="r2b">–</b><span>留底稿：乘法次数</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>用本子：乘法次数</span></div>
+      <div class="ro"><b id="r2d">–</b><span>前者是后者的几倍</span></div>
+    </div>
+    <p class="note">\(n = 12\)、\(d = 2\) 时是正文的 312 次和 96 次。把 \(d\) 拖到 64，短的时候用本子反而更贵：长度要超过维数的两倍左右才划算。差值不是整整 0 时，是小数在计算机里的舍入。勾上 softmax，蓝点立刻对不上了：有了它，就不能先并成本子。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>塞爆本子：写得越多，读对的越少</h2>
+  <p>本子换成 \(d\) 行 10 列。每条的 \(k\) 是一个随机方向，\(v\) 是 0 到 9 里的一个数字：10 个数，对应的那个是 1，其余是 0。读出来哪个数最大，就算答哪个。瞎猜能对 10%。</p>
+  <p>先看「反复改口」：只有 8 件事，写了又改，最后问最新的值。灰线很快掉下去，蓝线一直很高。再切到「每条都是新的」：没有人改口，每条只写一次。这次两条线都往下掉，而且灰线反而在上面。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>题目</label><div class="seg" id="m3"></div></div>
+      <div class="ctrl"><label for="d3">维数 \(d\)</label><input id="d3" type="range" min="3" max="7" step="1" value="5"><b id="d3v"></b></div>
+      <div class="ctrl"><label for="n3">写了几条</label><input id="n3" type="range" min="8" max="200" step="8" value="200"><b id="n3v"></b></div>
+    </div>
+    <svg id="fig3" viewBox="0 0 800 310" role="img" aria-label="读对的比例随写入条数变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>只加不减，读对</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>先减再写，读对</span></div>
+      <div class="ro"><b id="r3c">–</b><span>本子一共几个数</span></div>
+    </div>
+    <p class="note">为什么「每条都是新的」时先减再写更吃亏？没有旧值要改，减掉的只是从别人那里漏过来的，每减一次，都会碰一下更早写的内容。所以它的长处是改得准，不是装得多。把 \(d\) 从 32 拖到 128，两条线都往右挪：本子大了，装得多，但总有满的时候。数据随机生成，会和正文差一两个百分点。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>遗忘门：让旧的变淡，近的更清楚</h2>
+  <p>还是 32 行的本子，写 100 条，每条都是新的。每写一条之前，先把整个本子乘 \(\alpha\)。横轴是「这条后面又写了几条」，左边是刚写的，右边是最早写的。柱子是读对的比例，橙线是 \(\alpha^n\)，也就是那条内容还剩几成。</p>
+  <p>停在「只加不减」，先把 \(\alpha\) 拖到 1：每条都一样重，挤在一起，不管早晚都只对六成上下。再拖到 0.95，最近 10 条几乎全对了，代价是最早的几十条全没了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>规则</label><div class="seg" id="m4"></div></div>
+      <div class="ctrl"><label for="a4">遗忘门 \(\alpha\)</label><input id="a4" type="range" min="0.8" max="1" step="0.01" value="0.95"><b id="a4v"></b></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 310" role="img" aria-label="不同早晚写入的内容各读对几成"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>最近 10 条读对</span></div>
+      <div class="ro"><b id="r4b">–</b><span>最早 10 条读对</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>几条之后减半</span></div>
+    </div>
+    <p class="note">换成「先减再写」，把 \(\alpha\) 拖回 1：最近的本来就读得准，遗忘门帮不上什么忙，早的却一样会丢。真实的模型里 \(\alpha\) 每一步都不同，由当前 token 决定，不会像这里一样一直是同一个数。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>大小：底稿和本子，各占多少</h2>
+  <p>换成公开模型的真实层数和尺寸。灰线是假如每一层都全看，要存多少；蓝线是它真正的排法。蓝线由两部分加起来：全看的那几层留的底稿，随长度往上涨；其余各层的本子，是一条平的虚线。</p>
+  <p>把长度从 1K 慢慢拖到 1M。短的时候，本子占大头，混着排并不省，Kimi K3 在 1K 时反而更大；长了以后，本子可以忽略，蓝线和灰线平行，剩下的比例就是全看的层占几分之几。横轴每大格乘 4，纵轴每大格乘 10。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>模型</label><div class="seg" id="m5"></div></div></div>
+    <div class="ctrls"><div class="ctrl"><label for="n5">长度</label><input id="n5" type="range" min="10" max="20" step="1" value="17"><b id="n5v"></b></div></div>
+    <svg id="fig5" viewBox="0 0 800 320" role="img" aria-label="存储量随长度变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>每层都全看</span></div>
+      <div class="ro acc"><b id="r5b">–</b><span>混着排</span></div>
+      <div class="ro ok"><b id="r5c">–</b><span>只剩</span></div>
+      <div class="ro"><b id="r5d">–</b><span>一层本子，抵得上全看的一层存几个 token</span></div>
+    </div>
+    <p class="note" id="t5"></p>
+    <p class="note">层数、头数和维数取自各模型的 config.json，大小是推算的，每个数按 2 字节算。有的模型把本子存得更细，比如 Nemotron 3 Nano 的配置里写的是 4 字节，那样虚线要高一倍，短的时候更不划算，长了以后没什么差别。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>混合：四层里留几层全看</h2>
+  <p>四层，每层有自己的一套随机 \(k\)，记的是同样 \(N\) 条内容。用本子的层先减再写，再加遗忘门；全看的层留着底稿，用 softmax 去找。最后把四层读出来的加在一起，看哪个数字最大。</p>
+  <p>先选 0 层全看：近的全对，远的只能靠猜。换成 1 层，远处立刻找回来了。再把内容加到 512 条，最早的那条照样找得到：底稿一份没丢。最后把 \(\alpha\) 拖到 1，看远处为什么又变差：本子不肯忘，读出来一堆杂音，盖过了全看的那一层。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>几层全看</label><div class="seg" id="m6"></div></div>
+      <div class="ctrl"><label for="a6">本子的 \(\alpha\)</label><input id="a6" type="range" min="0.9" max="1" step="0.01" value="0.95"><b id="a6v"></b></div>
+      <div class="ctrl"><label for="n6">写了几条 \(N\)</label><input id="n6" type="range" min="5" max="9" step="1" value="7"><b id="n6v"></b></div>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 310" role="img" aria-label="不同早晚的内容在混合架构里读对的比例"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r6a">–</b><span>最早那条读对</span></div>
+      <div class="ro"><b id="r6b">–</b><span>刚写的那条读对</span></div>
+      <div class="ro ok"><b id="r6c">–</b><span>放大到每头 128 维、128K 长，存的数是全看的</span></div>
+    </div>
+    <p class="note">灰线是「0 层全看」，留着做对照。1 层全看时，存的数是四分之一多一点，这就是 3 比 1。数据随机生成，会和正文差几个百分点；真实模型里每层读出来的还要乘上训练出来的权重，这里是直接相加。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 公式：行内 \( ... \)，独立 \[ ... \] */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s);
+/* 正文的例子：由 labs-src/linear-attention-hybrid/toy.py 写入，改数字请改脚本 */
+const TOY = /*TOY*/{"notes": ["会议在 3 楼", "坐 2 号桌", "会议改到 5 楼"], "K": [[1.0, 0.0], [0.6, 0.8], [1.0, 0.0]], "V": [[3.0, 0.0], [0.0, 2.0], [5.0, 0.0]], "qs": [{"n": "会议在几楼", "q": [1.0, 0.0], "t": [5.0, 0.0]}, {"n": "坐几号桌", "q": [0.6, 0.8], "t": [0.0, 2.0]}], "real": {"Kimi Linear 48B": {"L": 27, "lin": 20, "book": 524288, "per": 576}, "Nemotron 3 Nano": {"L": 29, "lin": 23, "book": 524288, "per": 512}, "Qwen3.5-397B": {"L": 60, "lin": 45, "book": 1048576, "per": 1024}, "Kimi K3": {"L": 93, "lin": 69, "book": 1572864, "per": 576}}}/*END*/;
+const DV = 10; /* 实验 03、04、06 里 v 是 0–9 的一个数字 */
+const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const fnum = (x) => Math.round(x).toLocaleString('en-US');
+const f2 = (v) => { const t = (Math.abs(v) < .005 ? 0 : v).toFixed(2).replace(/\.?0+$/, ''); return t.replace('-', '−'); };
+const vec = (v) => `(${f2(v[0])}, ${f2(v[1])})`;
+const sig = (x) => x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+const fmtB = (b) => b >= 1e12 ? sig(b / 1e12) + ' TB' : b >= 1e9 ? sig(b / 1e9) + ' GB' : sig(b / 1e6) + ' MB';
+const fmtN = (n) => n >= 1048576 ? '1M' : n >= 1024 ? n / 1024 + 'K' : String(n);
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function unit(r, d) { const x = new Float64Array(d); let s = 0; for (let i = 0; i < d; i++) { x[i] = gauss(r); s += x[i] * x[i]; } s = Math.sqrt(s); for (let i = 0; i < d; i++) x[i] /= s; return x; }
+function seg(id, items, init, cb) { const el = $(id); el.innerHTML = ''; items.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = l; b.setAttribute('aria-pressed', i === init); b.onclick = () => { [...el.children].forEach((c) => c.setAttribute('aria-pressed', c === b)); cb(i); }; el.appendChild(b); }); }
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth > 0 && el.parentElement.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+/* SVG 小工具：颜色只用 CSS 变量，换主题不用重画；parts 是字符串或 [[文字, '' | 'i'], …]，变量用斜体 */
+const col = (c) => `var(--${c})`;
+function T(x, y, parts, o = {}) { const s = (typeof parts === 'string' ? [[parts]] : parts).map(([t, k]) => `<tspan${k === 'i' ? ' font-style="italic"' : ''}>${t}</tspan>`).join(''); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.fs || 15}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''} style="fill:${col(o.c || 'fg')}">${s}</text>`; }
+const R = (x, y, w, h, c, o = {}) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(1)}" height="${Math.max(h, 0).toFixed(1)}" rx="${o.rx ?? 3}" style="fill:${c ? col(c) : 'none'};fill-opacity:${o.op ?? 1}${o.s ? `;stroke:${col(o.s)};stroke-width:${o.sw || 1.3}` : ''}"/>`;
+const L = (x1, y1, x2, y2, c, w = 1.5, o = {}) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col(c)};stroke-width:${w}${o.d ? `;stroke-dasharray:${o.d}` : ''}${o.op ? `;stroke-opacity:${o.op}` : ''}"/>`;
+const PL = (pts, c, w = 2.6, d) => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:none;stroke:${col(c)};stroke-width:${w};stroke-linejoin:round${d ? `;stroke-dasharray:${d}` : ''}"/>`;
+const CI = (x, y, r, c, o = {}) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:${o.hollow ? 'none' : col(c)};stroke:${col(c)};stroke-width:${o.hollow ? 2 : 0}"/>`;
+function AR(x1, y1, x2, y2, c, w = 2.4) { const len = Math.hypot(x2 - x1, y2 - y1); if (len < 2) return ''; const a = Math.atan2(y2 - y1, x2 - x1), h = Math.min(11, len * .6), k = .42, q = (s) => `${(x2 - h * Math.cos(a + s)).toFixed(1)} ${(y2 - h * Math.sin(a + s)).toFixed(1)}`; return L(x1, y1, x2 - h * .8 * Math.cos(a), y2 - h * .8 * Math.sin(a), c, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${q(-k)} L${q(k)} z" style="fill:${col(c)}"/>`; }
+function BOOK(x, y, M, cw, ch, hl, fs = 16) { let s = ''; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (hl && hl[i][j]) s += R(x + j * cw + 1, y + i * ch + 1, cw - 2, ch - 2, 'warn', { op: .2, rx: 2 }); s += L(x, y + ch, x + 2 * cw, y + ch, 'line', 1.2) + L(x + cw, y, x + cw, y + 2 * ch, 'line', 1.2) + R(x, y, 2 * cw, 2 * ch, null, { s: 'fg', sw: 1.6, rx: 4 }); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) s += T(x + (j + .5) * cw, y + (i + .5) * ch + fs * .35, f2(M[i][j]), { a: 'middle', fs }); return s; }
+/* 百分比坐标系：横轴由调用者给 */
+function axisP(x0, x1, y0, y1) { let s = ''; for (const p of [0, .25, .5, .75, 1]) { const y = y1 - p * (y1 - y0); s += L(x0, y, x1, y, 'line', 1) + T(x0 - 8, y + 5, pc(p), { a: 'end', c: 'muted' }); } const g = y1 - .1 * (y1 - y0); return s + L(x0, g, x1, g, 'muted', 1.3, { d: '4 5' }); }
+
+/* ---------- 01 读写机 ---------- */
+let t1 = 3, rule1 = 0;
+const K1 = () => { const g = +$('#g1').value, k2 = g === 53 ? TOY.K[1] : [Math.cos(g * Math.PI / 180), Math.sin(g * Math.PI / 180)]; return [TOY.K[0], k2, TOY.K[2]]; };
+const num1 = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? Math.max(0, Math.min(9, v)) : d; };
+const rd = (S, q) => [0, 1].map((j) => q[0] * S[0][j] + q[1] * S[1][j]);
+function draw1() {
+  const al = +$('#a1').value, be = +$('#b1').value, ks = K1(), vs = [[num1('#v1a', 3), 0], [0, num1('#v1b', 2)], [num1('#v1c', 5), 0]];
+  $('#a1v').textContent = al.toFixed(2); $('#b1v').textContent = be.toFixed(2); $('#g1v').textContent = $('#g1').value + '°';
+  let S = [[0, 0], [0, 0]], last = null;
+  for (let i = 0; i < t1; i++) { const k = ks[i], pre = S.map((r) => r.map((x) => al * x)), old = rule1 ? rd(pre, k) : [0, 0], u = vs[i].map((v, j) => be * (v - old[j])), M = k.map((a) => u.map((b) => a * b)); S = pre.map((r, a) => r.map((x, b) => x + M[a][b])); last = { pre, old, u, M, k, i }; }
+  const [W, H, nar] = vb('#fig1', 800, 390, 420, 640); let s = '';
+  const cw = nar ? 50 : 66, ch = nar ? 34 : 38, y0 = nar ? 78 : 76, xs = nar ? [6, 158, 314] : [70, 330, 600];
+  const head = last ? `写第 ${t1} 条「${['会议在 ' + f2(vs[0][0]) + ' 楼', '坐 ' + f2(vs[1][1]) + ' 号桌', '会议改到 ' + f2(vs[2][0]) + ' 楼'][t1 - 1]}」` : '本子是空的';
+  s += T(nar ? 6 : 70, 20, head, { fs: 16, w: 600 });
+  if (last) {
+    s += T(xs[0] + cw, 46, al < 1 ? '先乘 α 的本子' : '原来的本子', { a: 'middle', c: 'muted' }) + BOOK(xs[0], y0, last.pre, cw, ch);
+    s += T(xs[0] + 2 * cw + (nar ? 14 : 50), y0 + ch + 6, '+', { fs: 20, a: 'middle' });
+    s += T(xs[1] + cw, 46, rule1 ? '差' + (be < 1 ? ' × β' : '') : '新值' + (be < 1 ? ' × β' : ''), { a: 'middle', c: 'ok', w: 600 });
+    for (let j = 0; j < 2; j++) s += T(xs[1] + (j + .5) * cw, y0 - 10, f2(last.u[j]), { a: 'middle', c: 'ok', fs: 16, w: 600 }) + T(xs[1] - 6, y0 + (j + .5) * ch + 6, f2(last.k[j]), { a: 'end', c: 'accent', fs: nar ? 15 : 16, w: 600 });
+    s += BOOK(xs[1], y0, last.M, cw, ch) + T(xs[1] + 2 * cw + (nar ? 28 : 70), y0 + ch + 6, '=', { fs: 20, a: 'middle' });
+    s += T(xs[2] + cw, 46, '新的本子', { a: 'middle', c: 'muted' }) + BOOK(xs[2], y0, S, cw, ch, last.M.map((r) => r.map((x) => Math.abs(x) > .005)));
+  } else s += BOOK(nar ? 158 : 330, y0, S, cw, ch);
+  const truth = [t1 >= 3 ? vs[2] : t1 >= 1 ? vs[0] : null, t1 >= 2 ? vs[1] : null], qs = [ks[0], ks[1]], outs = qs.map((q) => rd(S, q));
+  const pan = nar ? [[0, 176, 420], [0, 410, 420]] : [[20, 176, 380], [410, 176, 380]];
+  pan.forEach(([px, py, pw], n) => {
+    const o = outs[n], t = truth[n], xsv = [0, o[0], t ? t[0] : 0], ysv = [0, o[1], t ? t[1] : 0], x0v = Math.min(0, Math.floor(Math.min(...xsv))), x1v = Math.max(5, Math.ceil(Math.max(...xsv))), y0v = Math.min(0, Math.floor(Math.min(...ysv))), y1v = Math.max(2, Math.ceil(Math.max(...ysv)));
+    const iw = pw - 74, ih = 126, u = Math.min(iw / (x1v - x0v), ih / (y1v - y0v)), ox = px + 26 - x0v * u, oy = py + 48 + y1v * u, X = (v) => ox + v * u, Y = (v) => oy - v * u, st = u < 20 ? 5 : u < 34 ? 2 : 1;
+    s += T(px + 8, py + 16, `问：${TOY.qs[n].n}`, { w: 600, fs: 16 });
+    s += AR(X(x0v), oy, X(x1v) + 14, oy, 'line', 1.4) + AR(ox, Y(y0v), ox, Y(y1v) - 14, 'line', 1.4);
+    for (let v = x0v; v <= x1v; v++) if (v % st === 0 && v) s += L(X(v), oy - 3, X(v), oy + 3, 'line', 1.2) + T(X(v), (y0v < 0 ? Y(y0v) : oy) + 19, f2(v), { a: 'middle', c: 'muted', fs: 14 });
+    for (let v = y0v; v <= y1v; v++) if (v % st === 0 && v) s += L(ox - 3, Y(v), ox + 3, Y(v), 'line', 1.2) + T((x0v < 0 ? X(x0v) : ox) - 8, Y(v) + 5, f2(v), { a: 'end', c: 'muted', fs: 14 });
+    s += T(X(x1v) + 14, (y0v < 0 ? Y(y0v) : oy) + 38, '楼层', { a: 'end', c: 'muted', fs: 14 }) + T(ox + 10, Y(y1v) - 8, '桌号', { c: 'muted', fs: 14 });
+    if (t) s += CI(X(t[0]), Y(t[1]), 7, 'ok'); s += AR(ox, oy, X(o[0]), Y(o[1]), 'warn', 3.2);
+  });
+  $('#fig1').innerHTML = s;
+  $('#r1a').textContent = vec(outs[0]); $('#r1b').textContent = truth[0] ? vec(truth[0]) : '还没写'; $('#r1c').textContent = vec(outs[1]); $('#r1d').textContent = truth[1] ? vec(truth[1]) : '还没写';
+  $('#r1e').textContent = f2(ks[0][0] * ks[1][0] + ks[0][1] * ks[1][1]);
+}
+seg('#t1', ['空的', '第 1 条', '第 2 条', '第 3 条'], 3, (i) => { t1 = i; draw1(); });
+seg('#m1', ['只加不减', '先减再写'], 0, (i) => { rule1 = i; draw1(); });
+['a1', 'b1', 'g1', 'v1a', 'v1b', 'v1c'].forEach((id) => $('#' + id).addEventListener('input', draw1));
+
+/* ---------- 02 对账 ---------- */
+let seed2 = 3;
+function draw2() {
+  const n = +$('#n2').value, d = 2 ** +$('#d2').value, sm = $('#c2').checked, r = rng(seed2 * 101 + 7); $('#n2v').textContent = n; $('#d2v').textContent = d;
+  const q = [], k = [], v = []; for (let i = 0; i < n; i++) { q.push(unit(r, d)); k.push(unit(r, d)); v.push(Float64Array.from({ length: d }, () => gauss(r))); }
+  let ma = 0, mb = 0; const A = [], B = [];
+  for (let t = 0; t < n; t++) { const o = new Float64Array(d), sc = []; for (let i = 0; i <= t; i++) { let c = 0; for (let a = 0; a < d; a++) { c += q[t][a] * k[i][a]; ma++; } sc.push(c); } let w = sc; if (sm) { const e = sc.map(Math.exp), tot = e.reduce((x, y) => x + y, 0); w = e.map((x) => x / tot); } for (let i = 0; i <= t; i++) for (let a = 0; a < d; a++) { o[a] += w[i] * v[i][a]; ma++; } A.push(o); }
+  const S = Array.from({ length: d }, () => new Float64Array(d));
+  for (let t = 0; t < n; t++) { const o = new Float64Array(d); for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) { S[a][b] += k[t][a] * v[t][b]; mb++; } for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) { o[b] += q[t][a] * S[a][b]; mb++; } B.push(o); }
+  let mx = 0; for (let t = 0; t < n; t++) for (let a = 0; a < d; a++) mx = Math.max(mx, Math.abs(A[t][a] - B[t][a]));
+  const [W, H, nar] = vb('#fig2', 800, 270, 420, 270), x0 = nar ? 34 : 60, x1 = W - 16, y0 = 40, y1 = 226, lim = Math.max(1e-6, ...A.map((o) => Math.abs(o[0])), ...B.map((o) => Math.abs(o[0]))) * 1.1, Y = (z) => (y0 + y1) / 2 - z / lim * (y1 - y0) / 2, X = (i) => x0 + (i + .5) * (x1 - x0) / n, rr = Math.min(8, (x1 - x0) / n * .42); let s = '';
+  s += L(x0, Y(0), x1, Y(0), 'line', 1.2) + T(x0 - 8, Y(0) + 5, '0', { a: 'end', c: 'muted' });
+  for (let i = 0; i < n; i++) s += CI(X(i), Y(A[i][0]), rr, 'muted', { hollow: true }) + CI(X(i), Y(B[i][0]), rr * .5, 'accent') + ((i + 1) % (n <= 16 ? (nar ? 2 : 1) : n <= 48 ? 8 : 16) === 0 || i === 0 ? T(X(i), 246, String(i + 1), { a: 'middle', c: 'muted', fs: 14 }) : '');
+  s += T(x1, 266, '第几个 token', { a: 'end', c: 'muted', fs: 14 }) + CI(x0 + 8, 16, 7, 'muted', { hollow: true }) + T(x0 + 22, 21, sm ? '留底稿 + softmax' : '留底稿') + CI(x0 + (nar ? 170 : 200), 16, 4, 'accent') + T(x0 + (nar ? 182 : 212), 21, '用本子', { c: 'accent' });
+  $('#fig2').innerHTML = s;
+  const ex = mx > 0 ? Math.floor(Math.log10(mx)) : 0;
+  if (mx > 0 && mx < 1e-9) $('#r2a').innerHTML = katex.renderToString(`${(mx / 10 ** ex).toFixed(1)}\\times10^{${ex}}`); else $('#r2a').textContent = mx === 0 ? '0' : mx.toFixed(2);
+  $('#r2b').textContent = fnum(ma); $('#r2c').textContent = fnum(mb); $('#r2d').textContent = ma / mb < 10 ? (ma / mb).toFixed(2) : (ma / mb).toFixed(1);
+}
+['n2', 'd2', 'c2'].forEach((id) => $('#' + id).addEventListener('input', draw2)); $('#rs2').onclick = () => { seed2++; draw2(); };
+
+/* ---------- 03、04、06 共用：d × 10 的本子 ---------- */
+const newBook = (d) => new Float64Array(d * DV);
+function write(S, d, k, lab, delta, al) { if (al !== 1) for (let i = 0; i < S.length; i++) S[i] *= al; const u = new Float64Array(DV); if (delta) for (let i = 0; i < d; i++) for (let j = 0; j < DV; j++) u[j] -= k[i] * S[i * DV + j]; u[lab] += 1; for (let i = 0; i < d; i++) for (let j = 0; j < DV; j++) S[i * DV + j] += k[i] * u[j]; }
+function look(S, d, q, out) { for (let i = 0; i < d; i++) for (let j = 0; j < DV; j++) out[j] += q[i] * S[i * DV + j]; return out; }
+const amax = (o) => { let b = 0; for (let j = 1; j < o.length; j++) if (o[j] > o[b]) b = j; return b; };
+const digit = (r) => Math.floor(r() * DV);
+
+/* ---------- 03 塞爆本子 ---------- */
+let mode3 = 0; const MK3 = [8, 16, 24, 32, 48, 64, 96, 128, 160, 200], M3 = 8, cache3 = {};
+function sim3(d, fresh) {
+  const key = d + '|' + fresh; if (cache3[key]) return cache3[key];
+  const tr = Math.max(8, Math.round((fresh ? 900 : 2400) / d)), r = rng(d * 7 + (fresh ? 1 : 2)), ok = [0, 1].map(() => MK3.map(() => 0)), tot = MK3.map(() => 0);
+  for (let t = 0; t < tr; t++) { const ks = Array.from({ length: fresh ? 200 : M3 }, () => unit(r, d)), last = [], S = [newBook(d), newBook(d)];
+    for (let n = 1; n <= 200; n++) { const m = fresh || n <= M3 ? n - 1 : Math.floor(r() * M3); last[m] = digit(r); for (const g of [0, 1]) write(S[g], d, ks[m], last[m], g === 1, 1); const z = MK3.indexOf(n); if (z >= 0) { const c = last.length; tot[z] += c; for (const g of [0, 1]) for (let i = 0; i < c; i++) ok[g][z] += amax(look(S[g], d, ks[i], new Float64Array(DV))) === last[i]; } } }
+  return cache3[key] = ok.map((a) => a.map((x, i) => x / tot[i]));
+}
+const at = (xs, ys, x) => { let i = 0; while (i < xs.length - 2 && xs[i + 1] < x) i++; return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i]); };
+function draw3() {
+  const d = 2 ** +$('#d3').value, n = +$('#n3').value; $('#d3v').textContent = d; $('#n3v').textContent = n;
+  const res = sim3(d, mode3 === 1), [W, H, nar] = vb('#fig3', 800, 310, 420, 310), x0 = 58, x1 = W - 20, y0 = 34, y1 = 240, X = (v) => x0 + v / 200 * (x1 - x0), Y = (p) => y1 - p * (y1 - y0);
+  let s = axisP(x0, x1, y0, y1) + L(X(n), y0 - 4, X(n), y1, 'fg', 1.2, { d: '4 4' });
+  for (const v of [8, 50, 100, 150, 200]) s += T(X(v), y1 + 22, String(v), { a: 'middle', c: 'muted' });
+  res.forEach((ys, g) => { const c = g ? 'accent' : 'muted'; s += PL(MK3.map((v, i) => [X(v), Y(ys[i])]), c, 2.8); MK3.forEach((v, i) => { s += CI(X(v), Y(ys[i]), 3.4, c); }); s += CI(X(n), Y(at(MK3, ys, n)), 6, c); });
+  s += T(x1, y1 + 46, '一共写了几条', { a: 'end', c: 'muted' }) + L(x0, 14, x0 + 26, 14, 'muted', 3) + T(x0 + 32, 19, '只加不减') + L(x0 + 120, 14, x0 + 146, 14, 'accent', 3) + T(x0 + 152, 19, '先减再写', { c: 'accent' }) + T(x0, y1 + 46, '虚线：瞎猜 10%', { c: 'muted' });
+  $('#fig3').innerHTML = s; $('#r3a').textContent = pc(at(MK3, res[0], n)); $('#r3b').textContent = pc(at(MK3, res[1], n)); $('#r3c').textContent = `${d} × 10 = ${fnum(d * DV)}`;
+}
+seg('#m3', ['8 件事，反复改口', '每条都是新的'], 0, (i) => { mode3 = i; draw3(); });
+['d3', 'n3'].forEach((id) => $('#' + id).addEventListener('input', draw3));
+
+/* ---------- 04 遗忘门 ---------- */
+let mode4 = 0; const cache4 = {};
+function sim4(delta, al) {
+  const key = delta + '|' + al; if (cache4[key]) return cache4[key];
+  const d = 32, N = 100, tr = 120, r = rng(99), ok = Array(N).fill(0);
+  for (let t = 0; t < tr; t++) { const ks = [], ls = [], S = newBook(d); for (let i = 0; i < N; i++) { ks.push(unit(r, d)); ls.push(digit(r)); write(S, d, ks[i], ls[i], delta, al); } for (let a = 0; a < N; a++) ok[a] += amax(look(S, d, ks[N - 1 - a], new Float64Array(DV))) === ls[N - 1 - a]; }
+  return cache4[key] = ok.map((x) => x / tr);
+}
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+function draw4() {
+  const al = +$('#a4').value; $('#a4v').textContent = al.toFixed(2); const ys = sim4(mode4 === 1, al);
+  const [W, H, nar] = vb('#fig4', 800, 310, 420, 310), x0 = 58, x1 = W - 20, y0 = 34, y1 = 240, Y = (p) => y1 - p * (y1 - y0), bw = (x1 - x0) / 20, X = (a) => x0 + (a + .5) / 100 * (x1 - x0); let s = '';
+  for (let g = 0; g < 20; g++) { const p = mean(ys.slice(g * 5, g * 5 + 5)); s += R(x0 + g * bw + 2, Y(p), bw - 4, y1 - Y(p), 'accent', { op: .75, rx: 2 }); }
+  s = axisP(x0, x1, y0, y1) + s + PL(Array.from({ length: 100 }, (_, a) => [X(a), Y(al ** a)]), 'warn', 2.6);
+  for (const a of [0, 25, 50, 75, 99]) s += T(a === 99 ? x1 : X(a), y1 + 22, String(a), { a: a === 99 ? 'end' : 'middle', c: 'muted' });
+  s += T(x1, y1 + 46, '后面又写了几条', { a: 'end', c: 'muted' }) + R(x0, 7, 16, 13, 'accent', { op: .75 }) + T(x0 + 22, 19, '读对的比例', { c: 'accent' }) + L(x0 + 124, 14, x0 + 150, 14, 'warn', 3) + T(x0 + 156, 19, '内容还剩几成', { c: 'warn' }) + T(x0, y1 + 46, '虚线：瞎猜 10%', { c: 'muted' });
+  $('#fig4').innerHTML = s; $('#r4a').textContent = pc(mean(ys.slice(0, 10))); $('#r4b').textContent = pc(mean(ys.slice(90))); $('#r4c').textContent = al >= 1 ? '不减' : (Math.log(.5) / Math.log(al)).toFixed(0);
+}
+seg('#m4', ['只加不减', '先减再写'], 0, (i) => { mode4 = i; draw4(); }); $('#a4').addEventListener('input', draw4);
+
+/* ---------- 05 大小 ---------- */
+const M5 = Object.keys(TOY.real); let m5 = 0;
+function draw5() {
+  const n = 2 ** +$('#n5').value, m = TOY.real[M5[m5]], fl = m.L - m.lin; $('#n5v').textContent = fmtN(n) + (n >= 1024 ? `（${fnum(n)}）` : '');
+  const bk = m.lin * m.book * 2, dr = (t) => fl * m.per * t * 2, all = (t) => m.L * m.per * t * 2, mix = (t) => bk + dr(t);
+  const [W, H, nar] = vb('#fig5', 800, 320, 420, 320), x0 = nar ? 66 : 76, x1 = W - 20, y0 = 40, y1 = 256, lo = 6, hi = 11.5, X = (e) => x0 + (e - 10) / 10 * (x1 - x0), Y = (b) => y1 - (Math.log10(b) - lo) / (hi - lo) * (y1 - y0), ex = Array.from({ length: 41 }, (_, i) => 10 + i / 4); let s = '';
+  for (let p = lo; p <= 11; p++) s += L(x0, Y(10 ** p), x1, Y(10 ** p), 'line', 1) + T(x0 - 8, Y(10 ** p) + 5, ['1 MB', '10 MB', '100 MB', '1 GB', '10 GB', '100 GB'][p - 6], { a: 'end', c: 'muted', fs: 14 });
+  for (let e = 10; e <= 20; e += 2) s += T(X(e), y1 + 22, fmtN(2 ** e), { a: 'middle', c: 'muted' });
+  s += L(x0, Y(bk), x1, Y(bk), 'accent', 1.8, { d: '6 5' }) + PL(ex.map((e) => [X(e), Y(all(2 ** e))]), 'muted', 2.8) + PL(ex.map((e) => [X(e), Y(mix(2 ** e))]), 'accent', 2.8);
+  const e = Math.log2(n); s += L(X(e), y0 - 6, X(e), y1, 'fg', 1.2, { d: '4 4' }) + CI(X(e), Y(all(n)), 5.5, 'muted') + CI(X(e), Y(mix(n)), 5.5, 'accent');
+  s += L(x0, 14, x0 + 24, 14, 'muted', 3) + T(x0 + 30, 19, '每层都全看') + L(x0 + (nar ? 124 : 150), 14, x0 + (nar ? 148 : 174), 14, 'accent', 3) + T(x0 + (nar ? 154 : 180), 19, '混着排', { c: 'accent' }) + L(x0 + (nar ? 214 : 270), 14, x0 + (nar ? 238 : 294), 14, 'accent', 1.8, { d: '6 5' }) + T(x0 + (nar ? 244 : 300), 19, '其中的本子', { c: 'accent' }) + T(x1, y1 + 46, '长度（token）', { a: 'end', c: 'muted' });
+  $('#fig5').innerHTML = s; $('#r5a').textContent = fmtB(all(n)); $('#r5b').textContent = fmtB(mix(n)); $('#r5c').textContent = pc(mix(n) / all(n), 1); $('#r5d').textContent = fnum(m.book / m.per);
+  $('#t5').textContent = `${M5[m5]}：${m.lin} 层用本子，${fl} 层全看。一层本子 ${fnum(m.book)} 个数，全看的一层每个 token 存 ${fnum(m.per)} 个数。${m.lin} 层本子加起来是 ${fmtB(bk)}，不随长度变；再长，也只能降到 ${fl}/${m.L} ≈ ${pc(fl / m.L, 1)}。`;
+}
+seg('#m5', M5, 0, (i) => { m5 = i; draw5(); }); $('#n5').addEventListener('input', draw5);
+
+/* ---------- 06 混合 ---------- */
+let g6 = 1; const G6 = [0, 1, 2, 4], cache6 = {};
+function sim6(nf, al, N) {
+  const key = [nf, al, N].join('|'); if (cache6[key]) return cache6[key];
+  const d = 32, tau = 2 * Math.sqrt(d), tr = N <= 128 ? 480 : N === 256 ? 160 : 80, r = rng(17 + N), ages = [0, 2, 4, 8, 16, 32, 64, 128, 256, 512].filter((a) => a < N - 1).concat(N - 1), ok = ages.map(() => 0);
+  for (let t = 0; t < tr; t++) { const ls = Array.from({ length: N }, () => digit(r)), out = ages.map(() => new Float64Array(DV));
+    for (let l = 0; l < 4; l++) { const ks = Array.from({ length: N }, () => unit(r, d));
+      if (l >= 4 - nf) ages.forEach((a, z) => { const q = ks[N - 1 - a], w = new Float64Array(N); let tot = 0; for (let i = 0; i < N; i++) { let c = 0; for (let b = 0; b < d; b++) c += q[b] * ks[i][b]; w[i] = Math.exp(tau * (c - 1)); tot += w[i]; } for (let i = 0; i < N; i++) out[z][ls[i]] += w[i] / tot; });
+      else { const S = newBook(d); for (let i = 0; i < N; i++) write(S, d, ks[i], ls[i], true, al); ages.forEach((a, z) => look(S, d, ks[N - 1 - a], out[z])); } }
+    ages.forEach((a, z) => { ok[z] += amax(out[z]) === ls[N - 1 - a]; }); }
+  return cache6[key] = { ages, acc: ok.map((x) => x / tr) };
+}
+const lab6 = () => { $('#a6v').textContent = (+$('#a6').value).toFixed(2); $('#n6v').textContent = 2 ** +$('#n6').value; };
+function draw6() {
+  lab6(); const al = +$('#a6').value, N = 2 ** +$('#n6').value, nf = G6[g6];
+  const base = sim6(0, al, N), res = sim6(nf, al, N), [W, H, nar] = vb('#fig6', 800, 310, 420, 310), x0 = 58, x1 = W - 24, y0 = 34, y1 = 240, Y = (p) => y1 - p * (y1 - y0), X = (i) => x0 + 12 + i / (res.ages.length - 1) * (x1 - x0 - 24); let s = axisP(x0, x1, y0, y1);
+  res.ages.forEach((a, i) => { s += T(X(i), y1 + 22, String(a), { a: 'middle', c: 'muted' }); });
+  s += PL(base.acc.map((p, i) => [X(i), Y(p)]), 'muted', 2.8); base.acc.forEach((p, i) => { s += CI(X(i), Y(p), 3.6, 'muted'); });
+  if (nf) { s += PL(res.acc.map((p, i) => [X(i), Y(p)]), 'accent', 2.8); res.acc.forEach((p, i) => { s += CI(X(i), Y(p), 3.6, 'accent'); }); }
+  s += L(x0, 14, x0 + 26, 14, 'muted', 3) + T(x0 + 32, 19, '4 层都是本子') + (nf ? L(x0 + 146, 14, x0 + 172, 14, 'accent', 3) + T(x0 + 178, 19, nf === 4 ? '4 层都全看' : `${nf} 层全看 + ${4 - nf} 层本子`, { c: 'accent' }) : '') + T(x1, y1 + 46, '后面又写了几条', { a: 'end', c: 'muted' }) + T(x0, y1 + 46, '虚线：瞎猜 10%', { c: 'muted' });
+  const T0 = 131072, st = (nf * 256 * T0 + (4 - nf) * 16384) / (4 * 256 * T0);
+  $('#fig6').innerHTML = s; $('#r6a').textContent = pc(res.acc[res.acc.length - 1]); $('#r6b').textContent = pc(res.acc[0]); $('#r6c').textContent = st < .001 ? pc(st, 2) : pc(st, 1);
+}
+seg('#m6', ['0 层', '1 层', '2 层', '4 层'], 1, (i) => { g6 = i; draw6(); }); let tm6 = 0; /* 这一项算得久一点：拖动时先更新数字，停下 0.1 s 再重画 */
+['a6', 'n6'].forEach((id) => $('#' + id).addEventListener('input', () => { lab6(); clearTimeout(tm6); tm6 = setTimeout(draw6, 100); }));
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+all();
+let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; all(); } });
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

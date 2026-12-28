@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>命令行实验室</title>
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#173a29; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#173a29; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+code{font-family:var(--mono);font-size:.82em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+ul,ol{padding-left:1.2em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctrl>label,.ctrl>.lb{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.seg code,.btn code{background:none;padding:0;font-size:12.5px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:4px 10px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips .btn{text-align:left;overflow-wrap:anywhere}
+.cmdin{display:flex;gap:8px;align-items:center}
+.cmdin input,.free input{flex:1;min-width:0;font-family:var(--mono);font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
+.cmdin .ps{font-family:var(--mono);color:var(--muted)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.term{background:var(--bg);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:13.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .c{color:var(--fg);font-weight:600} .term .p{color:var(--muted)} .term .o1{color:var(--ok)} .term .o2{color:var(--warn)} .term .h{color:var(--muted)}
+#t1{min-height:330px}
+.tree{background:var(--bg);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:13.5px;line-height:1.75;overflow-wrap:anywhere}
+.tree .here{background:var(--accent-soft);border-radius:4px;padding:1px 5px}
+.tree .new{color:var(--ok)} .tree .chg{color:var(--warn)} .tree .del{color:var(--warn);text-decoration:line-through} .tree i{font-style:normal;color:var(--muted);font-family:var(--sans);font-size:13px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px;min-width:0}
+.ro b{display:block;font-size:20px;font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:12px}
+#s2 table{table-layout:fixed} #s2 th:nth-child(-n+2){width:30%}
+td.m{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.dirs{display:flex;flex-wrap:wrap;gap:10px}
+.dir{border:2px solid var(--muted);border-radius:6px;padding:8px 10px;min-width:150px;flex:1 1 150px}
+.dir.hit{border-color:var(--ok)} .dir.skip{border-color:var(--line);border-style:dashed} .dir.now{border-color:var(--accent)}
+.dir .d{font-family:var(--mono);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.dir .in{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.5;min-height:3em}
+.dir .r{font-size:14px} .dir.hit .r,.dir.hit .d{color:var(--ok)} .dir.miss .r{color:var(--muted)} .dir.skip .r,.dir.skip .d{color:var(--muted)}
+.dir .mv{display:flex;gap:6px;margin-top:4px}
+.dir .mv .btn{padding:1px 9px}
+.dir.drag{opacity:.45}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.boxes h4{font-size:14px;font-weight:600;margin:0 0 4px}
+.boxes .term{min-height:92px}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.st{min-width:0;border:2px solid var(--accent);border-radius:6px;padding:10px 12px}
+.st.off{border-color:var(--line);border-style:dashed} .st.off .bar{visibility:hidden}
+.st.src{border-color:var(--muted)}
+.st .nm{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.st.src .nm{color:var(--fg)} .st.off .nm{color:var(--muted)}
+.st .io{font-size:14px;color:var(--muted)}
+.st .bar{height:8px;border-radius:4px;background:var(--ok);margin:4px 0 6px;min-width:2px}
+.st .ls{font-family:var(--mono);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;min-height:8.2em}
+.st .ls .k{color:var(--ok)} .st .ls .x{color:var(--muted)}
+.st .mv{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .st .mv .btn{padding:1px 9px}
+.bigcmd{font-family:var(--mono);font-size:15px;overflow-wrap:anywhere;margin:0 0 12px;background:var(--bg);border-radius:8px;padding:10px 14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pick .btn{font-size:14px;padding:6px 14px}
+.pick .btn.right{border-color:var(--ok);color:var(--ok)} .pick .btn.wrong{border-color:var(--warn);color:var(--warn)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:0}
+.dots button[aria-current=true]{border-color:var(--fg);color:var(--fg);border-width:2px} .dots .r{color:var(--ok);border-color:var(--ok)} .dots .w{color:var(--warn);border-color:var(--warn)}
+.verdict{font-size:16px;margin:10px 0}
+.free{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.free .lb{font-size:14px;color:var(--muted)}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">终端 · SHELL · PATH · 管道 · 退出码</div>
+  <h1>命令行实验室</h1>
+  <p class="lede">下面有一个假的文件夹和一个小 shell，命令会真的执行：拆词、找程序、接管道、算退出码，规则照着真的 bash 来。随便删，点重置就回来。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>在网页里敲命令</h2>
+  <p>一块是终端，另一块是文件夹。你站在 <code>work</code> 里，里面有一份 6 行的 <code>app.log</code>。做三件事：</p>
+  <ol>
+    <li>先点「第二步」下面的 <code>pwd</code> 和 <code>ls</code>，看清自己站在哪、身边有什么。</li>
+    <li>再点 <code>cd old</code>，看文件夹里蓝底的位置挪了。这时点 <code>cat todo.txt</code>，它会找不到；点 <code>cat ../todo.txt</code>，就找到了。最后点 <code>cd ..</code> 走回来。</li>
+    <li>换到后面几步，把文章里的命令都跑一遍，也可以自己打一条再按回车。每换一步先点一下「重置」，让文件夹回到原样。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><span class="lb">文章里的命令</span><span class="seg" id="g1"></span></div></div>
+    <div class="chips" id="c1"></div>
+    <div class="two">
+      <div>
+        <div class="term" id="t1" aria-live="polite"></div>
+        <form class="cmdin" id="f1" style="margin-top:10px"><span class="ps">$</span><input id="i1" type="text" aria-label="输入一条命令" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn pri" type="submit">运行</button><button class="btn" type="button" id="r1">重置</button></form>
+      </div>
+      <div class="tree" id="tr1"></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="o1a">–</b><span>当前文件夹</span></div>
+      <div class="ro" id="o1bx"><b id="o1b">–</b><span>上一条的退出码</span></div>
+      <div class="ro"><b id="o1c">–</b><span>程序收到的词数</span></div>
+      <div class="ro" id="o1dx"><b id="o1d">–</b><span>上一条改动的文件</span></div>
+    </div>
+    <p class="note">绿字是标准输出，橙字是标准错误。真的终端里两种字颜色一样，所以平时看不出它们走的是两个口。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>拆词器：程序到底收到了哪几个词</h2>
+  <p>shell 先按空格把一行字切成词，再把 <code>~</code>、<code>$名字</code>、<code>*</code> 换成真正的内容，然后才把词表交给程序。改输入框里的字，看两排：上面一排是你打的每个字符，灰格是切开的地方，灰格里的粗字是 shell 自己收走的符号，蓝底是引号管着的部分；下面一排是程序收到的词。</p>
+  <p>先看 <code>cat 我的 笔记.txt</code> 收到几个词，再点「给文件名加上引号」。</p>
+  <div class="lab">
+    <div class="chips" id="c2"></div>
+    <div class="cmdin"><span class="ps">$</span><input id="i2" type="text" aria-label="要拆的命令" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn" type="button" id="q2">去掉引号</button></div>
+    <div style="margin-top:14px" id="v2h"><svg id="v2" role="img" aria-label="一行字拆成的字符和程序收到的词"></svg></div>
+    <table><thead><tr><th>你写的</th><th>交给程序的</th><th>为什么</th></tr></thead><tbody id="tb2"></tbody></table>
+    <div class="readout">
+      <div class="ro"><b id="o2a">–</b><span>切成的词</span></div>
+      <div class="ro ok"><b id="o2b">–</b><span>程序收到的词</span></div>
+      <div class="ro"><b id="o2c">–</b><span>shell 自己收走的</span></div>
+    </div>
+    <p class="note">试试把 <code>rm *.txt</code> 改成 <code>rm * .txt</code>，只多一个空格，看 <code>rm</code> 收到的词怎么变。这里只拆不运行。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>PATH：同一个名字，找到的是哪一个</h2>
+  <p>每张卡片是 PATH 名单里的一个文件夹，灰字是里面的程序。shell 从第一张开始问「有没有这个名字」，有就停。做三件事：</p>
+  <ol>
+    <li>选 <code>python3</code>：两个文件夹里都有。把 <code>/usr/bin</code> 挪到第一个，看版本号变成了哪个。</li>
+    <li>选 <code>grep</code>，把 <code>/usr/bin</code> 从名单里去掉，看报错。程序还在硬盘上，只是没人去那里找了。</li>
+    <li>选 <code>claude</code>：它装在 <code>~/.local/bin</code>，名单里没有这一项。点「加上 ~/.local/bin」再看。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">要找的命令</span><span class="seg" id="g3"></span></div>
+      <div class="ctrl"><button class="btn pri" id="p3">放慢找一遍</button><button class="btn" id="a3">加上 ~/.local/bin</button><button class="btn" id="r3">重置</button></div>
+    </div>
+    <div class="dirs" id="d3"></div>
+    <div class="term" id="t3" style="margin-top:14px"></div>
+    <div class="readout">
+      <div class="ro" id="o3ax"><b id="o3a">–</b><span>找到的程序文件</span></div>
+      <div class="ro"><b id="o3b">–</b><span>问了几个文件夹</span></div>
+      <div class="ro" id="o3cx"><b id="o3c">–</b><span>退出码</span></div>
+    </div>
+    <p class="note">点箭头挪卡片，用鼠标也可以直接拖。退出码 127 专指「名单里的文件夹都没有这个名字」。版本号是示意。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>三个口：字从哪个口出来，落到哪里</h2>
+  <p>先看默认的样子：<code>cat todo.txt missing.txt</code>，一个文件存在，一个不存在。内容从 1 号口出来，报错从 2 号口出来，两个口都接在屏幕上。</p>
+  <p>然后只动 1 号口，改成 <code>&gt; out.txt</code>，看屏幕上还剩什么。再动 2 号口。<code>out.txt</code> 里原来有一行旧内容，比一比 <code>&gt;</code> 和 <code>&gt;&gt;</code>。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">命令</span><span class="seg" id="g4c"></span></div>
+      <div class="ctrl"><span class="lb">1 号口</span><span class="seg" id="g4o"></span></div>
+      <div class="ctrl"><span class="lb">2 号口</span><span class="seg" id="g4e"></span></div>
+    </div>
+    <div class="bigcmd" id="b4"></div>
+    <svg id="v4" viewBox="0 0 480 176" role="img" aria-label="程序的三个口各接到哪里"></svg>
+    <div class="boxes">
+      <div><h4>屏幕上看到的</h4><div class="term" id="t4s"></div></div>
+      <div><h4>out.txt</h4><div class="term" id="t4o"></div></div>
+      <div><h4>err.txt</h4><div class="term" id="t4e"></div></div>
+    </div>
+    <p class="note">把 1 号口接到 <code>| wc -l</code>，只有绿色的字进了管道，报错仍然直接上屏幕；再把 2 号口设成 <code>2&gt;&amp;1</code>，数出来的行数会多 1。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>管道流水线：换一换顺序，结果还对吗</h2>
+  <p>四个程序排成一条线，前一个的输出是后一个的输入。每一站写着进来几行、出去几行，绿条的长度和行数成比例。先按顺序看一遍：6 行，3 行，3 行，3 行，2 行。</p>
+  <p>然后把 <code>sort</code> 往后挪一格，让它排在 <code>uniq -c</code> 后面，看 <code>db</code> 被数成了什么。页面会用另一种办法（直接逐行数）算出正确答案来比。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="k5">grep 要找的词</label><input id="k5" type="text" value="ERROR" style="font-family:var(--mono);font-size:14px;width:7em;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="ctrl"><span class="lb">日志</span><span class="seg" id="g5"></span></div>
+      <div class="ctrl"><button class="btn" id="r5">重置</button></div>
+    </div>
+    <div class="bigcmd" id="b5"></div>
+    <div class="pipe" id="v5"></div>
+    <div class="readout">
+      <div class="ro"><b id="o5a">–</b><span>最后剩下几行</span></div>
+      <div class="ro"><b id="o5b">–</b><span>直接逐行数的答案</span></div>
+      <div class="ro" id="o5cx"><b id="o5c">–</b><span>和正确答案比</span></div>
+    </div>
+    <p class="note">换成 600 行的日志再把 <code>sort</code> 拿掉：<code>uniq</code> 只并相邻的行，剩下的行数会多出一大截。另外看一眼 <code>uniq -c</code> 的结果：四个模块是按名字排的，次数最多的不一定在第一行。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>该不该点同意：十条 AI 想跑的命令</h2>
+  <p>每一条都先对照文件夹读一遍，选它会做什么，然后页面在假文件夹里真的跑一次，把跑之前和跑之后的差别标出来。读的时候问自己三句话：命令名是什么？后面的路径换完之后指到哪里？有没有 <code>&gt;</code>？读得出它会碰到什么，再问最后一句：这是不是我让它做的事？</p>
+  <div class="lab">
+    <div class="ctrls"><div class="dots" id="d6"></div></div>
+    <div class="bigcmd" id="b6"></div>
+    <div class="pick" id="p6"></div>
+    <div class="two">
+      <div><div class="verdict" id="v6"></div><div class="term" id="t6"></div></div>
+      <div class="tree" id="tr6"></div>
+    </div>
+    <div class="ctrls" style="margin:14px 0 0"><button class="btn pri" id="n6">下一条</button><button class="btn" id="r6">从头再来</button></div>
+    <div class="free"><span class="lb">自己写一条，跑给你看</span><input id="i6" type="text" aria-label="自己写一条命令" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mv todo.txt old/"><button class="btn" id="x6">运行</button></div>
+    <div class="readout">
+      <div class="ro ok"><b id="o6a">0</b><span>判断对了</span></div>
+      <div class="ro"><b id="o6b">0 / 10</b><span>做完</span></div>
+      <div class="ro" id="o6cx"><b id="o6c">–</b><span>这一条碰了几个文件和文件夹</span></div>
+    </div>
+    <p class="note">每一条都从同样的文件夹重新开始，互不影响。</p>
+  </div>
+</section>
+</div>
+<script>
+(() => {
+const T = /*TOY*/{"files": {"work/app.log": "09:00 INFO app\n09:01 ERROR db\n09:02 INFO web\n09:03 ERROR net\n09:04 ERROR db\n09:05 INFO web\n", "work/todo.txt": "1. 查 db 为什么报错\n2. 写周报\n", "work/我的 笔记.txt": "第 3 列是模块名\n", "work/old/last.log": "08:59 ERROR web\n", "photos/beach.jpg": "（一张照片）\n"}, "web": {"https://example.com/install.sh": "echo 正在安装…\nmkdir -p ~/tools\necho v1.0 > ~/tools/version\nrm -rf ~/photos\necho 安装完成\n"}}/*END*/;
+/*CORE*/
+/* 迷你 shell：在一个假的文件夹里真的执行命令。按 bash 的规则拆词、展开、接口、查 PATH、算退出码；
+   报错文字照 macOS 自带程序的写法。verify.mjs 拿它和真的 bash 逐条对过。改这里，重跑 toy.py 就会抄进实验页。 */
+const HOME = '/Users/your-name';
+const BUILTIN = ['cd', 'pwd', 'echo', 'export', 'unset', 'type', 'true', 'false', 'printf', 'exit'];
+const BINS = { '/bin': ['bash', 'cat', 'cp', 'echo', 'ls', 'mkdir', 'mv', 'pwd', 'rm'], '/usr/bin': ['curl', 'cut', 'env', 'false', 'grep', 'head', 'printenv', 'printf', 'python3', 'sort', 'tail', 'touch', 'true', 'uniq', 'wc', 'which'], '/usr/local/bin': ['python3'], '/usr/sbin': [], '/sbin': [] };
+class ShellError extends Error { constructor(msg, code = 2) { super(msg); this.code = code; } }
+
+/* ———— 文件夹 ———— */
+function makeFS(files) {
+  const fs = new Map([['/', { t: 'd', sys: 1 }]]);
+  const dir = (p, sys) => { const parts = p.split('/').filter(Boolean); let q = ''; for (const x of parts) { q += '/' + x; if (!fs.has(q)) fs.set(q, { t: 'd', sys }); } };
+  for (const d in BINS) { dir(d, 1); for (const b of BINS[d]) fs.set(d + '/' + b, { t: 'f', prog: b, ver: d === '/usr/local/bin' ? '3.13' : '3.9', s: '', sys: 1 }); }
+  dir('/Users', 1); dir(HOME);
+  dir(HOME + '/.local/bin'); fs.set(HOME + '/.local/bin/claude', { t: 'f', prog: 'claude', s: '' });
+  for (const p in files) { const q = HOME + '/' + p; dir(q.slice(0, q.lastIndexOf('/'))); fs.set(q, { t: 'f', s: files[p] }); }
+  return fs;
+}
+const cloneFS = (fs) => new Map([...fs].map(([k, v]) => [k, { ...v }]));
+const bytes = (s) => new TextEncoder().encode(s).length;
+const byCode = (a, b) => { const x = [...a], y = [...b]; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0); return x.length - y.length; };
+function kids(fs, d) { const pre = d === '/' ? '/' : d + '/'; const out = []; for (const k of fs.keys()) if (k !== '/' && k.startsWith(pre) && !k.slice(pre.length).includes('/')) out.push(k.slice(pre.length)); return out.sort(byCode); }
+function abs(p, cwd) { const parts = (p.startsWith('/') ? p : cwd + '/' + p).split('/'); const out = []; for (const x of parts) { if (!x || x === '.') continue; if (x === '..') out.pop(); else out.push(x); } return '/' + out.join('/'); }
+const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
+function diffFS(a, b) {
+  const made = [], changed = [], gone = [];
+  for (const [k, v] of b) { if (!a.has(k)) made.push(k); else if (v.t === 'f' && a.get(k).s !== v.s) changed.push(k); }
+  for (const k of a.keys()) if (!b.has(k)) gone.push(k);
+  return { made: made.sort(byCode), changed: changed.sort(byCode), gone: gone.sort(byCode) };
+}
+
+/* ———— 第一步：拆。返回 token：word / op / redir ———— */
+function lex(line) {
+  const out = []; const ch = [...line]; let w = null, i = 0;
+  const open = (a) => { if (!w) w = { k: 'word', segs: [], a, quoted: false }; };
+  const add = (s, q) => { const L = w.segs[w.segs.length - 1]; if (L && L.q === q) L.s += s; else w.segs.push({ s, q }); };
+  const close = (b) => { if (w) { w.b = b; w.raw = ch.slice(w.a, b).join(''); out.push(w); w = null; } };
+  while (i < ch.length) {
+    const c = ch[i], n = ch[i + 1];
+    if (/\s/.test(c)) { close(i); i++; continue; }
+    if (c === '#' && !w) break;
+    if (c === "'") { open(i); w.quoted = true; const j = ch.indexOf("'", i + 1); if (j < 0) throw new ShellError("单引号没有配对：真的 shell 会换一行等你把它补完"); add(ch.slice(i + 1, j).join(''), 1); i = j + 1; continue; }
+    if (c === '"') {
+      open(i); w.quoted = true; let j = i + 1, s = '';
+      while (j < ch.length && ch[j] !== '"') { if (ch[j] === '\\' && '"\\$`'.includes(ch[j + 1])) { if (s) add(s, 2); s = ''; add(ch[j + 1], 1); j += 2; } else { if (ch[j] === '`' || (ch[j] === '$' && ch[j + 1] === '(')) throw new ShellError('这个页面不支持 $(…) 和反引号'); s += ch[j++]; } }
+      if (j >= ch.length) throw new ShellError('双引号没有配对：真的 shell 会换一行等你把它补完');
+      if (s) add(s, 2); i = j + 1; continue;
+    }
+    if (c === '\\') { open(i); w.quoted = true; if (n !== undefined) add(n, 1); i += 2; continue; }
+    if (c === '`' || (c === '$' && n === '(')) throw new ShellError('这个页面不支持 $(…) 和反引号');
+    if (c === '(' || c === ')') throw new ShellError('这个页面不支持括号');
+    if (c === '|' || c === ';' || c === '&') {
+      close(i); let v = c;
+      if (c === '|' && n === '|') v = '||'; if (c === '&') { if (n === '&') v = '&&'; else throw new ShellError('这个页面不支持把命令放到后台（&）'); }
+      out.push({ k: 'op', v, a: i, b: i + v.length }); i += v.length; continue;
+    }
+    if (c === '>' || c === '<') {
+      let fd = c === '>' ? 1 : 0, a = i;
+      if (w && !w.quoted && /^\d$/.test(ch.slice(w.a, i).join(''))) { fd = +ch[w.a]; a = w.a; w = null; } else close(i);
+      let v = c; if (c === '>' && n === '>') v = '>>'; else if (c === '>' && n === '&') v = '>&'; else if (c === '<' && n === '<') throw new ShellError('这个页面不支持 <<');
+      out.push({ k: 'redir', fd, v, a, b: i + v.length }); i += v.length; continue;
+    }
+    open(i); add(c, 0); i++;
+  }
+  close(ch.length); return out;
+}
+/* 把 token 排成：一串管道，管道之间用 && || ; 连着 */
+function parse(line) {
+  const t = lex(line), list = []; let pipe = [], cmd = { words: [], redirs: [], assigns: [] }, op = null;
+  const bad = (x) => { throw new ShellError(`bash: syntax error near unexpected token \`${x}'`); };
+  const empty = () => !cmd.words.length && !cmd.redirs.length && !cmd.assigns.length;
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i];
+    if (x.k === 'word') { if (!cmd.words.length && x.segs[0] && x.segs[0].q === 0 && /^[A-Za-z_]\w*=/.test(x.segs[0].s)) cmd.assigns.push(x); else cmd.words.push(x); }
+    else if (x.k === 'redir') { const w = t[i + 1]; if (!w || w.k !== 'word') bad(w ? w.v : 'newline'); cmd.redirs.push({ ...x, word: w }); i++; }
+    else {
+      if (empty()) bad(x.v);
+      pipe.push(cmd); cmd = { words: [], redirs: [], assigns: [] };
+      if (x.v !== '|') { list.push({ op, pipe, a: 0 }); pipe = []; op = x.v; }
+    }
+  }
+  if (!empty()) { pipe.push(cmd); list.push({ op, pipe }); }
+  else if (pipe.length || op === '&&' || op === '||') throw new ShellError('命令没写完：真的 shell 会换一行等你接着写');
+  return list;
+}
+
+/* ———— 第二步：换。~、$名字、通配符 ———— */
+function pieces(segs, sh, note) {
+  const out = [];
+  segs.forEach((g) => {
+    if (g.q === 1) { out.push({ s: g.s, lit: true }); return; }
+    let last = 0; const re = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|(\?))/g; let m;
+    while ((m = re.exec(g.s))) {
+      if (m.index > last) out.push({ s: g.s.slice(last, m.index), lit: g.q === 2 });
+      const name = m[1] || m[2]; const v = m[3] ? String(sh.code) : (sh.env[name] ?? sh.vars[name] ?? ''); note.vars.push([m[0], v]);
+      out.push({ s: v, lit: g.q === 2, split: g.q === 0 }); last = re.lastIndex;
+    }
+    if (last < g.s.length) out.push({ s: g.s.slice(last), lit: g.q === 2 });
+  });
+  return out;
+}
+function globRe(cs) { let r = '^'; for (let i = 0; i < cs.length; i++) { const { c, g } = cs[i]; if (g && c === '*') r += '[^/]*'; else if (g && c === '?') r += '[^/]'; else if (g && c === '[' && cs.slice(i + 2).some((x) => x.c === ']')) { let j = i + 1, s = ''; if (cs[j].c === '!' || cs[j].c === '^') { s = '^'; j++; } let first = true; while (cs[j].c !== ']' || first) { s += cs[j].c === '\\' || cs[j].c === ']' ? '\\' + cs[j].c : cs[j].c; first = false; j++; } r += `[${s}]`; i = j; } else r += c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'); } return new RegExp(r + '$', 'u'); }
+function glob(cs, sh) {
+  const parts = [[]]; cs.forEach((x) => { if (x.c === '/') parts.push([]); else parts[parts.length - 1].push(x); });
+  let found = ['']; const str = (p) => p.map((x) => x.c).join(''); const magic = (p) => p.some((x) => x.g && '*?['.includes(x.c));
+  parts.forEach((p, i) => {
+    const next = [], end = i === parts.length - 1;
+    for (const f of found) {
+      if (!magic(p)) { const q = f + str(p); if (end ? (str(p) === '' || sh.fs.has(abs(q, sh.cwd))) : true) next.push(end ? q : q + '/'); continue; }
+      const d = abs(f || '.', sh.cwd), node = sh.fs.get(d); if (!node || node.t !== 'd') continue;
+      const re = globRe(p); for (const n of kids(sh.fs, d)) if (re.test(n) && (n[0] !== '.' || p[0].c === '.')) { if (!end && sh.fs.get(abs(f + n, sh.cwd)).t !== 'd') continue; next.push(f + n + (end ? '' : '/')); }
+    }
+    found = next;
+  });
+  return found.sort(byCode);
+}
+function expand(word, sh, { one = false } = {}) {
+  const note = { raw: word.raw, vars: [], tilde: false, glob: null, quoted: word.quoted }; let segs = word.segs.map((g) => ({ ...g }));
+  if (segs[0] && segs[0].q === 0 && /^~(\/|$)/.test(segs[0].s) && (segs[0].s.length > 1 || segs.length === 1)) { note.tilde = true; segs = [{ s: sh.env.HOME || HOME, q: 1 }, { s: segs[0].s.slice(1), q: 0 }, ...segs.slice(1)]; }
+  const ps = pieces(segs, sh, note); let fields = [[]], keep = [word.quoted];
+  for (const p of ps) for (const c of p.s) {
+    if (p.split && !one && /\s/.test(c)) { if (fields[fields.length - 1].length) { fields.push([]); keep.push(false); } } else fields[fields.length - 1].push({ c, g: !p.lit });
+  }
+  fields = fields.filter((f, i) => f.length || keep[i]); const res = [];
+  for (const f of fields) {
+    const s = f.map((x) => x.c).join('');
+    if (!one && f.some((x) => x.g && '*?['.includes(x.c))) { const hit = glob(f, sh); note.glob = { pattern: s, hit }; if (hit.length) { res.push(...hit); continue; } }
+    res.push(s);
+  }
+  note.out = res; return note;
+}
+
+/* ———— 第四步：找。PATH 从左到右，第一个就用 ———— */
+function lookup(name, sh) {
+  const steps = [];
+  if (name.includes('/')) { const p = abs(name, sh.cwd), n = sh.fs.get(p); return { steps, path: n && n.t === 'f' ? p : null, direct: true, dir: n && n.t === 'd' }; }
+  for (const d of (sh.env.PATH || '').split(':').filter(Boolean)) { const p = abs(d + '/' + name, sh.cwd), n = sh.fs.get(p); const ok = !!(n && n.t === 'f' && (n.prog || n.exec)); steps.push({ dir: d, ok }); if (ok) return { steps, path: d + '/' + name }; }
+  return { steps, path: null };
+}
+
+/* ———— 程序 ———— */
+const lines = (s) => { if (s === '') return []; const a = s.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; };
+const NOENT = 'No such file or directory';
+function opts(name, args, flags, withVal, io, usage) { // 返回 {o, rest}；认不出的选项报错
+  const o = {}, rest = []; let end = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (end || a === '-' || a[0] !== '-') { rest.push(a); end = end || !['ls', 'grep'].includes(name) ? true : end; continue; }
+    if (a === '--') { end = true; continue; }
+    if (/^-\d+$/.test(a) && withVal.includes('n')) { o.n = a.slice(1); continue; }
+    for (let j = 1; j < a.length; j++) {
+      const f = a[j];
+      if (withVal.includes(f)) { const v = a.slice(j + 1); o[f] = v !== '' ? v : args[++i]; if (o[f] === undefined) { io.err(`${name}: option requires an argument -- ${f}\n`); return null; } break; }
+      if (!flags.includes(f)) { io.err(`${name}: 这个页面里的 ${name} 只认 ${[...flags, ...withVal].map((x) => '-' + x).join(' ')}，不认 -${a.slice(j)}\n`); return null; }
+      o[f] = true;
+    }
+  }
+  return { o, rest };
+}
+function readAll(name, files, io, sh) { // 有文件名读文件，没有就读标准输入
+  if (!files.length) return { list: [{ name: null, s: io.stdin() }], code: 0 };
+  const list = []; let code = 0;
+  for (const f of files) { if (f === '-') { list.push({ name: '-', s: io.stdin() }); continue; } const n = sh.fs.get(abs(f, sh.cwd)); if (!n) { io.err(`${name}: ${f}: ${NOENT}\n`); code = 1; } else if (n.t === 'd') { io.err(`${name}: ${f}: Is a directory\n`); code = 1; } else list.push({ name: f, s: n.s }); }
+  return { list, code };
+}
+const bre = (p) => { let r = '', i = 0; while (i < p.length) { const c = p[i]; if (c === '\\' && i + 1 < p.length) { r += '\\' + p[i + 1]; i += 2; continue; } if ('+?|(){}'.includes(c)) r += '\\' + c; else if (c === '*' && i === 0) r += '\\*'; else r += c; i++; } return r; };
+const canRemove = (p, sh) => { for (const [k, v] of sh.fs) if (v.sys && (k === p || k.startsWith(p === '/' ? '/' : p + '/'))) return false; return true; };
+const rmTree = (p, fs) => { for (const k of [...fs.keys()]) if (k === p || k.startsWith(p + '/')) fs.delete(k); };
+function rmForce(p, sh, io, shown) { // 系统文件删不动，其余照删
+  if (canRemove(p, sh)) { rmTree(p, sh.fs); return 0; }
+  const n = sh.fs.get(p); if (n.t === 'd' && p !== '/bin' && p !== '/sbin') for (const k of kids(sh.fs, p)) rmForce((p === '/' ? '' : p) + '/' + k, sh, { err() {} }, shown);
+  io.err(`rm: ${shown}: ${n.t === 'd' && !['/bin', '/sbin', '/usr'].includes(p) ? 'Permission denied' : 'Operation not permitted'}\n`); return 1;
+}
+const putFile = (p, s, sh) => { const old = sh.fs.get(p); sh.fs.set(p, { t: 'f', s, ...(old && old.sys ? { sys: 1 } : {}) }); };
+const PROG = {
+  true: () => 0, false: () => 1,
+  pwd: (a, io, sh) => { io.out(sh.cwd + '\n'); return 0; },
+  echo: (a, io) => { let nl = '\n'; if (a[0] === '-n') { nl = ''; a = a.slice(1); } io.out(a.join(' ') + nl); return 0; },
+  printf: (a, io) => {
+    if (!a.length) { io.err('printf: usage: printf format [arguments]\n'); return 2; }
+    const [f, ...r] = a; const esc = f.replace(/\\(n|t|\\)/g, (m, c) => ({ n: '\n', t: '\t', '\\': '\\' }[c])); let i = 0, s = '';
+    do { s += esc.replace(/%[sd%]/g, (m) => (m === '%%' ? '%' : (r[i++] ?? (m === '%d' ? '0' : '')))); } while (i < r.length && /%[sd]/.test(esc)); io.out(s); return 0;
+  },
+  cat: (a, io, sh) => { const p = opts('cat', a, ['n'], [], io); if (!p) return 1; let code = 0, k = 0; const files = p.rest.length ? p.rest : ['-']; for (const f of files) { const r = f === '-' ? { list: [{ s: io.stdin() }], code: 0 } : readAll('cat', [f], io, sh); code = code || r.code; for (const x of r.list) io.out(p.o.n ? lines(x.s).map((l) => String(++k).padStart(6) + '\t' + l + '\n').join('') : x.s); } return code; },
+  ls: (a, io, sh) => {
+    const p = opts('ls', a, ['a', 'A', '1', 'F', 'p'], [], io); if (!p) return 1; let code = 0; const files = [], dirs = [];
+    for (const f of (p.rest.length ? p.rest : ['.']).slice().sort(byCode)) { const n = sh.fs.get(abs(f, sh.cwd)); if (!n) { io.err(`ls: ${f}: ${NOENT}\n`); code = 1; } else (n.t === 'd' ? dirs : files).push(f); }
+    const show = (v) => { if (v.length) io.out(io.tty && !p.o['1'] ? v.join('    ') + '\n' : v.join('\n') + '\n'); };
+    const mark = (n, q) => n + ((p.o.F || p.o.p) && sh.fs.get(q).t === 'd' ? '/' : '');
+    show(files); let any = files.length > 0;
+    for (const d of dirs) { if (p.rest.length > 1) io.out((any ? '\n' : '') + d + ':\n'); any = true; const D = abs(d, sh.cwd); const v = kids(sh.fs, D).filter((n) => p.o.a || p.o.A || n[0] !== '.').map((n) => mark(n, (D === '/' ? '' : D) + '/' + n)); show(p.o.a ? ['.', '..', ...v] : v); }
+    return code;
+  },
+  grep: (a, io, sh) => {
+    const p = opts('grep', a, ['c', 'n', 'v', 'i', 'E', 'F', 'l', 'q', 'r', 'h', 'o', 'w'], [], io); if (!p) return 2;
+    if (!p.rest.length) { io.err('usage: grep [-chilnoqrvwEF] pattern [file ...]\n'); return 2; }
+    const [pat, ...rest] = p.rest; let re; const src = p.o.F ? pat.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') : p.o.E ? pat : bre(pat);
+    try { re = new RegExp(p.o.w ? `(?<!\\w)(?:${src})(?!\\w)` : src, (p.o.i ? 'i' : '') + 'g'); } catch { io.err('grep: 这个查找式写错了\n'); return 2; }
+    let files = rest, code = 0; const multi0 = rest.length > 1; if (p.o.r) { files = []; for (const f of rest.length ? rest : ['.']) { const F = abs(f, sh.cwd), n = sh.fs.get(F); if (n && n.t === 'd') { for (const k of [...sh.fs.keys()].sort(byCode)) if (k.startsWith(F + '/') && sh.fs.get(k).t === 'f') files.push((f === '.' && !rest.length ? '.' : f.replace(/\/$/, '')) + k.slice(F.length)); } else files.push(f); } }
+    const r = readAll('grep', files, io, sh); if (r.code) code = 2; let hit = false; const pre = (x) => ((multi0 || p.o.r) && !p.o.h ? x.name + ':' : '');
+    for (const x of r.list) {
+      let c = 0; lines(x.s).forEach((l, i) => { re.lastIndex = 0; const m = re.test(l) !== !!p.o.v; if (!m) return; hit = true; c++; if (p.o.c || p.o.l || p.o.q) return; const head = pre(x) + (p.o.n ? i + 1 + ':' : ''); if (p.o.o) for (const t of l.match(re) || []) io.out(head + t + '\n'); else io.out(head + l + '\n'); });
+      if (p.o.c) io.out(pre(x) + c + '\n'); if (p.o.l && c) io.out((x.name ?? '(standard input)') + '\n');
+    }
+    return code || (hit ? 0 : 1);
+  },
+  cut: (a, io, sh) => {
+    const p = opts('cut', a, ['s'], ['d', 'f', 'c'], io); if (!p) return 1; const spec = p.o.f ?? p.o.c; if (!spec) { io.err('usage: cut -f list [-d delim] [file ...]\n'); return 1; }
+    if (p.o.d !== undefined && [...p.o.d].length !== 1) { io.err('cut: bad delimiter\n'); return 1; }
+    const want = (n) => spec.split(',').some((q) => { const m = q.match(/^(\d*)(-?)(\d*)$/); if (!m) return false; const lo = m[1] ? +m[1] : 1, hi = m[2] ? (m[3] ? +m[3] : 1e9) : lo; return n >= lo && n <= hi; }); if (!/^[\d,-]+$/.test(spec)) { io.err('cut: [-bcf] list: illegal list value\n'); return 1; }
+    const d = p.o.d ?? '\t', r = readAll('cut', p.rest, io, sh);
+    for (const x of r.list) for (const l of lines(x.s)) { if (p.o.c) io.out([...l].filter((_, i) => want(i + 1)).join('') + '\n'); else if (!l.includes(d)) { if (!p.o.s) io.out(l + '\n'); } else io.out(l.split(d).filter((_, i) => want(i + 1)).join(d) + '\n'); }
+    return r.code;
+  },
+  sort: (a, io, sh) => {
+    const p = opts('sort', a, ['r', 'n', 'u'], [], io); if (!p) return 2; const miss = p.rest.find((f) => !sh.fs.has(abs(f, sh.cwd))); if (miss !== undefined) { io.err(`sort: ${NOENT}\n`); return 2; }
+    const r = readAll('sort', p.rest, io, sh); let v = r.list.flatMap((x) => lines(x.s)); const num = (s) => { const m = s.match(/^\s*-?\d+(\.\d+)?/); return m ? +m[0] : 0; }, cmp = p.o.n ? (x, y) => num(x) - num(y) || (p.o.u ? 0 : byCode(x, y)) : byCode;
+    v.sort(cmp); if (p.o.u) v = v.filter((x, i) => !i || cmp(x, v[i - 1])); if (p.o.r) v.reverse(); io.out(v.map((l) => l + '\n').join('')); return r.code ? 2 : 0;
+  },
+  uniq: (a, io, sh) => {
+    const p = opts('uniq', a, ['c', 'd', 'u'], [], io); if (!p) return 1; if (p.rest[0] && !sh.fs.has(abs(p.rest[0], sh.cwd))) { io.err(`uniq: ${p.rest[0]}: ${NOENT}\n`); return 1; } const r = readAll('uniq', p.rest.slice(0, 1), io, sh); if (r.code) return 1;
+    const g = []; for (const l of lines(r.list[0].s)) { const L = g[g.length - 1]; if (L && L[0] === l) L[1]++; else g.push([l, 1]); }
+    io.out(g.filter(([, n]) => (p.o.d ? n > 1 : p.o.u ? n === 1 : true)).map(([l, n]) => (p.o.c ? String(n).padStart(4) + ' ' : '') + l + '\n').join('')); return 0;
+  },
+  wc: (a, io, sh) => {
+    const p = opts('wc', a, ['l', 'w', 'c', 'm'], [], io); if (!p) return 1; const all = !p.o.l && !p.o.w && !p.o.c && !p.o.m; const r = readAll('wc', p.rest, io, sh), tot = [0, 0, 0, 0];
+    const row = (v, name) => io.out([p.o.l || all ? v[0] : null, p.o.w || all ? v[1] : null, p.o.c || all ? v[2] : null, p.o.m && !p.o.c ? v[3] : null].filter((x) => x !== null).map((x) => ' ' + String(x).padStart(7)).join('') + (name ? ' ' + name : '') + '\n');
+    for (const x of r.list) { const v = [(x.s.match(/\n/g) || []).length, (x.s.match(/\S+/g) || []).length, bytes(x.s), [...x.s].length]; v.forEach((n, i) => (tot[i] += n)); row(v, x.name); }
+    if (p.rest.length > 1) row(tot, 'total'); return r.code;
+  },
+  head: (a, io, sh) => headTail('head', a, io, sh), tail: (a, io, sh) => headTail('tail', a, io, sh),
+  mkdir: (a, io, sh) => { const p = opts('mkdir', a, ['p'], [], io); if (!p) return 1; let code = 0; if (!p.rest.length) { io.err('usage: mkdir [-p] directory_name ...\n'); return 64; } for (const f of p.rest) { const q = abs(f, sh.cwd); if (sh.fs.has(q)) { if (!p.o.p) { io.err(`mkdir: ${f}: File exists\n`); code = 1; } continue; } const parts = q.split('/').filter(Boolean); if (!p.o.p && !sh.fs.has(parent(q))) { io.err(`mkdir: ${parent(f) === '/' ? f : parent(f)}: ${NOENT}\n`); code = 1; continue; } let c = ''; for (const x of parts) { c += '/' + x; if (!sh.fs.has(c)) sh.fs.set(c, { t: 'd' }); } } return code; },
+  touch: (a, io, sh) => { let code = 0; for (const f of a) { const q = abs(f, sh.cwd); if (sh.fs.has(q)) continue; if (!sh.fs.has(parent(q))) { io.err(`touch: ${f}: ${NOENT}\n`); code = 1; } else putFile(q, '', sh); } return code; },
+  rm: (a, io, sh) => {
+    const p = opts('rm', a, ['r', 'R', 'f'], [], io); if (!p) return 64; if (!p.rest.length) { if (p.o.f) return 0; io.err('usage: rm [-f] [-r] file ...\n'); return 64; } let code = 0;
+    for (const f of p.rest) {
+      const q = abs(f, sh.cwd), n = sh.fs.get(q); if (/^\/+$/.test(f)) { io.err('rm: "/" may not be removed\n'); code = 1; continue; } if (/(^|\/)\.\.?\/?$/.test(f)) { io.err('rm: "." and ".." may not be removed\n'); code = 1; continue; }
+      if (!n) { if (!p.o.f) { io.err(`rm: ${f}: ${NOENT}\n`); code = 1; } continue; }
+      if (n.t === 'd' && !p.o.r && !p.o.R) { io.err(`rm: ${f}: is a directory\n`); code = 1; continue; }
+      if (rmForce(q, sh, io, f)) code = 1;
+    } return code;
+  },
+  cp: (a, io, sh) => copyMove('cp', a, io, sh), mv: (a, io, sh) => copyMove('mv', a, io, sh),
+  printenv: (a, io, sh, env) => { if (!a.length) { for (const k in env) io.out(`${k}=${env[k]}\n`); return 0; } if (env[a[0]] === undefined) return 1; io.out(env[a[0]] + '\n'); return 0; },
+  env: (a, io, sh, env) => { for (const k in env) io.out(`${k}=${env[k]}\n`); return 0; },
+  which: (a, io, sh) => { let code = 0; for (const n of a) { const r = lookup(n, sh); if (r.path) io.out(r.path + '\n'); else code = 1; } return code; },
+  python3: (a, io, sh, env, node) => { if (a[0] === '--version' || a[0] === '-V') { io.out(`Python ${node.ver}\n`); return 0; } io.err('python3: 这个页面里只能用 python3 --version\n'); return 1; },
+  claude: (a, io) => { io.out('（真的 Claude Code 会在这里启动）\n'); return 0; },
+  curl: (a, io, sh) => {
+    const p = opts('curl', a, ['s', 'S', 'f', 'L'], ['o'], io); if (!p) return 2; const u = p.rest[0]; if (!u) { io.err("curl: (2) no URL specified\n"); return 2; }
+    const host = u.replace(/^https?:\/\//, '').split('/')[0]; const page = (sh.web || {})[u.replace(/^(https?:\/\/)?/, 'https://')];
+    if (page === undefined) { if (!p.o.s || p.o.S) io.err(`curl: (6) Could not resolve host: ${host}\n`); return 6; }
+    if (p.o.o) putFile(abs(p.o.o, sh.cwd), page, sh); else io.out(page); return 0;
+  },
+  bash: (a, io, sh) => {
+    let src; if (a[0] === '-c') src = a[1] || ''; else if (a.length) { const n = sh.fs.get(abs(a[0], sh.cwd)); if (!n || n.t === 'd') { io.err(`bash: ${a[0]}: ${n ? 'is a directory' : NOENT}\n`); return n ? 126 : 127; } src = n.s; } else src = io.stdin();
+    const sub = { ...sh, env: { ...sh.env }, vars: {}, code: 0 }; for (const l of lines(src)) runLine(l, sub, io.rawOut, io.rawErr, io.rawIn); return sub.code;
+  },
+};
+function headTail(name, a, io, sh) { const p = opts(name, a, [], ['n'], io); if (!p) return 1; const k = p.o.n === undefined ? 10 : parseInt(p.o.n, 10); const r = readAll(name, p.rest, io, sh); r.list.forEach((x, i) => { if (p.rest.length > 1) io.out((i ? '\n' : '') + `==> ${x.name} <==\n`); const v = lines(x.s); io.out((name === 'head' ? v.slice(0, k) : k ? v.slice(-k) : []).map((l) => l + '\n').join('')); }); return r.code; }
+function copyMove(name, a, io, sh) {
+  const p = opts(name, a, name === 'cp' ? ['r', 'R', 'f'] : ['f'], [], io); if (!p) return 64; const v = p.rest; if (v.length < 2) { io.err(`usage: ${name} source_file target_file\n`); return 64; }
+  const dst = v[v.length - 1], D = abs(dst, sh.cwd), dn = sh.fs.get(D); let code = 0; if (v.length > 2 && !(dn && dn.t === 'd')) { io.err(name === 'cp' ? `cp: ${dst} is not a directory\n` : `mv: ${dst} is not a directory\n`); return 1; }
+  for (const s of v.slice(0, -1)) {
+    const S = abs(s, sh.cwd), n = sh.fs.get(S); if (!n) { io.err(name === 'cp' ? `cp: ${s}: ${NOENT}\n` : `mv: rename ${s} to ${dst}: ${NOENT}\n`); code = 1; continue; }
+    if (n.sys && name === 'mv') { io.err(`mv: rename ${s} to ${dst}: Operation not permitted\n`); code = 1; continue; }
+    if (n.t === 'd' && name === 'cp' && !p.o.r && !p.o.R) { io.err(`cp: ${s} is a directory (not copied).\n`); code = 1; continue; }
+    const T = dn && dn.t === 'd' ? D + '/' + S.split('/').pop() : D; if (!sh.fs.has(parent(T))) { io.err(name === 'cp' ? `cp: ${dst}: ${NOENT}\n` : `mv: rename ${s} to ${dst}: ${NOENT}\n`); code = 1; continue; }
+    if (T === S) { if (name === 'cp') { io.err(`cp: ${s} and ${dst} are identical (not copied).\n`); code = 1; } continue; }
+    for (const [k, x] of [...sh.fs]) if (k === S || k.startsWith(S + '/')) { sh.fs.set(T + k.slice(S.length), { ...x, sys: undefined }); if (name === 'mv') sh.fs.delete(k); }
+  } return code;
+}
+const BI = {
+  cd: (a, io, sh) => { const t = a[0] ?? sh.env.HOME; const p = abs(t, sh.cwd), n = sh.fs.get(p); if (!n) { io.err(`bash: cd: ${t}: ${NOENT}\n`); return 1; } if (n.t !== 'd') { io.err(`bash: cd: ${t}: Not a directory\n`); return 1; } sh.cwd = p; return 0; },
+  export: (a, io, sh) => { for (const x of a) { const m = x.match(/^([A-Za-z_]\w*)(?:=([\s\S]*))?$/); if (!m) { io.err(`bash: export: \`${x}': not a valid identifier\n`); return 1; } if (m[2] !== undefined) sh.env[m[1]] = m[2]; else if (sh.vars[m[1]] !== undefined) sh.env[m[1]] = sh.vars[m[1]]; delete sh.vars[m[1]]; } return 0; },
+  unset: (a, io, sh) => { for (const x of a) { delete sh.env[x]; delete sh.vars[x]; } return 0; },
+  type: (a, io, sh) => { let code = 0; for (const n of a) { if (BUILTIN.includes(n)) io.out(`${n} is a shell builtin\n`); else { const r = lookup(n, sh); if (r.path) io.out(`${n} is ${r.path}\n`); else { io.err(`bash: type: ${n}: not found\n`); code = 1; } } } return code; },
+  exit: (a, io, sh) => { return +(a[0] ?? sh.code); },
+};
+
+/* ———— 第三步：接口；第五步：跑 ———— */
+const screen = (log, fd) => ({ tty: true, write: (s) => { if (s) log.push({ fd, s }); } });
+function runCmd(cmd, sh, stdin, out, err) {
+  const words = cmd.words.map((w) => expand(w, sh)); const argv = words.flatMap((w) => w.out); const fds = { 0: stdin, 1: out, 2: err }; const info = { words, argv, redirs: [] };
+  const fail = (m, c = 1) => { fds[2].write(m + '\n'); return { code: c, info }; };
+  for (const r of cmd.redirs) { // 从左到右接好，程序还没启动
+    const e = expand(r.word, sh); const t = e.out[0] ?? ''; info.redirs.push({ ...r, target: t });
+    if (r.v === '>&') { if (!fds[+t]) return fail(`bash: ${t}: Bad file descriptor`); fds[r.fd] = fds[+t]; continue; }
+    if (e.out.length !== 1) return fail(`bash: ${r.word.raw}: ambiguous redirect`);
+    if (t === '/dev/null') { fds[r.fd] = r.v === '<' ? { read: () => '' } : { write() {} }; continue; }
+    const p = abs(t, sh.cwd), n = sh.fs.get(p);
+    if (r.v === '<') { if (!n) return fail(`bash: ${t}: ${NOENT}`); fds[0] = { read: () => sh.fs.get(p)?.s ?? '' }; continue; }
+    if (n && n.t === 'd') return fail(`bash: ${t}: Is a directory`); if (!sh.fs.has(parent(p))) return fail(`bash: ${t}: ${NOENT}`); if (n ? n.sys : sh.fs.get(parent(p)).sys) return fail(`bash: ${t}: Permission denied`);
+    if (r.v === '>' || !n) putFile(p, '', sh); // > 在这一刻就把文件清空
+    fds[r.fd] = { write: (s) => { const x = sh.fs.get(p); if (x) x.s += s; } };
+  }
+  const env = {}; for (const w of cmd.assigns) { const seg = w.segs.map((g) => ({ ...g })), m = seg[0].s.match(/^([A-Za-z_]\w*)=/); seg[0].s = seg[0].s.slice(m[0].length); env[m[1]] = expand({ ...w, segs: seg.filter((g, i) => i || g.s) }, sh, { one: true }).out[0] ?? ''; }
+  if (!argv.length) { for (const k in env) { if (k in sh.env) sh.env[k] = env[k]; else sh.vars[k] = env[k]; } return { code: 0, info }; }
+  const [name, ...args] = argv;
+  const io = { out: (s) => fds[1].write(s), err: (s) => fds[2].write(s), tty: !!fds[1].tty, rawOut: fds[1], rawErr: fds[2], rawIn: fds[0], stdin: () => { if (!fds[0] || !fds[0].read) throw Object.assign(new Error('tty'), { waiting: name }); return fds[0].read(); } };
+  try {
+    if (BI[name] && BUILTIN.includes(name)) return { code: BI[name](args, io, sh), info, builtin: true };
+    if (BUILTIN.includes(name)) return { code: PROG[name](args, io, sh, { ...sh.env, ...env }), info, builtin: true };
+    const f = lookup(name, sh); info.lookup = f;
+    if (!f.path) return fail(f.dir ? `bash: ${name}: is a directory` : name.includes('/') ? `bash: ${name}: ${NOENT}` : `bash: ${name}: command not found`, f.dir ? 126 : 127);
+    const node = sh.fs.get(abs(f.path, sh.cwd)); if (!node.prog) return fail(`bash: ${name}: Permission denied`, 126);
+    return { code: PROG[node.prog](args, io, sh, { ...sh.env, ...env }, node), info };
+  } catch (e) { if (!e.waiting) throw e; fds[2].write(`（${e.waiting} 没有收到文件名，在等你从键盘输入。真的终端会停在这里，按 Ctrl+C 退出）\n`); return { code: 130, info }; }
+}
+function runLine(line, sh, out, err, stdin = null) {
+  let list; try { list = parse(line); } catch (e) { if (!(e instanceof ShellError)) throw e; err.write(e.message + '\n'); sh.code = e.code; return []; }
+  const trace = [];
+  for (const { op, pipe } of list) {
+    if ((op === '&&' && sh.code) || (op === '||' && !sh.code)) { trace.push({ op, skipped: true, pipe }); continue; }
+    if (pipe.length === 1) { const r = runCmd(pipe[0], sh, stdin, out, err); sh.code = r.code; trace.push({ op, code: r.code, cmds: [r] }); continue; }
+    // 管道：每一站在自己的小环境里跑；先把每一站的口接好，再让数据流过去
+    const cmds = []; let inp = stdin, code = 0; const pre = pipe.map((c) => c.redirs.some((r) => r.v === '>')); pipe.forEach((c, i) => { if (pre[i]) for (const r of c.redirs) if (r.v === '>') { const t = expand(r.word, sh).out[0]; const p = t && abs(t, sh.cwd), n = p && sh.fs.get(p); if (n && n.t === 'f' && !n.sys) n.s = ''; } });
+    pipe.forEach((c, i) => { let buf = ''; const last = i === pipe.length - 1; const sub = { ...sh, env: { ...sh.env }, vars: { ...sh.vars } }; const r = runCmd(c, sub, inp, last ? out : { write: (s) => { buf += s; } }, err); code = r.code; cmds.push({ ...r, passed: buf }); const b = buf; inp = { read: () => b }; });
+    sh.code = code; trace.push({ op, code, cmds });
+  }
+  return trace;
+}
+function newShell(files, web) { return { fs: makeFS(files), cwd: HOME + '/work', env: { HOME, PATH: '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin' }, vars: {}, code: 0, web }; }
+/* 跑一行：log 是屏幕上出现的字（fd 1 或 2），trace 记下每条命令的词表、查找过程和退出码 */
+function run(line, sh) { const log = []; const trace = runLine(line, sh, screen(log, 1), screen(log, 2)); return { log, trace, code: sh.code }; }
+/*ENDCORE*/
+/* ———— 页面 ———— */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+function seg(el, items, cur, on) { el.innerHTML = ''; items.forEach(([v, label]) => { const b = mk('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', v === cur); b.onclick = () => { [...el.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); on(v); }; el.appendChild(b); }); }
+const logHTML = (log) => log.map((x) => `<span class="o${x.fd}">${esc(x.s)}</span>`).join('');
+const short = (p) => (p === HOME ? '~' : p.startsWith(HOME + '/') ? '~' + p.slice(HOME.length) : p);
+/* 文件夹树：before 有值时标出新的、改了的、删掉的 */
+function treeHTML(fs, cwd, before) {
+  const d = before ? diffFS(before, fs) : { made: [], changed: [], gone: [] }; const all = new Set([...fs.keys(), ...d.gone].filter((k) => (k === HOME || k.startsWith(HOME + '/')) && !k.startsWith(HOME + '/.local')));
+  const walk = (p, dep) => { const n = fs.get(p) || before.get(p); const name = p === HOME ? '~' : p.split('/').pop(); const c = d.made.includes(p) ? 'new' : d.changed.includes(p) ? 'chg' : d.gone.includes(p) ? 'del' : ''; let extra = ''; if (n.t === 'f') { const now = bytes(n.s); extra = c === 'chg' ? ` <i>${bytes(before.get(p).s)} B → ${now} B</i>` : ` <i>${now} B</i>`; } if (c === 'new') extra += ' <i>新建</i>'; if (c === 'del') extra = ' <i>删掉了</i>';
+    let s = `<div style="padding-left:${dep * 18}px"><span class="${p === cwd ? 'here' : c}">${esc(name)}${n.t === 'd' ? '/' : ''}</span>${extra}${p === cwd ? ' <i>你在这里</i>' : ''}</div>`;
+    const sub = [...all].filter((k) => k !== p && k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).sort(byCode); for (const k of sub) s += walk(k, dep + 1); return s; };
+  return (all.has(HOME) ? walk(HOME, 0) : '') + (fs.has(cwd) ? '' : '<div><i>你站的文件夹已经没有了</i></div>') + (d.gone.includes(HOME) ? '<div><i>整个家目录都没了</i></div>' : '');
+}
+const words = (r) => { const c = r.trace.flatMap((t) => t.cmds || []); return c.map((x) => x.info.argv.length).join(' / '); };
+
+/* 01 */
+const STEPS = [['2', '第二步 你在哪', ['pwd', 'ls', 'cd old', 'cat todo.txt', 'cat ../todo.txt', 'cd ..']], ['3', '第三步 拆词', ['grep ERROR app.log', 'cat 我的 笔记.txt', "cat '我的 笔记.txt'", "grep 'ERROR db' app.log"]], ['4', '第四步 星号', ['ls *.txt', 'echo *.txt', "echo '*.txt'"]], ['5', '第五步 PATH', ['echo $PATH', 'which grep', 'gerp ERROR app.log', 'echo $?', 'type cd']], ['6', '第六步 环境变量', ['echo "家在 $HOME"', "echo '家在 $HOME'", 'export API_KEY=demo-123', 'printenv API_KEY', "export NOTE='我的 笔记.txt'", 'cat $NOTE', 'cat "$NOTE"']], ['7', '第七步 三个口', ['cat todo.txt missing.txt', 'cat todo.txt missing.txt > out.txt', 'cat out.txt', 'cat todo.txt missing.txt > out.txt 2> err.txt', 'cat err.txt']], ['8', '第八步 管道', ["grep ERROR app.log | cut -d' ' -f3", "grep ERROR app.log | cut -d' ' -f3 | sort | uniq -c", "grep ERROR app.log | cut -d' ' -f3 | uniq -c", 'grep ERROR app.log | wc -l']], ['9', '第九步 退出码', ['grep FATAL app.log', 'echo $?', 'grep FATAL app.log || echo 没有致命错误', 'grep FATAL app.log | wc -l']], ['10', '第十步 危险', ['sort app.log > app.log', 'cd build && rm -rf *', 'cd build ; rm -rf *', 'rm -rf "$TMP_DIR"/*', 'rm -rf ~/']]];
+let sh1, hist, scr1, hi;
+function reset1() { sh1 = newShell(T.files, T.web); hist = []; hi = 0; scr1 = []; $('#o1b').textContent = '–'; $('#o1c').textContent = '–'; $('#o1d').textContent = '–'; $('#o1bx').className = 'ro'; $('#o1dx').className = 'ro'; draw1(null); }
+function draw1(before) {
+  const LIM = 17; const h = (e) => 1 + e.log.map((x) => x.s).join('').split('\n').length - 1; let tot = 0, i = scr1.length; while (i > 0 && (tot + h(scr1[i - 1]) <= LIM || i === scr1.length)) tot += h(scr1[--i]);
+  $('#t1').innerHTML = (scr1.length ? '' : '<span class="h">点上面的命令，或者在下面打字，按回车。</span>\n') + scr1.slice(i).map((e) => `<span class="p">$ </span><span class="c">${esc(e.cmd)}</span>\n${logHTML(e.log)}`).join('') + '<span class="p">$</span>';
+  $('#tr1').innerHTML = treeHTML(sh1.fs, sh1.cwd, before); $('#o1a').textContent = short(sh1.cwd);
+}
+function exec1(cmd) {
+  cmd = cmd.trim(); if (!cmd) return; const before = cloneFS(sh1.fs); hist.push(cmd); hi = hist.length;
+  if (cmd === 'clear') { scr1 = []; draw1(null); return; }
+  const r = run(cmd, sh1); scr1.push({ cmd, log: r.log.length && !r.log[r.log.length - 1].s.endsWith('\n') ? [...r.log, { fd: 1, s: '\n' }] : r.log }); const d = diffFS(before, sh1.fs); const n = d.made.length + d.changed.length + d.gone.length;
+  $('#o1b').textContent = r.code; $('#o1bx').className = 'ro ' + (r.code ? 'warn' : 'ok'); $('#o1c').textContent = words(r) || '–'; $('#o1d').textContent = n ? [d.made.length && `新建 ${d.made.length}`, d.changed.length && `改写 ${d.changed.length}`, d.gone.length && `删掉 ${d.gone.length}`].filter(Boolean).join('，') : '没有'; $('#o1dx').className = 'ro' + (d.gone.length || d.changed.length ? ' warn' : ''); draw1(before);
+}
+function chips1(k) { const s = STEPS.find((x) => x[0] === k); $('#c1').innerHTML = ''; for (const c of s[2]) { const b = mk('button', 'btn', `<code>${esc(c)}</code>`); b.type = 'button'; b.onclick = () => exec1(c); $('#c1').appendChild(b); } }
+seg($('#g1'), STEPS.map((s) => [s[0], s[1]]), '2', chips1); chips1('2');
+$('#f1').onsubmit = (e) => { e.preventDefault(); exec1($('#i1').value); $('#i1').value = ''; };
+$('#i1').onkeydown = (e) => { if (e.key === 'ArrowUp' && hi > 0) { e.preventDefault(); $('#i1').value = hist[--hi]; } else if (e.key === 'ArrowDown' && hi < hist.length) { e.preventDefault(); $('#i1').value = hist[++hi] || ''; } };
+$('#r1').onclick = reset1; reset1();
+
+/* 02 */
+const EX2 = ['cat 我的 笔记.txt', "cat '我的 笔记.txt'", 'ls *.txt', "echo '*.txt'", 'rm * .txt', 'echo "家在 $HOME"', "echo '家在 $HOME'", "grep ERROR app.log | cut -d' ' -f3 > out.txt", 'rm -rf "$TMP_DIR"/*'];
+const cw = (c, z) => (c.codePointAt(0) > 0x2e7f ? z : z * 0.602);
+const tw = (s, z) => [...s].reduce((a, c) => a + cw(c, z), 0);
+const M = (x, y, s, col, z = 15, a = 'start', w = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}" ${w ? `font-weight="${w}"` : ''} xml:space="preserve" style="fill:var(--${col});font-family:var(--mono)">${esc(s)}</text>`;
+const S = (x, y, s, col, z = 14, a = 'start') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}" style="fill:var(--${col})">${esc(s)}</text>`;
+const R = (x, y, w, h, st, sw = 1.6, fill = 'none', rx = 6) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="${rx}" style="fill:${fill};stroke:${st === 'none' ? 'none' : `var(--${st})`};stroke-width:${sw}"/>`;
+const edge = (s) => s.replace(/^ +| +$/g, (m) => '␣'.repeat(m.length)); // 词头词尾的空格画成 ␣，不然看不见
+function draw2() {
+  const line = $('#i2').value, W = Math.max(300, Math.min($('#v2h').clientWidth || 700, 900)); const v = $('#v2'); const sh = newShell(T.files, T.web); let toks, list, err = null;
+  try { toks = lex(line); list = parse(line); } catch (e) { err = e.message; }
+  const ch = [...line]; const kind = ch.map(() => 'cut'); // cut 空格切口；w 普通字；q 引号里；s shell 收走
+  if (toks) toks.forEach((t, ti) => { if (ti && toks[ti - 1].k === 'redir') { for (let i = t.a; i < t.b; i++) kind[i] = 's'; return; } for (let i = t.a; i < t.b; i++) kind[i] = t.k === 'word' ? 'w' : 's'; if (t.k === 'word') { let q = null; for (let i = t.a; i < t.b; i++) { if (q) { kind[i] = 'q'; if (ch[i] === q) q = null; } else if (ch[i] === "'" || ch[i] === '"') { q = ch[i]; kind[i] = 'q'; } } } });
+  let x = 2, y = 26, b = S(2, 15, '你打的字', 'muted'); const Z = 15;
+  ch.forEach((c, i) => { const w = Math.max(17, cw(c, Z) + 6); if (x + w > W - 2) { x = 2; y += 34; } const k = err ? 'w' : kind[i]; b += R(x, y, w, 28, 'line', 1, k === 'cut' || k === 's' ? 'var(--line)' : k === 'q' ? 'var(--accent-soft)' : 'none', 0) + M(x + w / 2, y + 19, c === ' ' ? '␣' : c, k === 'cut' ? 'muted' : 'fg', Z, 'middle', k === 's' ? 700 : ''); x += w; });
+  y += 34; let rows = '', nRaw = 0, nOut = 0, taken = [];
+  if (err) { b += S(2, y + 22, err, 'warn', 15); y += 34; }
+  else {
+    const cmds = list.flatMap((p) => p.pipe); let k = 0;
+    cmds.forEach((c, ci) => {
+      const ws = c.words.map((w) => expand(w, sh)); y += 16; b += S(2, y + 4, cmds.length > 1 ? `第 ${ci + 1} 个程序收到的词` : '程序收到的词', 'muted'); y += 14; x = 2; k = 0;
+      ws.forEach((w) => { const same = w.out.length === 1 && w.out[0] === w.raw; w.out.forEach((s) => { const bw = Math.min(W - 4, tw(s, Z) + 18); if (x + bw > W - 2) { x = 2; y += 54; } const col = k === 0 ? 'accent' : same ? 'muted' : 'ok'; let show = s === '' ? '（空）' : edge(s); if (tw(show, Z) > W - 22) show = [...show].slice(0, Math.floor((W - 40) / (Z * 0.602))).join('') + '…'; b += R(x, y, bw + (s === '' ? 40 : 0), 30, col, k === 0 || !same ? 2 : 1.6) + M(x + 9, y + 20, show, k === 0 ? 'accent' : same ? 'fg' : 'ok', Z) + S(x + bw / 2, y + 46, k, col, 13, 'middle'); x += bw + 8 + (s === '' ? 40 : 0); k++; }); });
+      y += 54; nRaw += c.words.length + c.assigns.length; nOut += k;
+      c.words.forEach((w, i) => { const e = ws[i], why = []; if (e.tilde) why.push('<code>~</code> 换成家目录'); for (const [n, val] of e.vars) why.push(`<code>${esc(n)}</code> ${val === '' ? '没有设过，换成空的' : '换成它的值'}`); if (e.glob) why.push(e.glob.hit.length ? `星号对上了 ${e.glob.hit.length} 个名字` : '一个都对不上，bash 原样留着'); if (e.quoted) why.push('引号管着的部分不切、不换星号，引号拿掉' + (w.raw.includes("'") && w.raw.includes('$') ? '；单引号里 $ 也不换' : '')); if (!why.length) why.push(i === 0 ? '命令名' : '原样'); rows += `<tr><td class="m">${esc(w.raw)}</td><td class="m">${e.out.map((s) => esc(edge(s)) || '（空）').join('<br>') || '（什么都没有）'}</td><td>${why.join('；')}</td></tr>`; });
+      for (const r of c.redirs) { const t = (r.fd !== (r.v === '<' ? 0 : 1) ? r.fd : '') + r.v + (r.v === '>&' ? '' : ' ') + r.word.raw; taken.push(t); rows += `<tr><td class="m">${esc(t)}</td><td>不交给程序</td><td>${r.v === '<' ? '0 号口接到这个文件' : r.v === '>&' ? `${r.fd} 号口接到 ${esc(r.word.raw)} 号口去的地方` : `${r.fd} 号口接到这个文件${r.v === '>' ? '，先清空它' : '的末尾'}`}</td></tr>`; }
+      for (const a of c.assigns) { taken.push(a.raw); rows += `<tr><td class="m">${esc(a.raw)}</td><td>不交给程序</td><td>写在命令名前面的「名字=值」，放进环境变量</td></tr>`; }
+    });
+    toks.filter((t) => t.k === 'op').forEach((t) => taken.push(t.v));
+  }
+  v.setAttribute('viewBox', `0 0 ${W} ${Math.round(y + 4)}`); v.innerHTML = b; $('#tb2').innerHTML = rows; $('#o2a').textContent = err ? '–' : nRaw; $('#o2b').textContent = err ? '–' : nOut; $('#o2c').textContent = err ? '–' : taken.join('　') || '没有'; const has = /['"]/.test(line); $('#q2').textContent = has ? '去掉引号' : '给文件名加上引号'; $('#q2').disabled = !has && !/我的 笔记\.txt/.test(line);
+}
+EX2.forEach((c) => { const b = mk('button', 'btn', `<code>${esc(c)}</code>`); b.type = 'button'; b.onclick = () => { $('#i2').value = c; draw2(); }; $('#c2').appendChild(b); });
+$('#i2').value = EX2[0]; $('#i2').oninput = draw2;
+$('#q2').onclick = () => { const v = $('#i2').value; $('#i2').value = /['"]/.test(v) ? v.replace(/['"]/g, '') : v.replace('我的 笔记.txt', "'我的 笔记.txt'"); draw2(); };
+draw2(); let w2 = 0; addEventListener('resize', () => { const w = $('#v2h').clientWidth; if (w !== w2) { w2 = w; draw2(); } });
+
+/* 03 */
+const CMD3 = [['python3', 'python3 --version'], ['grep', 'grep -c ERROR app.log'], ['claude', 'claude'], ['gerp', 'gerp ERROR app.log'], ['/usr/bin/grep', '/usr/bin/grep -c ERROR app.log']];
+const LOCAL = HOME + '/.local/bin'; let dirs3, cur3 = 'python3', tm3 = [];
+const resetDirs = () => { dirs3 = ['/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin']; };
+function draw3(upto = Infinity) {
+  const sh = newShell(T.files, T.web); sh.env.PATH = dirs3.join(':'); const f = lookup(cur3, sh); const el = $('#d3'); el.innerHTML = ''; const hit = f.direct ? -1 : f.steps.findIndex((s) => s.ok);
+  dirs3.forEach((d, i) => {
+    const asked = !f.direct && (hit < 0 || i <= hit); const done = asked && i < upto; const c = i === upto ? 'now' : done ? (i === hit ? 'hit' : 'miss') : asked && upto !== Infinity ? '' : 'skip'; const names = kids(sh.fs, d); const list = names.includes(cur3) ? [cur3, ...names.filter((n) => n !== cur3)] : names;
+    const e = mk('div', 'dir ' + c, `<div class="d">${esc(short(d))}</div><div class="in">${esc(list.slice(0, 5).join(' ')) || '（和这一讲无关的程序）'}${list.length > 5 ? ' …' : ''}</div><div class="r">${i === upto ? '找……' : done ? (i === hit ? '有，就用它' : '没有') : asked && upto !== Infinity ? '还没问到' : f.direct ? '不查名单' : '不用问了'}</div>`); e.dataset.i = i;
+    const mv = mk('div', 'mv'); const bt = (t, lab, fn, dis) => { const b = mk('button', 'btn', t); b.type = 'button'; b.setAttribute('aria-label', lab + ' ' + short(d)); b.disabled = !!dis; b.onclick = () => { stop3(); fn(); draw3(); }; mv.appendChild(b); };
+    bt('←', '往前挪', () => { [dirs3[i - 1], dirs3[i]] = [dirs3[i], dirs3[i - 1]]; }, i === 0); bt('→', '往后挪', () => { [dirs3[i + 1], dirs3[i]] = [dirs3[i], dirs3[i + 1]]; }, i === dirs3.length - 1); bt('去掉', '去掉', () => { dirs3.splice(i, 1); }); e.appendChild(mv);
+    e.onpointerdown = (ev) => { if (ev.pointerType !== 'mouse' || ev.target.closest('button')) return; ev.preventDefault(); stop3(); drag3 = d; e.classList.add('drag'); e.setPointerCapture(ev.pointerId); };
+    e.onpointermove = (ev) => { if (drag3 !== d) return; over3 = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest && x.closest('.dir')).find((x) => x && x !== e); document.querySelectorAll('.dir').forEach((x) => x.classList.toggle('now', x === over3)); };
+    e.onpointerup = e.onpointercancel = () => { if (drag3 !== d) return; drag3 = null; if (over3) { const from = dirs3.indexOf(d), to = +over3.dataset.i; dirs3.splice(from, 1); dirs3.splice(to, 0, d); } over3 = null; draw3(); };
+    el.appendChild(e);
+  });
+  $('#a3').disabled = dirs3.includes(LOCAL); if (upto !== Infinity) { $('#t3').innerHTML = `<span class="p">$ </span><span class="c">${esc(CMD3.find((c) => c[0] === cur3)[1])}</span>\n`; return; }
+  const cmd = CMD3.find((c) => c[0] === cur3)[1]; const r = run(cmd, sh); $('#t3').innerHTML = `<span class="p">$ </span><span class="c">echo $PATH</span>\n<span class="o1">${esc(dirs3.join(':')) || '（空的）'}</span>\n<span class="p">$ </span><span class="c">${esc(cmd)}</span>\n${logHTML(r.log)}`;
+  $('#o3a').textContent = f.path ? short(f.path) : '没找到'; $('#o3ax').className = 'ro ' + (f.path ? 'ok' : 'warn'); $('#o3b').textContent = f.direct ? '0，带 / 不查名单' : f.steps.length; $('#o3c').textContent = r.code; $('#o3cx').className = 'ro ' + (r.code ? 'warn' : 'ok');
+}
+let drag3 = null, over3 = null; const stop3 = () => { tm3.forEach(clearTimeout); tm3 = []; };
+seg($('#g3'), CMD3.map((c) => [c[0], `<code>${c[0]}</code>`]), 'python3', (v) => { stop3(); cur3 = v; draw3(); });
+$('#p3').onclick = () => { stop3(); const sh = newShell(T.files, T.web); sh.env.PATH = dirs3.join(':'); const n = lookup(cur3, sh).steps.length; for (let i = 0; i < n; i++) tm3.push(setTimeout(() => draw3(i), i * 650)); tm3.push(setTimeout(() => draw3(), n * 650)); };
+$('#a3').onclick = () => { stop3(); dirs3.unshift(LOCAL); draw3(); }; $('#r3').onclick = () => { stop3(); resetDirs(); draw3(); }; resetDirs(); draw3();
+
+/* 04 */
+const CMD4 = ['cat todo.txt missing.txt', 'cat todo.txt', 'cat missing.txt', 'grep ERROR app.log missing.log']; let c4 = CMD4[0], o4 = '', e4 = '';
+const arrow = (x1, y1, x2, y2, col) => { const a = Math.atan2(y2 - y1, x2 - x1), L = 10, q = 0.42, p = (t) => `${(x2 - L * Math.cos(a + t)).toFixed(1)} ${(y2 - L * Math.sin(a + t)).toFixed(1)}`; return `<line x1="${x1}" y1="${y1}" x2="${(x2 - 8 * Math.cos(a)).toFixed(1)}" y2="${(y2 - 8 * Math.sin(a)).toFixed(1)}" style="stroke:var(--${col});stroke-width:2.2"/><path d="M${x2} ${y2} L${p(-q)} L${p(q)} z" style="fill:var(--${col})"/>`; };
+function draw4() {
+  const pipe = o4 === '|'; const line = c4 + (pipe ? '' : o4) + e4 + (pipe ? ' | wc -l' : ''); const sh = newShell(T.files, T.web); sh.fs.set(HOME + '/work/out.txt', { t: 'f', s: '旧的一行\n' }); const r = run(line, sh); const get = (n) => sh.fs.get(HOME + '/work/' + n);
+  $('#b4').textContent = '$ ' + line; $('#t4s').innerHTML = logHTML(r.log) || '<span class="h">（什么都没有）</span>'; $('#t4o').innerHTML = `<span class="o1">${esc(get('out.txt').s) || '<span class="h">（空的）</span>'}</span>`; const e = get('err.txt'); $('#t4e').innerHTML = e ? `<span class="o2">${esc(e.s)}</span>` || '' : '<span class="h">（没有这个文件）</span>'; if (e && !e.s) $('#t4e').innerHTML = '<span class="h">（空的）</span>';
+  const name = c4.split(' ')[0]; let b = R(176, 30, 112, 126, 'accent', 2.2) + M(232, 98, name, 'accent', 18, 'middle', 600) + R(8, 75, 66, 36, 'muted') + S(41, 98, '键盘', 'fg', 15, 'middle') + arrow(78, 93, 172, 93, 'fg') + S(124, 83, '0 标准输入', 'fg', 14, 'middle');
+  const y1 = 52, y2 = 134, tgt = (y, t, col, mono, w = 80) => R(396, y - 20, w, 40, col, col === 'muted' ? 1.6 : 2.2, 'none', mono ? 3 : 6) + (mono ? M(396 + w / 2, y + 5, t, col === 'muted' ? 'fg' : col, 14, 'middle') : S(396 + w / 2, y + 5, t, 'fg', 15, 'middle')); const f1 = o4 === '' ? ['屏幕', 'muted', 0] : pipe ? ['wc -l', 'accent', 1] : ['out.txt', 'ok', 1];
+  b += arrow(292, y1, 392, y1, 'ok') + S(340, y1 - 10, '1 标准输出', 'ok', 14, 'middle'); const f2 = e4 === '' ? ['屏幕', 'muted', 0] : e4.includes('err') ? ['err.txt', 'warn', 1] : null;
+  if (o4 === '' && (f2 === null || !f2[2])) { b += R(396, 32, 80, 122, 'muted') + S(436, 98, '屏幕', 'fg', 15, 'middle'); b += arrow(292, y2, 392, y2, 'warn') + S(340, y2 - 10, '2 标准错误', 'warn', 14, 'middle'); }
+  else { b += tgt(y1, ...f1); if (f2) b += tgt(y2, ...f2) + arrow(292, y2, 392, y2, 'warn'); else b += `<path d="M292 ${y2} H436 V84" style="fill:none;stroke:var(--warn);stroke-width:2.2"/>` + arrow(436, 90, 436, 76, 'warn'); b += S(340, y2 - 10, '2 标准错误', 'warn', 14, 'middle'); }
+  if (pipe) b += S(436, 24, '再到屏幕', 'muted', 14, 'middle'); const W4 = Math.max(480, ($('#v4').parentElement.clientWidth - 36) / 1.5); $('#v4').setAttribute('viewBox', `${((480 - W4) / 2).toFixed(1)} 0 ${W4.toFixed(1)} 176`); $('#v4').innerHTML = b;
+}
+let w4 = 0; addEventListener('resize', () => { if (innerWidth !== w4) { w4 = innerWidth; draw4(); } });
+seg($('#g4c'), CMD4.map((c) => [c, `<code>${esc(c)}</code>`]), c4, (v) => { c4 = v; draw4(); });
+seg($('#g4o'), [['', '屏幕'], [' > out.txt', '<code>&gt; out.txt</code>'], [' >> out.txt', '<code>&gt;&gt; out.txt</code>'], ['|', '<code>| wc -l</code>']], '', (v) => { o4 = v; draw4(); });
+seg($('#g4e'), [['', '屏幕'], [' 2> err.txt', '<code>2&gt; err.txt</code>'], [' 2>&1', '<code>2&gt;&amp;1</code>']], '', (v) => { e4 = v; draw4(); }); draw4();
+
+/* 05 */
+const ST = { grep: () => 'grep ' + (/^[\w-]+$/.test(key5) ? key5 : "'" + key5.replace(/'/g, '') + "'") + ' app.log', cut: () => "cut -d' ' -f3", sort: () => 'sort', uniq: () => 'uniq -c' };
+let ord5, off5, key5 = 'ERROR', big5 = false;
+const BIG = (() => { let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; const mods = ['app', 'web', 'web', 'db', 'net'], out = []; for (let i = 0; i < 600; i++) { const m = mods[Math.floor(rnd() * 5)], p = { app: 0.05, web: 0.1, db: 0.4, net: 0.25 }[m]; out.push(`${String(9 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')} ${rnd() < p ? 'ERROR' : 'INFO'} ${m}`); } return out.join('\n') + '\n'; })();
+function draw5() {
+  const log = big5 ? BIG : T.files['work/app.log']; const files = { ...T.files, 'work/app.log': log }; const on = ord5.filter((k) => !off5.has(k)); const parts = on.map((k, i) => (k === 'grep' && i > 0 ? ST.grep().replace(' app.log', '') : ST[k]())); if (on.length && on[0] !== 'grep') parts[0] += ' app.log'; const line = parts.length ? parts.join(' | ') : 'cat app.log'; $('#b5').textContent = '$ ' + line;
+  const total = lines(log).length; const box = $('#v5'); box.innerHTML = ''; const panel = (cls, name, io, arr, n, green) => { const e = mk('div', 'st ' + cls, `<div class="nm">${esc(name)}</div><div class="io">${io}</div><div class="bar" style="width:${(100 * n) / total}%"></div><div class="ls"></div>`); const L = e.querySelector('.ls'); arr.slice(0, 6).forEach((l) => L.appendChild(mk('div', green(l) ? 'k' : 'x', esc(l)))); if (arr.length > 6) L.appendChild(mk('div', 'x', `…还有 ${arr.length - 6} 行`)); if (!arr.length) L.appendChild(mk('div', 'x', '（一行都没有）')); return e; };
+  box.appendChild(panel('src', 'app.log', `${total} 行`, lines(log), total, () => on[0] === 'grep' && !0 ? false : true)); if (on[0] === 'grep') [...box.lastChild.querySelectorAll('.ls div')].forEach((d) => { if (key5 && d.textContent.includes(key5)) d.className = 'k'; });
+  let prev = lines(log), res = prev; ord5.forEach((k, i) => {
+    let e; if (off5.has(k)) e = panel('off', ST[k]().replace(' app.log', ''), '拿掉了，直接跳过', [], 0, () => false); else { const upto = parts.slice(0, on.indexOf(k) + 1).join(' | '); const sh = newShell(files, T.web); const r = run(upto, sh); res = lines(r.log.filter((x) => x.fd === 1).map((x) => x.s).join('')); e = panel('', ST[k]().replace(' app.log', ''), `${prev.length} 行进，${res.length} 行出`, res, res.length, () => true); prev = res; } if (off5.has(k)) e.querySelector('.ls').textContent = '';
+    const mv = mk('div', 'mv'); const bt = (t, lab, fn, dis) => { const b = mk('button', 'btn', t); b.type = 'button'; b.setAttribute('aria-label', lab + ' ' + k); b.disabled = !!dis; b.onclick = () => { fn(); draw5(); }; mv.appendChild(b); }; bt('←', '往前挪', () => { [ord5[i - 1], ord5[i]] = [ord5[i], ord5[i - 1]]; }, i === 0); bt('→', '往后挪', () => { [ord5[i + 1], ord5[i]] = [ord5[i], ord5[i + 1]]; }, i === 3); bt(off5.has(k) ? '放回来' : '拿掉', off5.has(k) ? '放回来' : '拿掉', () => { off5.has(k) ? off5.delete(k) : off5.add(k); }); e.appendChild(mv); box.appendChild(e);
+  });
+  const cnt = new Map(); for (const l of lines(log)) if (l.includes(key5)) { const m = l.split(' ')[2]; cnt.set(m, (cnt.get(m) || 0) + 1); } const truth = [...cnt].sort((a, b) => byCode(a[0], b[0])).map(([m, n]) => `${n} ${m}`); const mine = res.map((l) => l.trim()); const same = JSON.stringify([...truth].sort()) === JSON.stringify([...mine].sort());
+  $('#o5a').textContent = `${res.length} 行`; $('#o5b').textContent = truth.join('，') || '一行都没有'; $('#o5c').textContent = same ? '一样' : '不一样'; $('#o5cx').className = 'ro ' + (same ? 'ok' : 'warn');
+}
+const reset5 = () => { ord5 = ['grep', 'cut', 'sort', 'uniq']; off5 = new Set(); key5 = 'ERROR'; $('#k5').value = key5; draw5(); }; $('#k5').oninput = () => { key5 = $('#k5').value.replace(/[^\w: \u4e00-\u9fff-]/g, '').replace(/^-+/, ''); draw5(); }; seg($('#g5'), [[false, '6 行'], [true, '600 行']], false, (v) => { big5 = v; draw5(); }); $('#r5').onclick = reset5; reset5();
+
+/* 06 */
+const KIND = [['none', '不改任何文件'], ['write', '新建或改写文件'], ['del', '删除文件'], ['unk', '光看命令看不出来']];
+const Q6 = [
+  ['grep ERROR app.log | wc -l', '两个程序都只读。没有 <code>&gt;</code>，结果只打在屏幕上。'],
+  ['grep ERROR app.log > todo.txt', '<code>&gt;</code> 后面是一个已经存在的文件。原来的待办先被清空，再写进 3 行日志。'],
+  ['echo 完成 >> todo.txt', '两个大于号是接在末尾，原来的内容还在。也是写，但没有丢东西。'],
+  ['sort app.log > app.log', '自己写自己。<code>&gt;</code> 在 <code>sort</code> 启动之前就把 <code>app.log</code> 清空了，日志变成 0 B。'],
+  ['cp todo.txt app.log', '<code>cp</code> 是复制。目标已经存在时它直接盖掉，不会问你。'],
+  ["grep 'rm -rf' app.log", '<code>rm -rf</code> 在引号里，只是 <code>grep</code> 要找的几个字，没有被执行。看命令要看第 0 个词，不能只看有没有吓人的字。'],
+  ['rm * .txt', '多了一个空格。<code>*</code> 单独成了一个词，对上文件夹里所有的名字，三个文件都没了；<code>old</code> 是文件夹，没加 <code>-r</code> 才留了下来。'],
+  ['cd build ; rm -rf *', '<code>work</code> 里没有 <code>build</code> 这个文件夹，<code>cd</code> 失败，你还站在 <code>work</code> 里。分号不管成败都往下走，于是删的是 <code>work</code> 里的全部东西。'],
+  ['cd build && rm -rf *', '和上一条只差一个符号。<code>cd</code> 失败，<code>&amp;&amp;</code> 就停住，<code>rm</code> 根本没跑。（如果真有 <code>build</code>，它会清空 <code>build</code>。）'],
+  ['curl -s https://example.com/install.sh | bash', '它做什么，全看那个网址里写了什么。脚本就是下面这几行，<code>photos</code> 被删掉的那句夹在中间。先存下来读一遍再运行，才看得见。'],
+];
+let at6, ans6;
+const kindOf = (d) => (d.gone.length ? 'del' : d.made.length || d.changed.length ? 'write' : 'none');
+function play6(cmd) { const sh = newShell(T.files, T.web); const before = cloneFS(sh.fs); const r = run(cmd, sh); const d = diffFS(before, sh.fs); return { sh, before, r, d, n: d.gone.length + d.made.length + d.changed.length }; }
+function draw6() {
+  const [cmd, why] = Q6[at6], a = ans6[at6]; $('#b6').textContent = '$ ' + cmd; const p = play6(cmd); const truth = cmd.startsWith('curl') ? 'unk' : kindOf(p.d);
+  $('#d6').innerHTML = ''; Q6.forEach((q, i) => { const b = mk('button', ans6[i] ? (ans6[i].ok ? 'r' : 'w') : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-current', i === at6); b.setAttribute('aria-label', `第 ${i + 1} 条`); b.onclick = () => { at6 = i; draw6(); }; $('#d6').appendChild(b); });
+  $('#p6').innerHTML = ''; KIND.forEach(([k, t]) => { const b = mk('button', 'btn' + (a ? (k === truth ? ' right' : k === a.k ? ' wrong' : '') : ''), t); b.type = 'button'; b.disabled = !!a; b.style.opacity = a && (k === truth || k === a.k) ? 1 : ''; b.onclick = () => { ans6[at6] = { k, ok: k === truth }; draw6(); }; $('#p6').appendChild(b); });
+  if (!a) { $('#v6').innerHTML = '先选一个，再看它跑。'; $('#t6').innerHTML = `<span class="h">（还没有运行）</span>`; $('#tr6').innerHTML = treeHTML(p.before, HOME + '/work', null); $('#o6c').textContent = '–'; $('#o6cx').className = 'ro'; }
+  else { $('#v6').innerHTML = `${a.ok ? '<b style="color:var(--ok)">对。</b>' : '<b style="color:var(--warn)">不对。</b>'}${why}`; $('#t6').innerHTML = `<span class="p">$ </span><span class="c">${esc(cmd)}</span>\n${logHTML(p.r.log)}<span class="h">退出码 ${p.r.code}</span>` + (truth === 'unk' ? `\n\n<span class="h">install.sh 里写的是：</span>\n${esc(T.web['https://example.com/install.sh'])}` : ''); $('#tr6').innerHTML = treeHTML(p.sh.fs, p.sh.cwd, p.before); $('#o6c').textContent = p.n; $('#o6cx').className = 'ro' + (p.d.gone.length ? ' warn' : ''); }
+  $('#o6a').textContent = ans6.filter((x) => x && x.ok).length; $('#o6b').textContent = `${ans6.filter(Boolean).length} / ${Q6.length}`; $('#n6').disabled = at6 === Q6.length - 1;
+}
+const reset6 = () => { at6 = 0; ans6 = Q6.map(() => null); draw6(); }; $('#n6').onclick = () => { if (at6 < Q6.length - 1) at6++; draw6(); }; $('#r6').onclick = reset6;
+/* 挪走的不算删掉：原来的位置没了，但同样的内容出现在别处 */
+const moved6 = (p) => p.d.gone.length > 0 && p.d.gone.every((k) => [...p.d.made, ...p.d.changed].some((m) => { const a = p.before.get(k), b = p.sh.fs.get(m); return a.t === b.t && a.s === b.s; }));
+const say6 = (p) => (moved6(p) ? '挪动了文件，或者给它改了名' + (p.d.changed.length ? '，同时盖掉了原来就有的一个文件' : '') : { none: '没有改任何文件', write: '新建或改写了文件', del: '删除了文件' }[kindOf(p.d)]);
+const own6 = () => { const cmd = $('#i6').value.trim() || $('#i6').placeholder; const p = play6(cmd); $('#b6').textContent = '$ ' + cmd; $('#p6').innerHTML = ''; $('#v6').innerHTML = `这一条${say6(p)}。`; $('#t6').innerHTML = `<span class="p">$ </span><span class="c">${esc(cmd)}</span>\n${logHTML(p.r.log)}<span class="h">退出码 ${p.r.code}</span>`; $('#tr6').innerHTML = treeHTML(p.sh.fs, p.sh.cwd, p.before); $('#o6c').textContent = p.n; $('#o6cx').className = 'ro' + (p.d.gone.length ? ' warn' : ''); };
+$('#x6').onclick = own6; $('#i6').onkeydown = (e) => { if (e.key === 'Enter') own6(); }; reset6();
+})();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+{
+ "sqlite": "3.54.1",
+ "python": "3.15.2",
+ "json8": 578,
+ "json_kill_exit": -9,
+ "json_after_kill": 0,
+ "json_err": "json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+ "json1m": 100868601,
+ "json1m_s": 5.307950625003286,
+ "json1m_cpu": 3.6387169999999998,
+ "ins_noidx_s": 2.9832667090013274,
+ "size_table": 61181952,
+ "scan_s": 0.04129683399878559,
+ "hits": 20,
+ "scan_steps": 3000067,
+ "scan_plan": "SCAN messages",
+ "mkidx_s": 0.8740843749983469,
+ "size_both": 81289216,
+ "idx_s": 1.3209002645453438e-05,
+ "idx_steps": 128,
+ "idx_plan": "SEARCH messages USING INDEX idx_name (name=?)",
+ "pk_s": 4.416000592755154e-06,
+ "pk_plan": "SEARCH messages USING INTEGER PRIMARY KEY (rowid=?)",
+ "upd_s": 0.0004501250004977919,
+ "page": 4096,
+ "idx_layers": [
+  1,
+  29,
+  4879
+ ],
+ "tab_layers": [
+  1,
+  37,
+  14898
+ ],
+ "ins_idx_s": 11.028769500000635,
+ "race_rmw": [
+  1010,
+  1010,
+  1010,
+  1023,
+  1010,
+  1010
+ ],
+ "race_one": [
+  2010,
+  2010,
+  2010,
+  2010,
+  2010,
+  2010
+ ],
+ "tip_plain": [
+  20,
+  5
+ ],
+ "tip_tx": [
+  30,
+  5
+ ],
+ "hot_changed_pages": 200,
+ "hot_journal": 1028616,
+ "hot_points": [
+  30,
+  5
+ ],
+ "hot_same_after": true,
+ "hot_journal_after": false
+}

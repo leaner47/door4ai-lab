@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>让模型写代码来调工具 实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code,.note code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;font-family:var(--mono)}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.18em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.4em}
+.ctrl select{font:inherit;font-size:13px;color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:4px 6px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+svg text.mono{font-family:var(--mono)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.cap{font-size:12px;color:var(--muted);margin:4px 0 0;text-align:center}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
+.key i{display:inline-block;width:14px;height:12px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.fw{max-width:760px;margin-inline:auto}
+.two>*{min-width:0}
+.stage{font-size:15px;margin:10px 0 0;min-height:3.4em}
+.stage b{color:var(--accent)}
+.panel{border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:0;min-height:3.2em}
+.panel.m{border-color:var(--accent)} .panel.t{border-color:var(--ok)} .panel.o{border-color:var(--warn)}
+.lb{font-size:13px;color:var(--muted);margin:0 0 4px}
+.lb+.panel+.lb{margin-top:12px}
+pre.code{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:8px 0;margin:0;overflow-x:auto}
+pre.code span{display:block;padding:0 12px 0 8px;white-space:pre;min-width:max-content}
+pre.code span i{display:inline-block;width:1.8em;color:var(--muted);font-style:normal;text-align:right;margin-right:12px}
+pre.code span.on{background:var(--accent-soft)} pre.code span.wait{background:var(--ok-soft)} pre.code span.bad{background:var(--warn-soft)}
+table.vars{margin-top:10px} table.vars td{padding:4px 8px;font-family:var(--mono);font-size:12.5px;vertical-align:top;word-break:break-word} table.vars td:first-child{color:var(--accent);width:5.5em} table.vars tr.new td{background:var(--accent-soft)}
+.ed{display:grid;grid-template-columns:2.4em minmax(0,1fr);border:1px solid var(--accent);border-radius:6px;background:var(--bg);overflow:hidden}
+.ed pre,.ed textarea{font-family:var(--mono);font-size:12.5px;line-height:20px;margin:0;padding:10px 0;box-sizing:border-box}
+.ed pre{text-align:right;padding-right:8px;color:var(--muted);user-select:none} .ed pre b{color:var(--warn);font-weight:700}
+.ed textarea{display:block;width:100%;border:0;outline:0;background:none;color:var(--fg);resize:none;white-space:pre;overflow-x:auto;overflow-y:hidden;padding-right:10px;border-radius:0}
+.ed:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.cells{display:grid;grid-template-columns:3em repeat(3,minmax(0,1fr));gap:6px;font-size:13px;align-items:center;margin-top:6px}
+.cells span{border:1.5px solid var(--line);border-radius:4px;padding:3px 4px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+.cells span.got{border-color:var(--ok);color:var(--fg)} .cells span.odd{background:var(--warn-soft)} .cells span.seen{border-color:var(--accent);background:var(--accent-soft)}
+.cells em{font-style:normal}
+.log{list-style:none;margin:0;padding:0;font-size:14px} .log li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:4px;margin:2px 0}
+.log li b{font-weight:600;flex:none;width:5.6em} .log li span{flex:1;min-width:0;word-break:break-word} .log li em{font-style:normal;flex:none;font-size:13px}
+.log li.note b{color:var(--accent)} .log li.read b{color:var(--ok)} .log li.mail b{color:var(--warn)} .log li.err b{color:var(--warn)} .log li.ask{background:var(--warn-soft)} .log li em.k{color:var(--warn);font-weight:600} .log li em.a{color:var(--muted)}
+.grid20{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;max-width:460px;margin:0 auto} .grid20 i{display:block;aspect-ratio:1;border-radius:4px;background:var(--ok);opacity:.8} .grid20 i.x{background:var(--warn);opacity:1}
+.quiz{display:grid;gap:8px} .q{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.6} .q .row{display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap} .q .row>span{flex:1 1 300px;min-width:0} .q p{margin:6px 0 0;font-size:14px;color:var(--muted)} .q p b{color:var(--fg)} .q.right{border-color:var(--ok)} .q.wrong{border-color:var(--warn)}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">程序化工具调用 · 上下文 · 循环与求和 · 报错 · 权限</div>
+  <h1>让模型写代码来调工具 实验室</h1>
+  <p class="lede">便条里写一段程序，让程序去查、去加、去比，只把结论交回来。下面的程序都在页面里真的一行一行执行，改了就能看到不一样的结果。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>同一个任务，三种做法</h2>
+  <p>任务是「第三季度谁的差旅超了预算？」。4 个人，每人 3 笔，普通员工上限 5,000 元，主管上限 8,000 元。</p>
+  <p>先选「逐张写便条」，一直点「下一步」到底。每调一次模型，图里就填上一行，那一行有多长，就是这次模型读了多少 token。再换「一次写几张」走一遍，比较最后一行的长短。</p>
+  <p>最后选「写一段程序」。点「下一步」，程序会跑到下一个工具那里停住；点「走一行」，就只走一行代码，下面的变量表会跟着变。留意图里填到第几行：程序在跑的时候，它一直停在第 1 行。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="seg" id="m1"><button data-v="seq" aria-pressed="true">逐张写便条</button><button data-v="par" aria-pressed="false">一次写几张</button><button data-v="prg" aria-pressed="false">写一段程序</button></div>
+      <div class="btns"><button class="btn pri" id="next1">下一步</button><button class="btn" id="line1">走一行</button><button class="btn" id="end1">走到底</button><button class="btn" id="reset1">重来</button></div>
+    </div>
+    <div class="two">
+      <div>
+        <svg id="fig1" viewBox="0 0 480 281" role="img" aria-label="每次调模型读了多少 token"></svg>
+        <p class="stage" id="stage1"></p>
+      </div>
+      <div id="side1"></div>
+    </div>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">0</b><span>调了几次模型</span></div>
+      <div class="ro"><b id="r1b">0</b><span>工具执行了几次</span></div>
+      <div class="ro ok"><b id="r1c">0</b><span>模型读到的明细（行）</span></div>
+      <div class="ro"><b id="r1d">0</b><span>到现在一共读的 token</span></div>
+      <div class="ro"><b id="r1e">0</b><span>到现在一共写的 token</span></div>
+    </div>
+    <p class="note">走到底，三种做法的一共读是 4,185、1,668、1,030，和正文的表一样。工具执行次数都是 6：查的东西一样多，只是交给了不同的人看。token 用 o200k 分词器数，「模型」是按规则写便条的替身。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>人和行数多了以后</h2>
+  <p>把 4 个人、每人 3 行，换成 \(P\) 个人、每人 \(R\) 行，每行 \(t\) 个 token。逐张写的时候，第一个人的明细要被重读 \(P\) 遍，最后一个人的读 1 遍，加起来是 \(P(P+1)/2\) 份：</p>
+  <div class="eq" id="eq2"></div>
+  <p>先只拖人数，看实线怎么越来越陡。再把人数放在一边，只拖行数，看两条绿线一起按比例变高，而蓝线不动。蓝线贴着横轴看不清时，切到「对数」。</p>
+  <p>然后把问题换成「只查一个人」：两种写法都是调 2 次模型，这时程序不一定划算。把行数从 1 往上拖，找到两条线交叉的地方。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="seg" id="q2"><button data-v="all" aria-pressed="true">全部门谁超了</button><button data-v="one" aria-pressed="false">只查一个人花了多少</button></div>
+      <div class="ctrl"><label for="p2">人数 <i>P</i></label><input id="p2" type="range" min="2" max="50" step="1" value="20"><b id="p2v"></b></div>
+      <div class="ctrl"><label for="n2">每人行数 <i>R</i></label><input id="n2" type="range" min="1" max="200" step="1" value="100"><b id="n2v"></b></div>
+      <div class="ctrl"><label for="t2">每行 token <i>t</i></label><input id="t2" type="range" min="10" max="60" step="1" value="25"><b id="t2v"></b></div>
+      <div class="seg" id="ax2"><button data-v="lin" aria-pressed="true">普通刻度</button><button data-v="log" aria-pressed="false">对数</button></div>
+    </div>
+    <div class="key" id="key2"></div>
+    <div class="fw"><svg id="fig2" viewBox="0 0 480 290" role="img" aria-label="一共读的 token 随人数或行数的变化"></svg></div>
+    <div class="readout" id="ro2"></div>
+    <p class="note" id="note2"></p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>改这段程序</h2>
+  <p>蓝框里就是模型写的那段程序，可以随便改，停手就会重新跑一遍。橙框里是交回模型的<b>全部</b>内容；下面 12 个格子是全部明细，绿框表示程序取到过，蓝底表示这一行真的打印给了模型。</p>
+  <p>按这个顺序试：</p>
+  <ol>
+    <li>点「字段名写错」，看程序停在第几行，模型收到的是哪三行字。照着报错把 <code>money</code> 改回 <code>amount</code>。</li>
+    <li>点「想打开文件」和「停不下来」，看小房间怎么拦。后一个在被停下之前已经打印了几千行，照单全收就是上万个 token，所以真的 harness 还会把太长的输出截短。</li>
+    <li>点「原版」，再把数据换成「小林有一笔美元」。交回来的内容一个字都没变，模型不会知道有这回事。</li>
+    <li>数据不动，点「加上核对」，看那一行怎么被打印出来。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="seg" id="c3"></div>
+      <div class="seg" id="d3"><button data-v="ok" aria-pressed="true">数据原样</button><button data-v="usd" aria-pressed="false">小林有一笔美元</button><button data-v="zero" aria-pressed="false">老周有一笔多打了个 0</button></div>
+    </div>
+    <div class="two">
+      <div><p class="lb">模型写的程序，可以直接改</p><div class="ed"><pre id="gut3" aria-hidden="true"></pre><textarea id="src3" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="模型写的程序"></textarea></div></div>
+      <div><p class="lb">交回模型的全部内容</p><pre class="panel o" id="out3"></pre><p class="lb" style="margin-top:12px">全部 12 行明细</p><div class="cells" id="cells3"></div></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>工具执行了几次</span></div>
+      <div class="ro ok"><b id="r3b">–</b><span>程序经手的明细（行）</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>交回模型的 token，不含标记</span></div>
+      <div class="ro"><b id="r3d">–</b><span>解释器走了多少步，到 60,000 强行停下</span></div>
+    </div>
+    <p class="note" id="note3">这是为这一讲写的小解释器，只认得 Python 里常用的一部分，没有文件、没有网络、不能 import。它的输出和报错拿几十段程序和真的 Python 逐字比对过。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>心算和真算</h2>
+  <p>模型做加法，每加一次有一点点可能写错一个数字，记作 \(e\)。一个人有 \(R\) 行，要加 \(R-1\) 次；\(P\) 个人一共 \(n = P(R-1)\) 次。全部加对的可能是：</p>
+  <div class="eq" id="eq4"></div>
+  <p>下面每个方块是一个人的总数，绿的加对了，橙的加错了。先点几次「再算一遍」，看每次错几个、是不是同几个人。再把 \(e\) 往右拖一点点，看橙色多得有多快。最后把 \(e\) 拖到 0，那就是程序。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="e4">每次加错的可能 <i>e</i></label><input id="e4" type="range" min="0" max="1" step="0.02" value="0.1"><b id="e4v"></b></div>
+      <div class="ctrl"><label for="n4">每人行数 <i>R</i></label><input id="n4" type="range" min="2" max="200" step="1" value="100"><b id="n4v"></b></div>
+      <div class="ctrl"><label for="p4">人数 <i>P</i></label><input id="p4" type="range" min="1" max="50" step="1" value="20"><b id="p4v"></b></div>
+      <button class="btn pri" id="again4">再算一遍</button>
+    </div>
+    <div class="two">
+      <div><svg id="fig4" viewBox="0 0 480 270" role="img" aria-label="连着加 n 次全对的概率"></svg></div>
+      <div><p class="lb" id="lb4" style="text-align:center"></p><div class="grid20" id="grid4"></div></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>一共要加几次</span></div>
+      <div class="ro"><b id="r4b">–</b><span>一个人的总数加对的可能</span></div>
+      <div class="ro warn"><b id="r4c">–</b><span>所有人都加对的可能（公式）</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>模拟 5,000 遍，全对的比例</span></div>
+      <div class="ro acc"><b>0</b><span>程序会加错几个</span></div>
+    </div>
+    <p class="note">默认的千分之一是示意的数，真实的模型各不相同。把行数拖到 3、人数拖到 4，就是正文的小任务，要加 8 次，几乎不会错：任务小的时候，让模型直接加也没什么问题。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>程序里的动作：检查放在哪，出错会怎样</h2>
+  <p>任务多了一句：「超了的人，发邮件提醒他。」工具里多了一个 <code>send_reminder</code>。三个开关：</p>
+  <ul>
+    <li><b>权限在哪里查</b>：只在收到便条时问一次；或者在小房间的门口，每次调工具都查，只读的放行，发邮件的停下来问。</li>
+    <li><b>邮件怎么发</b>：程序里边算边发；或者程序只算，算完再由模型逐封写普通便条。</li>
+    <li><b>老周的第三笔</b>：表里写成文字 <code>"1,900"</code>，程序加到这里会报错，模型改好以后从头重跑。</li>
+  </ul>
+  <p>先看默认的样子：你点了几次头，又有几封邮件是没问过你就发出去的。然后把检查换到门口。最后勾上「写成文字」，数一数小陈收到几封，再换成「先算，后发」。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="seg" id="g5"><button data-v="note" aria-pressed="true">只在便条那里查</button><button data-v="door" aria-pressed="false">在门口逐次查</button></div>
+      <div class="seg" id="w5"><button data-v="mix" aria-pressed="true">边算边发</button><button data-v="split" aria-pressed="false">先算，后发</button></div>
+      <label class="toggle"><input type="checkbox" id="bad5">老周的第三笔写成文字</label>
+    </div>
+    <ul class="log" id="log5"></ul>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>停下来问了你几次</span></div>
+      <div class="ro warn"><b id="r5b">–</b><span>没单独问过就发出去的邮件</span></div>
+      <div class="ro"><b id="r5c">–</b><span>小陈收到几封</span></div>
+      <div class="ro"><b id="r5d">–</b><span>阿敏收到几封</span></div>
+      <div class="ro acc"><b id="r5e">–</b><span>调了几次模型</span></div>
+    </div>
+    <p class="note">这里假设每次问你，你都点允许。门口逐次查的时候，第二次出现「小陈 600」你有机会认出来是重复的；只在便条那里查，这个机会就没有。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>该用哪一种</h2>
+  <p>10 个任务，每个选一次：适合写成一段程序，还是适合一张张写普通便条？选完立刻给出理由。判断时只问一句：下一步做什么，能不能事先写成规则？</p>
+  <div class="lab">
+    <div class="quiz" id="quiz6"></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">0 / 10</b><span>选了几个</span></div>
+      <div class="ro ok"><b id="r6b">0</b><span>和参考答案一致</span></div>
+    </div>
+    <p class="note">参考答案按 OpenAI 和 Anthropic 官方文档给的建议整理（2026-12-28 查）。真实的任务常常两种混着用：程序负责取和筛，模型负责读和判断。</p>
+  </div>
+</section>
+
+</div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 数据和小解释器由 labs-src/code-as-action/toy.py 写入（重跑脚本会更新），和正文是同一组数 */
+const TOY = /*TOY*/{"team": [{"name": "小林", "level": "普通员工"}, {"name": "小陈", "level": "普通员工"}, {"name": "老周", "level": "主管"}, {"name": "阿敏", "level": "主管"}], "limits": {"普通员工": 5000, "主管": 8000}, "exp": {"小林": [{"date": "2026-07-08", "item": "机票", "amount": 1800}, {"date": "2026-07-10", "item": "酒店", "amount": 1500}, {"date": "2026-09-16", "item": "高铁", "amount": 1200}], "小陈": [{"date": "2026-07-21", "item": "机票", "amount": 2600}, {"date": "2026-07-24", "item": "酒店", "amount": 1900}, {"date": "2026-08-12", "item": "高铁", "amount": 1100}], "老周": [{"date": "2026-08-03", "item": "机票", "amount": 3000}, {"date": "2026-08-06", "item": "酒店", "amount": 2800}, {"date": "2026-09-02", "item": "高铁", "amount": 1900}], "阿敏": [{"date": "2026-08-17", "item": "机票", "amount": 4200}, {"date": "2026-08-20", "item": "酒店", "amount": 2500}, {"date": "2026-09-23", "item": "高铁", "amount": 1800}]}, "usd": {"date": "2026-09-16", "item": "酒店（美元）", "amount": 1200}, "q": "第三季度谁的差旅超了预算？", "a": "第三季度有两个人超了预算：小陈超了 600 元，阿敏超了 500 元。", "seq": {"blocks": [["sys", 338, "工具定义和问题"], ["note", 16, [["get_team", {}]]], ["res", 68, ["[{\"name\": \"小林\", \"level\": \"普通员工\"}, {\"name\": \"小陈\", \"level\": \"普通员工\"}, {\"name\": \"老周\", \"level\": \"主管\"}, {\"name\": \"阿敏\", \"level\": \"主管\"}]"]], ["note", 16, [["get_limits", {}]]], ["res", 27, ["{\"普通员工\": 5000, \"主管\": 8000}"]], ["note", 23, [["get_expenses", {"name": "小林"}]]], ["res", 87, ["[{\"date\": \"2026-07-08\", \"item\": \"机票\", \"amount\": 1800}, {\"date\": \"2026-07-10\", \"item\": \"酒店\", \"amount\": 1500}, {\"date\": \"2026-09-16\", \"item\": \"高铁\", \"amount\": 1200}]"]], ["note", 23, [["get_expenses", {"name": "小陈"}]]], ["res", 87, ["[{\"date\": \"2026-07-21\", \"item\": \"机票\", \"amount\": 2600}, {\"date\": \"2026-07-24\", \"item\": \"酒店\", \"amount\": 1900}, {\"date\": \"2026-08-12\", \"item\": \"高铁\", \"amount\": 1100}]"]], ["note", 23, [["get_expenses", {"name": "老周"}]]], ["res", 87, ["[{\"date\": \"2026-08-03\", \"item\": \"机票\", \"amount\": 3000}, {\"date\": \"2026-08-06\", \"item\": \"酒店\", \"amount\": 2800}, {\"date\": \"2026-09-02\", \"item\": \"高铁\", \"amount\": 1900}]"]], ["note", 23, [["get_expenses", {"name": "阿敏"}]]], ["res", 87, ["[{\"date\": \"2026-08-17\", \"item\": \"机票\", \"amount\": 4200}, {\"date\": \"2026-08-20\", \"item\": \"酒店\", \"amount\": 2500}, {\"date\": \"2026-09-23\", \"item\": \"高铁\", \"amount\": 1800}]"]]], "reads": [338, 422, 465, 575, 685, 795, 905], "writes": [16, 16, 23, 23, 23, 23, 26]}, "par": {"blocks": [["sys", 338, "工具定义和问题"], ["note", 32, [["get_team", {}], ["get_limits", {}]]], ["res", 87, ["[{\"name\": \"小林\", \"level\": \"普通员工\"}, {\"name\": \"小陈\", \"level\": \"普通员工\"}, {\"name\": \"老周\", \"level\": \"主管\"}, {\"name\": \"阿敏\", \"level\": \"主管\"}]", "{\"普通员工\": 5000, \"主管\": 8000}"]], ["note", 92, [["get_expenses", {"name": "小林"}], ["get_expenses", {"name": "小陈"}], ["get_expenses", {"name": "老周"}], ["get_expenses", {"name": "阿敏"}]]], ["res", 324, ["[{\"date\": \"2026-07-08\", \"item\": \"机票\", \"amount\": 1800}, {\"date\": \"2026-07-10\", \"item\": \"酒店\", \"amount\": 1500}, {\"date\": \"2026-09-16\", \"item\": \"高铁\", \"amount\": 1200}]", "[{\"date\": \"2026-07-21\", \"item\": \"机票\", \"amount\": 2600}, {\"date\": \"2026-07-24\", \"item\": \"酒店\", \"amount\": 1900}, {\"date\": \"2026-08-12\", \"item\": \"高铁\", \"amount\": 1100}]", "[{\"date\": \"2026-08-03\", \"item\": \"机票\", \"amount\": 3000}, {\"date\": \"2026-08-06\", \"item\": \"酒店\", \"amount\": 2800}, {\"date\": \"2026-09-02\", \"item\": \"高铁\", \"amount\": 1900}]", "[{\"date\": \"2026-08-17\", \"item\": \"机票\", \"amount\": 4200}, {\"date\": \"2026-08-20\", \"item\": \"酒店\", \"amount\": 2500}, {\"date\": \"2026-09-23\", \"item\": \"高铁\", \"amount\": 1800}]"]]], "reads": [338, 457, 873], "writes": [32, 92, 26]}, "prg": {"blocks": [["sys", 450, "工具定义和问题"], ["note", 108, [["run_code", {"code": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row[\"amount\"]\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n"}]]], ["res", 22, ["小陈 600\n阿敏 500\n"]]], "reads": [450, 580], "writes": [108, 26]}, "k": {"c0": 338, "c0p": 450, "n1": 16, "n2": 16, "ne": 23, "npar": 32, "wrap": 12, "wrapn": 4, "team": 14, "lim": 15, "prog": 108, "outline": 5, "ans": 26, "one0": 341, "one0p": 453, "onen": 23, "onep": 53, "oneout": 15, "onea": 18}, "rowT": 25, "e": 0.001, "prog": {"main": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row[\"amount\"]\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n", "one": "total = 0\nfor row in get_expenses(\"小陈\"):\n    total = total + row[\"amount\"]\nprint(total)\n", "peek": "print(get_expenses(\"小林\")[0])\n", "check": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row[\"amount\"]\n        if row[\"item\"] not in [\"机票\", \"酒店\", \"高铁\"] or row[\"amount\"] > 10000:\n            print(\"请核对\", person[\"name\"], row)\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n", "money": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row[\"money\"]\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n", "forgot": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n", "remind": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + row[\"amount\"]\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        send_reminder(person[\"name\"], total - limit)\n        print(\"已提醒\", person[\"name\"])\n", "remind_fix": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + int(str(row[\"amount\"]).replace(\",\", \"\"))\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        send_reminder(person[\"name\"], total - limit)\n        print(\"已提醒\", person[\"name\"])\n", "main_fix": "team = get_team()\nlimits = get_limits()\nfor person in team:\n    rows = get_expenses(person[\"name\"])\n    total = 0\n    for row in rows:\n        total = total + int(str(row[\"amount\"]).replace(\",\", \"\"))\n    limit = limits[person[\"level\"]]\n    if total > limit:\n        print(person[\"name\"], total - limit)\n"}}/*END*/;
+/*MINIPY*/
+/* 小 Python：实验页里真的跑正文那段程序用的解释器。只认得读懂这一讲需要的那一小部分 Python：
+   赋值、for / while / if、def、try、列表 / 字典 / 元组、推导式、f 字符串、常用内置函数和方法。
+   整个解释器写成生成器：碰到工具就 yield 出去，外面把结果 next() 回来，程序再从原地继续。
+   它没有 open、没有 import、没有网络：程序能碰到的外面，只有传进来的那几个工具。
+   由 toy.py 原样写进实验页；test_minipy.py 拿同一批程序和真的 Python 逐个对输出。 */
+const PY = (() => {
+  class Flt { constructor(v) { this.v = v; } }
+  class Tup { constructor(a) { this.a = a; } }
+  class Dict { constructor() { this.m = new Map(); } set(k, v) { this.m.set(hk(k, 'dict key'), [k, v]); } has(k) { return this.m.has(hk(k)); } get(k) { return this.m.get(hk(k))[1]; } del(k) { this.m.delete(hk(k)); } keys() { return [...this.m.values()].map((e) => e[0]); } vals() { return [...this.m.values()].map((e) => e[1]); } items() { return [...this.m.values()].map((e) => new Tup([e[0], e[1]])); } get size() { return this.m.size; } }
+  class PSet { constructor(xs = []) { this.d = new Dict(); xs.forEach((x) => (hk(x, 'set element'), this.d.set(x, true))); } }
+  class Fn { constructor(name, call, tool) { this.name = name; this.call = call; this.tool = tool; } }
+  class PyErr extends Error { constructor(type, msg, arg) { super(msg); this.type = type; this.msg = msg; this.arg = arg; } }
+  class Brk {} class Cont {} class Ret { constructor(v) { this.v = v; } }
+  const err = (t, m, a) => { throw new PyErr(t, m, a); };
+  const tname = (v) => v === null || v === undefined ? 'NoneType' : typeof v === 'boolean' ? 'bool' : typeof v === 'number' ? 'int' : typeof v === 'string' ? 'str' : v instanceof Flt ? 'float' : Array.isArray(v) ? 'list' : v instanceof Tup ? 'tuple' : v instanceof Dict ? 'dict' : v instanceof PSet ? 'set' : v instanceof Fn ? (v.tool || v.user ? 'function' : 'builtin_function_or_method') : 'object';
+  function hk(k, as = 'dict key') { const t = tname(k); if (t === 'list' || t === 'dict' || t === 'set') err('TypeError', `cannot use '${t}' as a ${as} (unhashable type: '${t}')`); return t === 'str' ? 's' + k : t === 'tuple' ? 't(' + k.a.map(hk).join() + ')' : t === 'NoneType' ? 'none' : 'n' + num(k); }
+  const isNum = (v) => typeof v === 'number' || typeof v === 'boolean' || v instanceof Flt;
+  const num = (v) => v instanceof Flt ? v.v : +v;
+  const truthy = (v) => v === null || v === undefined ? false : isNum(v) ? num(v) !== 0 : typeof v === 'string' || Array.isArray(v) ? v.length > 0 : v instanceof Tup ? v.a.length > 0 : v instanceof Dict ? v.size > 0 : v instanceof PSet ? v.d.size > 0 : true;
+  const fltStr = (x) => { if (!isFinite(x)) return isNaN(x) ? 'nan' : x > 0 ? 'inf' : '-inf'; if (Number.isInteger(x) && Math.abs(x) < 1e16) return x + '.0'; const s = String(x); return s.replace(/e([+-])(\d)$/, 'e$10$2'); };
+  const repr = (v) => typeof v === 'string' ? (v.includes("'") && !v.includes('"') ? `"${v}"` : `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`) : Array.isArray(v) ? '[' + v.map(repr).join(', ') + ']' : v instanceof Tup ? '(' + v.a.map(repr).join(', ') + (v.a.length === 1 ? ',' : '') + ')' : v instanceof Dict ? '{' + v.items().map((t) => repr(t.a[0]) + ': ' + repr(t.a[1])).join(', ') + '}' : v instanceof PSet ? (v.d.size ? '{' + v.d.keys().map(repr).join(', ') + '}' : 'set()') : v instanceof Fn ? `<function ${v.name}>` : str(v);
+  const str = (v) => typeof v === 'string' ? v : v === null || v === undefined ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'number' ? String(v) : v instanceof Flt ? fltStr(v.v) : v instanceof PyErr ? (v.type === 'KeyError' ? repr(v.arg) : v.msg) : repr(v);
+  const eq = (a, b) => isNum(a) && isNum(b) ? num(a) === num(b) : Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => eq(x, b[i])) : a instanceof Tup && b instanceof Tup ? eq(a.a, b.a) : a instanceof Dict && b instanceof Dict ? a.size === b.size && a.keys().every((k) => b.has(k) && eq(a.get(k), b.get(k))) : a === b || (a == null && b == null);
+  const cmp = (a, b, op) => { if (isNum(a) && isNum(b)) return num(a) - num(b); if (typeof a === 'string' && typeof b === 'string') return a < b ? -1 : a > b ? 1 : 0; const p = a instanceof Tup && b instanceof Tup ? [a.a, b.a] : Array.isArray(a) && Array.isArray(b) ? [a, b] : null; if (p) { for (let i = 0; i < Math.min(p[0].length, p[1].length); i++) if (!eq(p[0][i], p[1][i])) return cmp(p[0][i], p[1][i], op); return p[0].length - p[1].length; } err('TypeError', `'${op}' not supported between instances of '${tname(a)}' and '${tname(b)}'`); };
+  const iter = (v) => Array.isArray(v) ? v : v instanceof Tup ? v.a : v instanceof Dict ? v.keys() : v instanceof PSet ? v.d.keys() : typeof v === 'string' ? [...v] : err('TypeError', `'${tname(v)}' object is not iterable`);
+  const fromJS = (v) => Array.isArray(v) ? v.map(fromJS) : v && typeof v === 'object' ? Object.entries(v).reduce((d, [k, x]) => (d.set(k, fromJS(x)), d), new Dict()) : v === undefined ? null : typeof v === 'number' && !Number.isInteger(v) ? new Flt(v) : v;
+
+  /* —— 切词 —— */
+  const OPS = ['**=', '//=', '**', '//', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '%=', '->', '+', '-', '*', '/', '%', '<', '>', '=', '(', ')', '[', ']', '{', '}', ',', ':', '.', ';', '@'];
+  const KW = new Set('and or not in is if elif else for while break continue pass def return import from as try except finally lambda True False None del global with class raise assert yield await async'.split(' '));
+  const synt = (line, m) => { const e = new PyErr('SyntaxError', m); e.line = line; throw e; };
+  function lex(src) {
+    const out = [], ind = [0]; let depth = 0; const lines = src.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
+    for (let ln = 1; ln <= lines.length; ln++) {
+      const L = lines[ln - 1]; let i = 0;
+      if (!depth) {
+        if (!L.trim() || L.trim()[0] === '#') continue;
+        while (L[i] === ' ') i++;
+        if (i > ind[ind.length - 1]) { ind.push(i); out.push({ t: 'indent', line: ln }); }
+        while (i < ind[ind.length - 1]) { ind.pop(); out.push({ t: 'dedent', line: ln }); }
+        if (i !== ind[ind.length - 1]) { const e = new PyErr('IndentationError', 'unindent does not match any outer indentation level'); e.line = ln; throw e; }
+      }
+      while (i < L.length) {
+        const c = L[i];
+        if (c === ' ' || c === '\u3000') { i++; continue; }
+        if (c === '#') break;
+        let m;
+        if ((m = /^[fF]?(['"])/.exec(L.slice(i)))) {
+          const f = m[0].length > 1, q = m[1]; let j = i + m[0].length, s = '';
+          while (j < L.length && L[j] !== q) { if (L[j] === '\\') { const n = L[j + 1]; s += n === 'n' ? '\n' : n === 't' ? '\t' : n; j += 2; } else s += L[j++]; }
+          if (j >= L.length) synt(ln, `unterminated string literal (detected at line ${ln})`);
+          out.push({ t: f ? 'fstr' : 'str', v: s, line: ln }); i = j + 1; continue;
+        }
+        if ((m = /^(\d[\d_]*\.\d*|\.\d+|\d[\d_]*)([eE][+-]?\d+)?/.exec(L.slice(i)))) { const s = m[0].replace(/_/g, ''); out.push({ t: 'num', v: /[.eE]/.test(s) ? new Flt(+s) : +s, line: ln }); i += m[0].length; continue; }
+        if ((m = /^[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_\u4e00-\u9fff]*/.exec(L.slice(i)))) { out.push({ t: KW.has(m[0]) ? 'kw' : 'name', v: m[0], line: ln }); i += m[0].length; continue; }
+        const op = OPS.find((o) => L.startsWith(o, i)) || (L.startsWith('!=', i) ? '!=' : null);
+        if (!op) synt(ln, `invalid character '${c}' (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')})`);
+        if ('([{'.includes(op)) depth++; if (')]}'.includes(op)) depth = Math.max(0, depth - 1);
+        out.push({ t: 'op', v: op, line: ln }); i += op.length;
+      }
+      if (!depth) out.push({ t: 'nl', line: ln });
+    }
+    while (ind.length > 1) { ind.pop(); out.push({ t: 'dedent', line: lines.length }); }
+    out.push({ t: 'eof', line: lines.length }); return out;
+  }
+
+  /* —— 语法树 —— */
+  function parse(src) {
+    const T = lex(src); let p = 0;
+    const pk = () => T[p], is = (v, t) => T[p].v === v && T[p].t !== 'str' && T[p].t !== 'fstr' && T[p].t !== 'num' && (!t || T[p].t === t), nx = () => T[p++];
+    const opt = (v) => is(v) ? (p++, true) : false;
+    const need = (v) => { if (!is(v)) synt(T[p].t === 'nl' || T[p].t === 'eof' ? T[Math.max(p - 1, 0)].line : T[p].line, v === ':' ? "expected ':'" : 'invalid syntax'); return nx(); };
+    const N = (k, o, line = T[p] ? T[p].line : 0) => ({ k, line, ...o });
+    function block() {
+      need(':');
+      if (pk().t !== 'nl') return simple();
+      const at = nx().line; if (pk().t !== 'indent') { const e = new PyErr('IndentationError', 'expected an indented block'); e.line = pk().t === 'eof' ? at : pk().line; throw e; }
+      nx(); const b = []; while (pk().t !== 'dedent' && pk().t !== 'eof') b.push(...stmt()); if (pk().t === 'dedent') nx(); return b;
+    }
+    function simple() { const r = [small()]; while (opt(';')) if (pk().t !== 'nl') r.push(small()); if (pk().t !== 'nl' && pk().t !== 'eof') synt(pk().line, 'invalid syntax'); if (pk().t === 'nl') nx(); return r; }
+    function small() {
+      const line = pk().line;
+      if (opt('pass')) return N('pass', {}, line); if (opt('break')) return N('break', {}, line); if (opt('continue')) return N('continue', {}, line);
+      if (opt('return')) return N('return', { v: pk().t === 'nl' ? null : exprs() }, line);
+      if (is('import') || is('from')) { const from = nx().v === 'from', a = [nx().v]; while (opt('.')) a.push(nx().v); while (pk().t !== 'nl' && pk().t !== 'eof') nx(); return N('import', { mod: a.join('.'), from }, line); }
+      if (['class', 'with', 'global', 'del', 'raise', 'assert', 'yield', 'async'].some((w) => is(w))) synt(line, `这个小解释器不认识 ${pk().v}`);
+      const e = exprs();
+      for (const o of ['+=', '-=', '*=', '/=', '//=', '%=', '**=']) if (opt(o)) return N('aug', { target: e, op: o.slice(0, -1), v: exprs() }, line);
+      if (is('=')) { const ts = [e]; let v; while (opt('=')) { v = exprs(); ts.push(v); } ts.pop(); ts.forEach((t) => { if (!['name', 'sub', 'tuple', 'list'].includes(t.k)) synt(line, `cannot assign to ${t.k === 'call' ? 'function call' : 'expression'} here. Maybe you meant '==' instead of '='?`); }); return N('assign', { ts, v }, line); }
+      return N('expr', { v: e }, line);
+    }
+    function stmt() {
+      const line = pk().line;
+      if (pk().t === 'indent') { const e = new PyErr('IndentationError', 'unexpected indent'); e.line = line; throw e; }
+      if (opt('if')) { const c = expr(), b = block(), els = tail(); return [N('if', { c, b, els }, line)]; }
+      if (opt('for')) { const t = targets(); need('in'); const it = exprs(), b = block(); return [N('for', { t, it, b, els: is('else') ? (nx(), block()) : null }, line)]; }
+      if (opt('while')) { const c = expr(); return [N('while', { c, b: block() }, line)]; }
+      if (opt('def')) { const name = nx().v, ps = []; need('('); while (!is(')')) { const n = nx().v; ps.push([n, opt('=') ? expr() : null]); if (!opt(',')) break; } need(')'); return [N('def', { name, ps, b: block() }, line)]; }
+      if (opt('try')) { const b = block(), hs = []; while (is('except')) { const l = nx().line; let ty = null, as = null; if (!is(':')) { ty = expr(); if (opt('as')) as = nx().v; } hs.push({ ty, as, b: block(), line: l }); } const fin = opt('finally') ? block() : null; if (!hs.length && !fin) synt(line, "expected 'except' or 'finally' block"); return [N('try', { b, hs, fin }, line)]; }
+      return simple();
+    }
+    function tail() { const line = pk().line; if (opt('elif')) { const c = expr(), b = block(); return [N('if', { c, b, els: tail() }, line)]; } if (opt('else')) return block(); return null; }
+    function targets() { const a = [post()]; while (opt(',')) a.push(post()); return a.length > 1 ? N('tuple', { a }) : a[0]; }
+    function exprs() { const line = pk().line, e = expr(); if (!is(',')) return e; const a = [e]; while (opt(',')) { if (['nl', 'eof'].includes(pk().t) || is('=') || is(')')) break; a.push(expr()); } return N('tuple', { a }, line); }
+    function expr() {
+      if (is('lambda')) { const line = nx().line, ps = []; while (!is(':')) { ps.push([nx().v, null]); if (!opt(',')) break; } need(':'); return N('lambda', { ps, v: expr() }, line); }
+      const a = or(); if (is('if')) { const line = nx().line, c = or(); need('else'); return N('tern', { a, c, b: expr() }, line); } return a;
+    }
+    function or() { let a = and(); while (is('or')) { const line = nx().line; a = N('or', { a, b: and() }, line); } return a; }
+    function and() { let a = not(); while (is('and')) { const line = nx().line; a = N('and', { a, b: not() }, line); } return a; }
+    function not() { if (is('not')) { const line = nx().line; return N('not', { a: not() }, line); } return comp(); }
+    function comp() {
+      const a = arith(), ops = [];
+      for (;;) { let o = null; for (const x of ['==', '!=', '<=', '>=', '<', '>', 'in']) if (is(x)) { o = x; nx(); break; } if (!o && is('is')) { nx(); o = opt('not') ? 'is not' : 'is'; } if (!o && is('not') && T[p + 1].v === 'in') { p += 2; o = 'not in'; } if (!o) break; ops.push([o, arith()]); }
+      return ops.length ? N('cmp', { a, ops }, a.line) : a;
+    }
+    function arith() { let a = term(); while (is('+') || is('-')) { const o = nx(); a = N('bin', { op: o.v, a, b: term() }, o.line); } return a; }
+    function term() { let a = unary(); while (is('*') || is('/') || is('//') || is('%')) { const o = nx(); a = N('bin', { op: o.v, a, b: unary() }, o.line); } return a; }
+    function unary() { if (is('-') || is('+')) { const o = nx(); return N('neg', { op: o.v, a: unary() }, o.line); } const a = post(); if (is('**')) { const o = nx(); return N('bin', { op: '**', a, b: unary() }, o.line); } return a; }
+    function post() {
+      opt('await'); let a = atom();
+      for (;;) {
+        if (is('(')) { const line = nx().line, args = [], kw = []; while (!is(')')) { if (pk().t === 'name' && T[p + 1].v === '=' && T[p + 1].t === 'op') { const n = nx().v; nx(); kw.push([n, expr()]); } else { const star = opt('*'), e = expr(); if (is('for')) args.push(comps('gen', e)); else args.push(star ? N('star', { v: e }, line) : e); } if (!opt(',')) break; } if (!is(')')) synt(pk().t === 'nl' || pk().t === 'eof' ? line : pk().line, pk().t === 'eof' ? "'(' was never closed" : 'invalid syntax. Perhaps you forgot a comma?'); nx(); a = N('call', { f: a, args, kw }, line); }
+        else if (is('[')) { const line = nx().line; let s = null; const lo = is(':') ? null : exprs(); if (opt(':')) { s = { lo, hi: is(']') || is(':') ? null : expr(), st: opt(':') && !is(']') ? expr() : null }; } need(']'); a = s ? N('slice', { a, ...s }, line) : N('sub', { a, i: lo }, line); }
+        else if (is('.')) { nx(); const n = nx(); a = N('attr', { a, n: n.v }, n.line); }
+        else return a;
+      }
+    }
+    function comps(kind, v, k) { const line = pk().line, cl = []; while (opt('for')) { const t = targets(); need('in'); const it = or(), ifs = []; while (opt('if')) ifs.push(or()); cl.push({ t, it, ifs }); } return N(kind, { v, key: k, cl }, line); }
+    function atom() {
+      const t = nx(), line = t.line;
+      if (t.t === 'num') return N('const', { v: t.v }, line);
+      if (t.t === 'str' || t.t === 'fstr') { const parts = [t]; while (pk().t === 'str' || pk().t === 'fstr') parts.push(nx()); return parts.length === 1 && t.t === 'str' ? N('const', { v: t.v }, line) : N('fstr', { parts: parts.flatMap((x) => x.t === 'str' ? [x.v] : fparts(x.v, line)) }, line); }
+      if (t.t === 'name') return N('name', { n: t.v }, line);
+      if (t.t === 'kw' && ['True', 'False', 'None'].includes(t.v)) return N('const', { v: t.v === 'True' ? true : t.v === 'False' ? false : null }, line);
+      if (t.v === '(' && t.t === 'op') { if (opt(')')) return N('tuple', { a: [] }, line); const e = expr(); if (is('for')) { const g = comps('gen', e); need(')'); return g; } if (is(',')) { const a = [e]; while (opt(',')) { if (is(')')) break; a.push(expr()); } need(')'); return N('tuple', { a }, line); } need(')'); return e; }
+      if (t.v === '[' && t.t === 'op') { if (opt(']')) return N('list', { a: [] }, line); const e = expr(); if (is('for')) { const g = comps('listc', e); need(']'); return g; } const a = [e]; while (opt(',')) { if (is(']')) break; a.push(expr()); } need(']'); return N('list', { a }, line); }
+      if (t.v === '{' && t.t === 'op') { if (opt('}')) return N('dict', { a: [] }, line); const k = expr(); if (!opt(':')) { if (is('for')) { const g = comps('setc', k); need('}'); return g; } const a = [k]; while (opt(',')) { if (is('}')) break; a.push(expr()); } need('}'); return N('set', { a }, line); } const v = expr(); if (is('for')) { const g = comps('dictc', v, k); need('}'); return g; } const a = [[k, v]]; while (opt(',')) { if (is('}')) break; const k2 = expr(); need(':'); a.push([k2, expr()]); } need('}'); return N('dict', { a }, line); }
+      synt(t.t === 'nl' || t.t === 'eof' ? (T[p - 2] || t).line : line, 'invalid syntax');
+    }
+    function fparts(s, line) {
+      const out = []; let i = 0, b = '';
+      while (i < s.length) {
+        if (s[i] === '{' && s[i + 1] === '{') { b += '{'; i += 2; continue; } if (s[i] === '}' && s[i + 1] === '}') { b += '}'; i += 2; continue; }
+        if (s[i] === '{') { if (b) out.push(b); b = ''; let d = 1, j = i + 1, spec = -1; while (j < s.length && d) { if ('([{'.includes(s[j])) d++; else if (')]}'.includes(s[j])) d--; else if (s[j] === ':' && d === 1 && spec < 0) spec = j; if (d) j++; } if (d) synt(line, "f-string: expecting '}'"); const e = s.slice(i + 1, spec < 0 ? j : spec), sub = parse(e.trim()); sub.forEach((x) => relabel(x, line)); if (!sub.length || sub[0].k !== 'expr') synt(line, 'f-string: valid expression required before \'}\''); out.push({ e: sub[0].v, spec: spec < 0 ? '' : s.slice(spec + 1, j) }); i = j + 1; continue; }
+        b += s[i++];
+      }
+      if (b) out.push(b); return out;
+    }
+    const prog = []; while (pk().t !== 'eof') { if (pk().t === 'nl') { nx(); continue; } prog.push(...stmt()); } return prog;
+  }
+  function relabel(n, line) { if (!n || typeof n !== 'object') return; if ('line' in n) n.line = line; for (const k in n) if (k !== 'line') relabel(n[k], line); }
+
+  /* —— 运算 —— */
+  const flt = (a, b, x) => a instanceof Flt || b instanceof Flt ? new Flt(x) : x;
+  function bin(op, a, b) {
+    if (isNum(a) && isNum(b)) {
+      const x = num(a), y = num(b);
+      if (op === '+') return flt(a, b, x + y); if (op === '-') return flt(a, b, x - y); if (op === '*') return flt(a, b, x * y);
+      if (op === '**') return y < 0 ? new Flt(x ** y) : flt(a, b, x ** y);
+      if (y === 0) err('ZeroDivisionError', op === '/' ? (a instanceof Flt || b instanceof Flt ? 'division by zero' : 'division by zero') : op === '%' ? 'division by zero' : 'division by zero');
+      if (op === '/') return new Flt(x / y); if (op === '//') return flt(a, b, Math.floor(x / y)); return flt(a, b, x - y * Math.floor(x / y));
+    }
+    if (op === '+') { if (typeof a === 'string' && typeof b === 'string') return a + b; if (Array.isArray(a) && Array.isArray(b)) return a.concat(b); if (a instanceof Tup && b instanceof Tup) return new Tup(a.a.concat(b.a)); if (typeof a === 'string') err('TypeError', `can only concatenate str (not "${tname(b)}") to str`); if (Array.isArray(a)) err('TypeError', `can only concatenate list (not "${tname(b)}") to list`); }
+    if (op === '*') { const [s, n] = typeof b === 'number' ? [a, b] : [b, a]; if (typeof n === 'number' && typeof s === 'string') return s.repeat(Math.max(n, 0)); if (typeof n === 'number' && Array.isArray(s)) return Array.from({ length: Math.max(n, 0) }, () => s).flat(); }
+    err('TypeError', `unsupported operand type(s) for ${op === '**' ? '** or pow()' : op}: '${tname(a)}' and '${tname(b)}'`);
+  }
+  function fmtSpec(v, spec) {
+    if (!spec) return str(v);
+    const m = /^(.?[<>^])?([+])?(0)?(\d+)?(,)?(?:\.(\d+))?([dfs%])?$/.exec(spec); if (!m) err('ValueError', `Invalid format specifier '${spec}' for object of type '${tname(v)}'`);
+    let [, al, sg, zero, w, com, pr, ty] = m, s;
+    if (typeof v === 'string') { if (ty && ty !== 's') err('ValueError', `Unknown format code '${ty}' for object of type 'str'`); s = pr ? v.slice(0, +pr) : v; }
+    else if (isNum(v)) { if (ty === 'd' && v instanceof Flt) err('ValueError', "Unknown format code 'd' for object of type 'float'"); let x = num(v); if (ty === '%') x *= 100; s = ty === 'f' || ty === '%' ? x.toFixed(pr === undefined ? 6 : +pr) : v instanceof Flt && pr === undefined ? fltStr(x) : pr !== undefined ? x.toFixed(+pr) : String(x); if (com) { const q = s.split('.'); q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s = q.join('.'); } if (sg && x >= 0) s = '+' + s; if (ty === '%') s += '%'; }
+    else err('TypeError', `unsupported format string passed to ${tname(v)}.__format__`);
+    if (w) { const d = Math.max(0, +w - [...s].length), a = al ? al.slice(-1) : isNum(v) ? '>' : '<', f = al && al.length > 1 ? al[0] : zero ? '0' : ' '; s = a === '<' ? s + f.repeat(d) : a === '>' ? f.repeat(d) + s : f.repeat(d >> 1) + s + f.repeat(d - (d >> 1)); }
+    return s;
+  }
+  const norm = (i, n) => (i < 0 ? i + n : i);
+  function sub(a, i) {
+    if (a instanceof Dict) { if (!a.has(i)) err('KeyError', repr(i), i); return a.get(i); }
+    const seq = a instanceof Tup ? a.a : a;
+    if (Array.isArray(seq) || typeof seq === 'string') { const t = tname(a); if (typeof i !== 'number') err('TypeError', t === 'str' ? `string indices must be integers, not '${tname(i)}'` : `${t} indices must be integers or slices, not ${tname(i)}`); const cs = typeof seq === 'string' ? [...seq] : seq, j = norm(i, cs.length); if (j < 0 || j >= cs.length) err('IndexError', `${t === 'str' ? 'string' : t} index out of range`); return cs[j]; }
+    err('TypeError', `'${tname(a)}' object is not subscriptable`);
+  }
+
+  /* —— 内置函数与方法（会回调用户函数的写成生成器） —— */
+  const B = {
+    print: (a, k, S) => { S.out.push(a.map(str).join('sep' in k ? str(k.sep) : ' ') + ('end' in k ? str(k.end) : '\n')); return null; },
+    len: ([v]) => typeof v === 'string' ? [...v].length : Array.isArray(v) ? v.length : v instanceof Tup ? v.a.length : v instanceof Dict ? v.size : v instanceof PSet ? v.d.size : err('TypeError', `object of type '${tname(v)}' has no len()`),
+    sum: ([v, s = 0]) => iter(v).reduce((x, y) => bin('+', x, y), s),
+    abs: ([v]) => isNum(v) ? (v instanceof Flt ? new Flt(Math.abs(v.v)) : Math.abs(num(v))) : err('TypeError', `bad operand type for abs(): '${tname(v)}'`),
+    round: ([v, n]) => { if (!isNum(v)) err('TypeError', `type ${tname(v)} doesn't define __round__ method`); const d = n == null ? 0 : n, m = 10 ** d; let x = num(v) * m, r = Math.round(x); if (Math.abs(x - Math.trunc(x)) === .5) r = 2 * Math.round(x / 2); r /= m; return n == null ? r : v instanceof Flt ? new Flt(r) : r; },
+    int: ([v = 0]) => { if (isNum(v)) return Math.trunc(num(v)); if (typeof v !== 'string') err('TypeError', `int() argument must be a string, a bytes-like object or a real number, not '${tname(v)}'`); if (!/^\s*[+-]?\d[\d_]*\s*$/.test(v)) err('ValueError', `invalid literal for int() with base 10: ${repr(v)}`); return parseInt(v.replace(/_/g, ''), 10); },
+    float: ([v = 0]) => { if (isNum(v)) return new Flt(num(v)); if (typeof v !== 'string') err('TypeError', `float() argument must be a string or a real number, not '${tname(v)}'`); if (!/^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(v)) err('ValueError', `could not convert string to float: ${repr(v)}`); return new Flt(parseFloat(v)); },
+    str: ([v = '']) => str(v), repr: ([v]) => repr(v), bool: ([v = false]) => truthy(v),
+    list: ([v = []]) => [...iter(v)], tuple: ([v = []]) => new Tup([...iter(v)]), set: ([v = []]) => new PSet(iter(v)),
+    dict: ([v], k) => { const d = new Dict(); if (v instanceof Dict) v.items().forEach((t) => d.set(t.a[0], t.a[1])); else if (v) iter(v).forEach((t) => { const p = iter(t); d.set(p[0], p[1]); }); for (const n in k) d.set(n, k[n]); return d; },
+    range: (a) => { const [s, e, st] = a.length === 1 ? [0, a[0], 1] : [a[0], a[1], a[2] ?? 1], r = []; if ([s, e, st].some((x) => typeof x !== 'number')) err('TypeError', `'${tname([s, e, st].find((x) => typeof x !== 'number'))}' object cannot be interpreted as an integer`); for (let i = s; st > 0 ? i < e : i > e; i += st) { r.push(i); if (r.length > 1e6) err('MemoryError', 'range 太长'); } return r; },
+    enumerate: ([v, s = 0], k) => iter(v).map((x, i) => new Tup([i + ('start' in k ? k.start : s), x])),
+    zip: (a) => { const xs = a.map(iter), n = Math.min(...xs.map((x) => x.length)); return Array.from({ length: a.length ? n : 0 }, (_, i) => new Tup(xs.map((x) => x[i]))); },
+    any: ([v]) => iter(v).some(truthy), all: ([v]) => iter(v).every(truthy),
+    isinstance: ([v, t]) => (t instanceof Tup ? t.a : [t]).some((f) => { const n = tname(v), w = f && f.name; return n === w || (w === 'int' && n === 'bool'); }),
+    sorted: function* ([v], k, S) { return yield* sortBy([...iter(v)], k, S); },
+    min: function* (a, k, S) { return yield* pick(a, k, S, 'min', -1); }, max: function* (a, k, S) { return yield* pick(a, k, S, 'max', 1); },
+  };
+  function* sortBy(xs, k, S) { const ks = []; for (const x of xs) ks.push(k.key ? yield* callFn(k.key, [x], {}, S) : x); const idx = xs.map((_, i) => i); const rev = truthy(k.reverse ?? false) ? -1 : 1; idx.sort((i, j) => rev * cmp(ks[i], ks[j], '<') || i - j); return idx.map((i) => xs[i]); }
+  function* pick(a, k, S, name, sg) { const xs = a.length === 1 ? iter(a[0]) : a; if (!xs.length) { if ('default' in k) return k.default; err('ValueError', `${name}() iterable argument is empty`); } let best = xs[0], bk = k.key ? yield* callFn(k.key, [best], {}, S) : best; for (const x of xs.slice(1)) { const xk = k.key ? yield* callFn(k.key, [x], {}, S) : x; if (sg * cmp(xk, bk, sg > 0 ? '>' : '<') > 0) { best = x; bk = xk; } } return best; }
+  const M = {
+    str: { replace: (s, [a, b]) => s.split(a).join(b), split: (s, [d]) => d == null ? s.split(/\s+/).filter(Boolean) : s.split(d), strip: (s) => s.trim(), upper: (s) => s.toUpperCase(), lower: (s) => s.toLowerCase(), startswith: (s, [a]) => s.startsWith(a), endswith: (s, [a]) => s.endsWith(a), isdigit: (s) => /^\d+$/.test(s), count: (s, [a]) => s.split(a).length - 1, find: (s, [a]) => s.indexOf(a), splitlines: (s) => s.replace(/\n$/, '').split('\n'), join: (s, [v]) => iter(v).map((x, i) => typeof x === 'string' ? x : err('TypeError', `sequence item ${i}: expected str instance, ${tname(x)} found`)).join(s) },
+    list: { append: (l, [x]) => (l.push(x), null), extend: (l, [x]) => (l.push(...iter(x)), null), insert: (l, [i, x]) => (l.splice(i, 0, x), null), pop: (l, [i = -1]) => { if (!l.length) err('IndexError', 'pop from empty list'); return l.splice(norm(i, l.length), 1)[0]; }, index: (l, [x]) => { const i = l.findIndex((y) => eq(x, y)); if (i < 0) err('ValueError', 'list.index(x): x not in list'); return i; }, count: (l, [x]) => l.filter((y) => eq(x, y)).length, sort: function* (l, a, k, S) { const r = yield* sortBy([...l], k, S); l.splice(0, l.length, ...r); return null; } },
+    dict: { items: (d) => d.items(), keys: (d) => d.keys(), values: (d) => d.vals(), get: (d, [k, v = null]) => d.has(k) ? d.get(k) : v, pop: (d, [k, v]) => { if (!d.has(k)) { if (v !== undefined) return v; err('KeyError', repr(k), k); } const r = d.get(k); d.del(k); return r; }, update: (d, [e]) => (e.items().forEach((t) => d.set(t.a[0], t.a[1])), null), setdefault: (d, [k, v = null]) => { if (!d.has(k)) d.set(k, v); return d.get(k); } },
+    set: { add: (s, [x]) => (s.d.set(x, true), null) }, tuple: {},
+  };
+  const EXC = ['Exception', 'KeyError', 'TypeError', 'ValueError', 'IndexError', 'NameError', 'AttributeError', 'ZeroDivisionError'];
+  function* callFn(f, args, kw, S) {
+    if (!(f instanceof Fn)) err('TypeError', `'${tname(f)}' object is not callable`);
+    const r = f.call(args, kw, S); return r && typeof r === 'object' && typeof r.next === 'function' ? yield* r : r;
+  }
+
+  /* —— 执行 —— */
+  const look = (S, n) => { for (let e = S.env; e; e = e.up) if (e.v.has(n)) return e.v.get(n); err('NameError', `name '${n}' is not defined`); };
+  function* assign(S, t, v) {
+    if (t.k === 'name') { S.env.v.set(t.n, v); return; }
+    if (t.k === 'tuple' || t.k === 'list') { const xs = iter(v); if (xs.length < t.a.length) err('ValueError', `not enough values to unpack (expected ${t.a.length}, got ${xs.length})`); if (xs.length > t.a.length) err('ValueError', `too many values to unpack (expected ${t.a.length}, got ${xs.length})`); for (let i = 0; i < t.a.length; i++) yield* assign(S, t.a[i], xs[i]); return; }
+    const o = yield* ev(S, t.a), i = yield* ev(S, t.i); if (o instanceof Dict) o.set(i, v); else if (Array.isArray(o)) { const j = norm(i, o.length); if (j < 0 || j >= o.length) err('IndexError', 'list assignment index out of range'); o[j] = v; } else err('TypeError', `'${tname(o)}' object does not support item assignment`);
+  }
+  function* ev(S, n) {
+    if (++S.steps > S.limit) { S.line = n.line || S.line; err('TimeoutError', `已经跑了 ${S.limit.toLocaleString('en-US')} 步还没结束，被外面强行停下`); }
+    switch (n.k) {
+      case 'const': return n.v;
+      case 'name': S.line = n.line; return look(S, n.n);
+      case 'fstr': { let s = ''; for (const q of n.parts) s += typeof q === 'string' ? q : fmtSpec(yield* ev(S, q.e), q.spec); return s; }
+      case 'tuple': case 'list': case 'set': { const a = []; for (const x of n.a) a.push(yield* ev(S, x)); return n.k === 'list' ? a : n.k === 'set' ? new PSet(a) : new Tup(a); }
+      case 'dict': { const d = new Dict(); for (const [k, v] of n.a) { const kk = yield* ev(S, k); d.set(kk, yield* ev(S, v)); } return d; }
+      case 'neg': { const a = yield* ev(S, n.a); if (!isNum(a)) err('TypeError', `bad operand type for unary ${n.op}: '${tname(a)}'`); const x = n.op === '-' ? -num(a) : num(a); return a instanceof Flt ? new Flt(x) : x; }
+      case 'bin': { const a = yield* ev(S, n.a), b = yield* ev(S, n.b); S.line = n.line; return bin(n.op, a, b); }
+      case 'and': { const a = yield* ev(S, n.a); return truthy(a) ? yield* ev(S, n.b) : a; }
+      case 'or': { const a = yield* ev(S, n.a); return truthy(a) ? a : yield* ev(S, n.b); }
+      case 'not': return !truthy(yield* ev(S, n.a));
+      case 'tern': return truthy(yield* ev(S, n.c)) ? yield* ev(S, n.a) : yield* ev(S, n.b);
+      case 'cmp': {
+        let a = yield* ev(S, n.a);
+        for (const [o, e] of n.ops) {
+          const b = yield* ev(S, e); let r;
+          if (o === '==') r = eq(a, b); else if (o === '!=') r = !eq(a, b); else if (o === 'is') r = a === b || (a == null && b == null); else if (o === 'is not') r = !(a === b || (a == null && b == null));
+          else if (o === 'in' || o === 'not in') { if (typeof b === 'string') { if (typeof a !== 'string') err('TypeError', `'in <string>' requires string as left operand, not ${tname(a)}`); r = b.includes(a); } else if (b instanceof Dict) r = b.has(a); else if (b instanceof PSet) r = b.d.has(a); else if (isNum(b) || b == null || b instanceof Fn) err('TypeError', `argument of type '${tname(b)}' is not a container or iterable`); else r = iter(b).some((x) => eq(x, a)); if (o === 'not in') r = !r; }
+          else { const c = cmp(a, b, o); r = o === '<' ? c < 0 : o === '>' ? c > 0 : o === '<=' ? c <= 0 : c >= 0; }
+          if (!r) return false; a = b;
+        } return true;
+      }
+      case 'sub': { const a = yield* ev(S, n.a), i = yield* ev(S, n.i); S.line = n.line; return sub(a, i); }
+      case 'slice': { const a = yield* ev(S, n.a), g = []; for (const e of [n.lo, n.hi, n.st]) g.push(e ? yield* ev(S, e) : null); const seq = a instanceof Tup ? a.a : a; if (!Array.isArray(seq) && typeof seq !== 'string') err(a instanceof Dict ? 'KeyError' : 'TypeError', a instanceof Dict ? 'slice' : `'${tname(a)}' object is not subscriptable`, 'slice'); const cs = [...seq], L = cs.length, st = g[2] ?? 1, cl = (v, lo, hi) => Math.min(Math.max(norm(v, L), lo), hi), r = []; if (st > 0) for (let i = g[0] == null ? 0 : cl(g[0], 0, L), e = g[1] == null ? L : cl(g[1], 0, L); i < e; i += st) r.push(cs[i]); else for (let i = g[0] == null ? L - 1 : cl(g[0], -1, L - 1), e = g[1] == null ? -1 : cl(g[1], -1, L - 1); i > e; i += st) r.push(cs[i]); return typeof seq === 'string' ? r.join('') : a instanceof Tup ? new Tup(r) : r; }
+      case 'attr': { const a = yield* ev(S, n.a), t = tname(a), m = M[t] && Object.hasOwn(M[t], n.n) ? M[t][n.n] : null; if (!m) err('AttributeError', `'${t}' object has no attribute '${n.n}'`); return new Fn(n.n, (ar, kw, s) => m(a, ar, kw, s)); }
+      case 'lambda': return mkFn(S, '<lambda>', n.ps, null, n.v);
+      case 'call': {
+        const f = yield* ev(S, n.f), args = [], kw = {};
+        for (const x of n.args) if (x.k === 'star') args.push(...iter(yield* ev(S, x.v))); else args.push(yield* ev(S, x));
+        for (const [k, x] of n.kw) kw[k] = yield* ev(S, x);
+        if (f instanceof Fn && f.tool) { S.line = n.line; const ps = f.tool, pos = {}; if (args.length > ps.length) err('TypeError', `${f.name}() takes ${ps.length} positional argument${ps.length === 1 ? '' : 's'} but ${args.length} ${args.length === 1 ? 'was' : 'were'} given`); args.forEach((v, i) => (pos[ps[i]] = v)); for (const k in kw) { if (!ps.includes(k)) err('TypeError', `${f.name}() got an unexpected keyword argument '${k}'`); pos[k] = kw[k]; } const miss = ps.filter((q) => !(q in pos)); if (miss.length) err('TypeError', `${f.name}() missing ${miss.length} required positional argument${miss.length > 1 ? 's' : ''}: ${miss.map((q) => `'${q}'`).join(' and ')}`); const r = yield { type: 'tool', name: f.name, args: pos, line: n.line }; if (r instanceof PyErr) throw r; return fromJS(r); }
+        S.line = n.line; return yield* callFn(f, args, kw, S);
+      }
+      case 'gen': case 'listc': case 'setc': case 'dictc': {
+        const out = n.k === 'dictc' ? new Dict() : []; const sv = S.env; S.env = { v: new Map(), up: sv };
+        try { yield* loopC(S, n, 0, out); } finally { S.env = sv; } return n.k === 'setc' ? new PSet(out) : out;
+      }
+    }
+  }
+  function* loopC(S, n, i, out) { if (i === n.cl.length) { if (n.k === 'dictc') { const k = yield* ev(S, n.key); out.set(k, yield* ev(S, n.v)); } else out.push(yield* ev(S, n.v)); return; } const c = n.cl[i]; for (const x of iter(yield* ev(S, c.it))) { yield* assign(S, c.t, x); let ok = true; for (const f of c.ifs) if (!truthy(yield* ev(S, f))) { ok = false; break; } if (ok) yield* loopC(S, n, i + 1, out); } }
+  function mkFn(S, name, ps, body, ex) {
+    const up = S.env, f = new Fn(name, function* (args, kw, S2) {
+      const v = new Map(), need = ps.filter((q) => !q[1]).length;
+      if (args.length > ps.length) err('TypeError', `${name}() takes ${ps.length} positional argument${ps.length === 1 ? '' : 's'} but ${args.length} ${args.length === 1 ? 'was' : 'were'} given`);
+      const miss = []; for (let i = 0; i < ps.length; i++) { if (i < args.length) v.set(ps[i][0], args[i]); else if (ps[i][0] in kw) v.set(ps[i][0], kw[ps[i][0]]); else if (ps[i][1]) v.set(ps[i][0], yield* ev(S2, ps[i][1])); else miss.push(ps[i][0]); }
+      if (miss.length) err('TypeError', `${name}() missing ${miss.length} required positional argument${miss.length > 1 ? 's' : ''}: ${miss.map((q) => `'${q}'`).join(' and ')}`); void need;
+      const sv = S2.env, fr = S2.frame; S2.env = { v, up }; if (body) S2.frame = name; if (++S2.depth > 200) err('RecursionError', 'maximum recursion depth exceeded');
+      const r = ex ? yield* ev(S2, ex) : yield* run(S2, body); S2.env = sv; S2.frame = fr; S2.depth--; return r instanceof Ret ? r.v : ex ? r : null;
+    }); f.user = true; return f;
+  }
+  function* run(S, body) {
+    for (const s of body) {
+      S.line = s.line; if (S.trace) yield { type: 'line', line: s.line };
+      const r = yield* one(S, s); if (r) return r;
+    } return null;
+  }
+  function* one(S, s) {
+    switch (s.k) {
+      case 'pass': case 'break': case 'continue': S.steps++; return s.k === 'break' ? new Brk() : s.k === 'continue' ? new Cont() : null;
+      case 'expr': yield* ev(S, s.v); return null;
+      case 'assign': { const v = yield* ev(S, s.v); for (const t of s.ts) yield* assign(S, t, v); return null; }
+      case 'aug': { const a = yield* ev(S, s.target); yield* assign(S, s.target, bin(s.op, a, yield* ev(S, s.v))); return null; }
+      case 'return': return new Ret(s.v ? yield* ev(S, s.v) : null);
+      case 'if': return truthy(yield* ev(S, s.c)) ? yield* run(S, s.b) : s.els ? yield* run(S, s.els) : null;
+      case 'while': for (;;) { S.line = s.line; if (!truthy(yield* ev(S, s.c))) return null; const r = yield* run(S, s.b); if (r instanceof Brk) return null; if (r instanceof Ret) return r; }
+      case 'for': { const xs = iter(yield* ev(S, s.it)); for (let i = 0; i < xs.length; i++) { S.line = s.line; if (S.trace && i) yield { type: 'line', line: s.line }; yield* assign(S, s.t, xs[i]); const r = yield* run(S, s.b); if (r instanceof Brk) return null; if (r instanceof Ret) return r; } return s.els ? yield* run(S, s.els) : null; }
+      case 'def': S.env.v.set(s.name, mkFn(S, s.name, s.ps, s.b)); return null;
+      case 'import': err(S.mods.includes(s.mod) ? 'ImportError' : 'ModuleNotFoundError', `No module named '${s.mod}'`); break;
+      case 'try': {
+        const env = S.env, fr = S.frame, d = S.depth;
+        try { const r = yield* run(S, s.b); if (s.fin) yield* run(S, s.fin); return r; } catch (e) {
+          if (!(e instanceof PyErr) || e.type === 'TimeoutError') throw e; S.env = env; S.frame = fr; S.depth = d;
+          for (const h of s.hs) { const names = h.ty ? (h.ty.k === 'tuple' ? h.ty.a : [h.ty]).map((x) => x.n) : ['Exception']; if (names.includes('Exception') || names.includes(e.type)) { if (h.as) S.env.v.set(h.as, e); const r = yield* run(S, h.b); if (s.fin) yield* run(S, s.fin); return r; } }
+          if (s.fin) yield* run(S, s.fin); throw e;
+        }
+      }
+    } return null;
+  }
+
+  /* 开一间「屋子」：tools = { 名字: [参数名…] }。返回一个生成器；yield 出 {type:'tool'|'line'}，
+     结束时 return { out, error }：out 是 print 出来的全部文字，error 是报错（和真的 Python 一样的写法） */
+  function* room(src, tools, { trace = false, limit = 400000, state } = {}) {
+    const g = new Map(); const S = Object.assign(state || {}, { out: [], env: { v: g, up: null }, frame: '<module>', depth: 0, steps: 0, line: 0, trace, limit, mods: [] });
+    const base = new Map(Object.entries(B).map(([k, f]) => [k, new Fn(k, f)])); EXC.forEach((n) => base.set(n, new Fn(n, () => null))); S.env.up = { v: base, up: null };
+    for (const [n, ps] of Object.entries(tools)) g.set(n, new Fn(n, null, ps));
+    S.vars = () => [...g].filter(([, v]) => !(v instanceof Fn));
+    const done = (error) => ({ out: S.out.join('') + (error || ''), printed: S.out.join(''), error, steps: S.steps });
+    let ast; try { ast = parse(src); } catch (e) { if (!(e instanceof PyErr)) throw e; return done(`  File "<string>", line ${e.line}\n${e.type}: ${e.msg}\n`); }
+    try { yield* run(S, ast); return done(null); } catch (e) {
+      if (e instanceof RangeError) e = new PyErr('RecursionError', 'maximum recursion depth exceeded');
+      if (!(e instanceof PyErr)) throw e;
+      return done(`Traceback (most recent call last):\n  File "<string>", line ${S.line}, in ${S.frame}\n${e.type}: ${e.type === 'KeyError' ? repr(e.arg) : e.msg}\n`);
+    }
+  }
+  /* 一口气跑完：exec(name, args) 是外面真正执行工具的函数 */
+  function runAll(src, tools, exec, opt = {}) { const g = room(src, tools, opt); let r = g.next(), calls = []; while (!r.done) { if (r.value.type === 'tool') { calls.push(r.value); let v; try { v = exec(r.value.name, r.value.args); } catch (e) { v = new PyErr('RuntimeError', e.message); } r = g.next(v); } else r = g.next(); } return { ...r.value, calls }; }
+  return { room, runAll, repr, str, parse, PyErr, Dict, Tup, Flt, Fn };
+})();
+/*ENDPY*/
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const tex = (s) => katex.renderToString(s, { displayMode: true, throwOnError: false }), T3 = (n) => fmt(n).replace(/,/g, '{,}');
+const short = (v) => v >= 1e8 ? +(v / 1e8).toFixed(1) + ' 亿' : v >= 1e4 ? (+(v / 1e4).toFixed(1)).toLocaleString('en-US') + ' 万' : fmt(v);
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+/* SVG 小工具：和正文配图（toy.py）同一套画法，颜色只用 CSS 变量，切换深浅色不用重画 */
+const V = (c) => `style="fill:var(--${c})"`;
+const tx = (x, y, s, col = 'fg', size = 15, anchor = 'start', bold = 0) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${anchor}"${bold ? ' font-weight="600"' : ''} ${V(col)}>${esc(s)}</text>`;
+const ln = (x1, y1, x2, y2, col = 'line', w = 1.5, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const rc = (x, y, w, h, col, rx = 3, op = 1) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .5).toFixed(1)}" height="${Math.max(h, .5).toFixed(1)}" rx="${rx}" style="fill:var(--${col});fill-opacity:${op}"/>`;
+const pl = (pts, col, w = 2.5, dash = '') => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${col});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const dot = (x, y, col, r = 4.5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${V(col)}/>`;
+function seg(id, cb) { let v = $(`#${id} [aria-pressed=true]`).dataset.v; $('#' + id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; v = b.dataset.v; $$(`#${id} button`).forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(v); }); return () => v; }
+
+/* ---------- 工具：在页面里真的执行（查的是示例数据） ---------- */
+const SPEC = { get_team: [], get_limits: [], get_expenses: ['name'] };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function dataset(kind) { const E = clone(TOY.exp); if (kind === 'usd') E['小林'][2] = clone(TOY.usd); if (kind === 'zero') E['老周'][2].amount = 19000; if (kind === 'text') E['老周'][2].amount = '1,900'; return E; }
+const execTool = (E) => (name, a) => { if (name === 'get_team') return clone(TOY.team); if (name === 'get_limits') return clone(TOY.limits); if (name === 'get_expenses') return E[a.name] ? clone(E[a.name]) : new PY.PyErr('KeyError', PY.repr(a.name), a.name); };
+const callText = (n, a) => `${n}(${Object.values(a).map((v) => typeof v === 'string' ? JSON.stringify(v) : PY.repr(v)).join(', ')})`;
+
+/* ---------- 01 同一个任务，三种做法 ---------- */
+const X0 = 62, SC = 352 / TOY.seq.reads[6];
+function bars(run, prog, rows) {                                                   /* 和正文图 2、3、5 同一把尺子 */
+  let b = '';
+  for (let i = 0; i < rows; i++) {
+    const y = 8 + i * 33; let x = X0; b += tx(4, y + 17.5, `第 ${i + 1} 次`, 'fg', 14);
+    run.blocks.slice(0, 1 + 2 * i).forEach(([k, n, info]) => {
+      if (k === 'res' && !prog && info.some((s) => s.includes('amount'))) { info.forEach(() => { b += rc(x, y, n / info.length * SC - 1.4, 24, 'ok', 2); x += n / info.length * SC; }); return; }
+      b += rc(x, y, n * SC - 1.4, 24, k === 'sys' ? 'line' : k === 'note' ? 'accent' : prog ? 'warn' : 'ok', 2, k === 'res' && !prog ? .4 : 1); x += n * SC;
+    });
+    b += tx(x + 7, y + 17.5, fmt(run.reads[i]), 'fg', 15, 'start', 1);
+  }
+  for (let i = rows; i < run.reads.length; i++) b += tx(4, 25.5 + i * 33, `第 ${i + 1} 次`, 'muted', 14) + ln(X0, 20 + i * 33, X0 + 352, 20 + i * 33, 'line', 1.4, '3 6');   /* 还没发生的调用：只留一条虚线 */
+  const yl = run.reads.length * 33 + 27, L = prog ? [[4, 'line', 1, '工具说明和问题'], [134, 'accent', 1, '便条，里面是程序'], [270, 'warn', 1, '程序打印的两行']] : [[4, 'line', 1, '工具说明和问题'], [134, 'accent', 1, '便条'], [198, 'ok', .4, '名单和上限'], [300, 'ok', 1, '明细，一段是一个人']];
+  L.forEach(([x, c, o, s]) => (b += rc(x, yl, 13, 13, c, 2, o) + tx(x + 18, yl + 11.5, s, 'muted', 13.5)));
+  return b;
+}
+const s1 = { ev: [], i: 0 };
+function events(mode) {
+  const R = TOY[mode], ev = [{ t: 'start', models: 0, tools: 0, text: '还没开始。模型手里只有用户的问题和工具说明。' }]; let tools = 0;
+  if (mode !== 'prg') {
+    for (let i = 0; i < R.reads.length; i++) {
+      const last = i === R.reads.length - 1, notes = last ? null : R.blocks[1 + 2 * i][2], res = last ? null : R.blocks[2 + 2 * i][2];
+      ev.push({ t: 'model', models: i + 1, tools, notes, text: last ? `<b>第 ${i + 1} 次调模型</b>，12 行明细全在上下文里，模型在心里加完，写出回答。` : `<b>第 ${i + 1} 次调模型</b>，读了 ${fmt(R.reads[i])} 个 token，写了 ${notes.length} 张便条。`, answer: last });
+      if (!last) { tools += notes.length; ev.push({ t: 'tool', models: i + 1, tools, notes, res, text: `harness 执行 ${notes.length} 次工具，结果<b>放进上下文</b>。下一次调模型，这些都要读。` }); }
+    } return ev;
+  }
+  ev.push({ t: 'model', models: 1, tools: 0, prog: 1, line: 0, vars: [], text: `<b>第 1 次调模型</b>，读了 ${fmt(R.reads[0])} 个 token，写了一张便条，里面是 10 行程序。` });
+  const X = execTool(TOY.exp), st = {}, g = PY.room(TOY.prog.main, SPEC, { trace: true, state: st }); let r = g.next(), out = '';
+  const snap = () => st.vars().map(([k, v]) => [k, k === 'team' ? '列表，4 个人' : k === 'limits' ? PY.repr(v) : k === 'rows' ? `列表，${v.length} 行` : PY.repr(v)]);
+  while (!r.done) {
+    if (r.value.type === 'line') { ev.push({ t: 'line', models: 1, tools, prog: 1, line: r.value.line, vars: snap(), out: st.out.join(''), text: `程序走到第 ${r.value.line} 行。模型没有被调用。` }); r = g.next(); }
+    else { const { name, args, line } = r.value, v = X(name, args); tools++; ev.push({ t: 'tool', models: 1, tools, prog: 1, line, vars: snap(), wait: 1, out: st.out.join(''), text: `程序停在第 ${line} 行，等 <b>${esc(callText(name, args))}</b>。harness 去执行，结果交还给<b>程序</b>：${name === 'get_team' ? '4 个人' : name === 'get_limits' ? '2 个上限' : '3 行明细'}。` }); r = g.next(v); }
+  }
+  out = r.value.out;
+  ev.push({ t: 'done', models: 1, tools, prog: 1, line: 0, vars: snap(), out, text: '程序结束。它打印过的两行，就是交回模型的全部内容。' });
+  ev.push({ t: 'model', models: 2, tools, prog: 1, line: 0, vars: snap(), out, answer: true, text: `<b>第 2 次调模型</b>，读了 ${fmt(R.reads[1])} 个 token，写出回答。` });
+  return ev;
+}
+const codeHtml = (src, cls) => src.replace(/\n$/, '').split('\n').map((l, i) => `<span class="${cls(i + 1)}"><i>${i + 1}</i>${esc(l)}</span>`).join('');
+function draw1() {
+  const mode = mode1(), R = TOY[mode], e = s1.ev[s1.i], prev = s1.ev[Math.max(0, s1.i - 1)];
+  $('#fig1').setAttribute('viewBox', `0 0 480 ${R.reads.length * 33 + 50}`); $('#fig1').innerHTML = bars(R, mode === 'prg', e.models); $('#stage1').innerHTML = e.text;
+  let h = '';
+  if (e.prog) {
+    const old = new Map(prev.vars || []);
+    h = `<p class="lb">便条里的程序</p><pre class="code">${codeHtml(TOY.prog.main, (l) => l === e.line ? (e.wait ? 'wait' : 'on') : '')}</pre><table class="vars"><tbody>${(e.vars.length ? e.vars : [['变量', '程序还没开始跑']]).map(([k, v]) => `<tr class="${old.has(k) && old.get(k) === v || !e.vars.length ? '' : 'new'}"><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`
+      + (e.out ? `<p class="lb" style="margin-top:12px">程序打印的内容</p><pre class="panel o">${esc(e.out)}</pre>` : '') + (e.answer ? `<p class="lb" style="margin-top:12px">模型的回答</p><pre class="panel m">${esc(TOY.a)}</pre>` : '');
+  } else if (e.answer) h = `<p class="lb">模型的回答</p><pre class="panel m">${esc(TOY.a)}</pre>`;
+  else if (e.notes) h = `<p class="lb">模型写的便条</p><pre class="panel m">${esc(e.notes.map(([n, a]) => callText(n, a)).join('\n'))}</pre>` + (e.res ? `<p class="lb">harness 放进上下文的结果</p><pre class="panel t">${esc(e.res.join('\n'))}</pre>` : '');
+  else h = `<p class="lb">用户的问题</p><pre class="panel">${esc(TOY.q)}</pre>`;
+  $('#side1').innerHTML = h;
+  let rows = 0; if (mode !== 'prg') R.blocks.slice(0, Math.max(0, 2 * e.models - 1)).forEach(([k, , info]) => { if (k === 'res') info.forEach((s) => (rows += (s.match(/amount/g) || []).length)); });
+  $('#r1a').textContent = e.models; $('#r1b').textContent = e.tools; $('#r1c').textContent = rows;
+  $('#r1d').textContent = fmt(R.reads.slice(0, e.models).reduce((a, b) => a + b, 0)); $('#r1e').textContent = fmt(R.writes.slice(0, e.models).reduce((a, b) => a + b, 0));
+  const end = s1.i >= s1.ev.length - 1; $('#next1').disabled = $('#end1').disabled = end; $('#line1').disabled = end || mode !== 'prg'; $('#line1').hidden = mode !== 'prg';
+}
+function reset1() { s1.ev = events(mode1()); s1.i = 0; draw1(); }
+const mode1 = seg('m1', reset1);
+$('#next1').addEventListener('click', () => { do s1.i++; while (s1.i < s1.ev.length - 1 && s1.ev[s1.i].t === 'line'); draw1(); });
+$('#line1').addEventListener('click', () => { if (s1.i < s1.ev.length - 1) s1.i++; draw1(); });
+$('#end1').addEventListener('click', () => { s1.i = s1.ev.length - 1; draw1(); }); $('#reset1').addEventListener('click', reset1);
+
+/* ---------- 02 放大（和 toy.py 里同一套公式，每一项的长度都是数出来的） ---------- */
+const K = TOY.k;
+function seqRead(P, R, t) { let s = K.c0, tot = s; s += K.n1 + K.wrap + K.team * P; tot += s; s += K.n2 + K.wrap + K.lim; tot += s; for (let i = 0; i < P; i++) { s += K.ne + K.wrap + R * t; tot += s; } return tot; }
+function parRead(P, R, t) { let s = K.c0, tot = s; s += K.npar + K.wrap + K.wrapn + K.team * P + K.lim; tot += s; return tot + s + K.ne * P + K.wrap + K.wrapn * (P - 1) + P * R * t; }
+const prgRead = (P) => 2 * K.c0p + K.prog + K.wrap + K.outline * Math.min(2, P);
+const oneNote = (R, t) => 2 * K.one0 + K.onen + K.wrap + R * t, oneProg = () => 2 * K.one0p + K.onep + K.oneout;
+function niceMax(v) { const e = 10 ** Math.floor(Math.log10(v || 1)), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 4 ? 4 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * e; }
+const key = (items) => items.map(([c, d, s]) => `<span><i style="height:0;border-top:3px ${d ? 'dashed' : 'solid'} var(--${c});background:none;width:22px"></i>${s}</span>`).join('');
+const ro = (items) => items.map(([c, v, s]) => `<div class="ro ${c}"><b>${v}</b><span>${s}</span></div>`).join('');
+function draw2() {
+  const P = +$('#p2').value, R = +$('#n2').value, t = +$('#t2').value, one = q2() === 'one', log = ax2() === 'log', W = 480, H = 290, L = 62, rt = 26, tp = 14, bt = 40;
+  $('#p2v').textContent = P; $('#n2v').textContent = R; $('#t2v').textContent = t; $('#p2').disabled = one;
+  const n = one ? R : P, lines = one ? [['ok', '7 5', (x) => oneNote(x, t)], ['accent', '', oneProg]] : [['ok', '', (x) => seqRead(x, R, t)], ['ok', '7 5', (x) => parRead(x, R, t)], ['accent', '', prgRead]];
+  const lo = one ? 100 : 1000, mx = Math.max(...lines.map((l) => l[2](n))), ym = log ? 10 ** Math.ceil(Math.log10(mx)) : niceMax(mx), X = (x) => L + (n > 1 ? (x - 1) / (n - 1) : .5) * (W - L - rt);
+  const Y = (v) => tp + (1 - (log ? Math.log10(Math.max(v, lo) / lo) / Math.log10(ym / lo) : v / ym)) * (H - tp - bt); let s = '';
+  if (log) for (let v = lo; v <= ym * 1.01; v *= 10) s += ln(L, Y(v), W - rt, Y(v), 'line', 1) + tx(L - 7, Y(v) + 5, short(v), 'muted', 13, 'end'); else for (let g = 0; g <= 4; g++) s += ln(L, Y(ym * g / 4), W - rt, Y(ym * g / 4), 'line', 1) + tx(L - 7, Y(ym * g / 4) + 5, short(ym * g / 4), 'muted', 13, 'end');
+  const st = n <= 6 ? 1 : n <= 12 ? 2 : n <= 30 ? 5 : n <= 60 ? 10 : n <= 120 ? 20 : 50; const xs = [1]; for (let i = st; i <= n; i += st) if (i > 1 && (i - 1) / (n - 1) > .05) xs.push(i); xs.forEach((x) => (s += tx(X(x), H - 20, String(x), 'muted', 13, 'middle')));
+  s += tx(W - rt, H - 3, one ? '这个人有几行明细' : '人数', 'muted', 13, 'end');
+  const be = one ? Math.floor((oneProg() - oneNote(0, t)) / t) + 1 : 0;
+  if (one && be <= n && be > 1) { const right = X(be) > W * .55; s += ln(X(be), tp, X(be), Y(log ? lo : 0), 'fg', 1.6, '4 4') + tx(X(be) + (right ? -7 : 7), tp + 14, `第 ${be} 行起，写程序更省`, 'fg', 14, right ? 'end' : 'start', 1); }
+  lines.forEach(([c, d, f]) => { const pts = []; for (let x = 1; x <= n; x++) pts.push([X(x), Y(f(x))]); s += pl(pts, c, c === 'accent' ? 3 : 2.5, d) + dot(X(n), Y(f(n)), c); });
+  $('#fig2').innerHTML = s;
+  $('#key2').innerHTML = one ? key([['ok', 1, '一张普通便条'], ['accent', 0, '写一段程序']]) : key([['ok', 0, '逐张写便条'], ['ok', 1, '一次写几张'], ['accent', 0, '写一段程序']]);
+  $('#ro2').innerHTML = one ? ro([['ok', fmt(oneNote(R, t)), '普通便条：一共读的 token'], ['acc', fmt(oneProg()), '写程序：一共读的 token'], ['', '2 / 2', '调模型几次：便条 / 程序'], ['warn', oneNote(R, t) > oneProg() ? '写程序' : '普通便条', '只看读的 token，谁更省']])
+    : ro([['', `${P + 3} / 3 / 2`, '调模型几次：逐张 / 几张 / 程序'], ['ok', fmt(P * (P + 1) / 2 * R * t), '逐张写：明细被读的 token'], ['ok', fmt(P * R * t), '一次写几张：明细被读的 token'], ['acc', '0', '写程序：明细被读的 token'], ['', `${short(seqRead(P, R, t))} / ${short(parRead(P, R, t))} / ${fmt(prgRead(P))}`, '全部算上，一共读']]);
+  $('#eq2').innerHTML = tex(`\\begin{aligned} \\text{逐张写} &= \\frac{P(P+1)}{2}\\,R\\,t \\\\ &= ${T3(P * (P + 1) / 2)}\\times ${T3(R * t)} = ${T3(P * (P + 1) / 2 * R * t)} \\\\ \\text{一次写几张} &= P\\,R\\,t \\\\ &= ${P}\\times ${T3(R * t)} = ${T3(P * R * t)} \\end{aligned}`);
+  $('#note2').textContent = one ? '默认每行 25 个 token，交叉点在第 11 行，和正文算的一样。每行越长，交叉点越靠前。这里只比较读的 token；程序那张便条本身也更长，写的 token 更贵，把它按 5 倍算进去，交叉点会往后挪到第 17 行。' : '曲线把工具说明、便条和标记都算上了，上面的公式只算明细，所以读数略有出入。假设不管多少人，超支的都是 2 个；超支的人每多一个，程序多打印一行，大约 5 个 token。';
+}
+const q2 = seg('q2', draw2), ax2 = seg('ax2', draw2); ['#p2', '#n2', '#t2'].forEach((i) => $(i).addEventListener('input', draw2));
+
+/* ---------- 03 改这段程序 ---------- */
+const PRE = [['main', '原版', TOY.prog.main], ['money', '字段名写错', TOY.prog.money], ['forgot', '忘了取金额', TOY.prog.forgot], ['open', '想打开文件', 'text = open("工资表.txt").read()\nprint(text)\n'], ['loop', '停不下来', 'team = get_team()\ni = 0\nwhile i < 4:\n    print(team[i]["name"])\n'], ['peek', '先看一行', TOY.prog.peek], ['check', '加上核对', TOY.prog.check]];
+$('#c3').innerHTML = PRE.map(([k, l], i) => `<button data-v="${k}" aria-pressed="${!i}">${l}</button>`).join('');
+let enc = null; const count = (s) => enc ? enc.encode(s).length : null;
+function run3() {
+  const src = $('#src3').value, E = dataset(d3()), names = [], lines = src.split('\n').length;
+  const X = execTool(E), R = PY.runAll(src, SPEC, (n, a) => { if (n === 'get_expenses' && E[a.name]) names.push(a.name); return X(n, a); }, { limit: 60000 });
+  const L = R.out.replace(/\n$/, '').split('\n'), shown = L.length > 18 ? [...L.slice(0, 8), `…… 中间还有 ${fmt(L.length - 14)} 行，页面上省略不显示 ……`, ...L.slice(-6)].join('\n') : R.out;
+  $('#out3').textContent = shown || '（什么都没打印，模型收到一片空白）';
+  const m = R.error && /line (\d+)/.exec(R.error), bad = m ? +m[1] : 0;
+  $('#gut3').innerHTML = Array.from({ length: lines }, (_, i) => i + 1 === bad ? `<b>${i + 1}</b>` : i + 1).join('\n'); $('#src3').rows = lines; $('#src3').style.height = lines * 20 + 24 + 'px';
+  $('#cells3').innerHTML = Object.entries(E).map(([n, rs]) => `<em>${n}</em>` + rs.map((r, i) => { const o = TOY.exp[n][i], odd = o.item !== r.item || o.amount !== r.amount, seen = R.out.includes(r.date); return `<span class="${names.includes(n) ? 'got' : ''}${odd ? ' odd' : ''}${seen ? ' seen' : ''}">${r.item} ${typeof r.amount === 'number' ? fmt(r.amount) : r.amount}</span>`; }).join('')).join('');
+  $('#r3a').textContent = R.calls.length; $('#r3b').textContent = new Set(names).size * 3; const c = count(R.out); $('#r3c').textContent = c === null ? '…' : fmt(c); $('#r3d').textContent = fmt(R.steps);
+}
+const c3 = seg('c3', (v) => { $('#src3').value = PRE.find((p) => p[0] === v)[2].replace(/\n$/, ''); run3(); }), d3 = seg('d3', run3); let tm3 = 0;
+$('#src3').addEventListener('input', () => { const n = $('#src3').value.split('\n').length; $('#src3').style.height = n * 20 + 24 + 'px'; clearTimeout(tm3); tm3 = setTimeout(run3, 250); });
+$('#src3').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const t = e.target, a = t.selectionStart, L = t.value.slice(0, a).split('\n').pop(), ind = /^ */.exec(L)[0] + (/:\s*$/.test(L) ? '    ' : ''); t.setRangeText('\n' + ind, a, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); });
+
+/* ---------- 04 心算和真算 ---------- */
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let seed4 = 4;
+function draw4() {
+  const e = +$('#e4').value / 100, R = +$('#n4').value, P = +$('#p4').value, m = R - 1, n = P * m, q = 1 - e; $('#e4v').textContent = +(e * 100).toFixed(2) + '%'; $('#n4v').textContent = R; $('#p4v').textContent = P;
+  const W = 480, H = 270, L = 50, rt = 22, tp = 14, bt = 40, xm = Math.max(niceMax(n), 10), X = (x) => L + x / xm * (W - L - rt), Y = (v) => tp + (1 - v) * (H - tp - bt); let s = '';
+  for (let g = 0; g <= 4; g++) s += ln(L, Y(g / 4), W - rt, Y(g / 4), 'line', 1) + tx(L - 7, Y(g / 4) + 5, g * 25 + '%', 'muted', 13, 'end') + tx(X(xm * g / 4), H - 20, short(xm * g / 4), 'muted', 13, 'middle');
+  s += tx(W - rt, H - 3, '一共要加几次', 'muted', 13, 'end') + pl(Array.from({ length: 101 }, (_, i) => [X(xm * i / 100), Y(q ** (xm * i / 100))]), 'fg') + ln(L, Y(1), W - rt, Y(1), 'accent', 3);
+  const pn = q ** n, right = X(n) > W * .6; s += dot(X(m), Y(q ** m), 'fg', 5) + dot(X(n), Y(pn), 'warn', 6) + tx(X(n) + (right ? -8 : 9), pn > .85 ? Y(pn) + 24 : right ? Y(q ** Math.max(0, n - 150 / (W - L - rt) * xm)) - 8 : Y(pn) - 11, `${fmt(n)} 次，${pct(pn)}`, 'warn', 15, right ? 'end' : 'start', 1);
+  $('#fig4').innerHTML = s;
+  const r = rng(seed4 * 7919 + 11), one = () => { for (let i = 0; i < m; i++) if (r() < e) return false; return true; }, res = Array.from({ length: P }, one), wrong = res.filter((x) => !x).length;
+  $('#grid4').innerHTML = res.map((x) => `<i class="${x ? '' : 'x'}"></i>`).join(''); $('#lb4').textContent = `这一遍，${P} 个人里加错了 ${wrong} 个`;
+  const r2 = rng(99); let ok = 0; for (let k = 0; k < 5000; k++) ok += e === 0 || Math.log(1 - r2()) / Math.log(1 - e) > n;      /* 第一次出错落在第几次加法：几何分布 */
+  $('#r4a').textContent = fmt(n); $('#r4b').textContent = pct(q ** m); $('#r4c').textContent = pct(pn); $('#r4d').textContent = pct(ok / 5000);
+  $('#eq4').innerHTML = tex(`\\begin{aligned} (1-e)^{n} &= (1-${+e.toFixed(4)})^{${P}\\times ${m}} \\\\ &= ${+q.toFixed(4)}^{${T3(n)}} \\approx ${pn.toFixed(3)} \\end{aligned}`);
+}
+['#e4', '#n4', '#p4'].forEach((i) => $(i).addEventListener('input', draw4)); $('#again4').addEventListener('click', () => { seed4++; draw4(); });
+
+/* ---------- 05 程序里的动作 ---------- */
+function sim5(gate, way, bad) {
+  const E = dataset(bad ? 'text' : 'ok'), X = execTool(E), log = [], mail = []; let asks = 0, silent = 0, models = 0;
+  const add = (c, who, text, st) => { log.push([c, who, text, st]); if (st === 'ask') asks++; };
+  const program = (k, nth) => {
+    models++; add('note', `第 ${models} 次模型`, nth, gate === 'note' ? 'ask' : 'auto');
+    const R = PY.runAll(TOY.prog[k], { ...SPEC, send_reminder: ['name', 'amount'] }, (n, a) => {
+      if (n !== 'send_reminder') { add('read', '查询', callText(n, a), 'auto'); return X(n, a); }
+      if (gate === 'note') silent++; add('mail', '发邮件', callText(n, a), gate === 'door' ? 'ask' : 'none'); mail.push(a.name); return '已发送';
+    });
+    if (R.error) add('err', '报错', R.error.trim().split('\n').slice(1).join('，').trim(), ''); else add('note', '交回模型', R.out.trim().split('\n').join('，'), ''); return R;
+  };
+  const a = way === 'mix' ? 'remind' : 'main', fix = way === 'mix' ? 'remind_fix' : 'main_fix';
+  if (program(a, '写一张便条，里面是一段程序').error) program(fix, '改好金额那一行，从头重跑');
+  if (way === 'split') { models++; add('note', `第 ${models} 次模型`, '读到结论，写两张普通便条', ''); for (const [n, m] of [['小陈', 600], ['阿敏', 500]]) { add('mail', '发邮件', callText('send_reminder', { name: n, amount: m }), 'ask'); mail.push(n); } }
+  models++; add('note', `第 ${models} 次模型`, '写回答', '');
+  return { log, asks, silent, mail, models };
+}
+function draw5() {
+  const S = sim5(g5(), w5(), $('#bad5').checked), ST = { ask: ['k', '停下来问你'], auto: ['a', '自动放行'], none: ['k', '没有单独问'], '': ['a', ''] };
+  $('#log5').innerHTML = S.log.map(([c, w, t, st]) => `<li class="${c}${st === 'ask' ? ' ask' : ''}"><b>${w}</b><span>${esc(t)}</span><em class="${ST[st][0]}">${ST[st][1]}</em></li>`).join('');
+  const n = (x) => S.mail.filter((m) => m === x).length; $('#r5a').textContent = S.asks; $('#r5b').textContent = S.silent; $('#r5c').textContent = n('小陈'); $('#r5d').textContent = n('阿敏'); $('#r5e').textContent = S.models;
+}
+const g5 = seg('g5', draw5), w5 = seg('w5', draw5); $('#bad5').addEventListener('change', draw5);
+
+/* ---------- 06 该用哪一种 ---------- */
+const TASKS = [
+  ['查一下上海现在的气温。', 'n', '只查一次，结果很短。写程序多带一份说明，反而更费。'],
+  ['查 30 个城市今天的最高气温，列出最热的三个。', 'p', '同一种查询重复 30 遍，再排序取前三，全是规则。模型只要看三行。'],
+  ['测试没通过，找出原因。先看报错，再决定打开哪个文件。', 'n', '每一步看什么，要读懂上一步才知道，规则写不出来。'],
+  ['200 种商品里，哪些库存低于安全线，按缺得多少排序。', 'p', '比大小、相减、排序，结果又比原始数据短得多。'],
+  ['给三位超支的同事各发一封提醒邮件。', 'n', '发出去收不回来，要逐封让人点头。先用程序算出名单可以，发信这一步用普通便条。'],
+  ['先按姓名查工号，再按工号查考勤，一共 50 个人。', 'p', '后一步的参数直接从前一步的结果里取，不需要判断。逐张写便条要来回很多次。'],
+  ['读完 20 封离职信，归纳大家为什么走。', 'n', '要读懂每一封，程序筛不出原因。太长就交给子 Agent 分头读。'],
+  ['两张客户表里都出现过的手机号有哪些。', 'p', '对两份名单求交集，是最典型的程序活。让模型肉眼比对又慢又容易漏。'],
+  ['合同里违约金怎么算？要引用原文，标出第几条。', 'n', '回答要带原文和出处，得让模型亲眼看到那一段，不能只收到程序的总结。'],
+  ['12 个月的账单，哪几个月比上个月涨了两成以上。', 'p', '逐月相减、相除、比大小，全是规则。12 份账单只在程序里过一遍，模型只要看结果那几行。'],
+];
+const pick6 = {};
+$('#quiz6').innerHTML = TASKS.map(([t], i) => `<div class="q" data-i="${i}"><div class="row"><span>${i + 1}. ${t}</span><div class="seg"><button data-v="p" aria-pressed="false">写成程序</button><button data-v="n" aria-pressed="false">普通便条</button></div></div><p hidden></p></div>`).join('');
+$('#quiz6').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const q = b.closest('.q'), i = +q.dataset.i, [, a, why] = TASKS[i]; pick6[i] = b.dataset.v;
+  q.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); const ok = b.dataset.v === a; q.className = 'q ' + (ok ? 'right' : 'wrong');
+  const p = q.querySelector('p'); p.hidden = false; p.innerHTML = `<b>${a === 'p' ? '适合写成程序' : '适合普通便条'}。</b>${why}`;
+  $('#r6a').textContent = `${Object.keys(pick6).length} / 10`; $('#r6b').textContent = Object.entries(pick6).filter(([k, v]) => TASKS[k][1] === v).length;
+});
+
+/* ---------- 启动 ---------- */
+reset1(); draw2(); $('#src3').value = TOY.prog.main.replace(/\n$/, ''); run3(); draw4(); draw5();
+function onTK() { if (window.TK && window.TK.o200k) { enc = window.TK.o200k; run3(); } }
+addEventListener('tk-ready', onTK); onTK();
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

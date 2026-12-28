@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>AI 检测实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro>span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:13px;color:var(--muted);margin:6px 0 0}
+textarea{font:inherit;font-size:15px;line-height:1.7;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;box-sizing:border-box;resize:vertical}
+input[type=range]{accent-color:var(--accent);min-width:120px}
+.strip{line-height:2.05;font-size:17px;word-break:break-all;margin-top:12px;max-height:270px;overflow-y:auto}
+.strip span{padding:2px 1px;border-radius:3px}
+.strip .g{background:color-mix(in srgb,var(--ok) 34%,transparent)}
+.strip .x{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.seg button:disabled{opacity:.4;cursor:default}
+.toks{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 6px}
+.toks button{font:inherit;font-size:17px;line-height:1.4;padding:4px 10px;border-radius:6px;border:1.6px solid var(--line);background:none;color:var(--fg);cursor:pointer}
+.toks button[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.toks button:disabled{border-style:dashed;color:var(--muted);cursor:default}
+.ro.acc b{color:var(--accent)}
+.key2{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted);margin:0 0 6px}
+.key2 i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+h3{font-size:17px;margin:0 0 8px;font-weight:700}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">意外程度 · 误判率 · 基础比率 · 绿名单水印</div>
+  <h1>AI 检测实验室</h1>
+  <p class="lede">页面里有一个真的小语言模型：以一个字为一个 token，只读过鲁迅的 19 篇小说和散文，约 8 万字。写字、检测、加水印，都是它在浏览器里现算的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>逐字看意外</h2>
+  <p>检测器读一段文字，每读到一个字，就问语言模型：你原本给它多大的概率 \(p\)？概率越小越意外，意外程度是 \(-\log_2 p\)，单位 bit。整段取平均，放回 2 的指数上就是困惑度。</p>
+  <p>先看正文的甲句和乙句，柱子就是图 2 和图 4。再换成小模型自己写的一段，和鲁迅写的、但没给它读过的一段，比较两边的虚线。最后选《荷塘月色》，把「先让它读几遍」从 0 拖到 1：文字一个没变，看柱子怎样塌下去。（这里放的是其中两段，共 422 个字，平均是 9.70 和 0.81；正文量的是全文 1338 个字，平均是 9.1 和 1.0。）文本框里也可以粘贴你自己的一段话。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><div class="seg" id="t1"><button data-v="jia" aria-pressed="true">甲句</button><button data-v="yi" aria-pressed="false">乙句</button><button data-v="self" aria-pressed="false">小模型写的</button><button data-v="held" aria-pressed="false">鲁迅写的</button><button data-v="ht" aria-pressed="false">荷塘月色</button><button data-v="twg" aria-pressed="false">滕王阁序</button></div></div>
+      <div class="ctrl"><label for="k1">先让它读几遍</label><input id="k1" type="range" min="0" max="5" step="1" value="0" disabled><b id="k1v">0</b></div>
+    </div>
+    <textarea id="x1" rows="4" aria-label="要检测的文字" hidden></textarea>
+    <svg id="f1" viewBox="0 0 800 260" role="img" aria-label="逐字的意外程度"></svg>
+    <p class="cap" id="c1"></p>
+    <div class="strip" id="p1"></div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>平均意外（bit）</span></div>
+      <div class="ro"><b id="r1b">–</b><span>困惑度</span></div>
+      <div class="ro"><b id="r1c">–</b><span>起伏（bit）</span></div>
+      <div class="ro"><b id="r1d">–</b><span>token 数</span></div>
+    </div>
+    <p class="note">这个小模型只读过一位作者的 8 万字，现代人写的话在它看来几乎都很意外。它的数字只能在这个页面里互相比，不能拿来判断你的文章是不是 AI 写的。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>画一条线，两种错</h2>
+  <p>每段文字现在是一个数：平均意外程度。线左边的都判成 AI。蓝色是 AI 写的，橙色是人写的；颜色醒目的被判成 AI，颜色淡的被放过。</p>
+  <p>第一档是正文的 20 篇，线停在 B 的位置，1.95 bit。拖动线（滑块或直接在图上拖），看认出率和误判率怎样一起变。</p>
+  <p>第二档是真算出来的：小模型写 200 段，再从没给它读过的 5 篇鲁迅文章里切出同样长的 200 段（80 个字一段时只切得出 193 段）。现实里检测器拿不到写稿的那个模型，所以这里让检测用的模型弱一点，只看前 1 个字。线先画在误判率 5% 的地方。把每段的长度从 10 个字换到 80 个字，看两堆怎样分开。</p>
+  <p>第三档只改一件事：换另一个小模型来写，它读的是《彷徨》里的 7 篇。检测器不变，看还认得出多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>谁写的</label><div class="seg" id="m2"><button data-v="toy" aria-pressed="true">正文的 20 篇</button><button data-v="self" aria-pressed="false">小模型</button><button data-v="other" aria-pressed="false">另一个小模型</button></div></div>
+      <div class="ctrl"><label>每段几个字</label><div class="seg" id="l2"><button data-v="10" aria-pressed="false">10</button><button data-v="20" aria-pressed="true">20</button><button data-v="40" aria-pressed="false">40</button><button data-v="80" aria-pressed="false">80</button></div></div>
+      <div class="ctrl"><label for="h2">线</label><input id="h2" type="range" min="1" max="4.3" step="0.05" value="1.95"><b id="h2v">1.95</b></div>
+      <button class="btn" id="b2">线放到误判率 5%</button>
+    </div>
+    <svg id="f2" viewBox="0 0 800 312" role="img" aria-label="两类文章的平均意外程度与判定线" style="touch-action:pan-y"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r2a">–</b><span>认出率（AI 写的，判成 AI）</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>误判率（人写的，判成 AI）</span></div>
+      <div class="ro"><b id="r2c">–</b><span>AI 写的，平均意外</span></div>
+      <div class="ro"><b id="r2d">–</b><span>人写的，平均意外</span></div>
+    </div>
+    <p class="note">换另一个小模型写时，它写的字在检测器看来和人写的一样意外，认出率就跌到误判率附近，等于瞎猜。真实的大模型读过的文字有很多重合，不会差得这么极端，但方向相同。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>标红的，有多少真是 AI 写的</h2>
+  <p>1000 篇作文，一格是一篇。先记三个数：AI 写的占比 \(a\)，认出率 \(r\)，误判率 \(f\)。标红的可信度是抓对的除以全部标红的：</p>
+  <div class="eq">\[ \frac{a\,r}{a\,r + (1-a)\,f} \]</div>
+  <p>打开时是正文的数：10%、26%、9%。先只拖「AI 写的占比」，从 10% 拖到 60%，对照正文第六、第七步。再按「新一代」，它用的是正文第八步那次 2026 年测试的数，误判率取范围上端的 0.54%，看醒目的橙格剩下几个。最后把占比拖到 1%，看这么准的检测器还剩多少可信度。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="a3">AI 写的占比</label><input id="a3" type="range" min="1" max="90" step="1" value="10"><b id="a3v"></b></div>
+      <div class="ctrl"><label for="t3">认出率</label><input id="t3" type="range" min="1" max="100" step="0.1" value="26"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="e3">误判率</label><input id="e3" type="range" min="0" max="20" step="0.01" value="9"><b id="e3v"></b></div>
+      <div class="ctrl"><div class="seg" id="q3"><button data-v="old" aria-pressed="true">正文的检测器</button><button data-v="new" aria-pressed="false">新一代</button></div></div>
+    </div>
+    <div class="two">
+      <div><div class="key2"><span><i style="background:var(--accent)"></i>抓对</span><span><i style="background:var(--accent);opacity:.28"></i>漏掉</span><span><i style="background:var(--warn)"></i>冤枉</span><span><i style="background:var(--warn);opacity:.24"></i>放过</span></div><svg id="f3a" viewBox="0 0 400 222" role="img" aria-label="1000 篇作文的四种结果"></svg></div>
+      <div><svg id="f3b" viewBox="0 0 400 250" role="img" aria-label="标红的可信度随占比变化"></svg></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>标红的可信度</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>抓对（篇）</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>冤枉（篇）</span></div>
+      <div class="ro"><b id="r3d">–</b><span>没标红的里面，AI 写的占</span></div>
+    </div>
+    <p class="note">篇数不是整数时，格子四舍五入，读数保留一位小数。占比 10% 时，认出率从 26% 拖到 100%，可信度到 55%；换成把误判率从 9% 压到 0.5%，可信度到 85%。压误判率更管用。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>加水印，再检测</h2>
+  <p>先看正文那 16 个 token。绿的是落在绿名单里的，点一下可以改颜色。碰巧的话平均 4 个，标准差是 \(\sqrt{16\times\frac14\times\frac34}=1.732\)，\(z\) 是比平均多出了几个标准差。</p>
+  <div class="lab">
+    <div class="toks" id="k4"></div>
+    <div class="eq" id="e4"></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r4a">–</b><span>绿的个数</span></div>
+      <div class="ro"><b id="r4b">–</b><span>\(z\)，比碰巧多几个标准差</span></div>
+      <div class="ro"><b id="r4c">–</b><span>碰巧这么多或更多的机会</span></div>
+      <div class="ro"><b id="r4d">–</b><span>相当于多少段里有一段</span></div>
+    </div>
+  </div>
+  <p>再让小模型真的带着水印写。每写一个字，先用密钥和前一个字算出绿名单（全部字的四分之一），绿的分数加上 \(\delta\)，再抽签。检测时不用模型，只用密钥重算名单、数绿的个数，同一对「前一个字 + 这个字」只数一次。</p>
+  <p>先拖长度，看 \(z\) 随长度怎么涨；再把 \(\delta\) 拖到 0，水印就没了；再拖到 6，绿字变多，可是「平均意外」也跟着涨，说明它写了一些自己本来不太想写的字。最后选「鲁迅写的」：换多少段，\(z\) 都在 0 上下晃，很少超过 2。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><div class="seg" id="s4k"><button data-v="wm" aria-pressed="true">带水印写</button><button data-v="held" aria-pressed="false">鲁迅写的</button></div></div>
+      <div class="ctrl"><label for="d4">加分 \(\delta\)</label><input id="d4" type="range" min="0" max="6" step="0.5" value="2"><b id="d4v"></b></div>
+      <div class="ctrl"><label for="l4">长度（字）</label><input id="l4" type="range" min="20" max="400" step="20" value="100"><b id="l4v"></b></div>
+      <button class="btn" id="b4">换一段</button>
+    </div>
+    <svg id="f4" viewBox="0 0 800 280" role="img" aria-label="z 随长度的变化"></svg>
+    <div class="strip" id="p4"></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r4e">–</b><span>绿的 / 数了几个</span></div>
+      <div class="ro"><b id="r4f">–</b><span>\(z\)，比碰巧多几个标准差</span></div>
+      <div class="ro"><b id="r4g">–</b><span>碰巧的机会</span></div>
+      <div class="ro"><b id="r4h">–</b><span>平均意外（bit）</span></div>
+    </div>
+    <p class="note">粗线是 30 段的平均，圆点是下面这一段，虚线是正文第十步画的线。加分不变，每段的 \(z\) 也会晃。小模型很多位置只有一两个字可选，那里的记号留不下来。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>改掉一部分字，两种检测各撑到哪里</h2>
+  <p>同一批文字：小模型带着水印写的 100 段，每段 100 个字，\(\delta = 2\)。用两种办法检测：一种量平均意外，用的就是写稿的这个小模型，条件比实验 02 好；一种数绿的。两边的线都定在误判率 5%，这样才好比。</p>
+  <p>现在随机挑一部分字，换成语料里随便一个字，再检测一遍。看两条线谁先掉下去。换进去的字标成橙色。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label for="e5">换掉多少</label><input id="e5" type="range" min="0" max="60" step="5" value="30"><b id="e5v"></b></div></div>
+    <div class="key2"><span><i style="background:var(--accent)"></i>量意外，认出率</span><span><i style="background:var(--ok)"></i>数绿的，认出率</span></div>
+    <svg id="f5" viewBox="0 0 800 280" role="img" aria-label="两种检测的认出率随改动比例的变化"></svg>
+    <div class="strip" id="p5"></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r5a">–</b><span>量意外：认出率</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>数绿的：认出率</span></div>
+      <div class="ro"><b id="r5c">–</b><span>100 段的平均 \(z\)</span></div>
+      <div class="ro"><b id="r5d">–</b><span>没改时的 \(z\) 乘 \((1-\text{比例})^2\)</span></div>
+    </div>
+    <p class="note">换一个字，它自己和后面几个字都变得很意外，所以量意外的办法突然就掉下去；水印是一处一处地断，慢慢变弱。最后两个读数一直很接近：正文说的「一个箭头两头都没碰到，才算数」。胡乱换字的文章已经读不通了，这里只是用来比较两种信号有多经得起改动。</p>
+  </div>
+</section>
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="core.js"></script>
+<script src="corpus-a.js"></script>
+<script src="corpus-b.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 正文算例，由 labs-src/ai-text-detection/toy.py 写入 */
+const TOY = /*TOY*/{"jia": [["今天", 2], ["天气", 4], ["非常", 2], ["好", 2], ["。", 4]], "yi": [["今天", 2], ["楼下", 16], ["的", 4], ["桂花", 64], ["开了", 8]], "ai20": [1.2, 1.4, 1.5, 1.7, 1.8, 2.0, 2.2, 2.4, 2.7, 3.1], "hu20": [1.6, 2.1, 2.5, 2.6, 2.8, 3.0, 3.2, 3.4, 3.7, 4.1], "line": 1.95, "tpr": 0.26, "fpr": 0.09, "newT": 0.9933, "newF": 0.0054, "tok17": ["今天", "天气", "不错", "，", "楼下", "的", "桂花", "开", "了", "，", "风", "一", "吹", "，", "满", "院", "香"], "gr": [null, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], "gamma": 0.25}/*END*/;
+const C = window.ATD, $ = (s) => document.getElementById(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const seg = (id, cb) => { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]')?.dataset.v; };
+const press = (id, v) => $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v));
+/* 画图小工具：颜色只用 CSS 变量，换主题时自动跟着变 */
+const fil = (c, o) => `style="fill:var(--${c})${o ? ';fill-opacity:' + o : ''}"`, str = (c, w, d) => `style="stroke:var(--${c});stroke-width:${w || 1.5};fill:none${d ? ';stroke-dasharray:' + d : ''}"`;
+const R = (x, y, w, h, c, o, rx) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .5).toFixed(1)}" height="${Math.max(h, .5).toFixed(1)}" rx="${rx == null ? 2 : rx}" ${fil(c, o)}/>`;
+const L = (x1, y1, x2, y2, c, w, d) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ${str(c, w, d)}/>`;
+const T = (x, y, s, c, z, a, b) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z || 15}" text-anchor="${a || 'start'}"${b ? ' font-weight="600"' : ''} ${fil(c || 'fg')}>${esc(s)}</text>`;
+const O = (x, y, r, c, o) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${fil(c, o)}/>`;
+const P = (pts, c, w, d) => `<polyline points="${pts.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}" ${str(c, w || 2.6, d)}/>`;
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.parentElement.clientWidth < 620, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+const pc = (v, d) => (v * 100).toFixed(d == null ? 1 : d) + '%';
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+/* 小模型：第一次用到时才训练（数一遍 8 万字，约半秒） */
+let LMA, LMB; const lm = () => LMA || (LMA = new C.LM().add(ATD_A.text)), lmB = () => LMB || (LMB = new C.LM().add(ATD_B.text));
+
+/* ===== 01 ===== */
+const TWG = '豫章故郡，洪都新府。星分翼轸，地接衡庐。襟三江而带五湖，控蛮荆而引瓯越。物华天宝，龙光射牛斗之墟；人杰地灵，徐孺下陈蕃之榻。雄州雾列，俊采星驰。台隍枕夷夏之交，宾主尽东南之美。';
+let S1 = { k: 'jia', read: '', times: 0 };
+const g1 = seg('t1', (v) => { S1.k = v; const toy = v === 'jia' || v === 'yi'; $('x1').hidden = toy; $('k1').disabled = toy; $('k1').value = 0;
+  if (v === 'self') $('x1').value = C.generate(lm(), { n: 160, seed: 5, pmin: 0.002, nobreak: true });
+  if (v === 'held') $('x1').value = ATD_B.held.split('\n').slice(0, 2).join('\n').slice(0, 300);
+  if (v === 'ht') $('x1').value = ATD_B.hetang.split('\n').slice(3, 5).join('\n');
+  if (v === 'twg') $('x1').value = TWG; draw1(); });
+$('x1').addEventListener('input', () => { S1.k = 'own'; press('t1', ''); draw1(); });
+$('k1').addEventListener('input', () => draw1());
+function draw1() {
+  const toy = S1.k === 'jia' || S1.k === 'yi', times = toy ? 0 : +$('k1').value; $('k1v').textContent = times;
+  let toks, bits, col;
+  if (toy) { const a = TOY[S1.k]; toks = a.map((x) => x[0]); bits = a.map((x) => Math.log2(x[1])); col = S1.k === 'jia' ? 'accent' : 'warn'; }
+  else {
+    const txt = $('x1').value.trim().slice(0, 1500), M = lm(); if (times) M.add(txt, times);
+    bits = C.bitsOf(M, txt); if (times) M.add(txt, -times);                        // 量完就把刚读的忘掉
+    toks = [...txt.replace(/\n/g, '')].slice(0, bits.length); col = S1.k === 'self' ? 'accent' : S1.k === 'own' ? 'fg' : 'warn';
+  }
+  const s = C.stats(bits), [W, H, nar] = vb('f1', 800, 260, 400, 250), n = Math.min(toks.length, toy ? 5 : nar ? 18 : 40), x0 = 44, x1 = W - 10, y0 = H - (toy ? 58 : 34), top = toy ? 6.6 : 22, Y = (v) => y0 - Math.min(v, top) / top * (y0 - 16), st = (x1 - x0) / Math.max(n, 1);
+  let o = R(x0, Y(s.mean + s.sd), x1 - x0, Y(Math.max(s.mean - s.sd, 0)) - Y(s.mean + s.sd), 'fg', .09, 0);
+  o += T(x0 - 8, 13, 'bit', 'muted', 13, 'end'); for (const v of toy ? [0, 2, 4, 6] : [0, 5, 10, 15, 20]) o += T(x0 - 8, Y(v) + 5, v, 'muted', 13, 'end');
+  for (let i = 0; i < n; i++) { const w = toy ? Math.min(st * .5, 70) : st - 3, x = x0 + i * st + (st - w) / 2; o += R(x, Y(bits[i]), w, y0 - Y(bits[i]), col, 0, 3) + T(x + w / 2, y0 + 21, toks[i], 'fg', toy ? 17 : 15, 'middle'); if (toy) o += T(x + w / 2, y0 + 45, bits[i].toFixed(0), col, 17, 'middle', 1); }
+  o += L(x0, y0, x1, y0, 'line') + L(x0, Y(s.mean), x1, Y(s.mean), 'fg', 1.8, '6 4');
+  $('f1').innerHTML = o;
+  $('c1').textContent = (toks.length > n ? `图里是前 ${n} 个字，` : '') + (toy ? 'token 下面的数是它的意外程度。' : '') + '虚线是整段的平均，灰带是平均上下各一个起伏。' + (toy ? '' : '下面整段都上了色，底色越重越意外。');
+  $('p1').innerHTML = toy ? '' : toks.map((t, i) => `<span style="background:color-mix(in srgb,var(--${col === 'fg' ? 'warn' : col}) ${Math.min(80, bits[i] / 16 * 70).toFixed(0)}%,transparent)" title="${bits[i].toFixed(1)} bit">${esc(t)}</span>`).join('');
+  $('r1a').textContent = s.n ? s.mean.toFixed(2) : '–'; $('r1b').textContent = s.n ? (s.ppl < 100 ? s.ppl.toFixed(2) : s.ppl.toFixed(0)) : '–'; $('r1c').textContent = s.n ? s.sd.toFixed(2) : '–'; $('r1d').textContent = s.n;
+}
+
+/* ===== 02 ===== */
+const cache2 = {}; let D2, line2 = TOY.line;
+const m1 = (t) => C.stats(C.bitsOf(lm(), t, 1)).mean;
+function data2() {
+  const m = g2(), len = +g2l(); if (m === 'toy') return { ai: TOY.ai20, hu: TOY.hu20, toy: true, lo: 1, hi: 4.3 };
+  const k = m + len; if (cache2[k]) return cache2[k];
+  const hu = C.windows(ATD_B.held, len, 200).map(m1), M = m === 'self' ? lm() : lmB();
+  const ai = Array.from({ length: 200 }, (_, i) => m1(C.generate(M, { n: len, seed: i + 1, pmin: 0, nobreak: true })));
+  return (cache2[k] = { ai, hu, toy: false, lo: 2.5, hi: 12 });
+}
+const re2 = (keep) => { D2 = data2(); const h = $('h2'); h.min = D2.lo; h.max = D2.hi; line2 = D2.toy ? TOY.line : C.lineAt(D2.hu, .05); h.step = D2.toy ? .05 : .01; h.value = line2; $('l2').querySelectorAll('button').forEach((b) => (b.disabled = D2.toy)); draw2(); };
+const g2 = seg('m2', () => re2()), g2l = seg('l2', () => re2());
+$('h2').addEventListener('input', () => { line2 = +$('h2').value; draw2(); });
+$('b2').addEventListener('click', () => { line2 = D2.toy ? 1.95 : C.lineAt(D2.hu, .05); $('h2').value = line2; draw2(); });
+let G2 = null;
+function draw2() {
+  const { ai, hu, toy, lo, hi } = D2, [W, H] = vb('f2', 800, 312, 400, 312), x0 = 16, x1 = W - 16, X = (v) => x0 + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (x1 - x0); G2 = { x0, x1, lo, hi, W };
+  let o = ''; const mid = 146, y0 = 262;
+  if (toy) { for (const v of ai) o += O(X(v), 90, 9, 'accent', v < line2 ? 0 : .35); for (const v of hu) o += O(X(v), 190, 9, 'warn', v < line2 ? 0 : .35); }
+  else {
+    const B = W < 500 ? 32 : 48, bw = (hi - lo) / B, cnt = (a) => { const c = Array.from({ length: B }, () => [0, 0]); for (const v of a) c[Math.min(B - 1, Math.max(0, Math.floor((v - lo) / bw)))][v < line2 ? 0 : 1] += 1 / a.length; return c; };
+    const ca = cnt(ai), ch = cnt(hu), mx = Math.max(...ca.map((c) => c[0] + c[1]), ...ch.map((c) => c[0] + c[1])), w = (x1 - x0) / B - 1.5;
+    ca.forEach(([a, b], i) => { const x = x0 + i * (x1 - x0) / B, u = 96 / mx; if (a) o += R(x, mid - a * u, w, a * u, 'accent'); if (b) o += R(x, mid - (a + b) * u, w, b * u, 'accent', .35); });
+    ch.forEach(([a, b], i) => { const x = x0 + i * (x1 - x0) / B, u = 96 / mx; if (a) o += R(x, mid + 2, w, a * u, 'warn'); if (b) o += R(x, mid + 2 + a * u, w, b * u, 'warn', .35); });
+  }
+  const N = toy ? 10 : 200;
+  o += T(x0, 24, `AI 写的 ${ai.length} ${toy ? '篇' : '段'}`, 'accent', 16, 'start', 1) + T(x1, 24, `人写的 ${hu.length} ${toy ? '篇' : '段'}`, 'warn', 16, 'end', 1);
+  o += L(x0, y0, x1, y0, 'line'); for (let v = Math.ceil(lo); v <= hi; v += toy ? 1 : 2) o += T(X(v), y0 + 19, v, 'muted', 14, 'middle');
+  o += T(x1, y0 + 41, '平均意外程度（bit）', 'muted', 14, 'end');
+  o += L(X(line2), 36, X(line2), y0, 'fg', 2.4) + `<circle cx="${X(line2).toFixed(1)}" cy="${y0}" r="8" ${fil('fg')}/>`;
+  $('f2').innerHTML = o; $('h2v').textContent = line2.toFixed(2);
+  const ta = ai.filter((v) => v < line2).length, th = hu.filter((v) => v < line2).length;
+  $('r2a').textContent = toy ? `${ta} / 10` : pc(ta / ai.length); $('r2b').textContent = toy ? `${th} / 10` : pc(th / hu.length);
+  $('r2c').textContent = avg(ai).toFixed(2); $('r2d').textContent = avg(hu).toFixed(2);
+}
+{ let on = false; const f = $('f2'), mv = (e) => { const r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * G2.W, st = +$('h2').step; let v = G2.lo + (x - G2.x0) / (G2.x1 - G2.x0) * (G2.hi - G2.lo); v = Math.round(Math.min(G2.hi, Math.max(G2.lo, v)) / st) * st; line2 = v; $('h2').value = v; draw2(); };
+  f.addEventListener('pointerdown', (e) => { on = true; f.setPointerCapture(e.pointerId); mv(e); }); f.addEventListener('pointermove', (e) => { if (on) mv(e); }); ['pointerup', 'pointercancel'].forEach((k) => f.addEventListener(k, () => (on = false))); }
+
+/* ===== 03 ===== */
+const g3 = seg('q3', (v) => { $('t3').value = (v === 'old' ? TOY.tpr : TOY.newT) * 100; $('e3').value = (v === 'old' ? TOY.fpr : TOY.newF) * 100; draw3(); });
+$('a3').addEventListener('input', () => draw3()); for (const i of ['t3', 'e3']) $(i).addEventListener('input', () => { press('q3', ''); draw3(); });
+function draw3() {
+  const a = +$('a3').value / 100, r = +$('t3').value / 100, f = +$('e3').value / 100; $('a3v').textContent = pc(a, 0); $('t3v').textContent = pc(r); $('e3v').textContent = pc(f, 2).replace(/\.?0+%$/, '%');
+  const ai = Math.round(1000 * a), hu = 1000 - ai, hit = ai * r, bad = hu * f, prec = hit + bad ? hit / (hit + bad) : 0;
+  const cell = (i, y) => `M${(2 + (i % 40) * 9.9).toFixed(1)} ${(y + Math.floor(i / 40) * 8.4).toFixed(1)}h8v6.6h-8z`; let p = ['', '', '', '']; const h = Math.round(hit), b = Math.round(bad);
+  for (let i = 0; i < 1000; i++) { const k = i < ai ? (i < h ? 0 : 1) : (i - ai < b ? 2 : 3); p[k] += cell(i, 4); }
+  $('f3a').innerHTML = `<path d="${p[0]}" ${fil('accent')}/><path d="${p[1]}" ${fil('accent', .28)}/><path d="${p[2]}" ${fil('warn')}/><path d="${p[3]}" ${fil('warn', .24)}/>`;
+  const X = (v) => 48 + v * 336, Y = (v) => 206 - v * 176, q = (x) => x * r / (x * r + (1 - x) * f || 1); let o = T(4, 16, '标红的可信度', 'muted', 14);
+  for (const v of [0, .5, 1]) o += L(48, Y(v), 384, Y(v), 'line', 1) + T(42, Y(v) + 5, pc(v, 0), 'muted', 13, 'end'); for (const v of [0, .25, .5, .75, 1]) o += T(X(v), 224, pc(v, 0), 'muted', 13, 'middle');
+  o += L(X(0), Y(0), X(1), Y(1), 'muted', 1.5, '5 4') + P(Array.from({ length: 201 }, (_, i) => [X(i / 200), Y(i ? q(i / 200) : (f ? 0 : 1))]), 'accent') + L(X(a), Y(0), X(a), Y(prec), 'fg', 1.2, '3 4') + O(X(a), Y(prec), 6, 'accent');
+  o += T(384, 244, 'AI 写的占比', 'muted', 14, 'end'); $('f3b').innerHTML = o;
+  const n1 = (v) => (Math.abs(v - Math.round(v)) < .05 ? v.toFixed(0) : v.toFixed(1));
+  $('r3a').textContent = pc(prec); $('r3b').textContent = n1(hit); $('r3c').textContent = n1(bad); $('r3d').textContent = pc((ai - hit) / (1000 - hit - bad || 1));
+}
+
+/* ===== 04 ===== */
+let GR = TOY.gr.slice(); const GAM = TOY.gamma, KEY = 11;
+const p10 = (v) => { if (v >= .001) return pc(v, v >= .1 ? 0 : v >= .01 ? 1 : 2); if (v < 1e-300) return '0'; const e = Math.floor(Math.log10(v)); return katex.renderToString(`${(v / 10 ** e).toFixed(1)}\\times 10^{${e}}`, { throwOnError: false }); };
+function draw4a() {
+  $('k4').innerHTML = TOY.tok17.map((t, i) => `<button ${GR[i] == null ? 'disabled' : `data-i="${i}" aria-pressed="${!!GR[i]}"`}>${esc(t)}</button>`).join('');
+  const g = GR.filter((x) => x).length, z = C.zOf(g, 16, GAM), p = C.tail(16, g, GAM);
+  $('e4').innerHTML = katex.renderToString(`z = \\frac{${g} - 4}{1.732} = ${z.toFixed(2)}`, { displayMode: true, throwOnError: false });
+  $('r4a').textContent = `${g} / 16`; $('r4b').textContent = z.toFixed(2).replace('-', '−'); $('r4c').textContent = p >= .001 ? pc(p, p > .1 ? 0 : 1) : pc(p, p > 1e-5 ? 3 : 6); $('r4d').textContent = p > .5 ? '差不多每段都是' : Math.round(1 / p) < 100 ? (1 / p).toFixed(0) : (+(1 / p).toPrecision(2)).toLocaleString('en-US');
+}
+$('k4').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i; GR[i] = GR[i] ? 0 : 1; draw4a(); $('k4').querySelector(`[data-i="${i}"]`).focus(); });
+let seed4 = 1; const curve4 = {}; const g4 = seg('s4k', () => draw4());
+$('b4').addEventListener('click', () => { seed4++; draw4(); }); for (const i of ['d4', 'l4']) $(i).addEventListener('input', () => draw4());
+const wmText = (n, seed, d) => C.generate(lm(), { n, seed, pmin: .002, nobreak: true, wm: { key: KEY, gamma: GAM, delta: d } });
+function meanCurve(k) { if (curve4[k]) return curve4[k]; const flat = ATD_B.held.replace(/\n/g, ''), ts = Array.from({ length: 30 }, (_, i) => (k === 'held' ? flat.slice(i * 500, i * 500 + 400) : wmText(400, 1000 + i, +k)));
+  return (curve4[k] = Array.from({ length: 20 }, (_, j) => { const n = 20 * (j + 1); return [n, avg(ts.map((t) => { const c = C.countGreen(t.slice(0, n), KEY, GAM); return C.zOf(c.g, c.T, GAM); }))]; })); }
+function draw4() {
+  const src = g4(), d = +$('d4').value, n = +$('l4').value; $('d4v').textContent = d; $('l4v').textContent = n; $('d4').disabled = src === 'held';
+  const flat = ATD_B.held.replace(/\n/g, ''), txt = src === 'held' ? flat.slice((seed4 * 700) % (flat.length - 400)).slice(0, n) : wmText(n, seed4, d);
+  const c = C.countGreen(txt, KEY, GAM), z = C.zOf(c.g, c.T, GAM), cur = meanCurve(src === 'held' ? 'held' : String(d)), [W, H] = vb('f4', 800, 280, 400, 270);
+  const mx = Math.max(10, Math.ceil(Math.max(z, cur.at(-1)[1]) / 5) * 5) + .5, lo = -2, x0 = 40, x1 = W - 14, y0 = H - 40, X = (t) => x0 + t / 400 * (x1 - x0), Y = (v) => y0 - (v - lo) / (mx - lo) * (y0 - 26);
+  let o = `<text x="8" y="18" font-size="16" font-style="italic" ${fil('muted')}>z</text>`; for (let v = 0; v <= mx; v += 10) o += L(x0, Y(v), x1, Y(v), 'line', 1) + T(x0 - 7, Y(v) + 5, v, 'muted', 13, 'end');
+  o += L(x0, Y(4), x1, Y(4), 'fg', 1.6, '6 4') + `<text x="${x1}" y="${(Y(4) - 7).toFixed(1)}" font-size="14" text-anchor="end" ${fil('fg')}><tspan font-style="italic">z</tspan> = 4</text>`; for (const t of [0, 100, 200, 300, 400]) o += T(X(t), y0 + 18, t, 'muted', 13, 'middle');
+  const col = src === 'held' ? 'warn' : 'ok'; o += P([[X(0), Y(0)], ...cur.map(([t, v]) => [X(t), Y(v)])], col, 3) + O(X(n), Y(z), 7, col) + T(x1, y0 + 35, '长度（字）', 'muted', 13, 'end'); $('f4').innerHTML = o;
+  $('p4').innerHTML = [...txt].map((t, i) => (c.marks[i] ? `<span class="g">${esc(t)}</span>` : `<span>${esc(t)}</span>`)).join('');
+  $('r4e').textContent = `${c.g} / ${c.T}`; $('r4f').textContent = z.toFixed(2).replace('-', '−'); $('r4g').innerHTML = p10(C.tail(c.T, c.g, GAM)); $('r4h').textContent = C.stats(C.bitsOf(lm(), txt)).mean.toFixed(2);
+}
+
+/* ===== 05 ===== */
+let D5; function data5() {
+  if (D5) return D5; const hw = C.windows(ATD_B.held, 100, 200).map((t) => C.stats(C.bitsOf(lm(), t)).mean), th = C.lineAt(hw, .05), pool = ATD_A.text.replace(/\n/g, ''), gs = Array.from({ length: 100 }, (_, i) => wmText(100, i + 1, 2));
+  const at = Array.from({ length: 13 }, (_, j) => { const e = j * .05; let p = 0, w = 0, z = 0; gs.forEach((t, i) => { const r = C.replaceSome(t, e, pool, i + 1).text, c = C.countGreen(r, KEY, GAM); if (C.stats(C.bitsOf(lm(), r)).mean < th) p++; if (C.tail(c.T, c.g, GAM) < .05) w++; z += C.zOf(c.g, c.T, GAM); }); return { e, p: p / 100, w: w / 100, z: z / 100 }; });
+  return (D5 = { th, gs, pool, at });
+}
+$('e5').addEventListener('input', () => draw5());
+function draw5() {
+  const D = data5(), j = Math.round(+$('e5').value / 5), a = D.at[j]; $('e5v').textContent = pc(a.e, 0);
+  const [W, H] = vb('f5', 800, 280, 400, 270), x0 = 48, x1 = W - 16, y0 = H - 42, X = (e) => x0 + e / .6 * (x1 - x0), Y = (v) => y0 - v * (y0 - 18); let o = '';
+  for (const v of [0, .25, .5, .75, 1]) o += L(x0, Y(v), x1, Y(v), 'line', 1) + T(x0 - 7, Y(v) + 5, pc(v, 0), 'muted', 13, 'end'); for (const e of [0, .1, .2, .3, .4, .5, .6]) o += T(X(e), y0 + 19, pc(e, 0), 'muted', 13, 'middle');
+  o += L(X(a.e), y0, X(a.e), 18, 'fg', 1.2, '3 4') + P(D.at.map((q) => [X(q.e), Y(q.p)]), 'accent') + P(D.at.map((q) => [X(q.e), Y(q.w)]), 'ok') + O(X(a.e), Y(a.p), 6, 'accent') + O(X(a.e), Y(a.w), 6, 'ok') + T(x1, y0 + 37, '换掉的比例', 'muted', 13, 'end'); $('f5').innerHTML = o;
+  const r = C.replaceSome(D.gs[0], a.e, D.pool, 1); $('p5').innerHTML = [...r.text].map((t, i) => (r.hit.has(i) ? `<span class="x">${esc(t)}</span>` : `<span>${esc(t)}</span>`)).join('');
+  $('r5a').textContent = pc(a.p, 0); $('r5b').textContent = pc(a.w, 0); $('r5c').textContent = a.z.toFixed(2); $('r5d').textContent = (D.at[0].z * (1 - a.e) ** 2).toFixed(2);
+}
+
+/* 先画不用小模型的，再排队算要用小模型的，免得页面打开时卡住 */
+D2 = data2(); draw1(); re2(); draw3(); draw4a();
+const later = [draw4, draw5]; const run = () => { const f = later.shift(); if (!f) return; f(); setTimeout(run, 30); }; setTimeout(run, 120);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { draw1(); draw2(); if (D5) { draw4(); draw5(); } }, 120); });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

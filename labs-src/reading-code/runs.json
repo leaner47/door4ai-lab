@@ -1,0 +1,144 @@
+{
+ "python": "3.15.2",
+ "node": "26.13.0",
+ "out": {
+  "order": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "61\n",
+   "err": "",
+   "code": 0
+  },
+  "two": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "39\n",
+   "err": "",
+   "code": 0
+  },
+  "swap": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    for it in items:\n        s = 0\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "30\n",
+   "err": "",
+   "code": 0
+  },
+  "label": {
+   "src": "a = 3\nb = a\na = a + 1\nprint(a, b)\n",
+   "out": "4 3\n",
+   "err": "",
+   "code": 0
+  },
+  "strs": {
+   "src": "print(12 + 3)\nprint(\"12\" + \"3\")\n",
+   "out": "15\n123\n",
+   "err": "",
+   "code": 0
+  },
+  "lists": {
+   "src": "prices = [12, 15, 10]\nprint(prices[0])\nprint(prices[2])\nprint(prices[-1])\nprint(len(prices))\nprices.append(8)\nprint(prices)\n",
+   "out": "12\n10\n10\n3\n[12, 15, 10, 8]\n",
+   "err": "",
+   "code": 0
+  },
+  "json": {
+   "src": "import json\norders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\nprint(json.dumps(orders, ensure_ascii=False))\n",
+   "out": "[{\"name\": \"奶茶\", \"price\": 12, \"qty\": 2}, {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1}, {\"name\": \"果汁\", \"price\": 10, \"qty\": 3}]\n",
+   "err": "",
+   "code": 0
+  },
+  "noret": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n\nprint(total(orders))\n",
+   "out": "None\n",
+   "err": "",
+   "code": 0
+  },
+  "peek": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n        print(s)\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "24\n39\n69\n61\n",
+   "err": "",
+   "code": 0
+  },
+  "local": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\nprint(s)\n",
+   "out": "61\n",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 16, in <module>\n    print(s)\n          ^\nNameError: name 's' is not defined\n",
+   "code": 1
+  },
+  "while": {
+   "src": "s = 39\nn = 0\nwhile True:\n    if s >= 60:\n        break\n    s = s + 10\n    n = n + 1\nprint(n, s)\n",
+   "out": "3 69\n",
+   "err": "",
+   "code": 0
+  },
+  "key": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"prise\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 10, in total\n    s = s + it[\"prise\"] * it[\"qty\"]\n            ~~^^^^^^^^^\nKeyError: 'prise'\n",
+   "code": 1
+  },
+  "type": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": \"15\", \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 10, in total\n    s = s + it[\"price\"] * it[\"qty\"]\n        ~~^~~~~~~~~~~~~~~~~~~~~~~~~\nTypeError: unsupported operand type(s) for +: 'int' and 'str'\n",
+   "code": 1
+  },
+  "index": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(orders[3][\"name\"])\n",
+   "out": "",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(orders[3][\"name\"])\n          ~~~~~~^^^\nIndexError: list index out of range\n",
+   "code": 1
+  },
+  "name": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in item:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 9, in total\n    for it in item:\n              ^^^^\nNameError: name 'item' is not defined. Did you mean: 'items'?\n",
+   "code": 1
+  },
+  "indent": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n    s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "",
+   "err": "  File \"/home/your-name/order.py\", line 10\n    s = s + it[\"price\"] * it[\"qty\"]\n    ^\nIndentationError: expected an indented block after 'for' statement on line 9\n",
+   "code": 1
+  },
+  "datakey": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"prise\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"price\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\nprint(total(orders))\n",
+   "out": "",
+   "err": "Traceback (most recent call last):\n  File \"/home/your-name/order.py\", line 15, in <module>\n    print(total(orders))\n          ~~~~~^^^^^^^^\n  File \"/home/your-name/order.py\", line 10, in total\n    s = s + it[\"price\"] * it[\"qty\"]\n            ~~^^^^^^^^^\nKeyError: 'price'\n",
+   "code": 1
+  },
+  "try": {
+   "src": "orders = [\n    {\"name\": \"奶茶\", \"price\": 12, \"qty\": 2},\n    {\"name\": \"咖啡\", \"price\": 15, \"qty\": 1},\n    {\"name\": \"果汁\", \"price\": 10, \"qty\": 3},\n]\n\ndef total(items):\n    s = 0\n    for it in items:\n        s = s + it[\"prise\"] * it[\"qty\"]\n    if s >= 60:\n        s = s - 8\n    return s\n\ntry:\n    print(total(orders))\nexcept KeyError as e:\n    print(\"单子里少了一栏：\", e)\n",
+   "out": "单子里少了一栏： 'prise'\n",
+   "err": "",
+   "code": 0
+  },
+  "js": {
+   "src": "const orders = [\n  { name: \"奶茶\", price: 12, qty: 2 },\n  { name: \"咖啡\", price: 15, qty: 1 },\n  { name: \"果汁\", price: 10, qty: 3 },\n];\n\nfunction total(items) {\n  let s = 0;\n  for (const it of items) {\n    s = s + it.price * it.qty;\n  }\n  if (s >= 60) {\n    s = s - 8;\n  }\n  return s;\n}\n\nconsole.log(total(orders));\n",
+   "out": "61\n",
+   "err": "",
+   "code": 0
+  },
+  "jsbad": {
+   "src": "const orders = [\n  { name: \"奶茶\", price: 12, qty: 2 },\n  { name: \"咖啡\", price: 15, qty: 1 },\n  { name: \"果汁\", price: 10, qty: 3 },\n];\n\nfunction total(items) {\n  let s = 0;\n  for (const it of items) {\n    s = s + it.prise * it.qty;\n  }\n  if (s >= 60) {\n    s = s - 8;\n  }\n  return s;\n}\n\nconsole.log(total(orders));\n",
+   "out": "NaN\n",
+   "err": "",
+   "code": 0
+  },
+  "fstr": {
+   "src": "name = \"get_time\"\nprint(f\"没有叫 {name} 的工具\")\n",
+   "out": "没有叫 get_time 的工具\n",
+   "err": "",
+   "code": 0
+  },
+  "star": {
+   "src": "w = {\"temperature\": 19, \"unit\": \"C\"}\nprint({\"city\": \"北京\", **w})\n",
+   "out": "{'city': '北京', 'temperature': 19, 'unit': 'C'}\n",
+   "err": "",
+   "code": 0
+  },
+  "comp": {
+   "src": "orders = [{\"name\": \"奶茶\", \"qty\": 2}, {\"name\": \"咖啡\", \"qty\": 1}, {\"name\": \"果汁\", \"qty\": 3}]\nprint([it[\"name\"] for it in orders if it[\"qty\"] > 1])\n",
+   "out": "['奶茶', '果汁']\n",
+   "err": "",
+   "code": 0
+  }
+ }
+}

@@ -1,0 +1,272 @@
+{
+ "files": [
+  {
+   "f": "config.json",
+   "lines": 5,
+   "bytes": 56,
+   "tok": 30
+  },
+  {
+   "f": "app.js",
+   "lines": 36,
+   "bytes": 1008,
+   "tok": 291
+  },
+  {
+   "f": "order.js",
+   "lines": 17,
+   "bytes": 386,
+   "tok": 99
+  },
+  {
+   "f": "price.js",
+   "lines": 14,
+   "bytes": 280,
+   "tok": 83
+  },
+  {
+   "f": "test.js",
+   "lines": 9,
+   "bytes": 290,
+   "tok": 89
+  }
+ ],
+ "whole": 607,
+ "grep": {
+  "port": {
+   "n": 3,
+   "tok": 42
+  },
+  "portw": {
+   "n": 1,
+   "tok": 13
+  },
+  "listen": {
+   "n": 1,
+   "tok": 12
+  },
+  "n8080": {
+   "n": 3,
+   "tok": 49
+  },
+  "total": {
+   "n": 12,
+   "tok": 193
+  },
+  "totalw": {
+   "n": 9,
+   "tok": 157
+  },
+  "n200": {
+   "n": 5,
+   "tok": 115
+  },
+  "ge200": {
+   "n": 1,
+   "tok": 19
+  },
+  "yh": {
+   "n": 0,
+   "tok": 0
+  },
+  "disc": {
+   "n": 0,
+   "tok": 0
+  }
+ },
+ "modes": {
+  "files": 8,
+  "count": 14,
+  "content": 193,
+  "ctx": 412,
+  "whole": 280
+ },
+ "idx": {
+  "2": {
+   "keys": 427,
+   "avg": 1.7681498829039812,
+   "entries": 755
+  },
+  "3": {
+   "keys": 771,
+   "avg": 1.4124513618677044,
+   "entries": 1089
+  },
+  "4": {
+   "keys": 991,
+   "avg": 1.2986881937436932,
+   "entries": 1287
+  }
+ },
+ "map": {
+  "pr": [
+   {
+    "name": "total",
+    "refs": 3,
+    "pr": 0.23875000000000002,
+    "cum": 8
+   },
+   {
+    "name": "format",
+    "refs": 1,
+    "pr": 0.13875,
+    "cum": 14
+   },
+   {
+    "name": "createOrder",
+    "refs": 1,
+    "pr": 0.07500000000000001,
+    "cum": 23
+   },
+   {
+    "name": "receipt",
+    "refs": 1,
+    "pr": 0.07500000000000001,
+    "cum": 28
+   },
+   {
+    "name": "subtotal",
+    "refs": 1,
+    "pr": 0.05000000000000001,
+    "cum": 33
+   },
+   {
+    "name": "send",
+    "refs": 0,
+    "pr": 0,
+    "cum": 45
+   },
+   {
+    "name": "findItem",
+    "refs": 0,
+    "pr": 0,
+    "cum": 51
+   },
+   {
+    "name": "handle",
+    "refs": 0,
+    "pr": 0,
+    "cum": 58
+   },
+   {
+    "name": "start",
+    "refs": 0,
+    "pr": 0,
+    "cum": 62
+   }
+  ],
+  "rank": {
+   "app.js": 0.15000000000000002,
+   "order.js": 0.2775,
+   "price.js": 0.513375,
+   "test.js": 0.15000000000000002
+  }
+ },
+ "vec": [
+  [
+   {
+    "chunk": "config.json 全文",
+    "cos": 0.7737
+   },
+   {
+    "chunk": "app.js start",
+    "cos": 0.684
+   },
+   {
+    "chunk": "app.js 函数外",
+    "cos": 0.2561
+   },
+   {
+    "chunk": "price.js 函数外",
+    "cos": 0.0393
+   },
+   {
+    "chunk": "test.js 全文",
+    "cos": 0.0301
+   }
+  ],
+  [
+   {
+    "chunk": "price.js total",
+    "cos": 0.7634
+   },
+   {
+    "chunk": "test.js 全文",
+    "cos": 0.6881
+   },
+   {
+    "chunk": "order.js createOrder",
+    "cos": 0.6878
+   },
+   {
+    "chunk": "order.js receipt",
+    "cos": 0.607
+   },
+   {
+    "chunk": "price.js 函数外",
+    "cos": 0.5778
+   }
+  ],
+  [
+   {
+    "chunk": "price.js total",
+    "cos": 0.5176
+   },
+   {
+    "chunk": "price.js 函数外",
+    "cos": 0.4743
+   },
+   {
+    "chunk": "test.js 全文",
+    "cos": 0.2367
+   },
+   {
+    "chunk": "app.js handle",
+    "cos": 0.1796
+   },
+   {
+    "chunk": "order.js receipt",
+    "cos": 0.1318
+   }
+  ]
+ ],
+ "tree": {
+  "before": "aa793426e1912b793e63f17eb6e04e49c7f393e1",
+  "after": "86bd39f83f8ac31af9f8fe1b7e682a91e113e166",
+  "diff": {
+   "cmp": 10,
+   "root": true,
+   "files": [
+    "price.js"
+   ],
+   "chunks": [
+    "price.js total"
+   ]
+  }
+ },
+ "routes": {
+  "grep": {
+   "sum": 2864,
+   "in": [
+    476,
+    493,
+    513,
+    652,
+    730
+   ]
+  },
+  "map": {
+   "sum": 1209,
+   "in": [
+    538,
+    671
+   ]
+  },
+  "whole": {
+   "sum": 1083,
+   "in": [
+    1083
+   ]
+  }
+ }
+}

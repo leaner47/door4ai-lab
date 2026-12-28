@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>随机数、平均与方差：可交互实验</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.figw{max-width:760px;margin-inline:auto}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media (max-width:860px){.duo{grid-template-columns:1fr}}
+@media (max-width:500px){.eq .katex-display>.katex{font-size:1em}}
+input.num{font:inherit;font-size:15px;width:72px;box-sizing:border-box;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);text-align:right}
+.ctrl input[type=range]{width:min(280px,58vw)}
+.ro.avg b{color:var(--ok)}
+.tile{cursor:pointer}
+.tile:focus-visible{outline:none}
+.tile:focus-visible rect{stroke:var(--accent);stroke-width:2}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">平均 · 方差 · 标准差 · 正态分布 · 点积</div>
+  <h1>随机数、平均与方差</h1>
+  <p class="lede">很多个随机的数加起来，会有多大？从一枚硬币开始，正面记 +1，反面记 −1。下面的每一次抽样都是在页面里真的抽，每个数都是当场算的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>把所有结果列出来</h2>
+  <p>抛 4 次硬币，一共只有 \(2 \times 2 \times 2 \times 2 = 16\) 种结果，可以一个不漏地列出来。下面每个小格是一种结果：实心圆是正面，空心圆是反面。它们按「和」排成几列，绿色三角是平均。</p>
+  <p>方差是「离平均的距离，平方，再平均」。所以每一种结果都给方差添一份：它离平均的距离，平方，再除以「一共几种」。点一个格子，看它添了多少；格子上方的橙色柱子，是一整列加起来添的。换一换抛的次数，再看方差是不是每多抛一次就加 1。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>抛几次</label><div class="seg" id="n1"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button><button data-v="5" aria-pressed="false">5</button></div></div>
+      <div class="ctrl"><label for="h1v">正面记</label><input class="num" id="h1v" type="number" step="0.5" min="-20" max="20" value="1"><label for="t1v">反面记</label><input class="num" id="t1v" type="number" step="0.5" min="-20" max="20" value="-1"></div>
+      <div class="ctrl"><button class="btn" id="p1a">+1 / −1</button><button class="btn" id="p1b">+3 / −3</button><button class="btn" id="p1c">1 / 0</button></div>
+    </div>
+    <div class="figw"><svg id="fig1" viewBox="0 0 480 330" role="img" aria-label="所有结果按和排成几列，以及每一列给方差添了多少"></svg></div>
+    <div class="eq" id="calc1"></div>
+    <div class="readout">
+      <div class="ro"><b id="r1n">–</b><span>一共几种结果</span></div>
+      <div class="ro avg"><b id="r1m">–</b><span>和的平均</span></div>
+      <div class="ro warn"><b id="r1v">–</b><span>和的方差</span></div>
+      <div class="ro warn"><b id="r1s">–</b><span>和的标准差</span></div>
+    </div>
+    <p class="note">抛 4 次时，最边上的一种结果离得最远，可是只有 1 种；中间的 6 种，和正好是平均，一点不添。改成 +3 / −3，每个距离都乘 3，方差乘 9，标准差只乘 3。改成 1 / 0，平均不再是 0，要先减掉它。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>两枚硬币互相影响，会怎样</h2>
+  <p>抛两枚，结果是 \(a\) 和 \(b\)。把 \((a+b)^2\) 拆开，是三项：</p>
+  <div class="eq">\[ (a+b)^2 = a^2 + 2ab + b^2 \]</div>
+  <p>\(a^2\) 和 \(b^2\) 永远是 1。中间的 \(2ab\)，两枚同面是 \(+2\)，不同面是 \(-2\)。各抛各的，两种一样多，平均是 0，方差就是 \(1 + 1 = 2\)。</p>
+  <p>现在让第二枚作弊。拖动滑块：往右是「有几成机会照抄第一枚，其余时候自己抛」；往左是「有几成机会故意和第一枚相反」。看图里 \(2ab\) 那一条：往右拖，它从 0 变长，方差跟着变大；往左拖，它变成负的，往回退，把前面加的抵掉。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="c2">第二枚</label><input id="c2" type="range" min="-100" max="100" step="5" value="0"><b id="c2v">各抛各的</b></div>
+      <div class="ctrl"><button class="btn" id="re2">再抛 5000 对</button></div>
+    </div>
+    <div class="duo">
+      <svg id="fig2a" viewBox="0 0 480 250" role="img" aria-label="两枚硬币的和是负二、零、二的机会"></svg>
+      <svg id="fig2b" viewBox="0 0 480 250" role="img" aria-label="方差由三项一段段加起来"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r2x">–</b><span>\(2ab\) 的平均</span></div>
+      <div class="ro warn"><b id="r2v">–</b><span>和的方差（算出来）</span></div>
+      <div class="ro"><b id="r2m">–</b><span>和的方差（真抛 5000 对量出来）</span></div>
+      <div class="ro warn"><b id="r2s">–</b><span>和的标准差</span></div>
+    </div>
+    <p class="note">只有滑块在正中间时，「方差直接相加」才成立。拉到最右，两枚永远同面，标准差是 2，一点没有抵消；拉到最左，和永远是 0。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>抛 \(n\) 次：和越来越散，平均越来越集中</h2>
+  <p>每多抛一次，方差加 1，所以抛 \(n\) 次，和的方差是 \(n\)，标准差是 \(\sqrt{n}\)。这里真的抛：每一轮抛 \(n\) 次，得到一个和；一共抛 4000 轮，把 4000 个和堆成柱状图。</p>
+  <p>先拖 \(n\)，看蓝色柱子变宽的速度，跟不跟得上橙色横杠（正负一个标准差）。再切换三种看法，用的是同一批结果：</p>
+  <ul>
+    <li><b>和</b>：横轴固定，看它怎么变宽。</li>
+    <li><b>和 \(\div \sqrt{n}\)</b>：宽度正好被抵掉，只看形状，黑线（深色背景下是白线）是标准正态分布。</li>
+    <li><b>平均</b>：和除以 \(n\)，看它怎么变窄。</li>
+  </ul>
+  <p>最后把硬币换成别的随机数。另外两种的平均也是 0，方差也是 1，所以标准差一样是 \(\sqrt{n}\)，变的只是形状。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n3">次数 \(n\)</label><input id="n3" type="range" min="1" max="256" step="1" value="100"><b id="n3v">100</b></div>
+      <div class="ctrl"><label>看</label><div class="seg" id="m3"><button data-v="sum" aria-pressed="true">和</button><button data-v="z" aria-pressed="false">和 \(\div \sqrt{n}\)</button><button data-v="avg" aria-pressed="false">平均</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>每次加的数</label><div class="seg q" id="k3"><button data-v="coin" aria-pressed="true">硬币 ±1</button><button data-v="uni" aria-pressed="false">均匀的随机数</button><button data-v="skew" aria-pressed="false">偶尔一个大的</button></div></div>
+      <div class="ctrl"><button class="btn" id="re3">再抛 4000 轮</button></div>
+    </div>
+    <p class="note" id="d3"></p>
+    <div class="figw"><svg id="fig3" viewBox="0 0 480 270" role="img" aria-label="四千轮结果的柱状图和正负一个标准差"></svg></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r3t">–</b><span id="r3tl">标准差（算出来）</span></div>
+      <div class="ro"><b id="r3m">–</b><span>标准差（4000 轮量出来）</span></div>
+      <div class="ro"><b id="r3in">–</b><span>落在 2 个标准差以内</span></div>
+      <div class="ro"><b id="r3max">–</b><span>4000 轮里离 0 最远的</span></div>
+      <div class="ro"><b id="r3top">–</b><span>最大可能</span></div>
+    </div>
+    <p class="note">把 \(n\) 从 64 拖到 256，次数是 4 倍，横杠只宽了一倍。选「偶尔一个大的」，\(n\) 小的时候柱子歪得厉害；切到「和 \(\div \sqrt{n}\)」再往右拖，它慢慢也变成了钟形。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>用硬币拼出 0 到 1 之间的随机数</h2>
+  <p>\(-0.5\) 到 \(0.5\) 之间，落在哪里机会都一样的随机数，可以用一串硬币拼出来：第 1 枚往左或往右挪 \(\tfrac14\)，第 2 枚挪 \(\tfrac18\)，第 3 枚挪 \(\tfrac1{16}\)，步子每次减半。（最后再加 0.5，就是 0 到 1 之间的随机数。）</p>
+  <p>每一枚的方差是步子的平方。硬币互不影响，方差直接相加。拖动「用几枚」，看上面能落到的位置怎么铺满，下面的方差怎么一段段加到 \(\tfrac{1}{12}\)。点「抛一次」，看这几枚硬币怎么走到一个具体的数。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="k4">用几枚</label><input id="k4" type="range" min="1" max="10" step="1" value="3"><b id="k4v">3</b></div>
+      <div class="ctrl"><button class="btn" id="re4">抛一次</button></div>
+    </div>
+    <div class="figw"><svg id="fig4" viewBox="0 0 480 268" role="img" aria-label="硬币一步步走到一个数，以及方差一段段加到十二分之一"></svg></div>
+    <div class="eq" id="calc4"></div>
+    <div class="readout">
+      <div class="ro"><b id="r4p">–</b><span>能落到的位置</span></div>
+      <div class="ro"><b id="r4x">–</b><span>这次走到的数</span></div>
+      <div class="ro warn"><b id="r4v">–</b><span>方差加到了</span></div>
+      <div class="ro"><b id="r4u">–</b><span>电脑抽 2 万个随机数，量出来的方差</span></div>
+    </div>
+    <p class="note">\(\tfrac{1}{12} \approx 0.0833\)。第 1 枚就占了四分之三，加到第 5 枚，已经看不出差别。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>两串随机数的点积</h2>
+  <p>两个 \(d\) 维的向量，每个数都随机，平均是 0，方差是 1。点积是 \(d\) 个乘积相加，每个乘积的平均是 0、方差是 1，所以点积的标准差应该是 \(\sqrt{d}\)。</p>
+  <p>这里随机造了 1000 对向量，把 1000 个点积都算了出来。拖动 \(d\)，第一张图是这 1000 个点积的柱状图，第二张图把每个维数量出来的标准差画成一个点，橙线是 \(\sqrt{d}\)。然后勾上「除以 \(\sqrt{d}\)」再拖一遍。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="d5">维数 \(d\)</label><input id="d5" type="range" min="1" max="12" step="1" value="7"><b id="d5v">128</b></div>
+      <label class="toggle"><input type="checkbox" id="sc5">除以 \(\sqrt{d}\)</label>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>向量里的数</label><div class="seg q" id="k5"><button data-v="nor" aria-pressed="true">正态分布</button><button data-v="coin" aria-pressed="false">硬币 ±1</button><button data-v="uni" aria-pressed="false">均匀</button></div></div>
+      <div class="ctrl"><button class="btn" id="re5">换 1000 对</button></div>
+    </div>
+    <div class="duo">
+      <svg id="fig5a" viewBox="0 0 480 280" role="img" aria-label="一千个点积的柱状图"></svg>
+      <svg id="fig5b" viewBox="0 0 480 280" role="img" aria-label="点积的标准差随维数的变化"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro warn"><b id="r5t">–</b><span id="r5tl">标准差（算出来）</span></div>
+      <div class="ro"><b id="r5m">–</b><span>标准差（1000 对量出来）</span></div>
+      <div class="ro"><b id="r5x">–</b><span>1000 个里离 0 最远的</span></div>
+    </div>
+    <p class="note">128 维就是下一讲真实模型里的大小，点积一般在 11.3 上下。第二张图横着走两格（维数 4 倍），竖着只升一格（标准差 2 倍）。除以 \(\sqrt{d}\) 之后，点全都落到 1 那条线上，第一张图的柱子也不再跟着 \(d\) 变宽。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>随机矩阵一层层乘：参数一开始该取多大</h2>
+  <p>参数在训练开始时是随机数。假设一层就是乘一个 \(d \times d\) 的随机矩阵，里面每个数的标准差是 \(\sigma\)。结果的每个数是 \(d\) 项相加，所以每过一层，数的大小就乘一次 \(\sigma\sqrt{d}\)。</p>
+  <p>这里真的造了一串随机矩阵，把一个向量一层层乘过去。蓝线是每一层之后，向量里的数一般有多大（平方的平均，再开根号）；橙色虚线是按 \((\sigma\sqrt{d})^{\text{层数}}\) 算的。纵轴每一大格差 100 倍。</p>
+  <p>现在的 \(\sigma\) 太大，数在爆炸。拖动 \(\sigma\)，找到让蓝线走平的那个值；再换一个宽度，看它变成了多少。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="s6v">初始的标准差 \(\sigma\)</label><input id="s6v" type="range" min="0.01" max="0.4" step="0.0025" value="0.25"><b id="s6o">0.25</b></div>
+      <div class="ctrl"><label for="l6">层数</label><input id="l6" type="range" min="5" max="50" step="1" value="20"><b id="l6v">20</b></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>宽度 \(d\)</label><div class="seg q" id="w6"><button data-v="16" aria-pressed="false">16</button><button data-v="64" aria-pressed="true">64</button><button data-v="256" aria-pressed="false">256</button></div></div>
+      <div class="ctrl"><button class="btn" id="ans6">取 \(\sigma = 1/\sqrt{d}\)</button><button class="btn" id="re6">换一批随机矩阵</button></div>
+    </div>
+    <div class="figw"><svg id="fig6" viewBox="0 0 480 290" role="img" aria-label="向量里的数一般有多大，随层数的变化"></svg></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r6f">–</b><span>每层乘多少，\(\sigma\sqrt{d}\)</span></div>
+      <div class="ro"><b id="r6e">–</b><span id="r6el">最后一层的数一般有多大</span></div>
+      <div class="ro warn"><b id="r6t">–</b><span>按公式估计</span></div>
+    </div>
+    <p class="note">宽度 64，走平的位置在 0.125；宽度 256，在 0.0625；宽度 16，在 0.25。都是 \(1/\sqrt{d}\)。矩阵是随机的，蓝线会有些起伏，宽度越小起伏越大。\(\sigma\) 只偏一点点，层数一多也会差出很多：宽度 64 时取 0.15，每层只多两成，按公式算，过 50 层就大了近万倍。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 各控件的默认值：由 labs-src/random-variance/toy.py 写入，和文章算例是同一组数 */
+const TOY = /*TOY*/{"enumN": 4, "askN": 100, "uniK": 3, "dotD": 128, "init": {"d": 64, "L": 20, "sig": 0.25}}/*END*/;
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const KI = (tex) => { try { return katex.renderToString(tex, { throwOnError: false }); } catch (e) { return tex; } };
+const K = (tex) => { try { return katex.renderToString(tex, { displayMode: true, throwOnError: false }); } catch (e) { return tex; } };
+/* ———— 画图小工具：颜色都用 CSS 变量，切换深浅色不用重画。蓝 = 抛出来的数与和，绿 = 平均，橙 = 标准差与方差 ———— */
+const F = (v) => `style="fill:var(--${v})"`;
+const S = (v, w = 2, dash, op) => `style="stroke:var(--${v});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}${op ? ';opacity:' + op : ''};fill:none"`;
+const line = (x1, y1, x2, y2, c = 'line', w = 1.5, d) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ${S(c, w, d)}/>`;
+const rect = (x, y, w, h, c, rx = 2) => `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(w, .6).toFixed(2)}" height="${Math.max(h, 0).toFixed(2)}" rx="${rx}" ${F(c)}/>`;
+const it = (s) => String(s).replace(/_([A-Za-z])_/g, '<tspan font-style="italic">$1</tspan>');
+const text = (x, y, s, c = 'fg', size = 16, a = 'start', w) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} ${F(c)}>${it(s)}</text>`;
+const tri = (x, y, c = 'ok', r = 8) => `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${r} ${(r * 1.6).toFixed(1)} h${-2 * r} z" ${F(c)}/>`;
+const sbar = (x1, x2, y, w = 3) => line(x1, y, x2, y, 'warn', w) + line(x1, y - 6, x1, y + 6, 'warn', w) + line(x2, y - 6, x2, y + 6, 'warn', w);
+const coin = (x, y, up, r = 6.5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${up ? 'accent' : 'paper'});stroke:var(--accent);stroke-width:1.6"/>`;
+const poly = (pts, c, w = 2, d, op) => `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" ${S(c, w, d, op)}/>`;
+const mi = (s) => String(s).replace(/-/g, '−');
+const tr = (v, d = 3) => { let t = (+v).toFixed(d); if (t.includes('.')) t = t.replace(/0+$/, '').replace(/\.$/, ''); return t === '-0' ? '0' : t; };
+const sci = (v) => { if (v >= 0.01 && v < 1e4) return tr(v, v < 1 ? 3 : 2); if (v >= 1e4 && v < 1e8) return tr(v / 1e4, v < 1e6 ? 1 : 0) + ' 万'; const e = Math.floor(Math.log10(v)); return KI(`${tr(v / 10 ** e, 1)} \\times 10^{${e}}`); };
+const seg = (id, cb) => $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); cb(b.dataset.v); }));
+const val = (id) => $(id).querySelector('[aria-pressed=true]').dataset.v;
+/* 随机数：mulberry32，给定种子就能重现；按钮换种子 */
+const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const normal = (r) => { let has = false, z = 0; return () => { if (has) { has = false; return z; } const u = Math.sqrt(-2 * Math.log(1 - r())), v = 2 * Math.PI * r(); z = u * Math.sin(v); has = true; return u * Math.cos(v); }; };
+const S3 = Math.sqrt(3);
+const draw = { coin: (r) => () => r() < .5 ? 1 : -1, uni: (r) => () => (2 * r() - 1) * S3, skew: (r) => () => r() < .1 ? 3 : -1 / 3, nor: normal };
+const stdOf = (v) => { let s = 0, q = 0; for (const x of v) { s += x; q += x * x; } s /= v.length; return Math.sqrt(q / v.length - s * s); };
+
+/* ———— 01 列举 ———— */
+let sel1 = null;
+function draw1() {
+  const n = +val('n1'), h = +$('h1v').value || 0, t = +$('t1v').value || 0, N = 2 ** n;
+  const all = Array.from({ length: N }, (_, i) => Array.from({ length: n }, (_, j) => (i >> (n - 1 - j)) & 1 ? 0 : 1));   // 1 = 正面
+  const sum = (o) => o.reduce((a, b) => a + (b ? h : t), 0);
+  const m = all.reduce((a, o) => a + sum(o), 0) / N, V = all.reduce((a, o) => a + (sum(o) - m) ** 2, 0) / N;
+  if (sel1 === null || sel1 >= N) sel1 = 0;
+  const rev = h < t, cw = Math.min(92, 466 / (n + 1)), cx = (k) => 240 + (k - n / 2) * cw * (rev ? -1 : 1);
+  const gap = Math.min(19, (cw - 12) / n), r = Math.min(7.5, gap * .42), rh = n === 5 ? 17 : 24, bs = 262;
+  let s = '', high = bs, cols = Array.from({ length: n + 1 }, () => []);
+  all.forEach((o, i) => cols[o.reduce((a, b) => a + b, 0)].push(i));
+  const contrib = cols.map(c => c.reduce((a, i) => a + (sum(all[i]) - m) ** 2, 0) / N), mx = Math.max(...contrib, 1e-9);
+  cols.forEach((c, k) => {
+    c.forEach((i, j) => {
+      const y = bs - 12 - j * rh, on = i === sel1;
+      s += `<g class="tile" tabindex="0" role="button" aria-label="结果 ${all[i].map(b => b ? '正' : '反').join('')}" data-i="${i}"><rect x="${(cx(k) - cw / 2 + 2).toFixed(1)}" y="${(y - rh / 2 + .5).toFixed(1)}" width="${(cw - 4).toFixed(1)}" height="${rh - 1}" rx="5" style="fill:var(--${on ? 'warn-soft' : 'paper'});stroke:var(--${on ? 'warn' : 'paper'});stroke-width:1.5"/>`;
+      all[i].forEach((b, q) => { s += coin(cx(k) + (q - (n - 1) / 2) * gap, y, b, r); });
+      s += '</g>';
+    });
+    const top = bs - 12 - (c.length - 1) * rh - rh / 2, hh = V > 0 ? 34 * contrib[k] / mx : 0;
+    s += rect(cx(k) - 13, top - 8 - hh, 26, hh, 'warn') + text(cx(k), top - 13 - hh, tr(contrib[k], 2), 'warn', 14, 'middle');
+    high = Math.min(high, top - 13 - hh - 16);
+    s += text(cx(k), bs + 20, mi(tr(sum(all[c[0]]), 2)), 'accent', 16, 'middle', 600);
+  });
+  s += line(8, bs, 472, bs) + tri(240, bs + 27, 'ok', 7);
+  if (V > 0) { const w = Math.sqrt(V) / Math.abs(h - t) * cw; s += sbar(240 - w, 240 + w, bs + 52) + text(240 + w + 10, bs + 57, '标准差 ' + tr(Math.sqrt(V), 2), 'warn', 16); }
+  const vb = `0 ${Math.floor(high)} 480 ${Math.ceil(326 - high)}`, svg = $('fig1');
+  svg.innerHTML = s; if (svg.getAttribute('viewBox') !== vb) { svg.setAttribute('viewBox', vb); dispatchEvent(new Event('resize')); }   // 画布高度跟着列数变，让尺寸上限重算
+  const o = all[sel1], S0 = sum(o), dv = S0 - m, p = (v) => v < 0 ? `(${tr(v, 2)})` : tr(v, 2);
+  const terms = o.map((b, i) => { const v = b ? h : t; return i && v >= 0 ? '+' + tr(v, 2) : tr(v, 2); }).join('');
+  $('calc1').innerHTML = K(`\\begin{aligned}\\text{和} &= ${terms}${n > 1 ? ' = ' + tr(S0, 2) : ''} \\\\ \\text{离平均} &= ${tr(S0, 2)} - ${p(m)} = ${tr(dv, 2)} \\\\ \\text{添给方差} &= \\frac{${p(dv)}^2}{${N}} = \\frac{${tr(dv * dv, 2)}}{${N}} = ${tr(dv * dv / N, 4)}\\end{aligned}`);
+  $('r1n').textContent = N; $('r1m').textContent = mi(tr(m, 3)); $('r1v').textContent = tr(V, 3); $('r1s').textContent = tr(Math.sqrt(V), 3);
+}
+seg('n1', () => { sel1 = 0; draw1(); });
+['h1v', 't1v'].forEach(i => $(i).addEventListener('input', draw1));
+[['p1a', 1, -1], ['p1b', 3, -3], ['p1c', 1, 0]].forEach(([b, h, t]) => $(b).addEventListener('click', () => { $('h1v').value = h; $('t1v').value = t; draw1(); }));
+const pick1 = (e) => { const g = e.target.closest('.tile'); if (!g) return; sel1 = +g.dataset.i; draw1(); const n = $('fig1').querySelector(`[data-i="${sel1}"]`); if (n && e.type === 'keydown') n.focus(); };
+$('fig1').addEventListener('click', pick1);
+$('fig1').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick1(e); } });
+
+/* ———— 02 照抄 ———— */
+let seed2 = 11;
+function draw2() {
+  const c = +$('c2').value / 100, r = rng(seed2), M = 5000;
+  $('c2v').textContent = c === 0 ? '各抛各的' : c > 0 ? `${Math.round(c * 100)}% 照抄` : `${Math.round(-c * 100)}% 故意相反`;
+  let q = 0, tot = 0;                                         // 真抛 5000 对
+  for (let i = 0; i < M; i++) { const a = r() < .5 ? 1 : -1, u = r(), v = r() < .5 ? 1 : -1; const b = u < Math.abs(c) ? (c > 0 ? a : -a) : v; q += (a + b) ** 2; tot += a + b; }
+  const meas = q / M - (tot / M) ** 2, same = (1 + c) / 2, V = 2 + 2 * c;
+  let s = text(240, 24, '和是多少，机会有多大', 'muted', 16, 'middle'); const bs = 206;
+  [[-2, same / 2], [0, 1 - same], [2, same / 2]].forEach(([v, p]) => { const x = 240 + v * 62; s += rect(x - 32, bs - 140 * p, 64, 140 * p, 'accent') + text(x, bs - 140 * p - 8, (p * 100).toFixed(1).replace('.0', '') + '%', 'accent', 16, 'middle') + text(x, bs + 24, mi(v), 'fg', 16, 'middle'); });
+  s += line(50, bs, 430, bs); $('fig2a').innerHTML = s;
+  const x0 = 132, u = 66, X = (v) => x0 + v * u, xn = X(-1) - 12; s = text(240, 24, '三项的平均，一段接一段', 'muted', 16, 'middle');
+  for (let k = -1; k <= 4; k++) s += line(X(k), 40, X(k), 212, 'line', k ? 1 : 1.8, k ? '3 4' : '') + text(X(k), 234, mi(k), 'muted', 15, 'middle');
+  const row = (y, nm, a, b, col, lab) => { const l = Math.min(a, b), w = Math.abs(b - a); s += text(xn, y + 19, nm, col === 'warn' ? 'warn' : 'fg', 17, 'end') + (w > .004 ? rect(X(l), y, w * u, 26, col) : line(X(a), y, X(a), y + 26, col, 3)) + text(X(Math.max(a, b)) + 8, y + 19, lab, col === 'warn' ? 'warn' : 'fg', 16); };
+  row(48, '_a_²', 0, 1, 'accent', '1'); row(88, '2_a__b_', 1, 1 + 2 * c, 'fg', mi((c > 0 ? '+' : '') + tr(2 * c, 2))); row(128, '_b_²', 1 + 2 * c, 2 + 2 * c, 'accent', '1'); row(176, '方差', 0, V, 'warn', tr(V, 2));
+  $('fig2b').innerHTML = s;
+  $('r2x').textContent = mi((c > 0 ? '+' : '') + tr(2 * c, 2)); $('r2v').textContent = tr(V, 2); $('r2m').textContent = meas.toFixed(3); $('r2s').textContent = Math.sqrt(V).toFixed(3);
+}
+$('c2').addEventListener('input', draw2); $('re2').addEventListener('click', () => { seed2 += 1; draw2(); });
+
+/* ———— 03 抛 n 次 ———— */
+const R3 = 4000, N3 = 256; let seed3 = 5; const cache3 = {};
+function sums3(kind) {                                        // 每一轮边抛边加，把 1 到 256 次的和都记下来
+  const key = kind + seed3; if (cache3[key]) return cache3[key];
+  const f = draw[kind](rng(seed3 * 7919 + 1)), a = new Float32Array(R3 * (N3 + 1));
+  for (let i = 0; i < R3; i++) { let s = 0; for (let n = 1; n <= N3; n++) { s += f(); a[n * R3 + i] = s; } }
+  return cache3[key] = a;
+}
+const DESC = {
+  coin: `每次加的数：${KI('+1')} 或 ${KI('-1')}，各一半机会。`,
+  uni: `每次加的数：${KI('-\\sqrt{3}')} 到 ${KI('\\sqrt{3}')}（约 1.73）之间，落在哪里机会都一样。宽度是 1 的均匀随机数，方差是 ${KI('\\tfrac{1}{12}')}（实验 04 会算）；现在宽度是 ${KI('2\\sqrt{3}')}，方差乘 ${KI('(2\\sqrt{3})^2 = 12')}，正好是 1。`,
+  skew: `每次加的数：一成机会是 ${KI('+3')}，九成机会是 ${KI('-\\tfrac13')}。平均是 ${KI('0.1 \\times 3 - 0.9 \\times \\tfrac13 = 0')}，方差是 ${KI('0.1 \\times 9 + 0.9 \\times \\tfrac19 = 1')}。`,
+};
+function draw3() {
+  const n = +$('n3').value, mode = val('m3'), kind = val('k3'), a = sums3(kind).subarray(n * R3, n * R3 + R3), rt = Math.sqrt(n);
+  $('n3v').textContent = n; $('d3').innerHTML = DESC[kind];
+  const div = mode === 'sum' ? 1 : mode === 'z' ? rt : n, sd = rt / div, half = mode === 'sum' ? 64 : mode === 'z' ? 4 : { coin: 1.12, uni: 1.85, skew: 3.4 }[kind];
+  const step = kind === 'coin' ? 2 : kind === 'skew' ? 10 / 3 : Math.max(rt / 4, .25), off = kind === 'coin' ? n : kind === 'skew' ? -n / 3 : 0;   // 柱宽：硬币的和每次差 2，偏的那种每次差 10/3
+  const cnt = new Map(); let far = 0, inn = 0;
+  for (const v of a) { const b = Math.round((v - off) / step); cnt.set(b, (cnt.get(b) || 0) + 1); if (Math.abs(v) > Math.abs(far)) far = v; if (Math.abs(v) <= 2 * rt + 1e-3) inn++; }
+  const bs = 206, X = (v) => 240 + v / half * 226, dens = (c) => c / R3 / (step / div), PH = 170;
+  const bell = 1 / Math.sqrt(2 * Math.PI) / sd, top = mode === 'z' ? Math.max(.44, ...[...cnt.values()].map(dens)) : Math.max(...[...cnt.values()].map(dens), mode === 'sum' ? 0 : bell);
+  let s = ''; const wf = step / div / half * 226, w = mode === 'avg' && kind !== 'uni' ? Math.min(wf, 16) : wf;
+  cnt.forEach((c, b) => { const v = (b * step + off) / div; if (Math.abs(v) > half) return; const h = dens(c) / top * PH; s += rect(X(v) - w / 2 + (w > 4 ? .5 : 0), bs - h, w > 4 ? w - 1 : w, h, 'accent', w > 6 ? 2 : 0); });
+  if (mode === 'z') s += poly(Array.from({ length: 81 }, (_, i) => { const z = -4 + i / 10; return [X(z), bs - Math.exp(-z * z / 2) * bell / top * PH]; }), 'fg', 2);
+  s += line(10, bs, 470, bs);
+  const tk = mode === 'sum' ? [-60, -40, -20, 0, 20, 40, 60] : mode === 'z' ? [-3, -2, -1, 0, 1, 2, 3] : kind === 'coin' ? [-1, -.5, 0, .5, 1] : kind === 'uni' ? [-1.5, -1, -.5, 0, .5, 1, 1.5] : [-3, -2, -1, 0, 1, 2, 3];
+  tk.forEach(t => { s += line(X(t), bs, X(t), bs + 5, 'muted', 1) + text(X(t), bs + 22, mi(t), 'muted', 15, 'middle'); });
+  s += sbar(X(-sd), X(sd), bs + 40) + text(X(sd) + 10 > 400 ? 470 : X(sd) + 10, bs + (X(sd) + 10 > 400 ? 62 : 45), `±${tr(sd, sd < 1 ? 3 : 2)}`, 'warn', 16, X(sd) + 10 > 400 ? 'end' : 'start');
+  $('fig3').innerHTML = s;
+  const u = (v) => tr(v / div, div === 1 ? (kind === 'coin' ? 0 : 1) : 3), topv = { coin: n, uni: n * S3, skew: 3 * n }[kind];
+  $('r3tl').innerHTML = '标准差（算出来，' + KI({ sum: '\\sqrt{n}', z: '\\sqrt{n}\\div\\sqrt{n}', avg: '1/\\sqrt{n}' }[mode]) + '）';
+  $('r3t').textContent = tr(sd, sd < 1 ? 4 : 2); $('r3m').textContent = tr(stdOf(a) / div, sd < 1 ? 4 : 2); $('r3in').textContent = (inn / R3 * 100).toFixed(1) + '%';
+  $('r3max').textContent = mi(u(far)); $('r3top').textContent = u(topv);
+}
+$('n3').addEventListener('input', draw3); seg('m3', draw3); seg('k3', draw3); $('re3').addEventListener('click', () => { for (const k in cache3) delete cache3[k]; seed3++; draw3(); });
+
+/* ———— 04 用硬币拼均匀随机数 ———— */
+let toss4 = [1, 0, 1, 1, 0, 1, 0, 0, 1, 1], seed4 = 3; const r4 = rng(99);
+const U4 = (() => { const r = rng(2024), v = new Float64Array(20000); for (let i = 0; i < v.length; i++) v[i] = r() - .5; return stdOf(v) ** 2; })();
+function draw4() {
+  const k = +$('k4').value; $('k4v').textContent = k;
+  const X = (v) => 240 + v * 420, y0 = 96; let s = '', n = 2 ** k;
+  s += line(X(-.5), y0, X(.5), y0, 'line', 1.5);
+  if (n <= 64) for (let i = 0; i < n; i++) s += `<circle cx="${X(-.5 + (i + .5) / n).toFixed(1)}" cy="${y0}" r="${n <= 16 ? 5 : n <= 32 ? 3.6 : 2.4}" ${F('accent')}/>`;
+  else s += rect(X(-.5), y0 - 3, X(.5) - X(-.5), 6, 'accent', 3);
+  [[-.5, '−0.5'], [0, '0'], [.5, '0.5']].forEach(([v, t]) => { s += text(X(v), y0 + 26, t, 'muted', 15, v < 0 ? 'start' : v > 0 ? 'end' : 'middle'); });
+  let at = 0; const yh = (i) => 14 + i * Math.min(20, 66 / k);
+  s += `<circle cx="${X(0)}" cy="${yh(0)}" r="3.5" ${F('fg')}/>`;
+  for (let i = 0; i < k; i++) { const d = (toss4[i] ? 1 : -1) / 2 ** (i + 2); s += line(X(at), yh(i), X(at + d), yh(i), 'fg', 2) + line(X(at + d), yh(i), X(at + d), i === k - 1 ? y0 - 7 : yh(i + 1), 'fg', i === k - 1 ? 2 : 1, i === k - 1 ? '' : '2 3'); at += d; }
+  s += `<circle cx="${X(at).toFixed(1)}" cy="${y0}" r="8" ${S('fg', 2.4)}/>`;
+  const yb = 178, x0 = 30, sc = 420 / (1 / 12) * .92; let acc = 0;
+  for (let i = 0; i < k; i++) { const v = 1 / 4 ** (i + 2); s += rect(x0 + acc * sc, yb, Math.max(v * sc - 1.5, .6), 28, 'warn', 2); acc += v; }
+  s += text(x0 + sc / 32, yb - 8, '1/16', 'warn', 15, 'middle'); if (k >= 2) s += text(x0 + (1 / 16 + 1 / 128) * sc, yb - 8, '1/64', 'warn', 15, 'middle');
+  s += line(x0 + sc / 12, yb - 6, x0 + sc / 12, yb + 40, 'fg', 2) + text(x0 + sc / 12, yb + 60, '1/12', 'fg', 16, 'middle') + line(x0, yb + 28, x0 + sc / 12, yb + 28, 'line', 1.5) + text(x0, yb + 60, '方差', 'muted', 15);
+  $('fig4').innerHTML = s;
+  const fr = (i) => `\\frac{1}{${4 ** (i + 1)}}`, terms = k <= 3 ? Array.from({ length: k }, (_, i) => fr(i + 1)).join('+') : `${fr(1)}+${fr(2)}+\\cdots+${fr(k)}`;
+  $('calc4').innerHTML = K(k > 3 ? `\\begin{aligned}&${terms} \\\\[4pt] &= ${acc.toFixed(5)}\\end{aligned}` : `${terms} = ${k > 1 ? acc.toFixed(5) : acc}`);
+  $('r4p').textContent = n; $('r4x').textContent = mi(tr(at, 5)); $('r4v').textContent = acc.toFixed(5); $('r4u').textContent = U4.toFixed(4);
+}
+$('k4').addEventListener('input', draw4); $('re4').addEventListener('click', () => { toss4 = toss4.map(() => r4() < .5 ? 1 : 0); draw4(); });
+
+/* ———— 05 点积 ———— */
+const P5 = 1000; let seed5 = 1; const cache5 = {};
+function dots5(kind) {                                        // 1000 对向量，乘积从第 1 维加到第 4096 维，走到 2、4、8…时各记一次
+  const key = kind + seed5; if (cache5[key]) return cache5[key];
+  const f = draw[kind](rng(seed5 * 104729 + 3)), a = Array.from({ length: 13 }, () => new Float64Array(P5));
+  for (let i = 0; i < P5; i++) { let s = 0, d = 0; for (let k = 1; k <= 12; k++) { for (const m = 2 ** k; d < m; d++) s += f() * f(); a[k][i] = s; } }
+  return cache5[key] = a;
+}
+function draw5() {
+  const k = +$('d5').value, d = 2 ** k, sc = $('sc5').checked, a = dots5(val('k5')), rt = Math.sqrt(d), sd = sc ? 1 : rt, half = sc ? 4 : 240; $('d5v').textContent = d;
+  const v = Array.from(a[k], x => sc ? x / rt : x), bs = 212, X = (t) => 240 + t / half * 222; let s = text(240, 22, sc ? '1000 个点积，各除以 √_d_' : '1000 个点积', 'muted', 16, 'middle');
+  const step = sc ? .25 : 6, cnt = new Map(); let far = 0; v.forEach(x => { const b = Math.round(x / step); if (Math.abs(b * step) <= half) cnt.set(b, (cnt.get(b) || 0) + 1); if (Math.abs(x) > Math.abs(far)) far = x; });
+  const mx = Math.max(...cnt.values()), w = step / half * 222; cnt.forEach((c, b) => { const h = 160 * c / mx; s += rect(X(b * step) - w / 2 + .4, bs - h, w - .8, h, 'accent', 1); });
+  s += line(12, bs, 468, bs); (sc ? [-3, -2, -1, 0, 1, 2, 3] : [-200, -100, 0, 100, 200]).forEach(t => { s += line(X(t), bs, X(t), bs + 5, 'muted', 1) + text(X(t), bs + 22, mi(t), 'muted', 15, 'middle'); });
+  s += sbar(X(-sd), X(sd), bs + 40) + text(X(sd) + 10, bs + 45, `±${tr(sd, 1)}`, 'warn', 16); $('fig5a').innerHTML = s;
+  const x0 = 58, dx = 34, dy = 34, yb = 236, XX = (i) => x0 + (i - 1) * dx, Y = (t) => yb - (Math.log2(t) + (sc ? 2 : 0)) * dy;
+  s = text(240, 22, '每个维数量出来的标准差', 'muted', 16, 'middle');
+  (sc ? [.25, .5, 1, 2, 4, 8, 16] : [1, 2, 4, 8, 16, 32, 64]).forEach(t => { if (Y(t) < 30) return; s += line(x0 - 8, Y(t), XX(12) + 14, Y(t), 'line', 1, '3 4') + text(x0 - 14, Y(t) + 5, t, 'muted', 15, 'end'); });
+  for (let i = 1; i <= 12; i++) if (i % 2 === 1 || i === 12) { if (i === 11) continue; s += text(XX(i), yb + 24, 2 ** i, 'muted', 14, 'middle'); }
+  s += poly([[XX(1), Y(sc ? 1 : Math.SQRT2)], [XX(12), Y(sc ? 1 : 64)]], 'warn', 2.4);
+  for (let i = 1; i <= 12; i++) { const m = stdOf(a[i]) / (sc ? 2 ** (i / 2) : 1); s += `<circle cx="${XX(i)}" cy="${Y(m).toFixed(1)}" r="${i === k ? 7 : 4.5}" ${F('accent')}/>`; if (i === k) s += `<circle cx="${XX(i)}" cy="${Y(m).toFixed(1)}" r="12" ${S('accent', 1.6)}/>`; }
+  s += text(XX(12) + 18, yb + 24, '维', 'muted', 14); $('fig5b').innerHTML = s;
+  $('r5tl').innerHTML = '标准差（算出来，' + KI(sc ? '\\sqrt{d}\\div\\sqrt{d}' : '\\sqrt{d}') + '）'; $('r5t').textContent = tr(sd, 2); $('r5m').textContent = stdOf(v).toFixed(2); $('r5x').textContent = mi(tr(far, sc ? 2 : 1));
+}
+$('d5').addEventListener('input', draw5); $('sc5').addEventListener('change', draw5); seg('k5', draw5); $('re5').addEventListener('click', () => { for (const q in cache5) delete cache5[q]; seed5++; draw5(); });
+
+/* ———— 06 随机矩阵一层层乘 ———— */
+let seed6 = 2; const cache6 = {};
+function unit6(d) {                                           // 标准差取 1/√d 的矩阵真的乘 50 层；换成别的 σ，每层只差一个倍数 σ√d
+  const key = d + '_' + seed6; if (cache6[key]) return cache6[key];
+  const g = normal(rng(seed6 * 15485863 + d)), r = rng(seed6 + d); let x = Float64Array.from({ length: d }, () => r() < .5 ? 1 : -1); const out = [1], q = 1 / Math.sqrt(d);
+  for (let l = 0; l < 50; l++) { const y = new Float64Array(d); let e = 0; for (let i = 0; i < d; i++) { let s = 0; for (let j = 0; j < d; j++) s += g() * q * x[j]; y[i] = s; e += s * s; } x = y; out.push(Math.sqrt(e / d)); }
+  return cache6[key] = out;
+}
+function draw6() {
+  const sg = +$('s6v').value, L = +$('l6').value, d = +val('w6'), f = sg * Math.sqrt(d), un = unit6(d);
+  $('s6o').textContent = tr(sg, 4); $('l6v').textContent = L; $('r6el').textContent = `第 ${L} 层的数一般有多大`;
+  const x0 = 76, xw = 366, yt = 18, yh = 226, E = 8, X = (l) => x0 + xw * l / L, Yl = (e) => yt + yh * (E - e) / (2 * E); let s = '';
+  const lab = { 8: '1 亿', 6: '100 万', 4: '1 万', 2: '100', 0: '1', [-2]: '0.01', [-4]: '10⁻⁴', [-6]: '10⁻⁶', [-8]: '10⁻⁸' };
+  for (let e = -E; e <= E; e += 2) s += line(x0, Yl(e), x0 + xw, Yl(e), 'line', e ? 1 : 1.8, e ? '3 4' : '') + text(x0 - 8, Yl(e) + 5, lab[e], 'muted', 14, 'end');
+  const cut = (fn) => { const p = []; for (let l = 0; l <= L; l++) { const e = fn(l); if (Math.abs(e) > E) { const pe = fn(l - 1), lim = Math.sign(e) * E, t = (lim - pe) / (e - pe); p.push([X(l - 1 + t), Yl(lim)]); return [p, true]; } p.push([X(l), Yl(e)]); } return [p, false]; };
+  const lf = Math.log10(f), [pt] = cut(l => l * lf), [pm, off] = cut(l => Math.log10(un[l]) + l * lf);
+  s += poly(pt, 'warn', 2, '7 5') + poly(pm, 'accent', 3); const last = pm[pm.length - 1];
+  s += `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5" ${F('accent')}/>`;
+  if (off) s += text(Math.min(last[0] + 12, 380), last[1] < 100 ? last[1] + 22 : last[1] - 14, '出了画面', 'accent', 15);
+  const st = [1, 2, 5, 10].find(q => L / q <= 6); for (let l = 0; l <= L; l += st) s += text(X(l), yt + yh + 22, l, 'muted', 14, 'middle');
+  s += text(x0 - 8, yt + yh + 22, '层', 'muted', 14, 'end'); $('fig6').innerHTML = s;
+  $('r6f').textContent = tr(f, 3); $('r6e').innerHTML = sci(un[L] * f ** L); $('r6t').innerHTML = sci(f ** L);
+}
+$('s6v').addEventListener('input', draw6); $('l6').addEventListener('input', draw6); seg('w6', draw6);
+$('ans6').addEventListener('click', () => { $('s6v').value = 1 / Math.sqrt(+val('w6')); draw6(); });
+$('re6').addEventListener('click', () => { for (const q in cache6) delete cache6[q]; seed6++; draw6(); });
+
+/* 默认值取文章里的那一组：抛 4 次、100 次、3 枚、128 维、64 宽 20 层 */
+const press = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
+press('n1', TOY.enumN); $('n3').value = TOY.askN; $('k4').value = TOY.uniK; $('d5').value = Math.log2(TOY.dotD); press('w6', TOY.init.d); $('l6').value = TOY.init.L; $('s6v').value = TOY.init.sig;
+draw1(); draw2(); draw3(); draw4(); draw5(); draw6();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

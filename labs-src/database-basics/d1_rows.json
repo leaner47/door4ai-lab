@@ -1,0 +1,62 @@
+{
+ "s_name": {
+  "back": 3,
+  "read": 8,
+  "written": 0
+ },
+ "s_id": {
+  "back": 1,
+  "read": 1,
+  "written": 0
+ },
+ "s_new": {
+  "back": 2,
+  "read": 2,
+  "written": 0
+ },
+ "s_like": {
+  "back": 2,
+  "read": 16,
+  "written": 0
+ },
+ "s_ins": {
+  "back": 0,
+  "read": 0,
+  "written": 1
+ },
+ "i_name": {
+  "back": 3,
+  "read": 4,
+  "written": 0
+ },
+ "i_ins": {
+  "back": 0,
+  "read": 0,
+  "written": 2
+ },
+ "i_upd": {
+  "back": 0,
+  "read": 1,
+  "written": 1
+ },
+ "b_name": {
+  "back": 20,
+  "read": 1000000,
+  "written": 0
+ },
+ "b_mk": {
+  "back": 0,
+  "read": 2009757,
+  "written": 1000001
+ },
+ "b_idx": {
+  "back": 20,
+  "read": 21,
+  "written": 0
+ },
+ "b_new": {
+  "back": 20,
+  "read": 20,
+  "written": 0
+ }
+}

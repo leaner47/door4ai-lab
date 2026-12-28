@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>流匹配实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.6em}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.ro.warn{border-color:var(--warn)} .ro.ok{border-color:var(--ok)}
+td.num,th.num{text-align:right}
+.handle{cursor:grab;touch-action:none}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">直线 · 平均速度 · 欧拉法 · reflow · 时间偏移</div>
+  <h1>流匹配实验室：从噪声走到图</h1>
+  <p class="lede">每张「图」只有一个像素：−1 是黑，1 是白。走路、平均、训练、掰直都在页面里实时计算，随机数用固定种子。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>走一趟：步数和弯路</h2>
+  <p>横轴是时刻 \(t\)，左边 \(t=1\) 是噪声，右边 \(t=0\) 是图；纵轴是像素值。从左边的噪声出发，每一步先猜「最后会是哪张图」，记作 \(\hat x_0\)，再算速度 \(\hat v = (x - \hat x_0)/t\)，然后往右跨一步：</p>
+  <div class="eq">\[ x_{t'} = x_t - (t - t')\,\hat v \]</div>
+  <p>蓝色折线是你走的路，灰色虚线是步子非常小时的路。先把步数从 1 拖到 8，看折线怎样贴近虚线；再上下拖左边的蓝点，换一个出发的噪声；最后把训练集换成「只有白图」，看路怎样变直。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="e1">噪声起点 \(\varepsilon\)</label><input id="e1" type="range" min="-2.5" max="2.5" step="0.05" value="0.5"><b id="e1v"></b></div>
+      <div class="ctrl"><label for="n1">步数</label><input id="n1" type="range" min="1" max="50" step="1" value="4"><b id="n1v"></b></div>
+      <div class="ctrl"><label>训练集</label><div class="seg" id="d1"><button data-v="one" aria-pressed="false">只有白图</button><button data-v="two" aria-pressed="true">黑白各半</button><button data-v="skew" aria-pressed="false">黑 80%</button><button data-v="four" aria-pressed="false">四张图</button></div></div>
+    </div>
+    <svg id="f1" viewBox="0 0 800 380" role="img" aria-label="从噪声起点出发，按欧拉法一步步走到图的折线"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">–</b><span>落点</span></div>
+      <div class="ro"><b id="r1b">–</b><span>离最近的一张图</span></div>
+      <div class="ro"><b id="r1c">–</b><span>步子非常小时停在</span></div>
+      <div class="ro warn"><b id="r1d">–</b><span>调用网络的次数</span></div>
+    </div>
+    <div class="tw"><table id="t1"><thead><tr><th class="num">时刻</th><th class="num">位置</th><th class="num">猜的图</th><th class="num">速度</th><th class="num">下一站</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">默认是文章里的例子：四步依次到 0.3750、0.3050、0.4246、0.9999。步数拖到 1，落点是 0，正好是黑图和白图的平均。最后一行的「下一站」总是等于「猜的图」。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>经过一点的线，往哪边去</h2>
+  <p>灰线是 200 对随机配对的噪声和图。在图上点任意位置，或者拖下面两个滑块。经过这一点的线，去白图的只有一条，去黑图的也只有一条，线的粗细表示各自的份额。份额看的是：这条线需要的噪声有多常见，和 \(e^{-\varepsilon^2/2}\) 成正比。</p>
+  <p>橙色箭头是按份额平均出来的速度。为了确认公式没错，页面另外抽了 400,000 条随机直线，把从这一点附近（上下 0.05 以内）经过的都找出来，直接算它们的平均速度，写在读数里。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="x2">位置 \(x\)</label><input id="x2" type="range" min="-2" max="2" step="0.005" value="0.375"><b id="x2v"></b></div>
+      <div class="ctrl"><label for="t2">时刻 \(t\)</label><input id="t2" type="range" min="0.05" max="1" step="0.01" value="0.75"><b id="t2v"></b></div>
+    </div>
+    <svg id="f2" viewBox="0 0 800 380" role="img" aria-label="许多条训练直线，以及经过所选点的两条线和平均速度" style="cursor:crosshair"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>去白图的份额</span></div>
+      <div class="ro warn"><b id="r2b">–</b><span>平均速度 \(\hat v\)（公式）</span></div>
+      <div class="ro warn"><b id="r2c">–</b><span id="r2cs">附近直线的平均速度</span></div>
+      <div class="ro ok"><b id="r2d">–</b><span>猜的图 \(\hat x_0 = x - t\,\hat v\)</span></div>
+      <div class="ro acc"><b id="r2e">–</b><span>猜的噪声 \(\hat\varepsilon = x + (1 - t)\,\hat v\)</span></div>
+    </div>
+    <p class="note">默认点是文章第六步的 \(x = 0.375\)、\(t = 0.75\)。两个平均速度通常差 0.01 上下，因为那些直线是随机抽的；附近的线越少，差得越多。把 \(t\) 拖到 1：不管 \(x\) 在哪，份额都是一半对一半。把 \(t\) 拖到 0.2、\(x\) 拖到 0.1：离中灰只有一点点，份额已经有 98.2% 给了白图。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>步数和成绩</h2>
+  <p>从标准正态分布抽 1,000 个噪声，每个都走同样的步数，看它们落在哪里。离某张图不到 0.1 算合格。左图是落点的分布，蓝色是合格的；右图是合格比例随步数的变化。拖步数，看中间那一堆怎样分到两头去。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n3">步数</label><input id="n3" type="range" min="1" max="50" step="1" value="4"><b id="n3v"></b></div>
+      <div class="ctrl"><label>训练集</label><div class="seg" id="d3"><button data-v="two" aria-pressed="true">黑白各半</button><button data-v="skew" aria-pressed="false">黑 80%</button><button data-v="four" aria-pressed="false">四张图</button></div></div>
+      <button class="btn" id="re3">换一批噪声</button>
+    </div>
+    <div class="two">
+      <svg id="f3a" viewBox="0 0 400 250" role="img" aria-label="一千个落点的分布"></svg>
+      <svg id="f3b" viewBox="0 0 400 250" role="img" aria-label="合格比例随步数变化的曲线"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>合格</span></div>
+      <div class="ro"><b id="r3b">–</b><span>落在黑图附近</span></div>
+      <div class="ro"><b id="r3c">–</b><span>落在白图附近</span></div>
+      <div class="ro warn"><b id="r3d">–</b><span>一共调用网络</span></div>
+    </div>
+    <p class="note">柱高按个数开平方画，矮柱才看得见。文章里的比例（两步 14.1%、四步 89.3%、八步 99.8%）是按正态分布精确算的，这里抽 1,000 个会上下差一两个百分点。换成「黑 80%」：步数够多时，两头正好分到大约八成和两成。「四张图」是黑、深灰、浅灰、白各占四分之一：同样的步数，合格的变少，因为要分辨的更多了。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>真的训练一个小网络</h2>
+  <p>前面用的平均速度是公式算出来的。真实的图没有这个公式，只能靠网络学。这里训练一个小网络：输入位置 \(x\) 和时刻 \(t\)，中间两层各 48 个数，输出一个速度。每一步抽 128 道题，每道题随便抽一张图、一份噪声、一个 \(t\)，答案是 \(\varepsilon - x_0\)，损失是平方误差。题目里从来没有出现过「平均速度」四个字。</p>
+  <p>点「训练」。左图是损失，虚线是最好的猜法也躲不掉的损失；右图是某个时刻下，网络说的速度（橙）和公式算的平均速度（灰）。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <button class="btn pri" id="go4">训练 2,000 步</button>
+      <div class="ctrl"><label>训练集</label><div class="seg" id="d4"><button data-v="two" aria-pressed="true">黑白各半</button><button data-v="four" aria-pressed="false">四张图</button></div></div>
+      <div class="ctrl"><label>右图的时刻 \(t\)</label><div class="seg" id="t4"><button data-v="1" aria-pressed="false">1</button><button data-v="0.75" aria-pressed="false">0.75</button><button data-v="0.5" aria-pressed="true">0.5</button><button data-v="0.25" aria-pressed="false">0.25</button></div></div>
+    </div>
+    <div class="two">
+      <svg id="f4a" viewBox="0 0 400 260" role="img" aria-label="训练损失随步数下降的曲线"></svg>
+      <svg id="f4b" viewBox="0 0 400 260" role="img" aria-label="网络输出的速度与公式算出的平均速度对比"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>已训练</span></div>
+      <div class="ro acc"><b id="r4b">–</b><span>最近 100 步的平均损失</span></div>
+      <div class="ro"><b id="r4c">–</b><span>躲不掉的损失</span></div>
+      <div class="ro warn"><b id="r4d">–</b><span>和平均速度的平均平方差</span></div>
+      <div class="ro ok"><b id="r4e">–</b><span>用它走 8 步的合格比例</span></div>
+    </div>
+    <p class="note">损失停在 1.0 上下，不会降到 0：同一个点上答案本来就不止一个，猜平均也会差一截。橙线却贴上了灰线：网络没有见过平均速度，自己学出来了。\(t = 0.25\) 时画得最不准：中间那一段太陡，两端又几乎没有训练题。换成「四张图」更难学，同样的训练步数，合格的少得多。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>把路掰直</h2>
+  <p>先看左边的图。「随便配对」是训练时原本的做法，40 条线到处交叉。切到「重新配对」：每个噪声配它自己走 50 步到达的那张图，交叉就没有了。</p>
+  <p>再点「训练两个网络」：两个网络大小相同，步数相同，只有配对不同。训练完，各拿 1,000 个新的噪声走一遍，看落点。先看走一步的结果，再换成 2、4、8 步。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>配对</label><div class="seg" id="p5"><button data-v="a" aria-pressed="true">随便配对</button><button data-v="b" aria-pressed="false">重新配对</button></div></div>
+      <button class="btn pri" id="go5">训练两个网络</button>
+      <div class="ctrl"><label>走几步</label><div class="seg" id="n5"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="4" aria-pressed="false">4</button><button data-v="8" aria-pressed="false">8</button></div></div>
+    </div>
+    <div class="two">
+      <svg id="f5a" viewBox="0 0 400 300" role="img" aria-label="40 条噪声与图之间的直线"></svg>
+      <svg id="f5b" viewBox="0 0 400 300" role="img" aria-label="两个网络的落点分布"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>40 条线的交叉数</span></div>
+      <div class="ro warn"><b id="r5b">–</b><span>随便配对的网络，合格</span></div>
+      <div class="ro acc"><b id="r5c">–</b><span>重新配对的网络，合格</span></div>
+      <div class="ro"><b id="r5d">–</b><span>从 0.5 出发，两个网络分别落在</span></div>
+    </div>
+    <p class="note">走一步时，随便配对的网络几乎全停在中灰，重新配对的大多落在黑白两头。没有到 100%，是因为在 0 的两边，答案要从黑图一下子跳到白图，小网络画不出这么陡的台阶，从 0 附近出发的点就落在了中间。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>图越大，时间越往噪声偏</h2>
+  <p>假设一张图有很多个像素，但每个像素都一样，全黑或全白。像素越多，把它们平均一下，噪声就抵消得越多，在 \(t\) 很大的时候就能看出是黑是白。绿线是「还猜不准的程度」：1 是完全不知道，0 是已经确定。浅绿色的一段是它从 0.9 降到 0.1 的时间，黑还是白，主要在这段时间里定下来。</p>
+  <p>横轴上的点是每一步出发的时刻。蓝点落在浅绿色的一段里，灰点在外面。先看均匀的 8 步有几个落在里面，再把偏移量 \(s\) 往右拖，拖到像素数的平方根（16 个像素就是 4）试试。</p>
+  <div class="eq">\[ t' = \frac{s\,t}{1 + (s - 1)\,t} \]</div>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>像素数</label><div class="seg" id="p6"><button data-v="1" aria-pressed="false">1</button><button data-v="4" aria-pressed="false">4</button><button data-v="16" aria-pressed="true">16</button><button data-v="64" aria-pressed="false">64</button><button data-v="256" aria-pressed="false">256</button></div></div>
+      <div class="ctrl"><label for="sh6">偏移量 \(s\)</label><input id="sh6" type="range" min="1" max="16" step="0.5" value="1"><b id="s6v"></b></div>
+      <div class="ctrl"><label for="n6">步数</label><input id="n6" type="range" min="4" max="50" step="1" value="8"><b id="n6v"></b></div>
+    </div>
+    <svg id="f6" viewBox="0 0 800 340" role="img" aria-label="还猜不准的程度随时刻变化的曲线，以及每一步的时刻"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r6a">–</b><span>做决定的时间段</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>落在这段里的步数</span></div>
+      <div class="ro"><b id="r6c">–</b><span>像素数的平方根</span></div>
+      <div class="ro"><b id="r6d">–</b><span>前四步的时刻</span></div>
+    </div>
+    <p class="note">偏移量等于像素数的平方根时，落在里面的步数和「1 个像素、不偏移」时一样多。真实的图不是每个像素都一样，用的偏移量要靠试：Stable Diffusion 3 在 1024 × 1024 上用 3.0。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/*__CORE__*/
+const TOY = /*TOY*/{}/*END*/;
+</script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.getElementById(s);
+function seg(id, cb) {
+  const el = $(id);
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); });
+  return () => el.querySelector('[aria-pressed=true]').dataset.v;
+}
+const vb = (id, w, h, nw, nh) => { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 620, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H]; };
+const neg = (s) => String(s).replace(/-/g, '−');
+const fx = (v, d = 4) => { const s = v.toFixed(d); return neg(+s === 0 ? (0).toFixed(d) : s); };
+const pc = (v, d = 1) => (v * 100).toFixed(d) + '%';
+/* SVG 小工具，画法和文章里的图一样；颜色只用 CSS 变量，切换主题不用重画 */
+const S = (c, w = 2, dash = '', op = 1) => `style="fill:none;stroke:var(--${c});stroke-width:${w};stroke-opacity:${op}${dash ? ';stroke-dasharray:' + dash : ''}"`;
+const ln = (a, b, c, d, col, w, dash, op) => `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" ${S(col, w, dash, op)}/>`;
+const pl = (pts, col, w, dash, op) => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" ${S(col, w, dash, op)}/>`;
+const dt = (x, y, col, r = 4) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${col})"/>`;
+const tx = (x, y, s, col = 'fg', size = 14, an = 'start', halo = false) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${an}" style="fill:var(--${col})${halo ? ';paint-order:stroke;stroke:var(--paper);stroke-width:5;stroke-linejoin:round' : ''}">${neg(s).replace(/_([^_]+)_/g, '<tspan font-style="italic">$1</tspan>')}</text>`;
+const px = (x, y, v, s = 20) => { const g = Math.round(255 * (Math.max(-1, Math.min(1, v)) + 1) / 2); return `<rect x="${(x - s / 2).toFixed(1)}" y="${(y - s / 2).toFixed(1)}" width="${s}" height="${s}" fill="rgb(${g},${g},${g})" style="stroke:var(--muted);stroke-width:1.2"/>`; };
+function ar(x1, y1, x2, y2, col, w = 3) {
+  const L = 10, a = 0.42, g = Math.atan2(y2 - y1, x2 - x1), q = (k) => (x2 - L * Math.cos(g + k)).toFixed(1) + ' ' + (y2 - L * Math.sin(g + k)).toFixed(1);
+  return ln(x1, y1, x2 - L * .8 * Math.cos(g), y2 - L * .8 * Math.sin(g), col, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${q(-a)} L${q(a)} z" style="fill:var(--${col})"/>`;
+}
+/* 横轴 t（左 1 右 0），纵轴像素值 */
+function plane(x0, x1, y0, y1, lim, imgs, ticks = [1, .75, .5, .25, 0], names = true, sz = 14) {
+  const X = (t) => x0 + (1 - t) * (x1 - x0), Y = (x) => (y0 + y1) / 2 - x * (y1 - y0) / 2 / lim; let b = '';
+  imgs.forEach((m) => { b += ln(x0, Y(m), x1, Y(m), 'line', 1, '3 4') + px(x1 + 16, Y(m), m) + tx(x1 + 31, Y(m) + 5, String(+m.toFixed(2)), 'fg', sz); });
+  b += ln(x0, y0, x0, y1, 'line', 1.2) + ln(x0, y1, x1, y1, 'line', 1.2);
+  ticks.forEach((t) => { b += ln(X(t), y1, X(t), y1 + 5, 'line', 1.2) + tx(X(t), y1 + 19, String(t), 'muted', sz - 1, 'middle'); });
+  if (names) b += tx(x0 - 6, y1 + 37, '_t_ = 1：噪声', 'muted', sz) + tx(x1 + 12, y1 + 37, '_t_ = 0：图', 'muted', sz, 'end');
+  return { X, Y, b };
+}
+const pageX = (el, e) => { const p = el.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(el.getScreenCTM().inverse()); };
+
+/* ———— 01 走一趟 ———— */
+let P1 = null; const dat1 = seg('d1', () => draw1());
+function draw1() {
+  const e = +$('e1').value, n = +$('n1').value, data = FM.DATA[dat1()], f = (x, t) => FM.vel(data, x, t);
+  $('e1v').textContent = fx(e, 2); $('n1v').textContent = n;
+  const [W, H] = vb('f1', 800, 380, 400, 330), nw = W === 400, imgs = data.imgs.map((d) => d[0]);
+  const p = P1 = plane(nw ? 40 : 70, W - (nw ? 54 : 80), 14, H - 48, 2.7, imgs), tr = FM.euler(f, e, n), fine = FM.path(data, e);
+  let b = p.b;
+  for (const v of [-2, 0, 2]) b += tx(p.X(1) - 8, p.Y(v) + 5, String(v), 'muted', 13, 'end') + ln(p.X(1) - 4, p.Y(v), p.X(1), p.Y(v), 'line', 1.2);
+  b += pl(fine.map(([t, x]) => [p.X(t), p.Y(x)]), 'muted', 2, '6 4') + pl(tr.map(([t, x]) => [p.X(t), p.Y(x)]), 'accent', 2.8);
+  tr.slice(1).forEach(([t, x]) => { b += dt(p.X(t), p.Y(x), 'accent', n > 16 ? 2.6 : 4); });
+  const end = tr[n][1], yE = p.Y(end);
+  b += `<circle class="handle" id="h1" cx="${p.X(1)}" cy="${p.Y(e).toFixed(1)}" r="16" style="fill:var(--accent);fill-opacity:.18"/><circle cx="${p.X(1)}" cy="${p.Y(e).toFixed(1)}" r="6" style="fill:var(--accent);pointer-events:none"/>`;
+  if (!imgs.some((m) => Math.abs(p.Y(m) - yE) < 22)) b += px(p.X(0) + 16, yE, end) + tx(p.X(0) + 31, yE + 5, end.toFixed(2), 'accent', 14);
+  $('f1').innerHTML = b;
+  $('r1a').textContent = fx(end); $('r1b').textContent = fx(Math.min(...imgs.map((m) => Math.abs(end - m)))); $('r1c').textContent = fx(fine[fine.length - 1][1]); $('r1d').textContent = n;
+  const rows = tr.slice(0, n).map(([t, x], i) => [t, x, FM.guess(data, x, t), f(x, t), tr[i + 1][1]]);
+  const show = n <= 8 ? rows : [...rows.slice(0, 5), null, ...rows.slice(-2)];
+  $('t1').tBodies[0].innerHTML = show.map((r) => r ? `<tr>${r.map((v, i) => `<td class="num">${i ? fx(v) : String(+v.toFixed(3))}</td>`).join('')}</tr>` : '<tr><td class="num" colspan="5">…</td></tr>').join('');
+}
+$('e1').addEventListener('input', draw1); $('n1').addEventListener('input', draw1);
+{ let on = false; const el = $('f1');
+  el.addEventListener('pointerdown', (e) => { if (e.target.id === 'h1') { on = true; el.setPointerCapture(e.pointerId); e.preventDefault(); } });
+  el.addEventListener('pointermove', (e) => { if (!on) return; const q = pageX(el, e), v = (P1.Y(0) - q.y) / (P1.Y(0) - P1.Y(1)); $('e1').value = Math.max(-2.5, Math.min(2.5, v)); draw1(); });
+  ['pointerup', 'pointercancel'].forEach((k) => el.addEventListener(k, () => { on = false; })); }
+
+/* ———— 02 经过一点的线 ———— */
+const R2 = FM.rng(20), L200 = Array.from({ length: 200 }, () => [R2.n(), FM.pick(FM.DATA.two, R2)]);
+const BIG = 400000, bigE = new Float64Array(BIG), bigM = new Float64Array(BIG); { const R = FM.rng(22); for (let i = 0; i < BIG; i++) { bigE[i] = R.n(); bigM[i] = FM.pick(FM.DATA.two, R); } }
+let P2 = null;
+function draw2() {
+  const x = +$('x2').value, t = +$('t2').value; $('x2v').textContent = fx(x, 3); $('t2v').textContent = t.toFixed(2);
+  const [W, H] = vb('f2', 800, 380, 400, 330), nw = W === 400, p = P2 = plane(nw ? 16 : 40, W - (nw ? 54 : 80), 14, H - 48, 2.7, [1, -1]);
+  let b = `<rect x="0" y="0" width="${W}" height="${H}" style="fill:transparent"/>` + p.b;
+  const cut = (e) => Math.max(-2.65, Math.min(2.65, e));
+  L200.forEach(([e, m]) => { b += ln(p.X(1), p.Y(cut(e)), p.X(0), p.Y(m), 'muted', .8, '', .32); });
+  const th = FM.through(FM.DATA.two, x, t), v = th.reduce((s, l) => s + l.r * l.v, 0);
+  th.forEach((l) => { let t0 = 1, x0 = l.eps; if (Math.abs(x0) > 2.65) { x0 = 2.65 * Math.sign(x0); t0 = (x0 - l.m) / (l.eps - l.m); } b += ln(p.X(t0), p.Y(x0), p.X(0), p.Y(l.m), 'fg', .6 + 5 * l.r); });
+  const dtm = Math.min(t, .32, 1.1 / Math.max(.01, Math.abs(v))), ax = p.X(t - dtm), ay = p.Y(x - dtm * v);
+  b += dt(p.X(t), p.Y(x), 'accent', 7) + ar(p.X(t), p.Y(x), ax, ay, 'warn', 3.2);
+  $('f2').innerHTML = b;
+  let c = 0, s = 0; for (let i = 0; i < BIG; i++) { if (Math.abs((1 - t) * bigM[i] + t * bigE[i] - x) < .05) { c++; s += bigE[i] - bigM[i]; } }
+  $('r2a').textContent = pc(th[1].r); $('r2b').textContent = fx(v); $('r2c').textContent = c >= 200 ? fx(s / c, 3) : '线太少'; $('r2cs').textContent = `附近 ${c.toLocaleString('en-US')} 条直线的平均速度`;
+  $('r2d').textContent = fx(x - t * v); $('r2e').textContent = fx(x + (1 - t) * v);
+}
+$('x2').addEventListener('input', draw2); $('t2').addEventListener('input', draw2);
+$('f2').addEventListener('click', (e) => { const q = pageX($('f2'), e), t = 1 - (q.x - P2.X(1)) / (P2.X(0) - P2.X(1)), x = (P2.Y(0) - q.y) / (P2.Y(0) - P2.Y(1)); $('t2').value = Math.max(.05, Math.min(1, t)); $('x2').value = Math.max(-2, Math.min(2, x)); draw2(); });
+
+/* 落点分布：41 根柱子，柱高按个数开平方 */
+function hist(xs, imgs, x0, x1, yb, h, ok = 'accent') {
+  const B = 41, c = new Array(B).fill(0); xs.forEach((v) => { c[Math.max(0, Math.min(B - 1, Math.floor((v + 1.025) / 2.05 * B)))]++; });
+  let b = ln(x0, yb, x1, yb, 'line', 1.4); const w = (x1 - x0) / B, good = (m) => imgs.some((g) => Math.abs(g - m) < .099);
+  c.forEach((k, i) => { if (!k) return; const hh = h * Math.sqrt(k / xs.length), m = -1.025 + (i + .5) * 2.05 / B; b += `<rect x="${(x0 + i * w + .6).toFixed(1)}" y="${(yb - hh).toFixed(1)}" width="${(w - 1.2).toFixed(1)}" height="${hh.toFixed(1)}" rx="1" style="fill:var(--${good(m) ? ok : 'muted'});fill-opacity:${good(m) ? 1 : .45}"/>`; });
+  return b;
+}
+const hx = (v, x0, x1) => x0 + (v + 1.025) / 2.05 * (x1 - x0);
+
+/* ———— 03 步数和成绩 ———— */
+let seed3 = 8, Z3 = [], CUR3 = {}; const dat3 = seg('d3', () => { calc3(); draw3(); });
+const NS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 30, 50];
+function calc3() { const R = FM.rng(seed3), data = FM.DATA[dat3()], f = (x, t) => FM.vel(data, x, t); Z3 = Array.from({ length: 1000 }, () => R.n()); CUR3 = NS.map((n) => [n, FM.near(data, Z3.map((e) => FM.land(f, e, n)))]); }
+function draw3() {
+  const n = +$('n3').value, data = FM.DATA[dat3()], f = (x, t) => FM.vel(data, x, t), xs = Z3.map((e) => FM.land(f, e, n)), imgs = data.imgs.map((d) => d[0]), q = FM.near(data, xs);
+  $('n3v').textContent = n;
+  let b = tx(14, 20, `${n} 步的落点`, 'fg', 15) + hist(xs, imgs, 14, 386, 200, 165);
+  for (const v of [-1, 0, 1]) b += px(hx(v, 14, 386), 216, v, 16) + tx(hx(v, 14, 386), 243, String(v), 'muted', 14, 'middle');
+  $('f3a').innerHTML = b;
+  const X = (k) => 50 + Math.log(k) / Math.log(50) * 330, Y = (v) => 200 - v * 160;
+  b = tx(50, 20, '合格比例', 'fg', 15) + ln(50, 200, 384, 200, 'line', 1.4) + ln(50, 36, 50, 200, 'line', 1.4);
+  for (const v of [0, .5, 1]) b += tx(44, Y(v) + 5, v * 100 + '%', 'muted', 13, 'end');
+  for (const k of [1, 2, 4, 8, 16, 50]) b += tx(X(k), 219, String(k), 'muted', 14, 'middle') + ln(X(k), 200, X(k), 205, 'line', 1.2);
+  b += tx(384, 243, '步数（横轴按倍数画）', 'muted', 14, 'end') + pl(CUR3.map(([k, v]) => [X(k), Y(v)]), 'accent', 2.6) + CUR3.map(([k, v]) => dt(X(k), Y(v), 'accent', 2.6)).join('') + dt(X(n), Y(q), 'warn', 6);
+  $('f3b').innerHTML = b;
+  $('r3a').textContent = pc(q); $('r3b').textContent = pc(xs.filter((v) => Math.abs(v + 1) < .1).length / 1000); $('r3c').textContent = pc(xs.filter((v) => Math.abs(v - 1) < .1).length / 1000); $('r3d').textContent = (n * 1000).toLocaleString('en-US') + ' 次';
+}
+$('n3').addEventListener('input', draw3); $('re3').addEventListener('click', () => { seed3++; calc3(); draw3(); });
+
+/* 分段训练，不卡住页面：每段约 14 ms */
+const rate = (i, n) => 3e-3 * (i < n * .6 ? 1 : .3) * (i < n * .85 ? 1 : .3);
+function run(net, next, n, tick, done, live) {
+  let i = 0;
+  const go = () => { if (!live()) return; const t0 = performance.now(); while (i < n && performance.now() - t0 < 14) { tick(i, net.train(next(), rate(i, n))); i++; } if (i < n) { tick(-1); setTimeout(go, 0); } else done(); };
+  go();
+}
+
+/* ———— 04 训练一个小网络 ———— */
+const N4 = 2000; let st4 = null, job4 = 0; const dat4 = seg('d4', () => { job4++; reset4(); }), tt4 = seg('t4', () => draw4());
+function reset4() { const data = FM.DATA[dat4()]; st4 = { data, net: FM.mlp(11), loss: [], floor: FM.floor(data), done: false, q: null, mse: null }; $('go4').disabled = false; $('go4').textContent = '训练 2,000 步'; draw4(); }
+function smooth(L, k = 100) { const out = []; let s = 0; for (let i = 0; i < L.length; i++) { s += L[i]; if (i >= k) s -= L[i - k]; if (i % 10 === 0 || i === L.length - 1) out.push([i, s / Math.min(i + 1, k)]); } return out; }
+function draw4() {
+  const s = st4, L = smooth(s.loss), t = +tt4(), X = (i) => 46 + i / N4 * 340, top = 3, Y = (v) => 214 - Math.min(v, top) / top * 170;
+  let b = tx(46, 20, '损失（100 步平均）', 'fg', 15) + ln(46, 214, 388, 214, 'line', 1.4) + ln(46, 40, 46, 214, 'line', 1.4);
+  for (const v of [0, 1, 2, 3]) b += tx(40, Y(v) + 5, String(v), 'muted', 13, 'end');
+  for (const v of [0, 1000, 2000]) b += tx(X(v), 232, v.toLocaleString('en-US'), 'muted', 13, v ? (v === 2000 ? 'end' : 'middle') : 'start');
+  b += ln(46, Y(s.floor), 388, Y(s.floor), 'muted', 1.8, '6 4') + tx(386, Y(s.floor) + 20, `躲不掉的 ${s.floor.toFixed(3)}`, 'muted', 14, 'end') + tx(386, 252, '训练步数', 'muted', 13, 'end');
+  if (L.length) b += pl(L.map(([i, v]) => [X(i), Y(v)]), 'accent', 2.4);
+  $('f4a').innerHTML = b;
+  const ym = t >= .5 ? 2.6 : 4.6, vt = t >= .5 ? [-2, -1, 1, 2] : [-4, -2, 2, 4], U = (x) => 40 + (x + 2) / 4 * 346, V = (v) => 128 - Math.max(-ym, Math.min(ym, v)) / ym * 90;
+  b = tx(40, 20, `t = ${t} 时的速度`.replace('t', '_t_'), 'fg', 15) + ln(40, V(0), 386, V(0), 'line', 1.2) + ln(U(0), 36, U(0), 220, 'line', 1.2);
+  for (const v of [-2, -1, 1, 2]) b += tx(U(v), 237, String(v), 'muted', 13, 'middle');
+  for (const v of vt) b += tx(34, V(v) + 5, String(v), 'muted', 13, 'end');
+  b += tx(U(0), 237, '0', 'muted', 13, 'middle') + tx(386, 255, '位置 _x_', 'muted', 13, 'end');
+  const xs = Array.from({ length: 161 }, (_, i) => -2 + i / 40);
+  b += pl(xs.map((x) => [U(x), V(FM.vel(s.data, x, t))]), 'muted', 5, '', .5);
+  if (s.loss.length) b += pl(xs.map((x) => [U(x), V(s.net.f(x, t))]), 'warn', 2.4);
+  $('f4b').innerHTML = b;
+  $('r4a').textContent = s.loss.length.toLocaleString('en-US') + ' 步'; $('r4b').textContent = L.length ? L[L.length - 1][1].toFixed(3) : '–'; $('r4c').textContent = s.floor.toFixed(3);
+  $('r4d').textContent = s.mse == null ? '–' : s.mse.toFixed(3); $('r4e').textContent = s.q == null ? '–' : pc(s.q);
+}
+$('go4').addEventListener('click', () => {
+  if (st4.done || st4.loss.length) reset4();
+  const s = st4, me = ++job4, R = FM.rng(5); $('go4').disabled = true; $('go4').textContent = '训练中…';
+  run(s.net, () => FM.batch(s.data, R, 128), N4, (i, l) => { if (i < 0) draw4(); else s.loss.push(l); }, () => {
+    const Q = FM.rng(77); let e = 0; FM.batch(s.data, Q, 4000).forEach(([x, t]) => { e += (s.net.f(x, t) - FM.vel(s.data, x, t)) ** 2; }); s.mse = e / 4000;
+    const Z = FM.rng(9); s.q = FM.near(s.data, Array.from({ length: 1000 }, () => FM.land(s.net.f, Z.n(), 8))); s.done = true; $('go4').disabled = false; $('go4').textContent = '重新训练'; draw4();
+  }, () => me === job4);
+});
+
+/* ———— 05 掰直 ———— */
+const D2 = FM.DATA.two, f2 = (x, t) => FM.vel(D2, x, t), L40 = TOY.l40, L40B = L40.map(([e]) => [e, Math.sign(FM.land(f2, e, 50))]);
+const N5 = 1500, st5 = { a: null, b: null, prog: null }; const pair5 = seg('p5', () => draw5()), step5 = seg('n5', () => draw5());
+const cross = (L) => { let c = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if ((L[i][0] - L[j][0]) * (L[i][1] - L[j][1]) < 0) c++; return c; };
+function draw5() {
+  const k = pair5(), L = k === 'a' ? L40 : L40B, n = +step5(), p = plane(20, 330, 14, 252, 2.5, [1, -1]);
+  let b = p.b; L.forEach(([e, m]) => { b += ln(p.X(1), p.Y(Math.max(-2.4, Math.min(2.4, e))), p.X(0), p.Y(m), k === 'a' ? 'muted' : 'accent', 1.2, '', .7); });
+  $('f5a').innerHTML = b;
+  const Z = FM.rng(9), zs = Array.from({ length: 1000 }, () => Z.n()); b = '';
+  const q = {};
+  [['a', '随便配对的网络', 'warn', 122], ['b', '重新配对的网络', 'accent', 252]].forEach(([key, nm, col, y]) => {
+    b += tx(14, y - 98, nm + `，走 ${n} 步`, col, 15);
+    if (st5[key]) { const xs = zs.map((e) => FM.land(st5[key].f, e, n)); q[key] = FM.near(D2, xs); b += hist(xs, [1, -1], 14, 386, y, 84, col); }
+    else b += ln(14, y, 386, y, 'line', 1.4) + tx(200, y - 34, st5.prog && st5.prog[0] === key ? `训练中 ${st5.prog[1]}%` : '还没训练', 'muted', 14, 'middle');
+  });
+  for (const v of [-1, 0, 1]) b += px(hx(v, 14, 386), 268, v, 16) + tx(hx(v, 14, 386), 295, String(v), 'muted', 14, 'middle');
+  $('f5b').innerHTML = b;
+  $('r5a').textContent = cross(L); $('r5b').textContent = q.a == null ? '–' : pc(q.a); $('r5c').textContent = q.b == null ? '–' : pc(q.b);
+  const two = (col, f) => `<i style="font-style:normal;color:var(--${col})">${fx(FM.land(f, .5, n), 2)}</i>`;
+  $('r5d').innerHTML = st5.a && st5.b ? two('warn', st5.a.f) + '　' + two('accent', st5.b.f) : '–';
+}
+$('go5').addEventListener('click', () => {
+  st5.a = st5.b = null; $('go5').disabled = true; $('go5').textContent = '训练中…'; const always = () => true;
+  const Rp = FM.rng(21), pairs = Array.from({ length: 2000 }, () => { const e = Rp.n(); return [e, FM.land(f2, e, 50)]; });
+  const one = (key, prs, then) => { const net = FM.mlp(12), R = FM.rng(5); let c = 0; run(net, () => FM.batch(D2, R, 128, prs), N5, (i) => { if (i < 0) { st5.prog = [key, Math.round(c / N5 * 100)]; draw5(); } else c++; }, () => { st5[key] = net; st5.prog = null; then(); }, always); };
+  one('a', null, () => one('b', pairs, () => { $('go5').disabled = false; $('go5').textContent = '再训练一次'; draw5(); }));
+});
+
+/* ———— 06 图越大，时间越往噪声偏 ———— */
+function leftover(t, n) {       // E[(x0 − x̂0)²]：n 个一样的像素取平均后，噪声的标准差是 t/√n
+  if (t >= .99999) return 1; const s = t / Math.sqrt(n), mu = 1 - t, K = 400, lo = mu - 7 * s, h = 14 * s / K; let S0 = 0;
+  for (let i = 0; i <= K; i++) { const a = lo + i * h, g = Math.tanh(a * mu / (s * s)); S0 += Math.exp(-(((a - mu) / s) ** 2) / 2) * (1 - g) ** 2; }
+  return S0 * h / (s * Math.sqrt(2 * Math.PI));
+}
+function when(d, n) { let lo = .02, hi = .99999; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (leftover(m, n) > d) hi = m; else lo = m; } return hi; }
+const px6 = seg('p6', () => draw6());
+function draw6() {
+  const n = +px6(), s = +$('sh6').value, N = +$('n6').value; $('s6v').textContent = s; $('n6v').textContent = N;
+  const [W, H] = vb('f6', 800, 340, 400, 320), x0 = 40, x1 = W - 24, yb = H - 66, X = (t) => x0 + (1 - t) * (x1 - x0), Y = (d) => yb - d * (yb - 40);
+  const hi = when(.9, n), lo = when(.1, n), ts = FM.times(N, s).slice(0, N), inn = ts.filter((t) => t <= hi + 1e-9 && t >= lo - 1e-9).length;
+  let b = `<rect x="${X(hi).toFixed(1)}" y="34" width="${(X(lo) - X(hi)).toFixed(1)}" height="${yb - 34}" style="fill:var(--ok);fill-opacity:.16"/>`;
+  b += ln(x0, yb, x1, yb, 'line', 1.4) + ln(x0, 34, x0, yb, 'line', 1.4) + tx(x0 - 8, Y(1) + 5, '1', 'muted', 13, 'end') + tx(x0 - 8, yb + 5, '0', 'muted', 13, 'end') + tx(x0, 22, '还猜不准的程度', 'fg', 15);
+  b += pl(Array.from({ length: 200 }, (_, i) => 1 - i / 202).map((t) => [X(t), Y(leftover(t, n))]), 'ok', 3);
+  ts.forEach((t) => { b += dt(X(t), yb, t <= hi + 1e-9 && t >= lo - 1e-9 ? 'accent' : 'muted', N > 20 ? 3.5 : 5.5); });
+  for (const t of [1, .75, .5, .25, 0]) b += tx(X(t), yb + 26, String(t), 'muted', 14, 'middle');
+  b += tx(x0 - 14, yb + 50, '_t_ = 1：噪声', 'muted', 14) + tx(x1 + 14, yb + 50, '_t_ = 0：图', 'muted', 14, 'end');
+  $('f6').innerHTML = b;
+  $('r6a').textContent = `${hi.toFixed(2)} 到 ${lo.toFixed(2)}`; $('r6b').textContent = `${inn} / ${N}`; $('r6c').textContent = Math.sqrt(n); $('r6d').textContent = ts.slice(0, 4).map((t) => String(+t.toFixed(2))).join('、');
+}
+$('sh6').addEventListener('input', draw6); $('n6').addEventListener('input', draw6);
+
+calc3(); reset4();
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+all();
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(all, 80); });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

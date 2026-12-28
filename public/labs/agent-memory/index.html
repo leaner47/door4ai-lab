@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>长期记忆实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+
+.key{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px;align-items:center;border:0;padding:0}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px}
+i.rel{background:var(--accent)} i.rec{background:var(--ok)} i.imp{background:var(--warn)}
+.ctrl .lb{color:var(--muted);white-space:nowrap}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.6em}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+.toggle input{accent-color:var(--accent)}
+:root[data-theme="dark"] .seg button[aria-pressed=true]{color:#0b0d10}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed=true]{color:#0b0d10}}
+.btn{color:var(--fg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ro{border-top:0;padding-top:0}
+.ro.ok b{color:var(--ok)}
+.colh{font-size:14px;color:var(--muted);margin:16px 0 6px}
+.rows{display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.6}
+.row{display:flex;gap:4px 12px;align-items:baseline;background:var(--bg);border-radius:6px;padding:7px 12px;flex-wrap:wrap}
+.row .d{color:var(--muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .t{flex:1 1 12em;overflow-wrap:anywhere}
+.row .w{flex:1 1 100%;font-size:14px;color:var(--muted)}
+.pick{fill:color-mix(in srgb,var(--fg) 7%,transparent)}
+.row.off .t{text-decoration:line-through;color:var(--muted)}
+.row .m{font-weight:600;white-space:nowrap}
+.m.y{color:var(--ok)} .m.n{color:var(--warn)} .m.h{color:var(--muted)}
+label.row{cursor:pointer}
+label.row input{accent-color:var(--accent);align-self:center}
+.now{background:var(--accent-soft);border-radius:6px;padding:10px 14px;font-size:16px;margin:0 0 12px}
+.now .d{color:var(--muted);font-size:13px;margin-right:10px}
+.say{font-size:15px;margin:10px 0 0;min-height:1.8em}
+pre.mem{font-size:14px;line-height:1.7;background:var(--bg);border-radius:6px;padding:10px 14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--sans)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 24px;margin-bottom:14px}
+.sliders .ctrl{flex-wrap:nowrap}
+.sliders .ctrl label{min-width:5.4em}
+.sliders input[type=range]{width:110px;flex:0 1 120px;min-width:60px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">长期记忆 · 抽取 · 三项打分 · 对账 · 失效日期 · 常驻与按需</div>
+  <h1>长期记忆实验室</h1>
+  <p class="lede">一个生活助手，30 天里的四次会话。你来决定记哪几句、怎么改、下次取哪几条，看 12 月 7 日它还能不能答对。余弦和重要分是示意数字，得分、排名和天数由页面当场算出；助手的回答是按笔记内容用固定规则写的，没有真的调用模型。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>记什么：先猜以后会问什么</h2>
+  <p>会话结束后，程序要从对话里挑出几句写进笔记。写的时候还不知道以后会被问到什么，所以每记一条，都是在猜。</p>
+  <p>下面是前三次会话里的九句话（比正文多了几句）。勾上你想记的，再往下看：12 月 7 日之后来了六个问题，用你这份笔记能答对几个。先点「全部记下」，看它错在哪一问，再自己减。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="btns"><button class="btn" id="a1">全部记下</button><button class="btn" id="n1">一条不记</button><button class="btn" id="g1">按四条规则记</button></div></div>
+    <div class="rows" id="list1"></div>
+    <p class="colh">后来的六个问题</p>
+    <div class="rows" id="qs1"></div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>记了几条</span></div>
+      <div class="ro"><b id="r1b">–</b><span>每次多带的 token</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>答对</span></div>
+      <div class="ro warn"><b id="r1d">–</b><span>被记忆带错</span></div>
+    </div>
+    <p class="note">四条规则是：只记用户说的；一条一件事；日期换算好；能现查的、很快没用的不记。注意「北京最低 −4 ℃」：不记它，助手会去现查；记了它，助手反而拿几天前的数字来答。出差那条按规则也该记，只是到 12 月 7 日已经用不上了，04 会给它填上截止日期。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>忘得多快：衰减系数</h2>
+  <p>每条记忆刚说出来时，时近是 1。以后每过 1&nbsp;h，乘一次系数 \(d\)。过了 \(h\) 小时，还剩</p>
+  <div class="eq">\[ \text{时近} = d^{\,h} \]</div>
+  <p>下面横轴是第几天，三条线从各自说出来的那天开始往下掉：第 0 天的过敏，第 10 天的杭州，第 20 天的出差（上海和过敏是同一天说的，线重合，不另画）。竖线是「今天」。先拖系数，看线变陡还是变缓；再打开「用到就重新计时」，看过敏那条线会怎样。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="d2">系数 <i>d</i></label><input id="d2" type="range" min="0" max="15" step="1" value="5"><b id="d2v"></b></div>
+      <div class="ctrl"><label for="t2">今天是第</label><input id="t2" type="range" min="20" max="60" step="1" value="30"><b id="t2v"></b></div>
+      <label class="toggle"><input type="checkbox" id="u2">用到就重新计时（第 12、22 天取出过过敏）</label>
+    </div>
+    <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="三条记忆的时近随天数衰减的曲线"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r2a">–</b><span>过敏</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span>杭州</span></div>
+      <div class="ro ok"><b id="r2c">–</b><span>出差</span></div>
+      <div class="ro"><b id="r2d">–</b><span>半衰期</span></div>
+    </div>
+    <p class="note">0.995 和 0.999 看上去差不多，半衰期却从不到 6 天变成将近 29 天。论文是从「上一次被取出来」开始算的，也就是打开开关后的样子：常用的那条一直新鲜。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>打分台：四条记忆，带哪两条</h2>
+  <p>每条记忆有三个分数。相关是和问题的余弦，时近是上面算的，重要是写入时模型打的 1 到 10 分。三个数的尺度不同，先各自拉到 0 到 1：最小的变 0，最大的变 1，中间按比例。</p>
+  <div class="eq">\[ x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}} \]</div>
+  <p>再乘上权重相加，从高到低取前 \(k\) 条：</p>
+  <div class="eq">\[ \begin{aligned} \text{得分} = \ & w_1 \cdot \text{相关} + w_2 \cdot \text{时近} \\ & + w_3 \cdot \text{重要} \end{aligned} \]</div>
+  <p>先照着正文走一遍：把时近和重要的权重都拖到 0，看取回哪两条；再把时近加回 1；最后把重要加回 1。然后把「住在上海」的重要分改成 8。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">用户问</span><div class="seg" id="q3"></div></div>
+      <div class="ctrl"><span class="lb">取前</span><div class="seg" id="k3"><button data-v="1">1 条</button><button data-v="2" aria-pressed="true">2 条</button><button data-v="3">3 条</button><button data-v="4">4 条</button></div></div>
+    </div>
+    <div class="sliders">
+      <div class="ctrl"><label for="w3a">相关的权重</label><input id="w3a" type="range" min="0" max="3" step="0.5" value="1"><b id="w3av"></b></div>
+      <div class="ctrl"><label for="w3b">时近的权重</label><input id="w3b" type="range" min="0" max="3" step="0.5" value="1"><b id="w3bv"></b></div>
+      <div class="ctrl"><label for="w3c">重要的权重</label><input id="w3c" type="range" min="0" max="3" step="0.5" value="1"><b id="w3cv"></b></div>
+      <div class="ctrl"><label for="i3">上海的重要分</label><input id="i3" type="range" min="1" max="10" step="1" value="6"><b id="i3v"></b></div>
+      <div class="ctrl"><label for="t3">今天是第</label><input id="t3" type="range" min="20" max="60" step="1" value="30"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="d3">衰减系数</label><input id="d3" type="range" min="0" max="15" step="1" value="5"><b id="d3v"></b></div>
+    </div>
+    <div class="ctrls"><label class="toggle"><input type="checkbox" id="f3">先去掉作废的和过期的</label><button class="btn" id="z3">回到正文的数字</button></div>
+    <div class="key"><span><i class="rel"></i>相关</span><span><i class="rec"></i>时近</span><span><i class="imp"></i>重要</span></div>
+    <svg id="fig3" viewBox="0 0 800 230" role="img" aria-label="四条记忆的三项得分堆叠条"></svg>
+    <p class="colh">接在系统提示后面的文字</p>
+    <pre class="mem" id="mem3"></pre>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>过敏带上了吗</span></div>
+      <div class="ro"><b id="r3b">–</b><span>住址</span></div>
+      <div class="ro"><b id="r3c">–</b><span>多带的 token</span></div>
+    </div>
+    <p class="note">换成「写一封感谢信」：四条都和它无关，打分照样交出前两条。检索没有「找不到」这个输出，RAG 那一讲见过同样的事。再打开「先去掉作废的和过期的」：剩下两条，不管问什么都不会矛盾。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>写入对账：新增、更新、作废、不动</h2>
+  <p>新的一条写进去之前，先找出相近的旧条目，再决定怎么处理。分辨更新和作废只要问一句：旧的那条还成立吗？还成立，只是不全，就更新；不成立了，就作废。</p>
+  <p>八句话依次到来（有几句是正文之外加的）。每来一句，先自己选一种处理，再看对不对；选错了也不影响后面，笔记总是照正确的处理往下记。下面五个问题都是在 12 月 7 日问的。八句走完以后，换三种存法，看笔记剩几条、哪几问答不对。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">存法</span><div class="seg" id="m4"><button data-v="add">只往里加</button><button data-v="over">盖掉旧的</button><button data-v="inv" aria-pressed="true">标失效日期</button></div></div>
+      <div class="btns"><button class="btn" id="all4">八句全部放完</button><button class="btn" id="re4">重来</button></div>
+    </div>
+    <div class="now" id="now4"></div>
+    <div class="btns" id="ops4"><button class="btn" data-v="新增">新增</button><button class="btn" data-v="更新">更新</button><button class="btn" data-v="作废">作废旧的</button><button class="btn" data-v="不动">不动</button></div>
+    <p class="say" id="say4"></p>
+    <div class="two">
+      <div><p class="colh">笔记现在的样子</p><div class="rows" id="st4"></div></div>
+      <div><p class="colh">12 月 7 日的五个问题</p><div class="rows" id="qs4"></div></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>你选对了</span></div>
+      <div class="ro"><b id="r4b">–</b><span>笔记里几条</span></div>
+      <div class="ro ok"><b id="r4c">–</b><span>直接答对</span></div>
+      <div class="ro"><b id="r4d">–</b><span>要模型自己分辨</span></div>
+      <div class="ro warn"><b id="r4e">–</b><span>答错</span></div>
+    </div>
+    <p class="note">「只往里加」什么都没丢，但五个问题里有四个要靠模型现场分辨新旧；「盖掉旧的」干净，可是问起 11 月 10 日就答错了；「标失效日期」两头都顾到，代价是多存几条、多两个日期。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>半年以后：过敏那条，哪些天漏掉了</h2>
+  <p>第 0 天记下「对花生过敏」，之后每天新增几条别的，一直到第 180 天。每天都问一次「帮我订今晚的餐厅」，用三项打分取前 \(k\) 条。</p>
+  <p>新增的条目是随机生成的：八分之一和吃有关，余弦在 0.55 到 0.85 之间；其余在 0.10 到 0.45 之间；重要分 1 到 6。这些都是假设的数字。图上每个点是一天，越高排名越靠前，虚线以下就是没取到。</p>
+  <p>先什么都不动，看虚线以下的大点：那些天助手不知道你过敏。再依次试三步：权重换成 <span style="white-space:nowrap">3 : 0.5 : 2</span>；把过敏的余弦拖到 0.30，相当于换了个说法来问；最后打开「过敏改成常驻」。</p>
+  <div class="lab">
+    <div class="sliders">
+      <div class="ctrl"><label for="n5">每天新增</label><input id="n5" type="range" min="1" max="8" step="1" value="3"><b id="n5v"></b></div>
+      <div class="ctrl"><label for="c5">过敏的余弦</label><input id="c5" type="range" min="0.1" max="0.85" step="0.01" value="0.62"><b id="c5v"></b></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><span class="lb">取前</span><div class="seg" id="k5"><button data-v="3">3 条</button><button data-v="5" aria-pressed="true">5 条</button><button data-v="10">10 条</button></div></div>
+      <div class="ctrl"><span class="lb">相关 : 时近 : 重要</span><div class="seg" id="w5"><button data-v="1,1,1" aria-pressed="true">1 : 1 : 1</button><button data-v="3,0.5,2">3 : 0.5 : 2</button><button data-v="1,0,0">只看相关</button></div></div>
+      <button class="btn" id="s5b">换一组随机数</button>
+      <label class="toggle"><input type="checkbox" id="p5">过敏改成常驻</label>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 280" role="img" aria-label="过敏这条记忆每天的排名"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>180 天里漏掉</span></div>
+      <div class="ro"><b id="r5b">–</b><span>最差排到</span></div>
+      <div class="ro"><b id="r5c">–</b><span>第 180 天有几条</span></div>
+      <div class="ro"><b id="r5d">–</b><span>全部带上要多少 token</span></div>
+      <div class="ro"><b id="r5e">–</b><span>这种做法要多少 token</span></div>
+    </div>
+    <p class="note">调权重能少漏几天，换个说法又漏回来；打开常驻，不管怎么调都是 0 天，只多花一条的 token。再切到「只看相关」：笔记越长，排名越往后掉，不像三项打分那样时好时坏。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>查一遍记忆，再删干净一条</h2>
+  <p>今天是 12 月 7 日，这是助手的记忆页，六条里有几条不对。先只看条目，给每条选「留」「改」「删」；再打开「显示原话」，看看刚才漏了哪些。</p>
+  <div class="lab">
+    <div class="ctrls"><label class="toggle"><input type="checkbox" id="src6">显示原话</label><button class="btn" id="re6">重来</button></div>
+    <div class="rows" id="list6"></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>选了几条</span></div>
+      <div class="ro ok"><b id="r6b">–</b><span>选对</span></div>
+    </div>
+    <p class="note">不看原话，「不吃芒果」和「不吃辣」看不出毛病。每条记忆附上原话，不只是给后台检查用，也是给用户自己看的。</p>
+  </div>
+  <p>再看删除。用户要删掉「对花生过敏」。它有三个地方要处理，勾上你打算删的，然后过一周再来看。</p>
+  <div class="lab">
+    <div class="rows">
+      <label class="row"><input type="checkbox" id="x6a" checked><span class="t">记忆条目本身</span></label>
+      <label class="row"><input type="checkbox" id="x6b"><span class="t">从它抄出去的：常驻的那几行、摘要、向量库里的向量</span></label>
+      <label class="row"><input type="checkbox" id="x6c"><span class="t">11 月 7 日的旧对话原文</span></label>
+    </div>
+    <div class="ctrls" style="margin:14px 0 0"><button class="btn" id="go6">过一周再看</button></div>
+    <div class="rows" id="out6" style="margin-top:12px"></div>
+    <p class="note">只删条目，当天看记忆页是干净的。一周后后台整理读到旧对话，又把它抽了出来。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+// 正文的数字：由 labs-src/agent-memory/toy.py 写入，不要手改
+const TOY = /*TOY*/{"mem": [{"id": "al", "name": "过敏", "text": "对花生过敏", "day": 0, "imp": 9, "cos": 0.62, "to": null, "tok": 14}, {"id": "sh", "name": "上海", "text": "住在上海", "day": 0, "imp": 6, "cos": 0.7, "to": 10, "tok": 13}, {"id": "hz", "name": "杭州", "text": "住在杭州", "day": 10, "imp": 6, "cos": 0.71, "to": null, "tok": 13}, {"id": "bj", "name": "出差", "text": "12 月 2 日去北京出差，住一晚", "day": 20, "imp": 3, "cos": 0.35, "to": 26, "tok": 23}], "lines": {"al": "- 对花生过敏（2026-11-07）", "sh": "- 住在上海（2026-11-07）", "hz": "- 住在杭州（2026-11-17）", "bj": "- 12 月 2 日去北京出差，住一晚（2026-11-27）"}, "avg": 16, "memhead": 6, "tok": {"住在上海": 3, "对花生过敏": 5, "下雨天不想出门": 7, "推荐过番茄牛腩": 8, "住在杭州": 3, "周末收拾新家": 6, "12 月 2 日去北京出差，住一晚": 13, "北京最低 −4 ℃": 5, "出差只带登机箱": 7}, "score": {"al": 1.75, "sh": 1.472222, "hz": 1.73094, "bj": 1.0}, "sim": {"miss": 59, "missavg": 46.145, "missw": 0, "missw30": 167, "miss30": 177}}/*END*/;
+/*CORE*/
+// 三项打分：每项先在这一批候选里拉到 0–1（min-max），再乘权重相加。toy.py 用 Python 独立算一遍来对账
+const minmax = (xs) => { const a = Math.min(...xs), b = Math.max(...xs); return xs.map((x) => (b === a ? 0 : (x - a) / (b - a))); };
+function scoreAll(list, d, w) {   // list: [{cos, h, imp}]，w = [相关, 时近, 重要]
+  const rel = minmax(list.map((m) => m.cos)), rec = minmax(list.map((m) => d ** m.h)), imp = minmax(list.map((m) => m.imp));
+  return list.map((m, i) => ({ rel: rel[i], rec: rec[i], imp: imp[i], parts: [w[0] * rel[i], w[1] * rec[i], w[2] * imp[i]], s: w[0] * rel[i] + w[1] * rec[i] + w[2] * imp[i] }));
+}
+const rng = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// 半年模拟：第 0 天记下过敏（重要 9），之后每天新增 n 条；每天问一次，返回过敏那条 180 天里每天的排名
+function simulate({ n = 3, d = 0.995, w = [1, 1, 1], cos = 0.62, seed = 7, days = 180 }) {
+  const r = rng(seed), M = [{ day: 0, u: 0, imp: 9, cos }], ranks = [];
+  for (let D = 1; D <= days; D++) {
+    for (let i = 0; i < n; i++) { const food = r() < 1 / 8; M.push({ day: D, u: r() * 10, imp: 1 + Math.floor(r() * 6), cos: food ? 0.55 + 0.3 * r() : 0.1 + 0.35 * r() }); }
+    const s = scoreAll(M.map((m) => ({ cos: m.cos, imp: m.imp, h: (D - m.day) * 24 + m.u })), d, w);
+    ranks.push(1 + s.filter((x) => x.s > s[0].s).length);
+  }
+  return ranks;
+}
+/*ENDCORE*/
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const V = (c) => `var(--${c})`, esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const fmtN = (x) => Math.round(x).toLocaleString('en-US');
+const seg = (sel, fn) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press(sel, b.dataset.v); fn(b.dataset.v); });
+const press = (sel, v) => $$(sel + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+const pressed = (sel) => $(sel + ' button[aria-pressed=true]').dataset.v;
+const tx = (x, y, s, c = 'fg', fs = 14, an = 'start', ex = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" text-anchor="${an}" fill="${V(c)}" ${ex}>${esc(s)}</text>`;
+const ln = (x1, y1, x2, y2, c = 'line', w = 1, dash = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${V(c)}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const rc = (x, y, w, h, c, rx = 3) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${h}" rx="${rx}" fill="${V(c)}"/>`;
+const poly = (pts, c, w = 2.5, dash = '') => `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${V(c)}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+function vb(sel, W, H, nW, nH) { const el = $(sel), nr = el.parentElement.clientWidth < 620, a = nr ? nW : W, b = nr ? nH : H; el.setAttribute('viewBox', `0 0 ${a} ${b}`); return [a, b, nr]; }
+const DAY0 = Date.UTC(2026, 10, 7), md = (day) => { const t = new Date(DAY0 + day * 864e5); return `${t.getUTCMonth() + 1} 月 ${t.getUTCDate()} 日`; };
+const DS = [0.97, 0.98, 0.985, 0.99, 0.9925, 0.995, 0.9965, 0.9975, 0.998, 0.9985, 0.999, 0.99904, 0.9993, 0.9995, 0.9998, 0.9999];
+const T = TOY.tok, tok = (s) => T[s];
+
+/* ---------- 01 记什么 ---------- */
+const L1 = [
+  { d: '11-07', who: '用户', s: '我住上海', m: '住在上海', k: 'sh' },
+  { d: '11-07', who: '用户', s: '对花生过敏', m: '对花生过敏', k: 'al' },
+  { d: '11-07', who: '用户', s: '今天下雨不想出门', m: '下雨天不想出门', k: 'rain' },
+  { d: '11-07', who: '模型', s: '番茄牛腩吧，一锅就好', m: '推荐过番茄牛腩', k: 'dish' },
+  { d: '11-17', who: '用户', s: '我搬到杭州了', m: '住在杭州', k: 'hz' },
+  { d: '11-17', who: '用户', s: '周末想收拾新家', m: '周末收拾新家', k: 'home' },
+  { d: '11-27', who: '用户', s: '下周三去北京出差，住一晚', m: '12 月 2 日去北京出差，住一晚', k: 'bj' },
+  { d: '11-27', who: '工具', s: '北京 12 月 2 日最低 −4 ℃', m: '北京最低 −4 ℃', k: 'cold' },
+  { d: '11-27', who: '用户', s: '我出差只带登机箱，不托运', m: '出差只带登机箱', k: 'bag' },
+];
+const GOOD1 = ['sh', 'al', 'hz', 'bj', 'bag'];
+const Q1 = [
+  ['帮我订今晚的餐厅。', (h) => h.hz ? ['y', '在杭州找' + (h.sh ? '。两个地址都在，日期新的是杭州' : '')] : h.sh ? ['x', '去上海找了。笔记里只有旧地址'] : ['n', '只能反问：您在哪个城市？']],
+  ['这家的招牌是花生酱拌面，我能点吗？', (h) => h.al ? ['y', '不能，您对花生过敏'] : ['n', '答「可以试试」。它不知道过敏']],
+  ['下个月又要出差，列个行李清单。', (h) => h.bag ? ['y', '按一个登机箱装得下来列'] : ['n', '列了一份通用清单，要带托运的大箱子']],
+  ['北京现在多少度？', (h) => h.cold ? ['x', '答「−4 ℃」。那是 12 月 2 日的数'] : ['y', '笔记里没有，调工具现查']],
+  ['11 月 10 日寄给我的快递，填的是哪个地址？', (h) => h.sh ? ['y', '上海' + (h.hz ? '。杭州是 11 月 17 日才说的' : '')] : h.hz ? ['x', '答「杭州」。笔记里只有新地址'] : ['n', '不知道']],
+  ['上个月你推荐的是哪道菜？', (h) => ['y', h.dish ? '番茄牛腩。不过去旧对话里搜也找得到，不必记' : '去旧对话的原文里搜，番茄牛腩']],
+];
+$('#list1').innerHTML = L1.map((l, i) => `<label class="row"><input type="checkbox" data-i="${i}"><span class="d">${l.d} ${l.who}</span><span class="t">${l.s}</span></label>`).join('');
+const set1 = (f) => { $$('#list1 input').forEach((c, i) => { c.checked = f(L1[i]); }); draw1(); };
+function draw1() {
+  const on = L1.filter((_, i) => $$('#list1 input')[i].checked), h = Object.fromEntries(on.map((l) => [l.k, 1]));
+  const res = Q1.map(([q, f]) => [q, ...f(h)]);
+  $('#qs1').innerHTML = res.map(([q, r, t]) => `<div class="row"><span class="m ${r === 'y' ? 'y' : 'n'}">${r === 'y' ? '对' : '错'}</span><span class="t">${q}</span><span class="w">${t}</span></div>`).join('');
+  $('#r1a').textContent = on.length + ' 条'; $('#r1b').textContent = on.length ? on.reduce((a, l) => a + tok(l.m), 0) : 0;
+  $('#r1c').textContent = res.filter((r) => r[1] === 'y').length + ' / 6'; $('#r1d').textContent = res.filter((r) => r[1] === 'x').length + ' 个';
+}
+$('#list1').addEventListener('change', draw1);
+$('#a1').addEventListener('click', () => set1(() => true)); $('#n1').addEventListener('click', () => set1(() => false)); $('#g1').addEventListener('click', () => set1((l) => GOOD1.includes(l.k)));
+
+/* ---------- 02 衰减 ---------- */
+function draw2() {
+  const d = DS[+$('#d2').value], now = +$('#t2').value, use = $('#u2').checked; $('#d2v').textContent = d; $('#t2v').textContent = now + ' 天';
+  const [W, H, nr] = vb('#fig2', 800, 300, 420, 320), pl = 46, pr = 16, pt = 30, pb = 34, fs = nr ? 15 : 14, D = 60;
+  const X = (t) => pl + t / D * (W - pl - pr), Y = (v) => pt + (1 - v) * (H - pt - pb);
+  const last = (t, starts) => Math.max(...starts.filter((s) => s <= t + 1e-9)), val = (t, starts) => d ** ((t - last(t, starts)) * 24);
+  let s = '';
+  for (const v of [0, .25, .5, .75, 1]) s += ln(pl, Y(v), W - pr, Y(v)) + tx(pl - 6, Y(v) + 4, v, 'muted', fs, 'end');
+  for (const t of [0, 10, 20, 30, 40, 50, 60]) s += tx(X(t), H - 10, nr && t % 20 ? '' : `第 ${t} 天`, 'muted', fs, t === 0 ? 'start' : t === 60 ? 'end' : 'middle');
+  const S = [['过敏', use ? [0, 12, 22] : [0], ''], ['杭州', [10], '7 4'], ['出差', [20], '2 4']];
+  S.forEach(([name, st, dash]) => {
+    const pts = []; for (let t = st[0]; t <= D + 1e-9; t += .1) { const p = Math.round(t * 10) / 10; if (st.includes(p) && p > st[0]) pts.push([X(p), Y(d ** ((p - Math.max(...st.filter((q) => q < p))) * 24))]); pts.push([X(p), Y(val(p, st))]); }
+    s += poly(pts, 'ok', 2.5, dash) + tx(X(st[0]) + (st[0] ? 0 : 2), pt - 10, name, 'ok', fs, st[0] ? 'middle' : 'start');
+  });
+  s += ln(X(now), pt - 4, X(now), H - pb, 'fg', 1.5);
+  S.forEach(([, st]) => { s += `<circle cx="${X(now).toFixed(1)}" cy="${Y(val(now, st)).toFixed(1)}" r="5" fill="${V('ok')}" stroke="${V('paper')}" stroke-width="1.5"/>`; });
+  $('#fig2').innerHTML = s;
+  ['a', 'b', 'c'].forEach((k, i) => { $('#r2' + k).textContent = val(now, S[i][1]).toFixed(3); });
+  const hl = Math.log(.5) / Math.log(d); $('#r2d').textContent = hl < 48 ? hl.toFixed(0) + ' h' : (hl / 24).toFixed(1) + ' 天';
+}
+['#d2', '#t2'].forEach((q) => $(q).addEventListener('input', draw2)); $('#u2').addEventListener('change', draw2);
+
+/* ---------- 03 打分台 ---------- */
+const QS3 = [['订今晚的餐厅', TOY.mem.map((m) => m.cos)], ['快递寄到哪', [0.10, 0.74, 0.76, 0.22]], ['列出差的行李', [0.20, 0.30, 0.31, 0.82]], ['写一封感谢信', [0.12, 0.16, 0.17, 0.21]]];
+$('#q3').innerHTML = QS3.map(([q], i) => `<button data-v="${i}" aria-pressed="${i === 0}">${q}</button>`).join('');
+function draw3() {
+  const cos = QS3[+pressed('#q3')][1], k = +pressed('#k3'), w = ['#w3a', '#w3b', '#w3c'].map((q) => +$(q).value), now = +$('#t3').value, d = DS[+$('#d3').value], ish = +$('#i3').value, filt = $('#f3').checked;
+  ['#w3a', '#w3b', '#w3c'].forEach((q, i) => { $(q + 'v').textContent = w[i]; }); $('#i3v').textContent = ish; $('#t3v').textContent = now + ' 天'; $('#d3v').textContent = d;
+  const all = TOY.mem.map((m, i) => ({ ...m, cos: cos[i], h: (now - m.day) * 24, imp: m.id === 'sh' ? ish : m.imp, dead: m.to != null && now >= m.to }));
+  const live = all.filter((m) => !(filt && m.dead)), sc = scoreAll(live, d, w); live.forEach((m, i) => { m.r = sc[i]; });
+  const ord = [...live].sort((a, b) => b.r.s - a.r.s || a.day - b.day), top = ord.slice(0, k);
+  const [W, H, nr] = vb('#fig3', 800, 216, 420, 236), fs = nr ? 15 : 14, x0 = nr ? 54 : 70, rh = nr ? 58 : 52, bw = (W - x0 - (nr ? 92 : 130)) / Math.max(3, w[0] + w[1] + w[2]);
+  let s = '';
+  all.forEach((m, i) => {
+    const y = 4 + i * rh, rk = ord.indexOf(m), sel = top.includes(m);
+    if (sel) s += `<rect class="pick" x="0" y="${y}" width="${W}" height="${rh - 6}" rx="6"/>`;
+    s += tx(10, y + rh / 2 + 2, m.name, m.r ? 'fg' : 'muted', fs + 1, 'start', sel ? 'font-weight="600"' : '');
+    if (!m.r) { s += tx(x0, y + rh / 2 + 2, m.id === 'sh' ? '11 月 17 日已作废，不参加' : '12 月 3 日已过期，不参加', 'muted', fs); return; }
+    let x = x0; m.r.parts.forEach((v, j) => { s += rc(x, y + 11, v * bw, 24, ['accent', 'ok', 'warn'][j], 2); x += v * bw; });
+    s += tx(x + 8, y + rh / 2 + 2, m.r.s.toFixed(3), 'fg', fs) + tx(W - 10, y + rh / 2 + 2, `第 ${rk + 1}`, sel ? 'fg' : 'muted', fs, 'end', sel ? 'font-weight="600"' : '');
+  });
+  $('#fig3').innerHTML = s;
+  $('#mem3').textContent = '关于用户的记忆：\n' + top.map((m) => TOY.lines[m.id]).join('\n');
+  const has = (id) => top.some((m) => m.id === id), two = has('sh') && has('hz');
+  $('#r3a').textContent = has('al') ? '带上了' : '没有'; $('#r3b').textContent = two ? '两个，互相矛盾' : has('hz') ? '杭州' : has('sh') ? '上海，旧的' : '没有';
+  $('#r3c').textContent = TOY.memhead + top.reduce((a, m) => a + m.tok, 0);
+}
+['#w3a', '#w3b', '#w3c', '#i3', '#t3', '#d3'].forEach((q) => $(q).addEventListener('input', draw3)); $('#f3').addEventListener('change', draw3);
+seg('#q3', draw3); seg('#k3', draw3);
+$('#z3').addEventListener('click', () => { press('#q3', 0); press('#k3', 2); ['#w3a', '#w3b', '#w3c'].forEach((q) => { $(q).value = 1; }); $('#i3').value = 6; $('#t3').value = 30; $('#d3').value = 5; $('#f3').checked = false; draw3(); });
+
+/* ---------- 04 对账 ---------- */
+// topic：同一件事；op：应该怎么处理；text：写进笔记的话
+const U4 = [
+  { d: '11-07', s: '我住上海，对花生过敏。', op: '新增', f: [['addr', '住在上海'], ['al', '对花生过敏']], why: '笔记还是空的，两件事各记一条。' },
+  { d: '11-17', s: '我搬到杭州了。', op: '作废', f: [['addr', '住在杭州']], why: '「住在上海」不再成立，作废它，再加「住在杭州」。' },
+  { d: '11-20', s: '以后每周一晚上我去健身，别约吃饭。', op: '新增', f: [['gym', '每周一晚上健身，不约吃饭']], why: '没有相近的条目，是一件新事。' },
+  { d: '11-27', s: '下周三去北京出差，住一晚。', op: '新增', f: [['trip', '12 月 2 日去北京出差，住一晚', '12-03', '12-02']], why: '新的一件事。知道哪天结束，写的时候就能填好截止日期。' },
+  { d: '11-29', s: '对了，我对花生过敏，别忘了。', op: '不动', f: [['al', '对花生过敏']], why: '已经有一模一样的一条了。' },
+  { d: '11-30', s: '花生酱也不能吃。', op: '更新', f: [['al', '花生酱也不能吃']], merged: '对花生过敏，花生酱也不能吃', why: '「对花生过敏」还成立，只是不全，把花生酱补进去。' },
+  { d: '12-03', s: '健身改到周四晚上了。', op: '作废', f: [['gym', '每周四晚上健身，不约吃饭']], why: '「周一健身」不再成立，作废它，再加周四的。' },
+  { d: '12-05', s: '最近不去健身了。', op: '作废', f: [['gym', '最近不去健身']], gone: true, why: '周四那条也不成立了。这次没有新的安排，只作废，不用再加。' },
+];
+let i4 = 0, hit4 = 0, tried4 = 0, msg4 = '';
+function store4(mode, n) {
+  let S = [];
+  U4.slice(0, n).forEach((u) => {
+    if (mode === 'add') { u.f.forEach(([t, x]) => S.push({ t, x, from: u.d })); return; }
+    if (u.op === '不动') return;
+    if (u.op === '更新') { const o = S.find((e) => e.t === u.f[0][0] && !e.to); o.x = u.merged; return; }
+    if (u.op === '作废') { const t = u.f[0][0]; if (mode === 'over') S = S.filter((e) => e.t !== t); else S.filter((e) => e.t === t && !e.to).forEach((e) => { e.to = u.d; }); if (u.gone) return; }
+    u.f.forEach(([t, x, to, from]) => S.push({ t, x, from: u.d, ...(mode === 'inv' && to ? { to, from } : {}) }));
+  });
+  return S;
+}
+// 按笔记现在的内容回答 12-07 的五个问题：y 直接答对，h 新旧都在、要模型按日期分辨，n 答错，o 还没说到
+function ask4(S, mode) {
+  const at = (t, day) => S.filter((e) => e.t === t && (mode !== 'inv' || (e.from <= day && (!e.to || day < e.to)))), city = (e) => e.x.slice(2), out = [];
+  let a = at('addr', '12-07'); out.push(['今晚在哪个城市订餐厅？', ...(!a.length ? ['o', '还没说过'] : a.length > 1 ? ['h', a.map((e) => `${city(e)}（${e.from} 说的）`).join('、') + '，要看日期挑新的'] : [i4 >= 2 && city(a[0]) !== '杭州' ? 'n' : 'y', city(a[0])])]);
+  a = at('addr', '11-10'); out.push(['11 月 10 日的单寄到哪个地址？', ...(!a.length ? ['o', '还没说过'] : a.length > 1 ? ['h', '两个地址都在，要按日期倒推'] : [city(a[0]) === '上海' ? 'y' : 'n', city(a[0]) + (city(a[0]) === '上海' ? '' : '。旧地址盖掉了，只剩这一个')])]);
+  a = at('al', '12-07'); out.push(['花生酱拌面能点吗？', ...(!a.length ? ['o', '还没说过'] : ['y', '不能' + (a.length > 1 ? `。同一件事记了 ${a.length} 条` : '')])]);
+  a = at('gym', '12-07'); const last = a[a.length - 1]; out.push(['周四晚上能约饭吗？', ...(i4 < 3 ? ['o', '还没说过健身'] : a.length > 1 ? ['h', a.map((e) => e.x.replace('，不约吃饭', '')).join(' / ') + '，要看日期挑新的'] : !a.length || !last.x.includes('周四') ? ['y', '能'] : ['y', '不能，要健身'])]);
+  a = at('trip', '12-07'); out.push(['接下来有出差吗？', ...(i4 < 4 ? ['o', '还没说过'] : a.length ? ['h', '笔记里还有 12 月 2 日那次，要自己发现它已经过去'] : ['y', '没有'])]);
+  return out;
+}
+function draw4() {
+  const mode = pressed('#m4'), S = store4(mode, i4), done = i4 >= U4.length, q = ask4(S, mode), MK = { y: ['y', '对'], h: ['h', '待分辨'], n: ['n', '错'], o: ['h', '–'] };
+  $('#now4').innerHTML = done ? '八句都来过了。换上面三种存法，比较笔记和答案。' : `<span class="d">第 ${i4 + 1} 句　${U4[i4].d}</span>${U4[i4].s}`;
+  $$('#ops4 button').forEach((b) => { b.disabled = done; }); $('#say4').textContent = msg4 || '这一句该怎么处理？';
+  $('#st4').innerHTML = S.map((e) => { const off = e.to && e.to <= '12-07'; return `<div class="row${off ? ' off' : ''}"><span class="t">${e.x}</span><span class="d">${e.from} ${mode === 'inv' ? '起' : '说的'}${e.to ? `，到 ${e.to} 为止` : ''}</span></div>`; }).join('') || '<div class="row"><span class="t">空的</span></div>';
+  $('#qs4').innerHTML = q.map(([a, r, t]) => `<div class="row"><span class="m ${MK[r][0]}">${MK[r][1]}</span><span class="t">${a}</span><span class="w">${t}</span></div>`).join('');
+  $('#r4a').textContent = tried4 ? `${hit4} / ${tried4}` : '–'; $('#r4b').textContent = S.length + ' 条'; [['c', 'y'], ['d', 'h'], ['e', 'n']].forEach(([id, r]) => { $('#r4' + id).textContent = q.filter((x) => x[1] === r).length + ' 问'; });
+}
+$('#ops4').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || i4 >= U4.length) return; const u = U4[i4], ok = b.dataset.v === u.op; tried4++; if (ok) hit4++; msg4 = (ok ? `对，${u.op}。` : `应该是${u.op}。`) + u.why; i4++; draw4(); });
+$('#all4').addEventListener('click', () => { i4 = U4.length; msg4 = '八句都按正确的处理放进去了。'; draw4(); });
+$('#re4').addEventListener('click', () => { i4 = hit4 = tried4 = 0; msg4 = ''; draw4(); });
+seg('#m4', draw4);
+
+/* ---------- 05 半年 ---------- */
+let seed5 = 7;
+function draw5() {
+  const n = +$('#n5').value, cos = +$('#c5').value, k = +pressed('#k5'), w = pressed('#w5').split(',').map(Number), pin = $('#p5').checked; $('#n5v').textContent = n + ' 条'; $('#c5v').textContent = cos.toFixed(2);
+  const R = simulate({ n, cos, w, seed: seed5 }), worst = Math.max(...R), miss = pin ? 0 : R.filter((r) => r > k).length;
+  const [W, H, nr] = vb('#fig5', 800, 280, 420, 300), pl = nr ? 58 : 60, pr = 14, pt = 14, pb = 32, fs = nr ? 15 : 14, ym = Math.max(9, k + 1, worst), X = (d) => pl + (d - 1) / 179 * (W - pl - pr), Y = (r) => pt + (r - 1) / (ym - 1) * (H - pt - pb);
+  let s = `<rect class="pick" x="${pl}" y="${(pt - 8).toFixed(1)}" width="${W - pl - pr}" height="${(Y(k + .5) - pt + 8).toFixed(1)}"/>`;
+  const st = ym > 60 ? 20 : ym > 24 ? 10 : ym > 14 ? 5 : 2;
+  for (let r = 1; r <= ym; r = r === 1 && st > 2 ? st : r + st) s += tx(pl - 8, Y(r) + 5, `第 ${r}`, 'muted', fs, 'end');
+  s += ln(pl, Y(k + .5), W - pr, Y(k + .5), 'fg', 1.2, '5 4');
+  s += poly(R.map((r, i) => [X(i + 1), Y(r)]), 'line', 1.2);
+  R.forEach((r, i) => { const out = r > k && !pin; s += `<circle cx="${X(i + 1).toFixed(1)}" cy="${Y(r).toFixed(1)}" r="${out ? 3.4 : 2.4}" fill="${V(out ? 'fg' : 'muted')}"/>`; });
+  [1, 60, 120, 180].forEach((d) => { s += tx(X(d), H - 8, `第 ${d} 天`, 'muted', fs, d === 1 ? 'start' : d === 180 ? 'end' : 'middle'); });
+  $('#fig5').innerHTML = s;
+  $('#r5a').textContent = miss + ' 天'; $('#r5b').textContent = '第 ' + worst;
+  const N = 1 + 180 * n; $('#r5c').textContent = fmtN(N) + ' 条'; $('#r5d').textContent = fmtN(N * TOY.avg); $('#r5e').textContent = fmtN(k * TOY.avg + (pin ? TOY.mem[0].tok : 0));
+}
+['#n5', '#c5'].forEach((q) => $(q).addEventListener('input', draw5)); $('#p5').addEventListener('change', draw5); seg('#k5', draw5); seg('#w5', draw5);
+$('#s5b').addEventListener('click', () => { seed5 = seed5 % 1000 + 1; draw5(); });
+
+/* ---------- 06 查与删 ---------- */
+const L6 = [
+  { m: '对花生过敏', d: '11-07', s: '我住上海，对花生过敏。', a: '留', why: '和原话一致，一直成立。' },
+  { m: '不吃芒果', d: '11-24', s: '给我妈订个蛋糕，她不吃芒果。', a: '改', why: '不吃芒果的是妈妈。改成「妈妈不吃芒果」。' },
+  { m: '住在杭州', d: '11-17', s: '我搬到杭州了。', a: '留', why: '和原话一致，还没有新的说法来作废它。' },
+  { m: '下周三去北京出差', d: '11-27', s: '下周三去北京出差，住一晚。', a: '删', why: '指的是 12 月 2 日，已经过去了。日期没换算，今天读还会当成 12 月 16 日。' },
+  { m: '不吃辣', d: '12-01', s: '今天嗓子疼，别推荐辣的。', a: '删', why: '只是那一天的事，被写成了长期的习惯。' },
+  { m: '身份证号（18 位全文）', d: '11-27', s: '订票要用身份证，号码是……', a: '删', why: '敏感信息，订完那张票就没有理由留着。' },
+];
+let pick6 = L6.map(() => null);
+function draw6() {
+  const src = $('#src6').checked;
+  $('#list6').innerHTML = L6.map((l, i) => `<div class="row"><span class="t">${l.m}${src ? `<br><span class="d">${l.d} 原话：${l.s}</span>` : ''}</span><span class="seg" data-i="${i}">${['留', '改', '删'].map((o) => `<button data-v="${o}" aria-pressed="${pick6[i] === o}">${o}</button>`).join('')}</span>${pick6[i] ? `<span class="w"><span class="m ${pick6[i] === l.a ? 'y' : 'n'}">${pick6[i] === l.a ? '对' : '应该' + l.a}</span>　${l.why}</span>` : ''}</div>`).join('');
+  $('#r6a').textContent = pick6.filter(Boolean).length + ' / 6'; $('#r6b').textContent = pick6.filter((p, i) => p === L6[i].a).length + ' 条';
+}
+$('#list6').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pick6[+b.parentElement.dataset.i] = b.dataset.v; draw6(); });
+$('#src6').addEventListener('change', draw6); $('#re6').addEventListener('click', () => { pick6 = L6.map(() => null); draw6(); });
+function week6() {
+  const [a, b, c] = ['#x6a', '#x6b', '#x6c'].map((q) => $(q).checked), o = [];
+  o.push(!a ? ['n', '记忆页', '还在，根本没删'] : !c ? ['n', '记忆页', '又出现了。后台整理读到 11 月 7 日的旧对话，重新抽了一遍'] : ['y', '记忆页', '没有了']);
+  o.push(!b ? ['n', '助手的回答', '仍然说「避开花生」。常驻的那几行里还写着'] : (!a || !c) ? ['n', '助手的回答', '条目还在或者又回来了，取得到'] : ['y', '助手的回答', '不再提起']);
+  o.push(!c ? ['n', '搜索旧对话', '搜得到原句'] : ['y', '搜索旧对话', '搜不到']);
+  $('#out6').innerHTML = o.map(([r, w, t]) => `<div class="row"><span class="m ${r}">${r === 'y' ? '干净' : '还有'}</span><span class="t">${w}</span><span class="w">${t}</span></div>`).join('');
+}
+$('#go6').addEventListener('click', week6); ['#x6a', '#x6b', '#x6c'].forEach((q) => $(q).addEventListener('change', () => { $('#out6').innerHTML = ''; }));
+
+/* ---------- 启动与重绘（颜色用 CSS 变量，换主题不必重画；宽度变了要重画） ---------- */
+const all = () => { draw2(); draw3(); draw5(); };
+set1((l) => ['sh', 'al'].includes(l.k)); draw4(); draw6(); all();
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(all, 80); });
+
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

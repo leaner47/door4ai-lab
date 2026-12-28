@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>拆开模型看：叠加与稀疏自编码器</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num,th.num{text-align:right}
+.tw{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;align-items:start}
+.drag{user-select:none;-webkit-user-select:none}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">特征 · 叠加 · 多义神经元 · 稀疏自编码器 · 操控</div>
+  <h1>拆开模型看：一个神经元管好几件事</h1>
+  <p class="lede">三件事怎么塞进两个数，又怎么从一堆点里把它们重新找出来。六个实验，训练都在页面里真跑，每次拖动都会重算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>三个特征塞进两个数</h2>
+  <p>「小米」可能是手机、粮食或汽车。这三个意思各有一个强度，在 0 到 1 之间。向量只有两个数，所以每个意思分到一支长度为 1 的箭头 \(u\)，三支两两隔 120°。</p>
+  <p>存：每支箭头乘上自己的强度，首尾相接加起来，终点就是存下来的 \(h\)。读：拿每支箭头和 \(h\) 做点积，再把负数归零（ReLU）：</p>
+  <div class="eq">\[ h=\sum_i s_i\,u_i,\qquad \text{读出}_i=\operatorname{ReLU}(u_i\cdot h) \]</div>
+  <p>先点「只有手机」，「存进去」和「读出来」完全一样；再点「手机 + 粮食」，看它们怎样互相扣掉一半。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="s1a" style="color:var(--accent)">手机</label><input id="s1a" type="range" min="0" max="1" step="0.05" value="1"><b id="s1av"></b></div>
+      <div class="ctrl"><label for="s1b" style="color:var(--warn)">粮食</label><input id="s1b" type="range" min="0" max="1" step="0.05" value="1"><b id="s1bv"></b></div>
+      <div class="ctrl"><label for="s1c" style="color:var(--ok)">汽车</label><input id="s1c" type="range" min="0" max="1" step="0.05" value="0"><b id="s1cv"></b></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl" id="pre1"><button class="btn" data-s="1,0,0">只有手机</button><button class="btn" data-s="1,1,0">手机 + 粮食</button><button class="btn" data-s="1,1,1">三个都来</button><button class="btn" data-s="0.5,0.5,0">各一半的小米</button></div>
+      <div class="ctrl"><label>怎么存</label><div class="seg" id="lay1"><button data-v="tri" aria-pressed="true">挤三个（120°）</button><button data-v="two" aria-pressed="false">只存两个</button></div></div>
+      <label class="toggle"><input type="checkbox" id="relu1" checked>读的时候过 ReLU</label>
+    </div>
+    <div class="two"><svg id="f1a" viewBox="0 0 400 340" role="img" aria-label="三支箭头首尾相接，终点是存下来的向量"></svg><svg id="f1b" viewBox="0 0 400 340" role="img" aria-label="每个特征存进去的强度和读出来的强度"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r1h">–</b><span>存下来的两个数</span></div>
+      <div class="ro"><b id="r1n">–</b><span>读错的特征</span></div>
+      <div class="ro warn"><b id="r1e">–</b><span>平方误差</span></div>
+    </div>
+    <p class="note">关掉 ReLU，再点「只有手机」：另外两个读出 −0.5，误差从 0 变成 0.5。换成「只存两个」，手机和粮食随便怎么拖都不会错，但汽车一拖就全丢。再换回「挤三个」，只盯着「存下来的两个数」里的第一个：拖哪个滑块它都会变，这一个数同时管着三件事，就是多义神经元。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>多少见，才值得挤</h2>
+  <p>「只存两个」每次汽车一来就错，「挤三个」要两个特征碰在一起才错。哪种平均错得少，取决于特征多久出现一次。</p>
+  <p>设每个特征出现的概率都是 \(p\)，互不影响，出现时强度是 1。文章里推出的平均误差是：</p>
+  <div class="eq">\[ \begin{aligned}\text{只存两个}&=p\\ \text{挤三个}&=1.5p^2+1.5p^3\end{aligned} \]</div>
+  <p>拖动 \(p\)。两条线是公式，两个圆点是页面当场抽 100,000 次、逐次存进去再读出来算的平均误差。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p2">出现的概率 \(p\)</label><input id="p2" type="range" min="0.01" max="0.6" step="0.01" value="0.05"><b id="p2v"></b></div>
+      <label class="toggle"><input type="checkbox" id="relu2" checked>读的时候过 ReLU</label>
+      <button class="btn" id="again2">再抽一次</button>
+    </div>
+    <svg id="f2" viewBox="0 0 760 376" role="img" aria-label="两种存法的平均误差随出现概率的变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>只存两个，公式</span></div>
+      <div class="ro"><b id="r2b">–</b><span>挤三个，公式</span></div>
+      <div class="ro"><b id="r2c">–</b><span>挤三个，抽 100,000 次的平均</span></div>
+      <div class="ro ok"><b id="r2d">–</b><span>哪种更好</span></div>
+    </div>
+    <p class="note">两条线在 \(p\approx0.457\) 相交，往左挤三个更好，越靠左优势越大。关掉 ReLU：挤三个的线整条跑到上面，\(p\) 再小也翻不了身。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>让它自己学，看它会不会挤</h2>
+  <p>这次不替它摆箭头。箭头一开始又短又乱，每一步随机抽 256 组强度（每个特征以概率 \(p\) 出现，出现时强度在 0 到 1 之间随机），存进去，用 \(\operatorname{ReLU}(u\cdot h+b)\) 读出来，算误差，再把箭头和偏置 \(b\) 挪一点点，一共 3000 步。</p>
+  <p>第 1 个特征最要紧，误差乘 1；往后每个再乘 0.9。装不下的时候，它会先保前面的。默认是 5 个特征、\(p=0.05\)，结果是一个五边形。把 \(p\) 往左拖到 1，看它一个个放弃。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>几个特征</label><div class="seg" id="n3"><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="true">5</button><button data-v="6" aria-pressed="false">6</button></div></div>
+      <div class="ctrl"><label for="p3">出现的概率 \(p\)</label><input id="p3" type="range" min="0" max="7" step="1" value="6"><b id="p3v"></b></div>
+      <button class="btn" id="go3">从头训练</button><button class="btn" id="seed3">换一个起点</button>
+    </div>
+    <div class="two"><svg id="f3a" viewBox="0 0 400 340" role="img" aria-label="训练中的箭头"></svg><svg id="f3b" viewBox="0 0 400 340" role="img" aria-label="每个特征的箭头有多长"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r3s">–</b><span>训练到第几步</span></div>
+      <div class="ro ok"><b id="r3k">–</b><span>留下几个特征</span></div>
+      <div class="ro"><b id="r3a">–</b><span>相邻两支最近隔几度</span></div>
+    </div>
+    <p class="note">\(p=1\) 时只剩两支，互相垂直；中间一段是两两正反，隔 90°；\(p=0.05\) 时五支隔开约 72°，邻居串过来的干扰是正的，ReLU 抹不掉，所以偏置 \(b\) 都学成了负数，先扣掉一截。选 3 个特征，它多半摆成「一对正反加一支垂直的」，而不是 120°：强度随机时，这两种摆法的误差差不多，前一种略小。选 6 个特征，\(p\) 很小时多半也只分得出五个方向：要么放弃一个，要么有两支几乎叠在一起。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>一个点，两种拆法</h2>
+  <p>现在反过来：只给你一个点 \(h\)，要用几支箭头把它拼出来。左边只许沿坐标轴走（上、下、左、右四支箭头），右边沿三个真方向走。每支箭头用多少记作 \(f\)，得分越低越好：</p>
+  <div class="eq">\[ L=\lVert h-\hat h\rVert^2+\lambda\,(f_1+f_2+\cdots) \]</div>
+  <p>页面对每个点都算出得分最低的拆法。直接在图上拖动那个点。它现在就在橙色射线上，右边只要一格；把它拖到两条射线中间，右边也得用两格，有时还不如沿坐标轴省。训练看的是所有点加起来的总分，而大多数点就在射线上。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="l4">罚的力度 \(\lambda\)</label><input id="l4" type="range" min="0" max="1" step="0.05" value="0.2"><b id="l4v"></b></div>
+      <div class="ctrl" id="pre4"><button class="btn" data-s="0,0.8,0">只有粮食 0.8</button><button class="btn" data-s="0.8,0,0">只有手机 0.8</button><button class="btn" data-s="1,1,0">手机 + 粮食</button></div>
+    </div>
+    <div class="two"><svg id="f4a" class="drag" viewBox="0 0 400 340" role="img" aria-label="沿坐标轴拆"></svg><svg id="f4b" class="drag" viewBox="0 0 400 340" role="img" aria-label="沿三个真方向拆"></svg></div>
+    <div class="tw"><table id="t4"><thead><tr><th>拆法</th><th class="num">亮几格</th><th class="num">共用多少</th><th class="num">误差</th><th class="num">得分</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">默认的两个得分是 0.199 和 0.150，比文章里算的 0.219 和 0.16 低一点：文章要求拼得一点不差，这里允许少亮一点，拿一点误差换更少的用量。把 \(\lambda\) 拖到 0：默认的点两边误差都是 0，只剩「共用多少」不同，1.093 对 0.8。再把 \(\lambda\) 往右拖：在这个点上，亮着的每一格都少亮 \(\lambda/2\)，空心圈（拼出来的点）离实心点越来越远，这就是缩水。再点「只有手机 0.8」：它本来就在坐标轴上，两边一样省。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>训练一个稀疏自编码器</h2>
+  <p>600 个灰点是存下来的向量，每个特征以 0.1 的概率出现，强度随机。网络看不到「手机」「粮食」「汽车」这些标签，只看得到点。它中间有几格，每一格有一支长度为 1 的箭头：</p>
+  <div class="eq">\[ \begin{aligned}f_j&=\operatorname{ReLU}(w_j\cdot h+b_j)\\ \hat h&=\textstyle\sum_j f_j\,d_j\end{aligned} \]</div>
+  <p>箭头 \(d_j\) 从随机方向出发，训练 2300 步，目标就是上一个实验里的得分 \(L\)。彩色粗线是标准答案，网络不知道，只是画给你看。默认设置和文章里的那一次完全相同：4 格，\(\lambda=0.2\)。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>中间几格</label><div class="seg" id="m5"><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button><button data-v="6" aria-pressed="false">6</button><button data-v="8" aria-pressed="false">8</button></div></div>
+      <div class="ctrl"><label for="l5">罚的力度 \(\lambda\)</label><input id="l5" type="range" min="0" max="1" step="0.05" value="0.2"><b id="l5v"></b></div>
+      <button class="btn" id="go5">从头训练</button><button class="btn" id="seed5">换一个起点</button>
+      <label class="toggle"><input type="checkbox" id="ans5" checked>显示标准答案</label>
+    </div>
+    <div class="two"><svg id="f5a" viewBox="0 0 400 360" role="img" aria-label="600 个点和学到的箭头"></svg><svg id="f5b" viewBox="0 0 400 360" role="img" aria-label="误差和平均亮的格数随力度的变化"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r5s">–</b><span>训练到第几步</span></div>
+      <div class="ro warn"><b id="r5e">–</b><span>平均误差</span></div>
+      <div class="ro"><b id="r5l">–</b><span>平均亮几格</span></div>
+      <div class="ro"><b id="r5n">–</b><span>一格都不亮的点</span></div>
+      <div class="ro ok"><b id="r5a">–</b><span>三个真方向，最远的差几度</span></div>
+    </div>
+    <div class="tw"><table id="t5"><thead><tr><th>格</th><th class="num">箭头朝向</th><th>最近的真方向</th><th class="num">差</th><th class="num">对多少点亮</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">把 \(\lambda\) 拖到 0：误差几乎是 0，箭头却歪了，成了两对正反。多换几个起点：常会看到一个特征被拆给两格，两支箭头各偏一边。选 6 格或 8 格：多出来的格子要么去管「两个一起来」的点，要么把一个特征拆碎。右图是同一个起点、不同 \(\lambda\) 各训练一次的结果，误差一路升，亮的格数大体上往下降。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>按住一个特征，下一个词会怎么变</h2>
+  <p>知道了方向，就能动手改：在 \(h\) 上加 \(\alpha\) 份某个特征的方向，\(h'=h+\alpha u\)。\(\alpha\) 是正数就加强，是负数就压低。</p>
+  <p>为了看到结果，假设后面的层只在三个词里选：「充电」看手机，「熬粥」看粮食，「加油」看汽车。每个词的分数是对应方向和 \(h'\) 的点积乘 3，再过 softmax 变成概率。这个 3 和三个候选词是示意的，计算是真的。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>模型读到的句子</label><div class="seg" id="q6"><button data-v="1" aria-pressed="true">在粮油店买了小米</button><button data-v="0" aria-pressed="false">在数码店买了小米</button><button data-v="2" aria-pressed="false">刚提了一辆小米</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>动哪个特征</label><div class="seg" id="d6"><button data-v="0" aria-pressed="true">手机</button><button data-v="1" aria-pressed="false">粮食</button><button data-v="2" aria-pressed="false">汽车</button></div></div>
+      <div class="ctrl"><label for="a6">加几份 \(\alpha\)</label><input id="a6" type="range" min="-3" max="3" step="0.1" value="2"><b id="a6v"></b></div>
+    </div>
+    <div class="two"><svg id="f6a" viewBox="0 0 400 320" role="img" aria-label="原来的向量和改过的向量"></svg><svg id="f6b" viewBox="0 0 400 320" role="img" aria-label="下一个词的概率"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>改过的 \(h'\)</span></div>
+      <div class="ro"><b id="r6b">–</b><span>原来最可能的词</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>现在最可能的词</span></div>
+    </div>
+    <p class="note">慢慢拖 \(\alpha\)，找到「熬粥」和「充电」一样多的那一点：正好是 1。再试试只压不加：动「粮食」，\(\alpha=-1\)，向量回到原点，三个词各占三分之一，什么倾向都没有了；再压到 −2，向量指向粮食的反方向，「充电」和「加油」各占一半。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script src="/labs/superposition-sae/core.js"></script>
+<script>
+/* 贯穿算例的常量由 labs-src/superposition-sae/toy.py 写入，和文章同一组数 */
+const TOY = /*TOY*/{"pack": {"n": 5, "seed": 8}, "data": {"seed": 7, "p": 0.1, "N": 600}, "sae": {"M": 4, "seed": 2060, "lam": 0.2}, "words": [["充电", 0], ["熬粥", 1], ["加油", 2]], "kap": 3, "alpha": 2}/*END*/;
+const C = window.Core, $ = (s) => document.getElementById(s);
+const NAME = ['手机', '粮食', '汽车'], COL = ['accent', 'warn', 'ok'], U = C.U;
+const mn = (s) => String(s).replace(/-/g, '−');
+const fx = (v, d = 2) => { const t = Math.abs(v) < 0.5 * 10 ** -d ? 0 : v; return mn(t.toFixed(d)); };
+const pct = (v) => (v * 100).toFixed(1) + '%';
+const seg = (id, cb) => { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; };
+/* —— 画图小工具：和文章里的图同一套画法，颜色只用 CSS 变量 —— */
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const f = (v) => v.toFixed(1);
+const T = (x, y, s, o = {}) => { let body = ''; if (Array.isArray(s)) { let down = false; for (const [t, k] of s) { if (k === 'sub') { body += `<tspan font-size=".72em" dy="4">${esc(t)}</tspan>`; down = true; continue; } body += `<tspan${k === 'i' ? ' font-style="italic"' : ''}${down ? ' dy="-4"' : ''}>${esc(t)}</tspan>`; down = false; } } else body = esc(s); return `<text x="${f(x)}" y="${f(y)}" font-size="${o.size || 16}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''} style="fill:var(--${o.c || 'fg'})${o.halo ? ';paint-order:stroke;stroke:var(--paper);stroke-width:7;stroke-linejoin:round' : ''}">${body}</text>`; };
+const Ln = (x1, y1, x2, y2, c = 'line', w = 1.5, dash, op) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" style="stroke:var(--${c});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}${op ? ';opacity:' + op : ''}"/>`;
+const Dot = (x, y, r = 6, c = 'fg', op) => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" style="fill:var(--${c})${op ? ';opacity:' + op : ''}"/>`;
+const Ring = (x, y, r = 6, c = 'fg') => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" style="fill:var(--paper);stroke:var(--${c});stroke-width:2"/>`;
+const Bar = (x, y, w, h, c, op) => `<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(w, 1))}" height="${f(h)}" rx="3" style="fill:var(--${c})${op ? ';opacity:' + op : ''}"/>`;
+const Poly = (pts, c, w = 2.5, dash) => `<polyline points="${pts.map((p) => f(p[0]) + ',' + f(p[1])).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const Ar = (x1, y1, x2, y2, c, w = 2.8, dash) => { const L = 11, a = 0.42, g = Math.atan2(y2 - y1, x2 - x1); if (Math.hypot(x2 - x1, y2 - y1) < 4) return Dot(x2, y2, 3, c); return Ln(x1, y1, x2 - L * 0.8 * Math.cos(g), y2 - L * 0.8 * Math.sin(g), c, w, dash) + `<path d="M${f(x2)} ${f(y2)} L${f(x2 - L * Math.cos(g - a))} ${f(y2 - L * Math.sin(g - a))} L${f(x2 - L * Math.cos(g + a))} ${f(y2 - L * Math.sin(g + a))} z" style="fill:var(--${c})"/>`; };
+function plane(ox, oy, u, ext = 1.2, circle = true) { const P = (p) => [ox + p[0] * u, oy - p[1] * u]; P.u = u; P.bg = Ln(ox - ext * u, oy, ox + ext * u, oy) + Ln(ox, oy - ext * u, ox, oy + ext * u) + (circle ? `<circle cx="${ox}" cy="${oy}" r="${u}" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 4"/>` : ''); P.ar = (p, c, w, from = [0, 0], dash) => Ar(...P(from), ...P(p), c, w, dash); P.inv = (x, y) => [(x - ox) / u, (oy - y) / u]; return P; }
+const uLab = (P, i, r = 1.14) => { const [x, y] = P([U[i][0] * r, U[i][1] * r]); return i === 0 ? T(P([1.28, 0])[0], y + 5, NAME[0], { c: COL[0] }) : T(x - 4, y + 6, NAME[i], { c: COL[i], a: 'end' }); };
+
+/* 箭头的编号：方向几乎一样（不到 9°）的合写成「1、7」，免得数字叠在一起。list 里每项是 {i 编号, deg 方向, r 离原点多远, on 是否在用} */
+const Tags = (P, list) => { const g = []; [...list].sort((a, b) => a.deg - b.deg).forEach((q) => { const l = g[g.length - 1]; if (l && q.deg - l[l.length - 1].deg < 9) l.push(q); else g.push([q]); }); if (g.length > 1 && g[0][0].deg + 360 - g[g.length - 1].at(-1).deg < 9) g[0].unshift(...g.pop().map((q) => ({ ...q, deg: q.deg - 360 }))); return g.map((l) => { const R = Math.max(...l.map((q) => q.r)) + (l.length > 1 ? 0.05 : 0), m = l.reduce((a, q) => a + q.deg, 0) / l.length * Math.PI / 180, [px, py] = P([R * Math.cos(m), R * Math.sin(m)]); return T(px, py + 5, l.map((q) => q.i).sort((a, b) => a - b).join('、'), { a: 'middle', w: 600, halo: 1, c: l.some((q) => q.on) ? 'fg' : 'muted' }); }).join(''); };
+
+/* ================= 01 三个特征塞进两个数 ================= */
+const S1 = ['s1a', 's1b', 's1c']; let lay1 = 'tri';
+function draw1() {
+  const s = S1.map((k) => +$(k).value); S1.forEach((k, i) => { $(k + 'v').textContent = s[i].toFixed(2); });
+  const D = lay1 === 'tri' ? U : C.U2, on = $('relu1').checked, h = C.store(s, D);
+  const raw = C.readRaw(h, D), r = on ? raw.map(C.relu) : raw, err = r.reduce((a, v, i) => a + (v - s[i]) ** 2, 0);
+  const P = plane(200, 172, 118, 1.25); let b = P.bg;
+  D.forEach((d, i) => { if (!d[0] && !d[1]) return; b += P.ar(d, COL[i], 1.6); const q = P([d[0] * 1.13, d[1] * 1.13]); b += lay1 === 'tri' ? uLab(P, i) : (i ? T(q[0] + 8, q[1] + 10, NAME[i], { c: COL[i] }) : T(q[0], q[1] - 12, NAME[i], { c: COL[i], a: 'middle' })); });
+  let at = [0, 0]; s.forEach((v, i) => { if (v < 1e-9 || (!D[i][0] && !D[i][1])) return; const to = [at[0] + v * D[i][0], at[1] + v * D[i][1]]; b += P.ar(to, COL[i], 4, at); at = to; });
+  const q = P(h); b += Dot(q[0], q[1], 7) + T(q[0] + 11, q[1] + (h[1] < -0.05 ? 18 : -9), [['h', 'i']], { w: 600, size: 18 });
+  $('f1a').innerHTML = b;
+  b = T(96, 24, '存进去', { c: 'muted', size: 15 }) + T(256, 24, on ? '读出来（过 ReLU）' : '读出来（不过 ReLU）', { c: 'muted', size: 15 });
+  for (let i = 0; i < 3; i++) { const y = 50 + i * 92, c = COL[i]; b += T(78, y + 32, NAME[i], { c, a: 'end', w: 600 }); b += Ln(96, y, 96, y + 48) + (s[i] > 0 ? Bar(96, y + 8, 92 * s[i], 32, c) : '') + T(102 + 92 * s[i], y + 30, fx(s[i]), { c }); const x0 = 280, w = 74 * Math.abs(r[i]); b += Ln(x0, y, x0, y + 48); if (Math.abs(r[i]) > 1e-9) b += Bar(r[i] > 0 ? x0 : x0 - Math.min(w, 74), y + 8, Math.min(w, 80), 32, c, r[i] > 0 ? null : 0.45); b += T(x0 + (r[i] > 0 ? Math.min(w, 80) : 0) + 6, y + 30, fx(r[i]), { c }); }
+  $('f1b').innerHTML = b;
+  $('r1h').textContent = `(${fx(h[0])}, ${fx(h[1])})`; $('r1e').textContent = fx(err, 3);
+  const wrong = NAME.filter((_, i) => Math.abs(r[i] - s[i]) > 1e-6); $('r1n').textContent = wrong.length ? wrong.join('、') : '没有';
+}
+S1.forEach((k) => $(k).addEventListener('input', draw1)); $('relu1').addEventListener('change', draw1); seg('lay1', (v) => { lay1 = v; draw1(); });
+const preset = (id, cb) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cb(b.dataset.s.split(',').map(Number)); });
+preset('pre1', (s) => { S1.forEach((k, i) => { $(k).value = s[i]; }); draw1(); });
+
+/* ================= 02 多少见才值得挤 ================= */
+let seed2 = 1;
+const eTwo = (p) => p, eTri = (p, on) => (on ? 1.5 * p * p + 1.5 * p ** 3 : 1.5 * p + 1.5 * p * p);
+function sample2(p, on) { const r = C.rng(seed2 * 1000 + Math.round(p * 100)), N = 100000, cnt = new Array(8).fill(0); for (let k = 0; k < N; k++) cnt[(r() < p ? 1 : 0) + (r() < p ? 2 : 0) + (r() < p ? 4 : 0)]++; /* 8 种出现组合各抽到几次；每种组合真的存进去再读出来算一次误差 */ const err = (D, m) => { const s = [m & 1, (m >> 1) & 1, m >> 2], h = C.store(s, D); return D.reduce((e, d, i) => { const z = d[0] * h[0] + d[1] * h[1]; return e + ((on ? C.relu(z) : z) - s[i]) ** 2; }, 0); }; const avg = (D) => cnt.reduce((a, c, m) => a + c * err(D, m), 0) / N; return { tri: avg(U), two: avg(C.U2) }; }
+function draw2() {
+  const p = +$('p2').value, on = $('relu2').checked, q = sample2(p, on); $('p2v').textContent = p.toFixed(2);
+  const cw = $('f2').parentElement.clientWidth, nar = cw > 0 && cw < 560, ox = 52, oy = nar ? 242 : 322, W = nar ? 326 : 680, H = nar ? 206 : 286, pm = 0.6, em = on ? 0.9 : 1.5, X = (v) => ox + W * v / pm, Y = (e) => oy - H * Math.min(e, em) / em;
+  $('f2').setAttribute('viewBox', nar ? '0 0 400 296' : '0 0 760 376');
+  let b = Ln(ox, oy, ox + W + 8, oy) + Ln(ox, oy, ox, oy - H - 6);
+  for (let v = 0; v <= 0.601; v += 0.1) b += Ln(X(v), oy, X(v), oy + 5) + T(X(v), oy + 22, v ? v.toFixed(1) : '0', { c: 'muted', size: 14, a: 'middle' });
+  (on ? [0.3, 0.6, 0.9] : [0.5, 1, 1.5]).forEach((e) => { b += Ln(ox - 5, Y(e), ox, Y(e)) + T(ox - 9, Y(e) + 5, e.toFixed(1), { c: 'muted', size: 14, a: 'end' }); });
+  const ps = Array.from({ length: 121 }, (_, i) => pm * i / 120);
+  b += Ln(X(p), oy, X(p), Math.min(Y(q.two), Y(q.tri)), 'muted', 1.5, '4 4') + Poly(ps.map((v) => [X(v), Y(eTwo(v))]), 'muted', 2.4, '7 5') + Poly(ps.map((v) => [X(v), Y(eTri(v, on))]), 'fg', 3);
+  b += Dot(X(p), Y(q.two), 6, 'muted') + Dot(X(p), Y(q.tri), 6, 'fg');
+  b += T(ox + 12, oy - H + 4, '平均误差', { c: 'muted', size: 15, halo: 1 }) + T(X(0.3), oy + 46, [['p', 'i']], { c: 'muted', a: 'middle' });
+  b += on ? T(X(0.24), Y(0.24) - 20, '只存两个', { c: 'muted', a: 'end', halo: 1 }) + T(X(0.36) + 12, Y(eTri(0.36, true)) + 22, '挤三个', { w: 600, halo: 1 }) : T(X(0.42) + 6, Y(0.42) + 26, '只存两个', { c: 'muted', halo: 1 }) + T(X(0.3) - 8, Y(eTri(0.3, false)) - 18, '挤三个', { w: 600, a: 'end', halo: 1 });
+  $('f2').innerHTML = b;
+  const a = eTwo(p), t = eTri(p, on); $('r2a').textContent = a.toFixed(4); $('r2b').textContent = t.toFixed(4); $('r2c').textContent = q.tri.toFixed(4);
+  $('r2d').textContent = t < a ? `挤三个，误差是 1/${(a / t) >= 10 ? Math.round(a / t) : (a / t).toFixed(1)}` : '只存两个';
+}
+$('p2').addEventListener('input', draw2); $('relu2').addEventListener('change', draw2); $('again2').addEventListener('click', () => { seed2++; draw2(); }); addEventListener('resize', () => draw2());
+
+/* ================= 03 让它自己学 ================= */
+const P3 = [1, 0.7, 0.5, 0.3, 0.2, 0.1, 0.05, 0.02]; let n3 = TOY.pack.n, sd3 = TOY.pack.seed, R3 = null, raf3 = 0;
+function draw3() {
+  const S = R3, A = C.packArrows(S), P = plane(200, 170, 108, 1.4); let b = P.bg;
+  A.forEach((a) => { b += P.ar([a.x, a.y], 'fg', 2.8); }); b += Tags(P, A.map((a, i) => ({ i: i + 1, deg: a.deg, r: a.len + 0.16, on: true })).filter((q) => q.r > 0.36));
+  $('f3a').innerHTML = b;
+  b = T(110, 24, '箭头长度', { c: 'muted', size: 15 }) + T(330, 24, [['偏置 ', ''], ['b', 'i']], { c: 'muted', size: 15, a: 'middle' });
+  const hh = Math.min(56, 290 / S.n); A.forEach((a, i) => { const y = 40 + i * hh; const keep = a.len > 0.2; b += T(98, y + hh / 2 + 5, `第 ${i + 1} 个`, { a: 'end', c: keep ? 'fg' : 'muted' }) + Bar(110, y + hh / 2 - 12, 120 * a.len, 24, keep ? 'fg' : 'line') + T(118 + 120 * a.len, y + hh / 2 + 5, keep ? a.len.toFixed(2) : '放弃', { c: keep ? 'fg' : 'muted' }) + T(330, y + hh / 2 + 5, fx(a.b), { a: 'middle', c: 'muted' }); });
+  $('f3b').innerHTML = b;
+  const kept = A.filter((a) => a.len > 0.2).map((a) => a.deg).sort((x, y) => x - y); let gap = 360; kept.forEach((d, i) => { gap = Math.min(gap, i ? d - kept[i - 1] : d + 360 - kept[kept.length - 1]); });
+  $('r3s').textContent = S.step; $('r3k').textContent = `${kept.length} / ${S.n}`; $('r3a').textContent = kept.length > 1 ? gap.toFixed(0) + '°' : '–';
+}
+function run3(anim) { cancelAnimationFrame(raf3); const p = P3[+$('p3').value]; $('p3v').textContent = p; R3 = C.packInit({ n: n3, p, seed: sd3 }); if (!anim) { C.packStep(R3, R3.total); draw3(); return; } const go = () => { C.packStep(R3, R3.step < 300 ? 10 : 40); draw3(); if (R3.step < R3.total) raf3 = requestAnimationFrame(go); }; go(); }
+seg('n3', (v) => { n3 = +v; run3(true); }); $('p3').addEventListener('input', () => run3(true)); $('go3').addEventListener('click', () => run3(true)); $('seed3').addEventListener('click', () => { sd3++; run3(true); });
+
+/* ================= 04 一个点，两种拆法 ================= */
+const AX = [[1, 0], [0, 1], [-1, 0], [0, -1]]; let h4 = C.store([0, 0.8, 0], U); const P4 = plane(200, 172, 122, 1.25);
+function draw4() {
+  const lam = +$('l4').value; $('l4v').textContent = lam.toFixed(2); const res = [C.split(h4, AX, lam), C.split(h4, U, lam)];
+  [['f4a', AX, res[0], '沿坐标轴'], ['f4b', U, res[1], '沿三个真方向']].forEach(([id, D, q, t], k) => {
+    let b = P4.bg + T(12, 24, t, { w: 600 });
+    D.forEach((d, i) => { b += P4.ar(d, k ? COL[i] : 'muted', 1.5); }); if (k) [0, 1, 2].forEach((i) => { b += uLab(P4, i); });
+    let at = [0, 0]; const ord = q.f.map((v, i) => i).filter((i) => q.f[i] > 1e-9).sort((x, y) => Math.abs(D[y][0]) - Math.abs(D[x][0]));
+    ord.forEach((i) => { const to = [at[0] + q.f[i] * D[i][0], at[1] + q.f[i] * D[i][1]]; b += P4.ar(to, k ? COL[i] : 'fg', 4.2, at); at = to; });
+    const g = P4(q.g), p = P4(h4); b += Ln(...p, ...g, 'muted', 1.6, '3 3') + Ring(g[0], g[1], 6) + Dot(p[0], p[1], 6.5) + (h4[0] > 0.7 && Math.abs(h4[1]) < 0.3 ? T(p[0], p[1] + (h4[1] < 0 ? 26 : -14), [['h', 'i']], { w: 600, size: 18, a: 'middle' }) : T(p[0] + 12, p[1] - 8, [['h', 'i']], { w: 600, size: 18 }));
+    b += `<circle class="hit" cx="${f(p[0])}" cy="${f(p[1])}" r="22" style="fill:transparent;touch-action:none;cursor:grab"/>`;
+    $(id).innerHTML = b;
+  });
+  $('t4').tBodies[0].innerHTML = res.map((q, k) => `<tr><td>${k ? '沿三个真方向' : '沿坐标轴'}</td><td class="num">${q.lit}</td><td class="num">${q.sum.toFixed(3)}</td><td class="num">${q.err.toFixed(3)}</td><td class="num"><b>${q.L.toFixed(3)}</b></td></tr>`).join('');
+}
+['f4a', 'f4b'].forEach((id) => { const el = $(id); let on = false; const mv = (e) => { const r = el.getBoundingClientRect(), p = P4.inv((e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * 340), l = Math.hypot(...p), m = 1.2; h4 = l > m ? [p[0] / l * m, p[1] / l * m] : p; draw4(); };
+  el.addEventListener('pointerdown', (e) => { if (!e.target.classList.contains('hit') && e.pointerType !== 'mouse') return; on = true; el.setPointerCapture(e.pointerId); mv(e); e.preventDefault(); }); el.addEventListener('pointermove', (e) => { if (on) mv(e); }); ['pointerup', 'pointercancel'].forEach((k) => el.addEventListener(k, () => { on = false; })); });
+$('l4').addEventListener('input', draw4); preset('pre4', (s) => { h4 = C.store(s, U); draw4(); });
+
+/* ================= 05 训练一个稀疏自编码器 ================= */
+const DATA = C.makePoints(TOY.data.seed, TOY.data.p, TOY.data.N), SEEDS = [TOY.sae.seed, 1, 7, 3, 67, 5, 12, 20]; let M5 = TOY.sae.M, sd5 = 0, R5 = null, raf5 = 0, sweep = {}, tok = 0;
+const lam5 = () => +$('l5').value;
+const pts5 = (() => { const P = plane(200, 180, 128, 1.25); return { P, s: DATA.map((q) => { const [x, y] = P(q.h); return Dot(x, y, 2, 'muted', 0.55); }).join('') }; })();
+function draw5() {
+  const S = R5, E = C.saeEval(S, DATA), P = pts5.P; let b = P.bg + pts5.s;
+  if ($('ans5').checked) U.forEach((u, i) => { b += Ln(...P([0, 0]), ...P([u[0] * 1.08, u[1] * 1.08]), COL[i], 6, null, 0.4); });
+  E.cells.forEach((c, j) => { b += P.ar(c.d, E.frac[j] > 0 ? 'fg' : 'line', 2.8); }); b += Tags(P, E.cells.map((c, j) => ({ i: j + 1, deg: c.deg, r: 1.21, on: E.frac[j] > 0 })));
+  $('f5a').innerHTML = b;
+  $('r5s').textContent = S.step; $('r5e').textContent = E.err < 5e-5 ? '< 0.0001' : E.err.toFixed(4); $('r5l').textContent = E.lit.toFixed(2); $('r5n').textContent = pct(E.none); const far = Math.max(...E.near.map((n) => n.deg)); $('r5a').textContent = far < 360 ? far.toFixed(1) + '°' : '没有亮的格';
+  $('t5').tBodies[0].innerHTML = E.cells.map((c, j) => { const a = U.map((u) => C.angle(u, c.d)), k = a.indexOf(Math.min(...a)); return `<tr><td>${j + 1}</td><td class="num">${mn(c.deg.toFixed(0))}°</td><td style="color:var(--${a[k] > 30 ? 'muted' : COL[k]})">${a[k] > 30 ? '哪个都不是' : NAME[k]}</td><td class="num">${a[k].toFixed(1)}°</td><td class="num">${pct(E.frac[j])}</td></tr>`; }).join('');
+  drawSweep();
+}
+const LAMS = Array.from({ length: 11 }, (_, i) => i / 10);
+function drawSweep() {
+  const key = M5 + '/' + sd5, got = sweep[key] || [], ox = 52, oy = 300, W = 300, H = 230, X = (l) => ox + W * l, Y1 = (e) => oy - H * Math.min(e, 0.2) / 0.2, Y2 = (n) => oy - H * Math.min(n, 3) / 3; let b = Ln(ox, oy, ox + W, oy) + Ln(ox, oy, ox, oy - H) + Ln(ox + W, oy, ox + W, oy - H);
+  [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((l) => { b += T(X(l), oy + 20, l, { c: 'muted', size: 14, a: 'middle' }); }); [0, 0.1, 0.2].forEach((e) => { b += T(ox - 7, Y1(e) + 5, e, { c: 'warn', size: 14, a: 'end' }); }); [0, 1, 2, 3].forEach((n) => { b += T(ox + W + 8, Y2(n) + 5, n, { size: 14 }); });
+  b += T(ox - 40, 36, '平均误差', { c: 'warn', size: 15 }) + T(ox + W + 36, 36, '平均亮几格', { size: 15, a: 'end' }) + T(X(0.5), oy + 44, [['λ', 'i']], { c: 'muted', a: 'middle' }) + Ln(X(lam5()), oy, X(lam5()), oy - H, 'muted', 1.5, '4 4');
+  if (got.length > 1) b += Poly(got.map((g) => [X(g[0]), Y1(g[1])]), 'warn', 2.6) + Poly(got.map((g) => [X(g[0]), Y2(g[2])]), 'fg', 2.6); got.forEach((g) => { b += Dot(X(g[0]), Y1(g[1]), 3.5, 'warn') + Dot(X(g[0]), Y2(g[2]), 3.5); });
+  $('f5b').innerHTML = b;
+}
+function runSweep() { const key = M5 + '/' + sd5, my = ++tok, M = M5, seed = SEEDS[sd5]; if (sweep[key] && sweep[key].length === LAMS.length) { drawSweep(); return; } sweep[key] = []; const go = () => { if (my !== tok) return; const l = LAMS[sweep[key].length], E = C.saeEval(C.saeTrain(M, seed, l, DATA), DATA); sweep[key].push([l, E.err, E.lit]); drawSweep(); if (sweep[key].length < LAMS.length) setTimeout(go, 0); }; setTimeout(go, 30); }
+function run5(anim) { cancelAnimationFrame(raf5); $('l5v').textContent = lam5().toFixed(2); R5 = C.saeInit(M5, SEEDS[sd5], lam5()); if (!anim) { C.saeStep(R5, DATA, R5.total); draw5(); return; } const go = () => { C.saeStep(R5, DATA, R5.step < 100 ? 2 : R5.step < 400 ? 10 : 50); draw5(); if (R5.step < R5.total) raf5 = requestAnimationFrame(go); }; go(); }
+seg('m5', (v) => { M5 = +v; run5(true); runSweep(); }); $('l5').addEventListener('input', () => run5(false)); $('go5').addEventListener('click', () => run5(true)); $('seed5').addEventListener('click', () => { sd5 = (sd5 + 1) % SEEDS.length; run5(true); runSweep(); }); $('ans5').addEventListener('change', draw5);
+
+/* ================= 06 按住一个特征 ================= */
+let q6 = 1, d6 = 0; const WORDS = TOY.words;
+function draw6() {
+  const a = +$('a6').value; $('a6v').textContent = fx(a, 1); const h = U[q6], g = [h[0] + a * U[d6][0], h[1] + a * U[d6][1]], pr = (v) => C.softmax(WORDS.map(([, i]) => TOY.kap * (v[0] * U[i][0] + v[1] * U[i][1]))), p0 = pr(h), p1 = pr(g);
+  const P = plane(200, 160, 42, 3.4, true); let b = P.bg; U.forEach((u, i) => { b += P.ar(u, COL[i], 1.5); });
+  b += P.ar(h, COL[q6], 4); if (Math.abs(a) > 0.049) b += P.ar(g, COL[d6], 2.6, h, '6 4'); b += P.ar(g, 'fg', 3.4); const q = P(g), k = P(h);
+  const dx = g[0] >= 0 ? 10 : -10; b += T(q[0] + dx, q[1] + (g[1] >= 0 ? -8 : 18), [['h′', 'i']], { w: 600, size: 18, a: g[0] >= 0 ? 'start' : 'end' }); if (Math.hypot(q[0] - k[0], q[1] - k[1]) > 40) b += T(k[0] + (h[0] > 0 ? 6 : -8), k[1] + (h[1] < -0.1 ? 20 : -9), [['h', 'i']], { c: COL[q6], w: 600, size: 18, a: h[0] > 0 ? 'start' : 'end' });
+  $('f6a').innerHTML = b;
+  b = T(92, 26, '原来', { c: 'muted', size: 15 }) + T(248, 26, '改过之后', { c: 'muted', size: 15 }); WORDS.forEach(([w, i], j) => { const y = 46 + j * 88; b += T(78, y + 32, w, { c: COL[i], a: 'end', w: 600 }); [[92, p0[j]], [248, p1[j]]].forEach(([x, p]) => { b += Ln(x, y, x, y + 48) + Bar(x, y + 8, 84 * p, 32, COL[i]) + T(x + 84 * p + 6, y + 30, pct(p), { c: COL[i] }); }); });
+  $('f6b').innerHTML = b;
+  const top = (p) => { const m = Math.max(...p), t = WORDS.filter((_, j) => m - p[j] < 1e-6).map((w) => w[0]); return t.length === 3 ? '三个一样' : t.join(' = '); }; $('r6a').textContent = `(${fx(g[0])}, ${fx(g[1])})`; $('r6b').textContent = top(p0); $('r6c').textContent = top(p1);
+}
+seg('q6', (v) => { q6 = +v; draw6(); }); seg('d6', (v) => { d6 = +v; draw6(); }); $('a6').addEventListener('input', draw6);
+
+/* 公式：行内 \( ... \)，独立 \[ ... \] */
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+$('a6').value = TOY.alpha;
+draw1(); draw2(); run3(false); draw4(); run5(false); runSweep(); draw6();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

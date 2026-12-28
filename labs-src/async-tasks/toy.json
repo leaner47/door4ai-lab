@@ -1,0 +1,1 @@
+{"T": 125, "limit": 60, "files": 25, "per": 5, "a": 0.4, "cap": 60, "c0": 10000, "m": 23, "k": 40, "docs": 80, "pLost": 0.1, "slow": 60, "w": 1.25, "r": 0.05, "usd": 2.0, "result": {"passed": 226, "failed": 2, "failures": ["test_login", "test_refund"]}, "gts": [5, 15, 35, 75, 135]}

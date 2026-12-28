@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>实时语音对话实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:4.2em;font-weight:600}
+input[type=range]{accent-color:var(--accent);max-width:180px}
+.seg button{white-space:nowrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.toggle input{accent-color:var(--accent)}
+.ro.warn{border-color:var(--warn)}
+.ro.ok{border-color:var(--ok)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+.lbl{font-size:13px;color:var(--muted);margin:14px 0 4px}
+.txt{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;width:100%;box-sizing:border-box}
+.list{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:14px;line-height:1.6}
+.list span{background:var(--bg);border-radius:4px;padding:2px 8px}
+.list i,.hist i{font-style:normal;color:var(--warn);font-weight:700}
+.hist{font-size:16px;line-height:1.8;background:var(--bg);border-radius:4px;padding:10px 12px;margin:0}
+.hist b{color:var(--ok);font-weight:600} .hist u{text-decoration:none;color:var(--accent)} .hist s{color:var(--muted);text-decoration:none}
+.msg{font-size:14px;color:var(--warn);margin:8px 0 0}
+tr.off td{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media (max-width:420px){input[type=range]{width:110px}.ctrl b{min-width:3.6em}}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">端点检测 · 延迟 · 插话 · 回声消除</div>
+  <h1>实时语音对话实验室</h1>
+  <p class="lede">一句「我想订……一张去……上海的票」，看程序怎么判断你说完了、多久才出声、怎么被你打断，又怎么不被自己打断。每个实验都在页面里真的计算，声音不会离开这一页。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>它在哪里判你说完了</h2>
+  <p>声音每 20 ms 切成一格，算出这一格的响度（均方根），和音量门槛比。有一个计数器记着「已经静了多久」，你一出声它就归零；它爬到「静多久算说完」那条线，程序就认定你说完了，把前面的话交给模型。</p>
+  <p>先用正文那句话（合成的音，听不出字，但长短和停顿一模一样）。把「静多久算说完」从 300 ms 往上拖，看橙色的切口什么时候全部消失。（要连响 3 格才归零，所以你重新开口后，计数器会平着走 60 ms 再掉下来。）再打开键盘声，关掉「连响 3 格才算说话」，看计数器被敲得怎么也爬不上去。最后换成你自己的麦克风。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>声音</label><div class="seg" id="src1"><button data-v="demo" aria-pressed="true">正文那句话</button><button data-v="mic" aria-pressed="false">我的麦克风</button></div></div>
+      <div class="btns"><button class="btn pri" id="go1">放一遍</button></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="h1">静多久算说完</label><input id="h1" type="range" min="60" max="1200" step="20" value="300"><b id="h1v"></b></div>
+      <div class="ctrl"><label for="t1">音量门槛</label><input id="t1" type="range" min="0.01" max="0.25" step="0.005" value="0.05"><b id="t1v"></b></div>
+      <label class="toggle"><input type="checkbox" id="k1">有人在敲键盘</label>
+      <label class="toggle"><input type="checkbox" id="n1" checked>连响 3 格才算说话</label>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="每一格的响度、静音计数和切开的位置"></svg>
+    <p class="msg" id="msg1" hidden></p>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>切成几段</span></div>
+      <div class="ro warn"><b id="r1b">–</b><span>没说完就切</span></div>
+      <div class="ro acc"><b id="r1c">–</b><span>真说完后，过了多久才判定</span></div>
+    </div>
+    <div class="lbl">每一段交给模型的话</div>
+    <div class="list" id="o1"></div>
+    <p class="note" id="note1"></p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>两难：抢话还是冷场</h2>
+  <p>这里有 40 句话，标着 61 处会犹豫的地方，每处停多久是随机生成的示意。规则和上一个实验相同：停顿达到门槛，就算说完；要是后面其实还有话，这一句就被抢了。</p>
+  <p>拖门槛，看点沿着曲线走，下面列出这时被抢话的句子，橙色竖线是切断的地方。然后把说话的人变得更犹豫：同样的门槛，被抢的句子一下子多了起来。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="h2">静多久算说完</label><input id="h2" type="range" min="100" max="1200" step="20" value="500"><b id="h2v"></b></div>
+      <div class="ctrl"><label for="s2s">每处停顿拉长到</label><input id="s2s" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="s2v"></b></div>
+    </div>
+    <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="门槛和被抢话的句数"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span>被抢话的句子</span></div>
+      <div class="ro"><b id="r2b">–</b><span>误切的停顿</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>每句说完都要白等</span></div>
+    </div>
+    <div class="lbl">这些句子被抢了话</div>
+    <div class="list" id="o2"></div>
+    <p class="note">曲线没有一个又低又靠左的地方。停顿不拉长时，门槛拖到头（1,200 ms）也还剩 1 句：那一次停了 1,440 ms。要一句都不抢，门槛得比最长的停顿还长，而那意味着每一句都要等那么久。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>看内容：说到这里，像说完了吗</h2>
+  <p>换个判断。每次停下来，不只看静了多久，还看说了什么。下面这个小分类器只看五个特征，有一条就加一个分，加上起步分得到 \(z\)，再换成概率 \(p\)：</p>
+  <div class="eq">\[ p = \frac{1}{1 + e^{-z}} \]</div>
+  <p>概率高就少等，概率低就多等。自己打半句话试试，或者点下面的例子；在末尾加一个「的」，再加一个「吗」，看概率怎么跳。</p>
+  <div class="lab">
+    <input class="txt" id="x3" value="我想订一张去" aria-label="说到一半的话" maxlength="40" autocomplete="off">
+    <div class="chips" id="c3"></div>
+    <table><thead><tr><th>特征</th><th>有没有</th><th style="text-align:right">加几分</th></tr></thead><tbody id="tb3"></tbody></table>
+    <div class="eq" id="eq3"></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r3a">–</b><span>像说完了的概率</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>这时要静多久才算说完</span></div>
+    </div>
+    <p class="note">它只认字面上的五条，很容易骗：打「我想吃的是苹果」，它拿不准；打一句很长又没说完的话，它会太有把握。真的产品用训练过的模型来判断：有的读文字，有的直接听声音，还能参考助手上一句问了什么。</p>
+  </div>
+  <p>再放到实验 02 那 40 句上，和固定门槛比。分类器学的时候没有见过这些句子。绿点是看内容的做法，灰线是只看静音的曲线。拖「最短」和「最长」，看绿点能不能一直留在灰线的左下方。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="lo3">最短等</label><input id="lo3" type="range" min="0" max="500" step="20" value="100"><b id="lo3v"></b></div>
+      <div class="ctrl"><label for="hi3">最长等</label><input id="hi3" type="range" min="500" max="2000" step="20" value="1000"><b id="hi3v"></b></div>
+    </div>
+    <svg id="fig3" viewBox="0 0 800 300" role="img" aria-label="看内容的做法和固定门槛的比较"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r3c">–</b><span>看内容：被抢话的句子</span></div>
+      <div class="ro ok"><b id="r3d">–</b><span>看内容：说完后平均等</span></div>
+      <div class="ro warn"><b id="r3e">–</b><span>只看静音，要同样少抢话得等</span></div>
+    </div>
+    <p class="note" id="note3"></p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>延迟搭积木：第一个声音什么时候响</h2>
+  <p>从你说完那一刻算起，先等静音，再过网络、识别、模型写出第一个 token、合成出第一小段声音。默认是正文的数，合起来 1,200 ms。</p>
+  <p>上面一条固定是「整段写完再念」的老实做法，下面一条是你搭的。先把「边听边认」和「静了 200 ms 就先猜着写」打开，看它们怎么叠进去；再把模型拖快，直到绿色的终点不再往左走，那时卡住它的是什么？</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="e4" checked>写出几个字就念</label>
+      <label class="toggle"><input type="checkbox" id="a4">边听边认</label>
+      <label class="toggle"><input type="checkbox" id="g4">静了 200 ms 就先猜着写</label>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="w4">等静音</label><input id="w4" type="range" min="100" max="1200" step="20" value="500"><b id="w4v"></b></div>
+      <div class="ctrl"><label for="n4">网络</label><input id="n4" type="range" min="10" max="400" step="10" value="80"><b id="n4v"></b></div>
+      <div class="ctrl"><label for="r4">识别</label><input id="r4" type="range" min="50" max="600" step="10" value="150"><b id="r4v"></b></div>
+      <div class="ctrl"><label for="l4">模型第一个 token</label><input id="l4" type="range" min="50" max="2000" step="10" value="350"><b id="l4v"></b></div>
+      <div class="ctrl"><label for="t4">合成</label><input id="t4" type="range" min="40" max="600" step="10" value="120"><b id="t4v"></b></div>
+      <div class="ctrl"><label for="k4">回答多长</label><input id="k4" type="range" min="2" max="200" step="1" value="28"><b id="k4v"></b></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 230" role="img" aria-label="两条延迟时间线"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r4a">–</b><span>第一个声音</span></div>
+      <div class="ro"><b id="r4b">–</b><span>比整段写完再念早</span></div>
+      <div class="ro"><b id="r4c">–</b><span>是人与人间隔（200 ms）的几倍</span></div>
+      <div class="ro acc"><b id="r4d">–</b><span>现在是谁在拖后腿</span></div>
+    </div>
+    <p class="note">关掉「写出几个字就念」，再拖回答的长度，第一个声音跟着往后跑；打开它，回答多长都不影响。打开「先猜着写」以后，等静音和后面几段同时在走，谁晚谁说了算。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>插话：它该停在哪个字</h2>
+  <p>助手正在念正文那段回答，每个字连标点 200 ms。绿格是已经放出来、你听见了的字；虚线格是早就写好、还排在队里的字。拖「插话的时刻」，或者点「放一遍」再随时按「插话」。</p>
+  <p>默认是正文的情形：3,500 ms 时你说「这班多少钱？」。关掉「把没听到的从历史里删掉」，看「这班」指到了哪一班。然后把说的话换成「嗯」，看两种反应各会怎样。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="t5">插话的时刻</label><input id="t5" type="range" min="0" max="7000" step="20" value="3500"><b id="t5v"></b></div>
+      <div class="btns"><button class="btn pri" id="go5">放一遍</button><button class="btn" id="cut5" disabled>插话</button></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>你说</label><div class="seg" id="u5"><button data-v="q" aria-pressed="true">这班多少钱？</button><button data-v="m" aria-pressed="false">嗯</button></div></div>
+      <div class="ctrl"><label>它的反应</label><div class="seg" id="p5"><button data-v="now" aria-pressed="true">一有声音就停</button><button data-v="wait" aria-pressed="false">先压低，听 300 ms 再定</button></div></div>
+      <label class="toggle"><input type="checkbox" id="d5" checked>把没听到的从历史里删掉</label>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 190" role="img" aria-label="回答的每个字，听到的和没放出来的"></svg>
+    <div class="lbl">模型下一轮看到的历史</div>
+    <p class="hist" id="o5"></p>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>停下来时写了几个 token</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>你听见了几个字</span></div>
+      <div class="ro acc"><b id="r5c">–</b><span>停下来的时刻</span></div>
+      <div class="ro warn"><b id="r5d">–</b><span>照历史看，「这班」是</span></div>
+    </div>
+    <p class="note" id="note5"></p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>回声消除：把自己的声音减掉</h2>
+  <p>喇叭放出 \(x\)，麦克风收到的是当前这个数的一份，加上上一个数 \(x'\) 的一份。程序不知道这两个系数，从 \(a = 0\)、\(b = 0\) 猜起，每来一个数就算一次剩下的 \(r\)，再朝 \(r^2\) 变小的方向挪一步：</p>
+  <div class="eq">\[ \begin{aligned} r &= y - (a\,x + b\,x') \\ a &\leftarrow a + 2\eta\,r\,x \\ b &\leftarrow b + 2\eta\,r\,x' \end{aligned} \]</div>
+  <p>一个数一个数地按，对照正文的表。走完六个数，两条线正好落在虚线上。再点「换一间屋子」，虚线跳走了，接着按，看它重新追上去。最后按「重来」，把学习率 \(\eta\) 拖到 0.7，看它追过头再摆回来；拖到 0.9，它就越追越远了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn pri" id="st6">下一个数</button><button class="btn" id="mo6">连走 6 个</button><button class="btn" id="rm6">换一间屋子</button><button class="btn" id="rs6">重来</button></div>
+      <div class="ctrl"><label for="e6">学习率</label><input id="e6" type="range" min="0.05" max="1" step="0.05" value="0.25"><b id="e6v"></b></div>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 280" role="img" aria-label="两个系数随步数的变化"></svg>
+    <div class="eq" id="eq6"></div>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>走了几个数</span></div>
+      <div class="ro ok"><b id="r6b">–</b><span>现在的 <i>a</i>，<i>b</i></span></div>
+      <div class="ro"><b id="r6c">–</b><span>屋子真正的系数</span></div>
+      <div class="ro warn"><b id="r6d">–</b><span>这一步剩下的 <i>r</i></span></div>
+    </div>
+  </div>
+  <p>换成真的声音。下面是 4 s 的合成音：助手一直在说，你在 1.6 到 2.6 s 之间插了一句。屋子里的回声不是 2 个系数，而是 96 个。灰色是麦克风收到的响度，蓝色是减掉回声之后的响度。你没说话的时候，蓝色越贴近 0 越好；你说话的时候，蓝色要留着。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn pri" id="pa6">听麦克风收到的</button><button class="btn" id="pb6">听减掉回声之后的</button></div>
+      <div class="ctrl"><label>学几个系数</label><div class="seg" id="q6"><button data-v="8" aria-pressed="false">8</button><button data-v="32" aria-pressed="false">32</button><button data-v="128" aria-pressed="true">128</button></div></div>
+    </div>
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="z6" checked>你说话时停止学习</label>
+      <label class="toggle"><input type="checkbox" id="y6">第 3 s 换一间屋子</label>
+    </div>
+    <svg id="fig6b" viewBox="0 0 800 260" role="img" aria-label="减掉回声前后的响度"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r6e">–</b><span>没减：助手自己触发了几格</span></div>
+      <div class="ro ok"><b id="r6f">–</b><span>减了：助手自己触发了几格</span></div>
+      <div class="ro acc"><b id="r6g">–</b><span>你说话的那段，留下了几格</span></div>
+      <div class="ro"><b id="r6h">–</b><span>你说完之后，回声剩下</span></div>
+    </div>
+    <p class="note">「你说话时停止学习」在这里是直接把你开口的时间告诉了程序，真实的程序要自己判断。关掉它：你一开口，系数就被你的声音带偏，说完之后还要重新学。系数只留 8 个，盖不住这间屋子的回声，怎么学都剩一截。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 下面两段由 labs-src/realtime-voice/toy.py 写入，不要手改：正文的贯穿算例，和文章共用的计算核心 */
+const TOY = /*TOY*/{"parts": ["我想订", "一张去", "上海的票"], "speak": [600, 500, 700], "gaps": [180, 420], "syl": [{"t": 0, "d": 200, "a": 0.25}, {"t": 200, "d": 200, "a": 0.28}, {"t": 400, "d": 200, "a": 0.24}, {"t": 780, "d": 166, "a": 0.27}, {"t": 946, "d": 167, "a": 0.24}, {"t": 1113, "d": 167, "a": 0.22}, {"t": 1700, "d": 175, "a": 0.27}, {"t": 1875, "d": 175, "a": 0.24}, {"t": 2050, "d": 175, "a": 0.17}, {"t": 2225, "d": 175, "a": 0.12}], "done": 2400, "thr": 0.05, "need": 3, "M": {"w": [1.9, -1.5, 1.4, -1.3, 1.9], "b": -0.4}, "sents": [{"p": ["我想订", "一张去", "上海的票"], "gaps": [180, 420]}, {"p": ["帮我订一张票", "明天早上的"], "gaps": [220]}, {"p": ["今天晚上", "会不会", "下雪"], "gaps": [380, 580]}, {"p": ["把音乐", "停一下"], "gaps": [400]}, {"p": ["我想", "去看", "一场电影"], "gaps": [900, 160]}, {"p": ["帮我查一下", "这趟车", "还有没有票"], "gaps": [320, 180]}, {"p": ["从合肥", "到上海", "要多长时间"], "gaps": [180, 260]}, {"p": ["提醒我", "明天", "带雨伞"], "gaps": [360, 400]}, {"p": ["给我推荐", "一本", "历史方面的书"], "gaps": [420, 1440]}, {"p": ["客厅的空调", "太冷了"], "gaps": [540]}, {"p": ["帮我把", "这个会", "改到下午"], "gaps": [100, 340]}, {"p": ["我想退", "昨天买的", "那双鞋"], "gaps": [200, 200]}, {"p": ["去火车站", "坐几路车"], "gaps": [740]}, {"p": ["这个菜", "要放", "多少盐"], "gaps": [260, 80]}, {"p": ["我想吃面", "不要太辣的"], "gaps": [380]}, {"p": ["有没有", "离公司近一点的", "饭馆"], "gaps": [240, 140]}, {"p": ["帮我看看", "这个月", "还剩多少钱"], "gaps": [160, 200]}, {"p": ["明天的会", "几点开始"], "gaps": [300]}, {"p": ["给爸爸", "打个电话"], "gaps": [220]}, {"p": ["这个字", "怎么读"], "gaps": [320]}, {"p": ["我想问", "这张票", "能不能改签"], "gaps": [1080, 180]}, {"p": ["下午的那一趟", "多少钱"], "gaps": [180]}, {"p": ["如果", "明天不下雨", "我们去爬山吧"], "gaps": [260, 640]}, {"p": ["因为", "我还没有想好", "所以先不订了"], "gaps": [180, 820]}, {"p": ["打开窗户", "再把灯关掉"], "gaps": [120]}, {"p": ["帮我写一段", "生日祝福"], "gaps": [140]}, {"p": ["把第二段", "删掉"], "gaps": [280]}, {"p": ["纽约现在", "几点"], "gaps": [160]}, {"p": ["我要一杯咖啡", "不加糖"], "gaps": [200]}, {"p": ["这个房间", "能不能", "早点入住"], "gaps": [420, 500]}, {"p": ["先放音乐", "声音小一点"], "gaps": [320]}, {"p": ["我的手机", "突然", "没有声音了"], "gaps": [240, 760]}, {"p": ["两百除以", "八是多少"], "gaps": [400]}, {"p": ["帮我找", "上次那家", "面馆"], "gaps": [260, 700]}, {"p": ["那我", "再想一想"], "gaps": [160]}, {"p": ["可以便宜一点吗", "我买两件"], "gaps": [340]}, {"p": ["我想把", "座位", "换到靠窗的"], "gaps": [480, 300]}, {"p": ["孩子发烧了", "应该怎么办"], "gaps": [200]}, {"p": ["告诉小王", "我", "十分钟后到"], "gaps": [380, 200]}, {"p": ["月亮", "为什么", "会变圆"], "gaps": [200, 140]}], "cHit": 5, "chain": {"wait": 500, "net": 80, "asr": 150, "llm": 350, "tts": 120, "tpot": 50, "n": 28}, "reply": "好的，去上海的票还有三班：上午九点、中午十二点、下午三点，您要哪一班？", "pieces": ["好的", "，", "去", "上海", "的", "票", "还有", "三", "班", "：", "上午", "九", "点", "、中", "午", "十二", "点", "、", "下午", "三", "点", "，", "您", "要", "哪", "一", "班", "？"], "perChar": 200, "stop0": 3500, "det": 60, "X": [1, 0, -1, 0, 1, 1], "H": [0.5, 0.25], "eta": 0.25}/*END*/;
+/*CORE*/
+/* 实时语音一讲的计算核心。toy.py 用 node 跑它，也把它原样填进实验页里，两边是同一份代码。 */
+const RV = (() => {
+  const SR = 16000, FR = 320;                                    // 每秒 16,000 个数；20 ms 一格，320 个数
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* 合成一段像说话的声音：syl = [{t, d, a}]（开始 ms、时长 ms、响度），每个音节一串谐波，过两个共振峰 */
+  function synth(syl, total, o = {}) {
+    const n = Math.round(total * SR / 1000), x = new Float32Array(n), f0 = o.f0 || 150, r = rng(o.seed || 7);
+    syl.forEach((s, i) => {
+      const F1 = 300 + 500 * r(), F2 = 1000 + 1300 * r(), up = 0.94 + 0.16 * r(), dn = 0.86 + 0.14 * r();
+      const N = Math.round(s.d * SR / 1000), i0 = Math.round(s.t * SR / 1000), first = !i || syl[i - 1].t + syl[i - 1].d < s.t, last = i === syl.length - 1 || s.t + s.d < syl[i + 1].t;
+      let ph = 0; const H = 18, amp = []; let e2 = 0;
+      for (let k = 1; k <= H; k++) { const f = k * f0, a = 1 / Math.sqrt(k) * (Math.exp(-(((f - F1) / 160) ** 2)) + 0.6 * Math.exp(-(((f - F2) / 260) ** 2)) + 0.05); amp.push(a); e2 += a * a / 2; }
+      const g = s.a / Math.sqrt(e2);
+      for (let j = 0; j < N && i0 + j < n; j++) {
+        const u = j / N, f = f0 * (up + (dn - up) * u); ph += 2 * Math.PI * f / SR;
+        let v = 0; for (let k = 1; k <= H; k++) v += amp[k - 1] * Math.sin(k * ph);
+        let env = 0.45 + 0.75 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.8; const ed = 0.004 * SR;
+        if (first && j < ed) env *= j / ed; if (last && N - j < ed) env *= (N - j) / ed;
+        x[i0 + j] += g * v * env * 0.8;
+      }
+    });
+    const nz = o.noise == null ? 0.004 : o.noise, q = rng(99); for (let i = 0; i < n; i++) x[i] += nz * (q() * 2 - 1) * 1.7;
+    return x;
+  }
+  /* 键盘声：10 ms 的一小下 */
+  function addClicks(x, ts, a = 0.6) { const q = rng(5); ts.forEach((t) => { const i0 = Math.round(t * SR / 1000); for (let j = 0; j < 160 && i0 + j < x.length; j++) x[i0 + j] += a * (q() * 2 - 1) * Math.exp(-j / 50); }); return x; }
+  function rms(a, i0 = 0, n = a.length) { let s = 0; for (let i = 0; i < n; i++) s += a[i0 + i] * a[i0 + i]; return Math.sqrt(s / n); }
+  function frames(x, n = FR) { const out = []; for (let i = 0; i + n <= x.length; i += n) out.push(rms(x, i, n)); return out; }
+
+  /* 一格一格往前走的端点检测。thr 音量门槛，need 连响几格才算开口，hang 静多少 ms 算说完。
+     返回：seg = [{on, last, cut}]（格号：开口、最后一格有声、判定说完），cnt = 每一格走完时已经静了多少 ms */
+  class Endpoint {
+    constructor(thr, need, hang, ms = 20) { Object.assign(this, { thr, need, hang, ms }); this.i = -1; this.talking = false; this.run = 0; this.sil = 0; this.seg = []; this.cnt = []; }
+    push(e) {
+      this.i++; let ev = null; const loud = e >= this.thr; this.run = loud ? this.run + 1 : 0;
+      if (!this.talking) { if (this.run >= this.need) { this.talking = true; this.sil = 0; this.seg.push({ on: this.i - this.need + 1, last: this.i, cut: null }); ev = 'start'; } }
+      else {
+        const s = this.seg[this.seg.length - 1];
+        if (this.run >= this.need) { this.sil = 0; s.last = this.i; }
+        else if (!loud) this.sil++;                                                  // 响了但还不够 need 格：先停表，不清零
+        if (this.sil * this.ms >= this.hang) { s.cut = this.i; this.talking = false; ev = 'stop'; }
+      }
+      this.cnt.push(this.talking || ev === 'stop' ? this.sil * this.ms : null); return ev;
+    }
+  }
+  function endpoint(es, thr, need, hang) { const d = new Endpoint(thr, need, hang); es.forEach((e) => d.push(e)); return d; }
+
+  /* 「说完了没有」小分类器：五个看得见的特征，权重由 toy.py 用 TRAIN 学出 */
+  const TONE = '吗吧呢啊呀啦了', OPEN1 = '的去把给在和到想要从跟让对比是有找写个张一两首家条件双本位些再第封段辆班';
+  const OPEN2 = ['如果', '因为', '所以', '然后', '但是', '今天', '明天', '昨天', '后天', '下午', '上午', '早上', '晚上', '一下', '告诉', '提醒', '会不会', '能不能', '有没有', '可不可以', '为什么', '怎么', '突然', '帮我'];
+  const ASK = ['几', '多少', '什么', '怎么', '哪', '多久', '多长', '多远', '会不会', '能不能', '有没有', '吗'];
+  function feats(s) {
+    s = s.replace(/[\s，。？！、,.?!…]/g, ''); if (!s) return [0, 0, 0, 0, 0];
+    const tone = TONE.includes(s[s.length - 1]), open = !tone && (OPEN1.includes(s[s.length - 1]) || OPEN2.some((w) => s.endsWith(w))), ask = !open && ASK.some((w) => s.includes(w));
+    return [tone, open, ask, s.length <= 4, s.length >= 8].map(Number);
+  }
+  const score = (s, M) => feats(s).reduce((z, f, i) => z + f * M.w[i], M.b);
+  const prob = (s, M) => 1 / (1 + Math.exp(-score(s, M)));
+  const waitOf = (p, lo = 100, hi = 1000) => Math.round((lo + (hi - lo) * (1 - p)) / 20) * 20;
+
+  /* 一批带停顿的句子：每个停顿处等多久由 rule(前面说了什么) 给出，停顿 ≥ 等待 就被抢话 */
+  function batch(sents, scale, rule) {
+    let cutSent = 0, cutPause = 0, nPause = 0, wait = 0; const rows = sents.map((s) => {
+      let pre = '', hit = -1; const cuts = [];
+      s.p.forEach((part, i) => { pre += part; if (i < s.gaps.length) { nPause++; const g = Math.round(s.gaps[i] * scale / 20) * 20, w = rule(pre), c = g >= w; cuts.push({ g, w, c, pre }); if (c) { cutPause++; if (hit < 0) hit = i; } } });
+      const w = rule(pre); wait += w; if (hit >= 0) cutSent++; return { cuts, hit, w, full: pre };
+    });
+    return { rows, cutSent, cutPause, nPause, wait: wait / sents.length };
+  }
+
+  /* 延迟：返回第一个声音的时刻（从你说完算起，ms）和每一段的起止 */
+  function chain(c) {
+    const s = [], t0 = c.guess ? Math.min(c.guessAt, c.wait) : c.wait; let t = t0;
+    const add = (k, d) => { if (d > 0) s.push({ k, a: t, b: t + d }); t += d; };
+    add('net', c.net); if (!c.asrLive) add('asr', c.asr); add('llm', c.llm); if (!c.speakEarly) add('rest', (c.n - 1) * c.tpot); add('tts', c.tts);
+    return { segs: s, start: t0, ready: t, first: Math.max(t, c.wait) };
+  }
+
+  /* 插话：放音从 0 算起，第一个 token 早 tts ms 写完 */
+  function barge(t, r) {
+    const nTok = Math.max(0, Math.min(r.pieces.length, Math.floor((t + r.tts) / r.tpot) + 1)), chars = [...r.pieces.join('')].length;
+    return { nTok, wrote: r.pieces.slice(0, nTok).join(''), heard: [...r.pieces.join('')].slice(0, Math.max(0, Math.min(chars, Math.floor(t / r.perChar)))).join('') };
+  }
+
+  /* 回声消除：h 是猜的系数，一步 = 预测、相减、按梯度挪一小步 */
+  function lmsStep(h, xs, y, eta) { let p = 0; for (let i = 0; i < h.length; i++) p += h[i] * xs[i]; const r = y - p; return { p, r, h: h.map((v, i) => v + 2 * eta * r * xs[i]) }; }
+  function convolve(x, h) { const y = new Float32Array(x.length); for (let n = 0; n < x.length; n++) { let s = 0; for (let k = 0; k < h.length && k <= n; k++) s += h[k] * x[n - k]; y[n] = s; } return y; }
+  /* 长一点的版本，给真的声音用：步子按最近这段喇叭声的响度除一下，freeze(n) 为真时只减不学 */
+  function cancel(x, mic, K, mu, freeze, at = {}) {
+    const h = new Float32Array(K), out = new Float32Array(x.length); let e = 0;
+    for (let n = 0; n < x.length; n++) {
+      if (at[n]) at[n](h);
+      e += x[n] * x[n] - (n >= K ? x[n - K] * x[n - K] : 0); let p = 0; const m = Math.min(K, n + 1);
+      for (let k = 0; k < m; k++) p += h[k] * x[n - k];
+      const r = mic[n] - p; out[n] = r;
+      if (!freeze || !freeze(n)) { const g = mu * r / (Math.max(e, 0) + 0.05); for (let k = 0; k < m; k++) h[k] += g * x[n - k]; }
+    }
+    return { out, h };
+  }
+  return { SR, FR, rng, synth, addClicks, rms, frames, Endpoint, endpoint, feats, score, prob, waitOf, batch, chain, barge, lmsStep, convolve, cancel };
+})();
+/*ENDCORE*/
+</script>
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), ms = (n) => `${fmt(n)} ms`;
+const g = (v, d = 4) => String(+v.toFixed(d)).replace('-', '−'), tx = (v, d = 4) => String(+v.toFixed(d));
+const K = (s, el, d = true) => { el.innerHTML = katex.renderToString(s, { displayMode: d, throwOnError: false }); };
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
+function setSeg(id, v) { $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); }
+/* 画图：窄屏换一个更窄的画布，字就不会太小。颜色全用 CSS 变量，切换深浅色不用重画 */
+function vb(id, w, h, nw, nh) { const el = $(id), pw = el.parentElement.clientWidth - 36, n = pw > 0 && pw < 560, W = n ? nw : Math.max(w, 1000), H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+const T = (x, y, s, c = 'muted', a = 'start', z = 14, b = 0) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="600"' : ''} style="fill:var(--${c})">${s}</text>`;
+const L = (x1, y1, x2, y2, c = 'line', w = 1.5, d = '') => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${c});stroke-width:${w}${d ? `;stroke-dasharray:${d}` : ''}"/>`;
+const R = (x, y, w, h, c, o = 1, r = 2) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, .6).toFixed(1)}" height="${Math.max(h, 0).toFixed(1)}" rx="${r}" style="fill:var(--${c});fill-opacity:${o}"/>`;
+const O = (x, y, w, h, c = 'line', d = '') => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" style="fill:none;stroke:var(--${c});stroke-width:1.4${d ? `;stroke-dasharray:${d}` : ''}"/>`;
+const D = (x, y, c, r = 5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="fill:var(--${c})"/>`;
+const P = (pts, c, w = 2.4) => `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w};stroke-linejoin:round"/>`;
+
+/* ---------- 声音：播放和录音都只在本机 ---------- */
+let AC = null, playing = null;
+const ac = () => { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+function stopPlay() { if (playing) { const p = playing; playing = null; try { p.src.stop(); } catch (e) {} p.done(); } }
+function play(x, done = () => {}) {
+  stopPlay(); let c; try { c = ac(); } catch (e) { done(); return null; }
+  const buf = c.createBuffer(1, x.length, RV.SR); buf.getChannelData(0).set(x); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
+  const me = { src, t0: performance.now(), done }; playing = me; src.onended = () => { if (playing === me) { playing = null; done(); } }; src.start(); return me;
+}
+
+/* ---------- 01 端点检测 ---------- */
+const TOTAL1 = TOY.done + 1400, CLICKS = [TOY.done + 160, TOY.done + 380, TOY.done + 640, TOY.done + 900, TOY.done + 1160];
+const demoX = (k) => { const x = RV.synth(TOY.syl, TOTAL1, { f0: 150, seed: 7 }); return k ? RV.addClicks(x, CLICKS) : x; };
+const DEMO = [false, true].map((k) => { const x = demoX(k); return { x, e: RV.frames(x) }; });
+const CHARS = TOY.parts.join('');
+const src1 = seg('#src1', (v) => { stopPlay(); stopMic(); micE = []; $('#msg1').hidden = true; draw1(); });
+let micE = [], mic = null, head1 = null;
+function run1(es) { return RV.endpoint(es, +$('#t1').value, $('#n1').checked ? TOY.need : 1, +$('#h1').value); }
+function draw1() {
+  const demo = src1() === 'demo', thr = +$('#t1').value, hang = +$('#h1').value;
+  $('#t1v').textContent = thr.toFixed(3); $('#h1v').textContent = ms(hang); $('#k1').disabled = !demo;
+  $('#go1').textContent = demo ? (playing && head1 ? '停' : '放一遍') : (mic ? '停止录音' : '开始录音');
+  const es = demo ? DEMO[+$('#k1').checked].e : micE, d = run1(es), [W, H, n] = vb('#fig1', 800, 300, 400, 320), N = demo ? es.length : Math.max(400, es.length), i0 = 0;
+  const x0 = 12, xw = W - 24, X = (i) => x0 + (i - i0) * xw / N, top = 100, half = 66, mx = demo ? .34 : Math.max(.12, ...es.slice(-400)), base = H - 34, CH = H - 34 - 190, cm = Math.max(hang * 1.15, 400), Yc = (v) => base - v * CH / cm;
+  let s = '';
+  for (let i = i0; i < es.length; i++) { const h = Math.min(half, es[i] / mx * half); s += L(X(i + .5), top - h, X(i + .5), top + h, es[i] >= thr ? 'accent' : 'muted', Math.max(1, xw / N * .62)); }
+  const th = thr / mx * half; if (th <= half) s += L(x0, top - th, W - x0, top - th, 'fg', 1.2, '5 4') + L(x0, top + th, W - x0, top + th, 'fg', 1.2, '5 4');
+  s += T(x0, 188, '已经静了多久', 'muted', 'start', 14) + L(x0, base, W - x0, base) + L(x0, Yc(hang), W - x0, Yc(hang), 'muted', 1.4, '5 4') + T(W - x0, Yc(hang) - 6, `满 ${hang} ms 算说完`, 'muted', 'end');
+  let run = []; const flush = () => { if (run.length > 1) s += P(run, 'fg', 2); run = []; };
+  d.cnt.forEach((v, i) => { if (v == null) flush(); else run.push([X(i + 1), Yc(Math.min(v, cm))]); }); flush();
+  const endI = TOY.done / 20;
+  const early = d.seg.filter((q) => q.cut != null && demo && q.cut + 1 < endI), last = d.seg.filter((q) => q.cut != null && (!demo || q.cut + 1 >= endI));
+  d.seg.forEach((q) => { if (q.cut != null) { const c = !demo ? 'ok' : early.includes(q) ? 'warn' : 'ok'; s += L(X(q.cut + 1), 26, X(q.cut + 1), base, c, 2.6); } });
+  if (demo) { TOY.parts.forEach((p, k) => { const a = TOY.speak.slice(0, k).reduce((u, v) => u + v, 0) + TOY.gaps.slice(0, k).reduce((u, v) => u + v, 0); s += T(X((a + TOY.speak[k] / 2) / 20), 18, p, 'accent', 'middle', 15, 1); }); s += L(X(endI), 30, X(endI), 168, 'fg', 1.3, '3 3') + T(X(endI) + 5, H - 10, '说完在这里', 'fg'); }
+  else if (!es.length) s += T(W / 2, 90, '点「开始录音」，说几句话试试', 'muted', 'middle', 16);
+  if (head1 != null && demo) s += L(X(head1), 26, X(head1), base, 'fg', 1.6);
+  $('#fig1').innerHTML = s;
+  $('#r1a').textContent = d.seg.length; $('#r1b').textContent = demo ? `${early.length} 次` : '–';
+  const lastCut = last[last.length - 1]; $('#r1c').textContent = demo ? (lastCut ? ms((lastCut.cut + 1 - endI) * 20) : '一直没判定') : (lastCut ? ms((lastCut.cut - lastCut.last) * 20) : '–');
+  $('#o1').innerHTML = demo ? (d.seg.map((q) => { const a = q.on * 20, b = (q.last + 1) * 20; let t = ''; TOY.syl.forEach((y, i) => { const m = y.t + y.d / 2; if (m >= a && m <= b) t += CHARS[i]; }); return t ? `<span>${t}</span>` : ''; }).join('') || '<span>什么也没听见</span>') : d.seg.slice(-12).map((q, i) => `<span>${((q.last + 1 - q.on) * .02).toFixed(1)} s</span>`).join('');
+  const told = [...$('#o1').textContent].length;
+  $('#note1').textContent = demo ? (told < CHARS.length ? '音量门槛太高，轻的字没有听见，交给模型的话就缺了一截。' : early.length ? `在橙线那里，程序以为你说完了。最长的一次停顿是 ${TOY.gaps[1]} ms，门槛要超过它才不会误切。` : lastCut ? '一次也没误切。代价是真说完以后，要一直等到计数器爬满。' : '键盘声每响一下，计数器就归零，所以一直爬不满。打开「连响 3 格才算说话」，敲一下只有一格，就不会让它归零了。') : '声音只在这一页里处理，不上传，也不保存。先安静一会儿，看底噪有多高，再把音量门槛拖到底噪和你的声音之间。';
+}
+async function startMic() {
+  const msg = $('#msg1'); msg.hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = '这个浏览器不让网页用麦克风。上面的「正文那句话」一样可以做完整个实验。'; msg.hidden = false; return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }), c = ac(), so = c.createMediaStreamSource(st), pr = c.createScriptProcessor(1024, 1, 1), z = c.createGain(); z.gain.value = 0;
+    if (src1() !== 'mic') { st.getTracks().forEach((t) => t.stop()); return; }
+    const n = Math.round(c.sampleRate * .02); let buf = new Float32Array(n), k = 0, lastDraw = 0; micE = [];
+    pr.onaudioprocess = (ev) => { const x = ev.inputBuffer.getChannelData(0); for (let i = 0; i < x.length; i++) { buf[k++] = x[i]; if (k === n) { micE.push(RV.rms(buf)); if (micE.length > 400) micE.shift(); k = 0; } } const t = performance.now(); if (t - lastDraw > 90) { lastDraw = t; draw1(); } };
+    so.connect(pr); pr.connect(z); z.connect(c.destination); mic = { st, so, pr, z }; draw1();
+  } catch (e) { msg.textContent = '没有拿到麦克风的权限。上面的「正文那句话」一样可以做完整个实验。'; msg.hidden = false; }
+}
+function stopMic() { if (!mic) return; mic.pr.onaudioprocess = null; mic.so.disconnect(); mic.pr.disconnect(); mic.z.disconnect(); mic.st.getTracks().forEach((t) => t.stop()); mic = null; }
+$('#go1').addEventListener('click', () => {
+  if (src1() === 'mic') { if (mic) { stopMic(); draw1(); } else startMic(); return; }
+  if (playing && head1 != null) { stopPlay(); return; }
+  const me = play(DEMO[+$('#k1').checked].x, () => { head1 = null; draw1(); }); if (!me) return; head1 = 0;
+  const tick = () => { if (playing !== me) return; head1 = Math.min(TOTAL1 / 20, (performance.now() - me.t0) / 20); draw1(); requestAnimationFrame(tick); }; tick();
+});
+['#h1', '#t1', '#k1', '#n1'].forEach((q) => $(q).addEventListener('input', () => { if (q === '#k1') stopPlay(); draw1(); }));
+
+/* ---------- 02 / 03 两难曲线 ---------- */
+const TH = Array.from({ length: 56 }, (_, i) => 100 + i * 20), NS = TOY.sents.length;
+const curveOf = (k) => TH.map((t) => RV.batch(TOY.sents, k, () => t).cutSent);
+function axes(id, xl) {
+  const [W, H, n] = vb(id, 800, 300, 400, 300), x0 = 38, X = (t) => x0 + (t - 100) * (W - x0 - 16) / 1100, Y = (v) => H - 48 - v * (H - 82) / NS; let s = L(x0, Y(0), W - 12, Y(0)) + L(x0, Y(0), x0, Y(NS));
+  for (const t of [100, 300, 500, 700, 900, 1100]) s += L(X(t), Y(0), X(t), Y(0) + 5, 'muted') + T(X(t), Y(0) + 20, fmt(t), 'muted', 'middle');
+  for (const v of [0, 10, 20, 30, 40]) s += T(x0 - 8, Y(v) + 5, v, 'muted', 'end') + (v ? L(x0, Y(v), W - 12, Y(v), 'line', .8) : '');
+  return { W, H, n, X, Y, s: s + T(W - 12, H - 6, xl, 'muted', 'end') + T(x0 + 8, 20, '40 句里被抢话的句数', 'muted') };
+}
+const BASE2 = curveOf(1);
+function draw2() {
+  const h = +$('#h2').value, k = +$('#s2s').value; $('#h2v').textContent = ms(h); $('#s2v').textContent = `${k.toFixed(1)} 倍`;
+  const b = RV.batch(TOY.sents, k, () => h), a = axes('#fig2', '静多久算说完（ms）'); let s = a.s;
+  if (k !== 1) s += P(TH.map((t, i) => [a.X(t), a.Y(BASE2[i])]), 'line', 2.4) ;
+  s += P(TH.map((t, i) => [a.X(t), a.Y(curveOf(k)[i])]), 'fg'); s += L(a.X(h), a.Y(0), a.X(h), a.Y(b.cutSent), 'warn', 1.4, '4 4') + D(a.X(h), a.Y(b.cutSent), 'warn', 7);
+  const rt = a.X(h) > a.W * .72; s += T(a.X(h) + (rt ? -12 : 12), a.Y(b.cutSent) + (b.cutSent > 35 ? 24 : -10), `${b.cutSent} 句`, 'warn', rt ? 'end' : 'start', 16, 1); $('#fig2').innerHTML = s;
+  $('#r2a').textContent = `${b.cutSent} / ${NS}`; $('#r2b').textContent = `${b.cutPause} / ${b.nPause}`; $('#r2c').textContent = ms(h);
+  $('#o2').innerHTML = b.rows.map((r, i) => r.hit < 0 ? '' : `<span>${TOY.sents[i].p.map((p, j) => p + (r.cuts[j] && r.cuts[j].c ? '<i>｜</i>' : '')).join('')}</span>`).join('') || '<span>一句也没有</span>';
+}
+['#h2', '#s2s'].forEach((q) => $(q).addEventListener('input', draw2));
+const FN = ['末尾是语气词（吗、吧、了…）', '末尾还差东西（的、去、把、一张、因为…）', '问出了问题（几、多少、怎么、吗…）', '不超过 4 个字', '有 8 个字以上'];
+['我想订', '我想订一张去', '我想订一张去上海的票', '我想订一张票', '因为', '几点开', '可以便宜一点吗'].forEach((s) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = s; b.addEventListener('click', () => { $('#x3').value = s; draw3(); }); $('#c3').appendChild(b); });
+const sgn = (v) => (v < 0 ? '-' : '+') + Math.abs(v);
+function draw3() {
+  const s = $('#x3').value.trim(), f = RV.feats(s), M = TOY.M;
+  $('#tb3').innerHTML = FN.map((nm, i) => `<tr class="${f[i] ? '' : 'off'}"><td>${nm}</td><td>${f[i] ? '有' : '–'}</td><td class="num">${f[i] ? sgn(M.w[i]).replace('-', '−') : '0'}</td></tr>`).join('');
+  if (!s) { $('#eq3').innerHTML = ''; $('#r3a').textContent = $('#r3b').textContent = '–'; draw3b(); return; }
+  const z = RV.score(s, M), p = RV.prob(s, M), on = M.w.filter((_, i) => f[i]);
+  K(`\\begin{aligned} z &= ${M.b}${on.map((v) => ' ' + sgn(v)).join('')} = ${tx(z, 1)} \\\\ p &= \\frac{1}{1 + e^{${tx(-z, 1)}}} = ${p.toFixed(2)} \\end{aligned}`, $('#eq3'));
+  $('#r3a').textContent = p.toFixed(2); $('#r3b').textContent = ms(RV.waitOf(p, +$('#lo3').value, +$('#hi3').value)); draw3b();
+}
+function draw3b() {
+  const lo = +$('#lo3').value, hi = +$('#hi3').value; $('#lo3v').textContent = ms(lo); $('#hi3v').textContent = ms(hi);
+  const b = RV.batch(TOY.sents, 1, (s) => Math.max(20, RV.waitOf(RV.prob(s, TOY.M), lo, hi))), a = axes('#fig3', '说完以后平均等多久（ms）'); let s = a.s + P(TH.map((t, i) => [a.X(t), a.Y(BASE2[i])]), 'muted');
+  const q = TH.findIndex((t, i) => BASE2[i] <= b.cutSent), eq = q < 0 ? null : TH[q], x = a.X(Math.min(1200, Math.max(100, b.wait))), y = a.Y(b.cutSent);
+  if (eq != null) s += L(x, y, a.X(eq), y, 'muted', 1.4, '4 4') + D(a.X(eq), y, 'warn', 6);
+  s += D(x, y, 'ok', 7) + T(x + (x > a.W * .6 ? -12 : 2), y + (y > a.Y(6) ? -14 : 22), '看内容', 'ok', x > a.W * .6 ? 'end' : 'middle', 15, 1);
+  $('#fig3').innerHTML = s; $('#r3c').textContent = `${b.cutSent} / ${NS}`; $('#r3d').textContent = ms(b.wait); $('#r3e').textContent = eq == null ? '超过 1,200 ms' : ms(eq);
+  $('#note3').textContent = eq == null || eq > b.wait + 20 ? '绿点在灰线的左下方：同样少抢话，它等得更短。把「最长等」拖短，「像没说完」的地方也不肯多等，抢话就多起来。' : '绿点已经不比灰线好了：「最短」和「最长」离得太近，或者整体太短，看不看内容就没有差别了。';
+}
+$('#x3').addEventListener('input', draw3); ['#lo3', '#hi3'].forEach((q) => $(q).addEventListener('input', draw3));
+
+/* ---------- 04 延迟 ---------- */
+const STG = { wait: ['等静音', 'muted', .45], net: ['网络', 'fg', .55], asr: ['识别', 'accent', 1], llm: ['第一个 token', 'ok', 1], rest: ['写完剩下的', 'ok', .75], tts: ['合成', 'ok', .5] };
+function draw4() {
+  const v = (q) => +$(q).value, c = { wait: v('#w4'), net: v('#n4'), asr: v('#r4'), llm: v('#l4'), tts: v('#t4'), n: v('#k4'), tpot: TOY.chain.tpot, asrLive: $('#a4').checked, speakEarly: $('#e4').checked, guess: $('#g4').checked, guessAt: 200 };
+  [['#w4', c.wait], ['#n4', c.net], ['#r4', c.asr], ['#l4', c.llm], ['#t4', c.tts]].forEach(([q, x]) => { $(q + 'v').textContent = ms(x); }); $('#k4v').textContent = `${c.n} token`; $('#r4').disabled = c.asrLive;
+  const slow = RV.chain({ ...c, asrLive: false, speakEarly: false, guess: false }), me = RV.chain(c), [W, H, n] = vb('#fig4', 800, 210, 400, 236), mx = Math.max(slow.first, 1000) * 1.04, X = (t) => 10 + t * (W - 20) / mx; let s = '';
+  const bar = (y, r, split) => { const w = c.wait; let o = split ? R(X(0), y - 15, X(w) - X(0) - 1, 13, 'muted', .45) + R(X(0), y, X(r.start) - X(0) - 1, 28, 'muted', .2) : R(X(0), y, X(w) - X(0) - 1, 28, 'muted', .45); r.segs.forEach((q) => { const [nm, col, op] = STG[q.k]; o += R(X(q.a), y, X(q.b) - X(q.a) - 1, 28, col, op); }); return o + D(X(r.first), y + 14, 'ok', 7); };
+  s += T(10, 18, '整段写完再念', 'fg', 'start', 15) + T(W - 10, 18, ms(slow.first), 'muted', 'end', 15) + bar(28, slow, false);
+  const y2 = c.guess ? 112 : 100; s += T(10, y2 - 22, '你搭的', 'fg', 'start', 15, 1) + (X(me.first) > W - 110 ? T(W - 10, y2 - 22, ms(me.first), 'ok', 'end', 16, 1) : T(X(me.first) + 14, y2 + 20, ms(me.first), 'ok', 'start', 16, 1)) + bar(y2, me, c.guess);
+  s += L(X(200), y2 - 6, X(200), y2 + 40, 'fg', 1.6, '5 3') + T(X(200), y2 + 56, '人与人 200 ms', 'fg', X(200) < 60 ? 'start' : 'middle');
+  const ks = ['wait', 'net', 'asr', 'llm', 'tts'], cols = n ? 3 : 5, cw = (W - 20) / cols; ks.forEach((k, i) => { const x = 10 + (i % cols) * cw, y = H - (n ? 40 : 20) + Math.floor(i / cols) * 24; s += R(x, y, 12, 12, STG[k][1], STG[k][2]) + T(x + 18, y + 11, STG[k][0]); });
+  $('#fig4').innerHTML = s; $('#r4a').textContent = ms(me.first); $('#r4b').textContent = ms(slow.first - me.first); $('#r4c').textContent = `${(me.first / 200).toFixed(1)} 倍`;
+  const big = [...me.segs].sort((p, q) => (q.b - q.a) - (p.b - p.a))[0]; $('#r4d').textContent = c.guess && me.ready <= c.wait ? '确认说完的门槛' : !c.guess && c.wait >= big.b - big.a ? '等静音' : STG[big.k][0];
+}
+['#e4', '#a4', '#g4', '#w4', '#n4', '#r4', '#l4', '#t4', '#k4'].forEach((q) => $(q).addEventListener('input', draw4));
+
+/* ---------- 05 插话 ---------- */
+const REP = [...TOY.reply], R5 = { pieces: TOY.pieces, tts: TOY.chain.tts, tpot: TOY.chain.tpot, perChar: TOY.perChar }, DUR = REP.length * TOY.perChar;
+let live5 = null;
+const u5 = seg('#u5', () => draw5()), p5 = seg('#p5', () => draw5());
+function state5() {
+  const t = +$('#t5').value, q = u5() === 'q', wait = p5() === 'wait', over = t + TOY.det >= DUR, sure = t + TOY.det + (wait ? 300 : 0), stops = !over && (q || !wait), at = stops ? Math.min(DUR, sure) : DUR;
+  return { t, q, wait, over, stops, at, b: RV.barge(at, R5) };
+}
+const TRAIN5 = /上午九点|中午十二点|下午三点/g;
+function draw5() {
+  const S = state5(), now = live5 ? live5.t : null; $('#t5v').textContent = ms(S.t);
+  const lb = live5 ? RV.barge(now, R5) : S.b, heard = [...lb.heard].length, [W, H, n] = vb('#fig5', 800, 170, 400, 250), cols = n ? 12 : 18, cw = (W - 12) / cols, rh = 50; let s = T(6, 16, '每格一个字，放 200 ms', 'muted');
+  REP.forEach((ch, i) => { const x = 6 + (i % cols) * cw, y = 34 + Math.floor(i / cols) * rh, wr = i < [...lb.wrote].length; s += i < heard ? R(x, y, cw - 4, 34, 'ok', .22, 3) : wr ? O(x, y, cw - 4, 34, 'muted', '4 3') : ''; s += wr || i < heard ? T(x + cw / 2 - 2, y + 23, ch, i < heard ? 'ok' : 'muted', 'middle', 17) : T(x + cw / 2 - 2, y + 23, '·', 'line', 'middle', 17); });
+  const mark = (t, col, lab) => { const k = Math.min(REP.length - .001, t / TOY.perChar), r = Math.floor(k / cols), x = 6 + (k - r * cols) * cw, y = 34 + r * rh; s += L(x, y - 9, x, y, col, 3) + L(x, y + 34, x, y + 43, col, 3); if (lab) { const e = x > W * .5; s += T(x + (e ? 4 : -4), r === 0 ? y - 10 : y - 7, '', col); } };
+  if (live5) mark(now, 'fg'); else if (!S.over) { mark(S.t, 'accent'); if (S.stops) mark(S.at, 'fg'); }
+  s += L(8, H - 12, 24, H - 12, 'accent', 3) + T(30, H - 7, '你开口') + L(100, H - 12, 116, H - 12, 'fg', 3) + T(122, H - 7, '它停下'); $('#fig5').innerHTML = s;
+  const cut = $('#d5').checked, hist = S.stops ? (cut ? S.b.heard : TOY.reply) : TOY.reply, un = TOY.reply.slice(S.b.heard.length), say = S.q ? '这班多少钱？' : '嗯';
+  $('#o5').innerHTML = `助手：<b>${S.stops && cut ? S.b.heard || '（什么都没念出来）' : S.b.heard}</b>${S.stops && !cut ? `<s>${un}</s><i>（灰字你没听到）</i>` : ''}<br>` + (S.over || S.stops ? `你：<u>${say}</u>` : `<s>（你「嗯」了一声，它照常念完了整段）</s>`);
+  const m = hist.match(TRAIN5); $('#r5a').textContent = `${S.b.nTok} / ${TOY.pieces.length}`; $('#r5b').textContent = `${[...S.b.heard].length} / ${REP.length}`; $('#r5c').textContent = S.stops ? ms(S.at) : '没有停'; $('#r5d').textContent = S.q ? (m ? m[m.length - 1] : '没提到哪一班') : '（没有问）';
+  const hm = S.b.heard.match(TRAIN5), real = hm ? hm[hm.length - 1] : null; $('#r5d').parentElement.className = 'ro ' + (!S.q ? '' : (m ? m[m.length - 1] : null) === real ? 'ok' : 'warn'); $('#note5').textContent = !S.q ? (S.stops ? '你只是应了一声，它却停了，后面的话都没念。这就是开发者常抱怨的那个毛病。换成「先压低，听 300 ms 再定」。' : S.over ? '它已经念完了，「嗯」不会打断任何东西。' : '它听清是「嗯」，音量恢复，接着念完。') : S.over ? '它已经念完了，这不算插话，就是普通的下一轮。' : !cut && m && m[m.length - 1] !== real ? `历史里留着整段，模型以为你听到了「${m[m.length - 1]}」，其实你${real ? `只听到「${real}」` : '一班都还没听到'}。它很可能报错价钱。` : S.wait ? '它要多听 300 ms 才确定你不是在应声，所以停得晚一点，你会多听见一两个字。' : real ? '历史停在你听见的地方，「这班」就不会指错。' : '你还没听到任何一班，历史里也没有。模型只能反问你是哪一班，这才是对的。';
+}
+['#t5', '#d5'].forEach((q) => $(q).addEventListener('input', () => { live5 = null; $('#cut5').disabled = true; $('#go5').textContent = '放一遍'; draw5(); }));
+function end5() { live5 = null; $('#cut5').disabled = true; $('#go5').textContent = '放一遍'; draw5(); }
+$('#go5').addEventListener('click', () => { if (live5) { end5(); return; } const me = { t: 0, t0: performance.now() }; live5 = me; $('#cut5').disabled = false; $('#go5').textContent = '停'; const tick = () => { if (live5 !== me) return; me.t = performance.now() - me.t0; if (me.t >= DUR) { $('#t5').value = DUR; end5(); return; } draw5(); requestAnimationFrame(tick); }; tick(); });
+$('#cut5').addEventListener('click', () => { if (!live5) return; $('#t5').value = Math.round(live5.t / 20) * 20; end5(); });
+
+/* ---------- 06 回声：两个系数 ---------- */
+const ROOMS = [TOY.H, [.3, -.2], [.6, .1]]; let S6;
+function reset6() { S6 = { i: 0, h: [0, 0], log: [[0, 0]], room: 0, sw: [], last: null, prev: 0 }; draw6(); }
+function step6() { const x = TOY.X[S6.i % TOY.X.length], x1 = S6.prev, H = ROOMS[S6.room], y = H[0] * x + H[1] * x1, r = RV.lmsStep(S6.h, [x, x1], y, +$('#e6').value); S6.last = { x, x1, y, p: r.p, r: r.r, from: S6.h }; S6.h = r.h.map((v) => Math.max(-99, Math.min(99, v))); S6.prev = x; S6.i++; S6.log.push(S6.h); }
+function draw6() {
+  $('#e6v').textContent = (+$('#e6').value).toFixed(2);
+  const [W, H, n] = vb('#fig6', 800, 260, 400, 280), N = Math.max(12, S6.i + 2), x0 = 44, X = (i) => x0 + i * (W - x0 - 14) / N, all = S6.log.flat().filter((v) => Math.abs(v) < 3), lo = Math.min(-.25, ...all) - .05, hi = Math.max(.65, ...all) + .05, Y = (v) => 14 + (hi - Math.max(lo, Math.min(hi, v))) * (H - 60) / (hi - lo); let s = L(x0, Y(0), W - 10, Y(0)) + T(x0 - 6, Y(0) + 5, '0', 'muted', 'end');
+  let a = 0, rm = 0; const spans = []; S6.sw.forEach(([i, r]) => { spans.push([a, i, rm]); a = i; rm = r; }); spans.push([a, N, rm]);
+  spans.forEach(([p, q, r]) => { if (q > p) ROOMS[r].forEach((v, j) => { s += L(X(p), Y(v), X(q), Y(v), j ? 'fg' : 'ok', 1.4, '5 4'); }); });
+  const cur = ROOMS[S6.room]; cur.forEach((v) => { s += T(x0 - 6, Y(v) + 5, g(v), 'muted', 'end'); });
+  [0, 1].forEach((j) => { const c = j ? 'fg' : 'ok'; s += P(S6.log.map((h, i) => [X(i), Y(h[j])]), c, 2.4) + S6.log.map((h, i) => D(X(i), Y(h[j]), c, n ? 3 : 4)).join(''); });
+  s += `<text x="${x0}" y="${H - 8}" font-size="14" style="fill:var(--ok)"><tspan font-style="italic">a</tspan>（当前这个数）</text><text x="${x0 + 130}" y="${H - 8}" font-size="14" style="fill:var(--fg)"><tspan font-style="italic">b</tspan>（上一个数）</text>` + T(W - 10, H - 8, '听过几个数', 'muted', 'end');
+  $('#fig6').innerHTML = s; $('#r6a').textContent = S6.i; $('#r6b').textContent = S6.h.map((v) => g(v)).join('，'); $('#r6c').textContent = cur.map((v) => g(v)).join('，'); $('#r6d').textContent = S6.last ? g(S6.last.r) : '–';
+  const l = S6.last, q = (v) => { const t = tx(v); return v < 0 ? `(${t})` : t; };
+  if (!l) K('a = 0,\\quad b = 0', $('#eq6')); else { const e2 = tx(2 * $('#e6').value, 2); K(`\\begin{aligned} r &= ${tx(l.y)} - (${tx(l.from[0])} \\times ${q(l.x)} + ${q(l.from[1])} \\times ${q(l.x1)}) = ${tx(l.r)} \\\\ a &\\leftarrow ${tx(l.from[0])} + ${e2} \\times ${q(l.r)} \\times ${q(l.x)} = ${tx(S6.h[0])} \\\\ b &\\leftarrow ${tx(l.from[1])} + ${e2} \\times ${q(l.r)} \\times ${q(l.x1)} = ${tx(S6.h[1])} \\end{aligned}`, $('#eq6')); }
+}
+$('#st6').addEventListener('click', () => { step6(); draw6(); }); $('#mo6').addEventListener('click', () => { for (let i = 0; i < 6; i++) step6(); draw6(); });
+$('#rm6').addEventListener('click', () => { S6.room = (S6.room + 1) % ROOMS.length; S6.sw.push([S6.i, S6.room]); draw6(); }); $('#rs6').addEventListener('click', reset6); $('#e6').addEventListener('input', draw6);
+
+/* ---------- 06 回声：真的声音 ---------- */
+const DUR6 = 4000, YOU = [1600, 2600];
+function room6(seed) { const r = RV.rng(seed), h = new Float32Array(96); for (let k = 6; k < 96; k++) h[k] = (r() * 2 - 1) * .32 * Math.exp(-(k - 6) / 26); h[6] = .5; return h; }
+let V6 = null, res6 = null;
+function build6() {
+  const r = RV.rng(11), syl = []; let t = 40; while (t < DUR6 - 220) { const d = 130 + 70 * r(); syl.push({ t: Math.round(t), d: Math.round(d), a: .16 + .1 * r() }); t += d + (r() < .16 ? 90 : 0); }
+  const you = []; t = YOU[0]; while (t < YOU[1] - 100) { const d = 150 + 60 * r(); you.push({ t: Math.round(t), d: Math.round(Math.min(d, YOU[1] - t)), a: .2 + .06 * r() }); t += d; }
+  const x = RV.synth(syl, DUR6, { f0: 205, seed: 21, noise: 0 }), v = RV.synth(you, DUR6, { f0: 118, seed: 33, noise: .0015 }), A = RV.convolve(x, room6(3)), B = RV.convolve(x, room6(8)); return { x, v, A, B };
+}
+const k6 = seg('#q6', () => draw6b(true));
+function draw6b(re) {
+  if (!V6) V6 = build6();
+  if (re || !res6) { const sw = $('#y6').checked ? 3 * RV.SR : 1e9, mic = new Float32Array(V6.x.length); for (let i = 0; i < mic.length; i++) mic[i] = (i < sw ? V6.A[i] : V6.B[i]) + V6.v[i]; const a = YOU[0] * RV.SR / 1000, b = YOU[1] * RV.SR / 1000, fz = $('#z6').checked ? (i) => i >= a && i < b : null, r = RV.cancel(V6.x, mic, +k6(), .5, fz); res6 = { mic, out: r.out, em: RV.frames(mic), eo: RV.frames(r.out) }; }
+  const { em, eo } = res6, [W, H, n] = vb('#fig6b', 800, 260, 400, 260), x0 = 12, N = em.length, X = (i) => x0 + i * (W - 2 * x0) / N, base = H - 34, mx = Math.max(...em, ...eo), Y = (v) => base - v * (base - 40) / mx, inYou = (i) => i * 20 >= YOU[0] && i * 20 < YOU[1]; let s = R(X(YOU[0] / 20), 26, X(YOU[1] / 20) - X(YOU[0] / 20), base - 26, 'accent', .1, 0) + T(X((YOU[0] + YOU[1]) / 40), 18, '你在说话', 'accent', 'middle');
+  em.forEach((v, i) => { s += R(X(i), Y(v), (W - 24) / N * .8, base - Y(v), 'muted', .45, 0); }); s += P(eo.map((v, i) => [X(i + .5), Y(v)]), 'accent', 1.8) + L(x0, base, W - x0, base) + L(x0, Y(TOY.thr), W - x0, Y(TOY.thr), 'fg', 1.2, '5 4');
+  if ($('#y6').checked) s += L(X(150), 26, X(150), base, 'fg', 2) + T(X(150) + 5, 40, '换屋子', 'fg');
+  [0, 1, 2, 3, 4].forEach((q) => { s += T(X(q * 50), base + 20, `${q} s`, 'muted', q === 0 ? 'start' : q === 4 ? 'end' : 'middle'); }); s += T(W - x0, 18, `虚线：门槛 ${TOY.thr}`, 'fg', 'end');
+  $('#fig6b').innerHTML = s; const c = (es, y) => es.filter((v, i) => v >= TOY.thr && inYou(i) === y).length, nY = em.filter((_, i) => inYou(i)).length, nO = em.length - nY, sq = (es) => es.reduce((u, v, i) => u + (i * 20 >= YOU[1] ? v * v : 0), 0);
+  $('#r6e').textContent = `${c(em, false)} / ${nO}`; $('#r6f').textContent = `${c(eo, false)} / ${nO}`; $('#r6g').textContent = `${c(eo, true)} / ${nY}`; $('#r6h').textContent = `${(Math.sqrt(sq(eo) / sq(em)) * 100).toFixed(1)}%`;
+}
+['#z6', '#y6'].forEach((q) => $(q).addEventListener('input', () => { stopPlay(); draw6b(true); }));
+const pb = (id, key, lab) => $(id).addEventListener('click', () => { const on = $(id).dataset.on === '1'; stopPlay(); if (on) return; $(id).dataset.on = '1'; $(id).textContent = '停'; if (!play(res6[key], () => { $(id).dataset.on = ''; $(id).textContent = lab; })) { $(id).dataset.on = ''; $(id).textContent = lab; } });
+pb('#pa6', 'mic', '听麦克风收到的'); pb('#pb6', 'out', '听减掉回声之后的');
+
+reset6(); const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); draw6b(false); };
+all(); let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(all); });
+addEventListener('pagehide', () => { stopMic(); stopPlay(); });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>稀疏注意力 · 实验</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.ctrl b{min-width:1.6em}
+.ctrl.off{display:none}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{accent-color:var(--accent)}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--accent)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans);user-select:none;-webkit-user-select:none}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro .katex{font-size:1.02em}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)} .ro.acc b{color:var(--accent)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">稀疏注意力 · 滑动窗口 · TOP-K · 长上下文</div>
+  <h1>稀疏注意力：上下文到了一百万，模型为什么不用每个词都看一遍</h1>
+  <p class="lede">一句 12 个 token 的话，线索「密码 7」在第 2 个，最后一个 token 要把它找回来。换着办法少看几个，每次都数两笔账：算了几对，存了几份。读数都在页面里现算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>数格子：五种看法，两笔账</h2>
+  <p>一行是一个 token 在提问，一列是一个被看的 token。涂了色的格子，是这一行真的要算的一对。灰色是全看，绿色是窗口里的，蓝色是按内容挑中的。</p>
+  <p>先停在「全看」，数一数 12 个 token 是不是 78 对。再切到「窗口」，格子只剩一条斜带。然后把长度往右拖，看「全看」和「窗口」的对数差多少倍。点任意一行，可以看那个 token 看了哪几个。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>办法</label><div class="seg" id="m1"></div></div></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="n1">长度 \(n\)</label><input id="n1" type="range" min="4" max="48" value="12"><b id="n1v"></b></div>
+      <div class="ctrl" data-for="1 2 4"><label for="w1">窗口 \(w\)</label><input id="w1" type="range" min="1" max="16" value="4"><b id="w1v"></b></div>
+      <div class="ctrl" data-for="2"><label for="l1">看第几层</label><input id="l1" type="range" min="1" max="6" value="6"><b id="l1v"></b></div>
+      <div class="ctrl" data-for="4"><label for="b1">每几个合成一份 \(m\)</label><input id="b1" type="range" min="2" max="8" value="4"><b id="b1v"></b></div>
+      <div class="ctrl" data-for="3 4"><label for="k1"><span id="k1l">挑几个</span> \(k\)</label><input id="k1" type="range" min="1" max="8" value="2"><b id="k1v"></b></div>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 440" role="img" aria-label="注意力格子图与两笔账"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span id="r1al">一共算几对</span></div>
+      <div class="ro"><b id="r1b">–</b><span>是全看的</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span id="r1cl">写完最后一个，手里存几份</span></div>
+      <div class="ro acc"><b id="r1d">–</b><span id="r1dl">选中的那一行看几份</span></div>
+    </div>
+    <p class="note">「先合并再挑」里，蓝色的一整条是一块，只算 1 对。「按内容挑」的对数很少，要存的份数却和全看一样：这次没挑中的，下次可能要用。只有窗口和合并，才让第二笔账变小。最后一行挑谁，用的是正文的分数；其他行的分数是随机生成的（示意）。索引器的粗扫没有算在对数里。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>传话：窗口外的线索，叠几层能传过来</h2>
+  <p>每一层，一个 token 只能听到窗口里的几个。上一层听到的，下一层可以再往后传。最下面一行是输入，最上面一行是最后一层。绿点是最后一个 token 能听到的来路，蓝线是线索传过来的一条路，走不通时没有蓝线。</p>
+  <p>先把层数从 4 拖到 3，蓝线断了。再慢慢加到 7，看蓝色条形怎么长高。然后把窗口拖到 6，看几层就够得着。下面的条形是每个输入 token 传到最后还剩多少，假设每层都把份额平分给窗口里的 token（示意）。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p2">线索在第几个</label><input id="p2" type="range" min="1" max="11" value="2"><b id="p2v"></b></div>
+      <div class="ctrl"><label for="w2">窗口 \(w\)</label><input id="w2" type="range" min="2" max="8" value="4"><b id="w2v"></b></div>
+      <div class="ctrl"><label for="l2">层数 \(L\)</label><input id="l2" type="range" min="1" max="10" value="4"><b id="l2v"></b></div>
+      <label class="toggle"><input type="checkbox" id="c2"> 最后一层换成全看</label>
+    </div>
+    <svg id="fig2" viewBox="0 0 800 420" role="img" aria-label="信息在各层之间逐层传递"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>\(L \times (w-1)\)：最多往回够几个</span></div>
+      <div class="ro"><b id="r2b">–</b><span>只用窗口，至少要几层</span></div>
+      <div class="ro acc"><b id="r2c">–</b><span>线索传到最后还剩</span></div>
+    </div>
+    <p class="note">窗口 4、层数 4 时，刚刚够得着，线索只剩 4.0%。继续加层数，走得通的路变多，它到第 7 层最多，也只有 20.3%；再加，内容会一层层堆到句首的第 1 个上（这是「平分」这个假设带来的）。勾上「最后一层换成全看」：蓝线一步就到，不用接力。这就是隔几层放一层全看的道理。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>改分数：谁进得来，写出什么</h2>
+  <p>上面一排是最后一个 token 给 12 个 token 的分数，拖柱子就能改。下面一排是份额：先看谁有资格进来，再对进来的做 softmax。蓝色是「密码 7」，橙色是「房间 3」。蓝的份额大就写 7，橙的份额大就写 3。</p>
+  <p>依次切「全看」「窗口 4」「挑 \(k\) 个」，对照正文的三组数：75.8%、71.1%、88.1%。再停在「挑 \(k\) 个」，把第 5 个的分数拖到 5，看它会不会把别人挤出去。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>办法</label><div class="seg" id="m3"></div></div>
+      <div class="ctrl" id="k3c"><label for="k3">挑几个 \(k\)</label><input id="k3" type="range" min="1" max="12" value="2"><b id="k3v"></b></div>
+      <label class="toggle"><input type="checkbox" id="c3"> 给「没找到」留位置（\(z = 3\)）</label>
+      <button class="btn" id="rs3">还原分数</button>
+    </div>
+    <svg id="fig3" viewBox="0 0 800 380" role="img" aria-label="12 个可拖动的分数和对应的份额" style="touch-action:pan-y"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>写出</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>像 7</span></div>
+      <div class="ro warn"><b id="r3c">–</b><span>像 3</span></div>
+      <div class="ro"><b id="r3d">–</b><span>没进来的 token，全看时合起来占</span></div>
+    </div>
+    <p class="note">看最后一个读数。用窗口时它是 85.6%，大头就在被扔掉的那一边；挑 2 个时只有 13.9%，扔掉的都是没用的。勾上「没找到」，窗口里的「房间 3」会从 71.1% 降到 24.2%：分数不够高，就少说两句。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>索引器看走眼：<i>k</i> 要多大才保险</h2>
+  <p>一段 16,384 个 token 的话，里面有几个是真正有用的（真分数是 10），其余都无关（真分数随机，在 0 上下，一般偏离 1）。索引器给出的分数等于真分数加一个随机误差。按索引器的分数取前 \(k\) 个，看有用的 token 进来了多少。</p>
+  <p>蓝线是平均找回几成，橙线是「一处都不漏」的机会。先把误差拖到 0，两条线在 \(k = 8\) 就到顶：8 个有用的正好排在最前面。再把误差加大，看线怎么往右退。最后把「有用的有几个」从 1 拖到 32：找一句话还行，数个数就难了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="s4s">索引器的误差</label><input id="s4s" type="range" min="0" max="6" step="0.25" value="3"><b id="s4sv"></b></div>
+      <div class="ctrl"><label for="u4">有用的有几个</label><input id="u4" type="range" min="1" max="32" value="8"><b id="u4v"></b></div>
+      <div class="ctrl"><label for="k4">挑几个 \(k\)</label><input id="k4" type="range" min="0" max="14" step="0.5" value="11"><b id="k4v"></b></div>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 320" role="img" aria-label="找回率随 k 变化的曲线"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a">–</b><span>平均找回</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span>一处都不漏的机会</span></div>
+      <div class="ro"><b id="r4c">–</b><span>挑中的占全部 token 的</span></div>
+      <div class="ro"><b id="r4d">–</b><span>想平均找回 99%，\(k\) 至少</span></div>
+    </div>
+    <p class="note">同样的误差，蓝线总比橙线高：每一处都有一点漏掉的可能，要的处数越多，全都不漏就越难。数据是随机生成的 60 段话，每段把有用的 token 换几组来试；误差和分数的大小都是示意，不代表某个真实模型。横轴每一大格，\(k\) 乘 4。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>真实的账本：从 4K 到一百万</h2>
+  <p>换成公开模型的真实参数。第一张图是要存的 KV cache，第二张图是写最后一个 token 时，平均每层要认真看几份。实线是这个模型，虚线是假如它每一层都全看。横轴是长度，每大格乘 4；纵轴每大格乘 10。</p>
+  <p>逐个换模型，看实线和虚线之间的距离。Gemma 3 这类混着排的，长了以后两条线几乎平行，两张图的走势一样。DeepSeek-V3.2 和 GLM-5 每层挑 2048 个，第二张图的实线是平的；第一张图的实线却比虚线还高一点，因为一份没少，还多存了索引用的短 \(k\)。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>模型</label><div class="seg" id="m5"></div></div></div>
+    <div class="ctrls"><div class="ctrl"><label for="n5">长度 \(n\)</label><input id="n5" type="range" min="12" max="20" step="1" value="17"><b id="n5v"></b><span id="n5w" style="color:var(--warn)"></span></div></div>
+    <svg id="fig5" viewBox="0 0 800 330" role="img" aria-label="KV cache 大小与每层认真看的份数随长度变化"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r5a">–</b><span>KV cache</span></div>
+      <div class="ro"><b id="r5b">–</b><span>每层都全看时</span></div>
+      <div class="ro acc"><b id="r5c">–</b><span>平均每层认真看几份</span></div>
+      <div class="ro"><b id="r5d">–</b><span>平均每层索引器粗扫几份</span></div>
+      <div class="ro ok"><b id="r5e">–</b><span>存的份数是全看的</span></div>
+    </div>
+    <p class="note" id="t5"></p>
+    <p class="note">层数、窗口、\(k\)、KV 头数取自各模型的 config.json 和技术报告，大小是推算的，每个数一律按 2 字节算（DeepSeek-V4 实际大部分用 1 字节，还要再小近一半）。用了索引器的模型，索引用的短 \(k\) 也算进了 KV cache。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>先合并再挑：线索会不会被冲淡</h2>
+  <p>每 \(m\) 个相邻的 token 合成一份，索引器只给合成的块打分，挑出最高的 1 块，再加上窗口里没合并的几个，一起做注意力。每个 token 都不能看自己所在的块。合并的权重由「合并分」过 softmax 得到：带数字的 token 合并分是下面的滑块，其余是 0。</p>
+  <p>先把合并分拖到 0，就是取平均，看答案变成 3。再慢慢加大，看到哪里答案变回 7。然后改 \(m\)：合得越狠，存的越少，线索也越容易被冲淡。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="m6">每几个合成一份 \(m\)</label><input id="m6" type="range" min="1" max="8" value="4"><b id="m6v"></b></div>
+      <div class="ctrl"><label for="z6">数字的合并分</label><input id="z6" type="range" min="0" max="6" step="0.25" value="4"><b id="z6v"></b></div>
+      <div class="ctrl"><label for="p6">线索在第几个</label><input id="p6" type="range" min="1" max="8" value="2"><b id="p6v"></b></div>
+      <div class="ctrl"><label for="w6">窗口 \(w\)</label><input id="w6" type="range" min="0" max="6" value="4"><b id="w6v"></b></div>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 330" role="img" aria-label="token 合并成块、挑块、再做注意力"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>写出</span></div>
+      <div class="ro acc"><b id="r6b">–</b><span>像 7</span></div>
+      <div class="ro warn"><b id="r6c">–</b><span>像 3</span></div>
+      <div class="ro ok"><b id="r6d">–</b><span>眼前一共几份（全看是 12）</span></div>
+      <div class="ro"><b id="r6e">–</b><span>认真看几份</span></div>
+    </div>
+    <p class="note">默认值就是正文那一组：线索占这一块的 94.8%，块的分数 3.79，写出 7。把窗口拖到 0，「房间 3」就看不见了：它和提问的 token 在同一块里。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 公式：行内 \( ... \)，独立 \[ ... \] */
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+/* 正文的例子：由 labs-src/sparse-attention/toy.py 写入，改数字请改脚本 */
+const TOY = /*TOY*/{"tokens": ["你好", "密码 7", "今天", "下雨", "路上", "有点", "堵", "我在", "房间 3", "等你", "对了", "密码是"], "S": [0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0], "V": [[0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [0, 0], [0, 0]], "K": [[0, 0, 0, 0], [2, 2, 0, 0], [0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 0, 2], [0, 0, 1, 0], [0, 2, 2, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], "Q": [2, 2, 0, 0], "w": 4, "ktop": 2, "m": 4, "clue": 1, "dis": 8, "z4": [0, 4, 0, 0], "isc": [0.15, 3.5, 0.15, 0.3, 0.1, 0.05, 0.3, 0.2, 1.0, 0.15, 0.35, 0], "sink": 3, "real": {"Gemma 3 27B": {"L": 62, "win": 52, "full": 10, "w": 1024}, "gpt-oss-120b": {"L": 36, "win": 18, "full": 18, "w": 128}, "MiMo-V2-Flash": {"L": 48, "win": 39, "full": 9, "w": 128}, "DeepSeek-V3.2": {"L": 61, "pick": 61, "k": 2048}, "GLM-5": {"L": 78, "pick": 78, "k": 2048}, "DeepSeek-V4-Flash": {"L": 43, "only": 2, "csa": 21, "hca": 20, "k": 512, "w": 128}, "DeepSeek-V4-Pro": {"L": 61, "only": 0, "csa": 30, "hca": 31, "k": 1024, "w": 128}}, "ctx": 131072}/*END*/;
+const NT = 12, ME = 11;
+const pc = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const fnum = (x) => Math.round(x).toLocaleString('en-US');
+const sig = (x) => x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+const fmtB = (b) => b >= 1e12 ? sig(b / 1e12) + ' TB' : b >= 1e9 ? sig(b / 1e9) + ' GB' : b >= 1e6 ? sig(b / 1e6) + ' MB' : sig(b / 1e3) + ' KB';
+const fmtCtx = (n) => n >= 1048576 ? '1M' : (n / 1024) + 'K';
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function seg(id, items, init, cb) { const el = $(id); el.innerHTML = ''; items.forEach((l, i) => { const b = document.createElement('button'); b.innerHTML = l; b.setAttribute('aria-pressed', i === init); b.onclick = () => { [...el.children].forEach((c) => c.setAttribute('aria-pressed', c === b)); cb(i); }; el.appendChild(b); }); }
+function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.parentElement.clientWidth < 600, W = n ? nw : w, H = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W, H, n]; }
+/* SVG 小工具；parts 是字符串或 [[文字, '' | 'i' | 'sub'], …]，变量用斜体 */
+function T(x, y, parts, o = {}) { const fs = o.fs || 15; let dy = 0, s = ''; (typeof parts === 'string' ? [[parts]] : parts).forEach(([t, k = '']) => { const want = k === 'sub' ? 4 : 0; s += `<tspan${want !== dy ? ` dy="${want - dy}"` : ''}${k === 'i' ? ' font-style="italic"' : ''}${k === 'sub' ? ` font-size="${(fs * .72).toFixed(1)}"` : ''}>${t}</tspan>`; dy = want; }); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" fill="${o.fill || css('--fg')}" text-anchor="${o.a || 'start'}"${o.w ? ` font-weight="${o.w}"` : ''}${o.x || ''}>${s}</text>`; }
+const R = (x, y, w, h, f, o = {}) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(1)}" height="${Math.max(h, 0).toFixed(1)}" rx="${o.rx ?? 3}" fill="${f}"${o.op ? ` fill-opacity="${o.op}"` : ''}${o.s ? ` stroke="${o.s}" stroke-width="${o.sw || 1.2}"` : ''}${o.x || ''}/>`;
+const L = (x1, y1, x2, y2, c, w = 1.5, o = {}) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}"${o.d ? ` stroke-dasharray="${o.d}"` : ''}${o.op ? ` stroke-opacity="${o.op}"` : ''}/>`;
+function softmaxOver(scores, sink) { const e = scores.map(Math.exp), tot = e.reduce((a, b) => a + b, 0) + (sink == null ? 0 : Math.exp(sink)); return e.map((v) => v / tot); }
+
+/* ---------- 01 数格子 ---------- */
+let mode1 = 0, sel1 = -1;
+const M1 = ['全看', '窗口', '5 层窗口 + 1 层全看', '按内容挑', '先合并再挑'];
+const RS = (() => { const r = rng(7); return Array.from({ length: 48 }, () => Array.from({ length: 48 }, () => r())); })();
+const score1 = (i, j) => (i === ME ? TOY.isc[j] ?? 0 : RS[i][j]);
+const topOf = (n, k, f) => Array.from({ length: n }, (_, j) => j).sort((a, b) => f(b) - f(a)).slice(0, k);
+/* 第 i 行（从 0 数）看哪些：win 是窗口里的列，pick 是挑中的列，blk 是挑中的块 */
+function row1(i, md, p) {
+  const out = { win: [], full: [], pick: [], blk: [] };
+  const lo = Math.max(0, i - p.w + 1);
+  if (md === 0 || (md === 2 && p.layer === 6)) for (let j = 0; j <= i; j++) out.full.push(j);
+  else if (md === 1 || md === 2) for (let j = lo; j <= i; j++) out.win.push(j);
+  else if (md === 3) out.pick = topOf(i + 1, p.k, (j) => score1(i, j));
+  else { for (let j = lo; j <= i; j++) out.win.push(j); const nb = Math.floor(i / p.m); out.blk = topOf(nb, p.k, (b) => { let s = -1; for (let j = b * p.m; j < (b + 1) * p.m; j++) s = Math.max(s, score1(i, j)); return s; }); }
+  out.cnt = out.win.length + out.full.length + out.pick.length + out.blk.length; return out;
+}
+const tri = (n) => n * (n + 1) / 2;
+const winPairs = (n, w) => { let s = 0; for (let t = 1; t <= n; t++) s += Math.min(t, w); return s; };
+function draw1() {
+  const n = +$('#n1').value, p = { w: +$('#w1').value, k: +$('#k1').value, m: +$('#b1').value, layer: +$('#l1').value };
+  for (const [a, b] of [['n1v', n], ['w1v', p.w], ['k1v', p.k], ['b1v', p.m], ['l1v', p.layer]]) $('#' + a).textContent = b;
+  document.querySelectorAll('#s1 [data-for]').forEach((e) => e.classList.toggle('off', !e.dataset.for.split(' ').includes(String(mode1))));
+  if (sel1 < 0 || sel1 >= n) sel1 = n - 1;
+  const [W, H, nar] = vb('#fig1', 800, 440, 420, 560), mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), fg = css('--fg');
+  const G = nar ? 372 : 396, x0 = nar ? 36 : 70, y0 = 30, cs = G / n, g = cs > 14 ? 1.5 : cs > 9 ? .9 : .5; let s = '', pairs = 0;
+  const lab = n <= 16 ? 1 : n <= 32 ? 4 : 8;
+  for (let i = 0; i < n; i++) {
+    const r = row1(i, mode1, p), y = y0 + i * cs; pairs += r.cnt;
+    for (let j = 0; j <= i; j++) s += R(x0 + j * cs + g, y + g, cs - 2 * g, cs - 2 * g, 'none', { s: li, sw: .8, rx: cs > 14 ? 3 : 1 });
+    for (const b of r.blk) s += R(x0 + b * p.m * cs + g, y + g, p.m * cs - 2 * g, cs - 2 * g, ac, { op: .75, rx: cs > 14 ? 3 : 1 });
+    for (const [arr, c, op] of [[r.full, mu, .62], [r.win, ok, .7], [r.pick, ac, .85]]) for (const j of arr) s += R(x0 + j * cs + g, y + g, cs - 2 * g, cs - 2 * g, c, { op, rx: cs > 14 ? 3 : 1 });
+    if ((i + 1) % lab === 0 || i === 0) { s += T(x0 - 7, y + cs / 2 + 5, String(i + 1), { a: 'end', fill: i === sel1 ? fg : mu, fs: 14, w: i === sel1 ? 600 : 0 }) + T(x0 + (i + .5) * cs, y0 - 9, String(i + 1), { a: 'middle', fill: mu, fs: 14 }); }
+  }
+  s += R(x0 - .5, y0 + sel1 * cs - .5, G + 1, cs + 1, 'none', { s: fg, sw: 1.8, rx: 4 });
+  s += R(x0 - 34, y0, G + 34, G, 'transparent', { x: ' id="hit1" style="cursor:pointer"' });
+  const rs = row1(sel1, mode1, p), last = row1(n - 1, mode1, p), mix = mode1 === 2;
+  const pTot = mix ? 5 * winPairs(n, p.w) + tri(n) : pairs, pAll = (mix ? 6 : 1) * tri(n);
+  const wS = Math.min(n, p.w), store = mode1 === 0 || mode1 === 3 ? n : mode1 === 1 ? wS : mix ? 5 * wS + n : Math.floor((n - 1) / p.m) + wS, sAll = (mix ? 6 : 1) * n;
+  const bx = nar ? 20 : x0 + G + 46, by = nar ? y0 + G + 30 : y0 + 60, bw = nar ? 250 : 190, rowsB = [[mix ? '6 层一共算几对' : '算几对', pTot, pAll, mode1 === 0 ? mu : mode1 === 3 ? ac : ok], [mix ? '6 层一共存几份' : '存几份', store, sAll, mode1 === 0 || mode1 === 3 ? mu : ok]];
+  rowsB.forEach(([nm, v, all, c], i) => { const y = by + i * (nar ? 66 : 110); s += T(bx, y, nm, { fs: 16, w: 600 }) + R(bx, y + 12, bw, 22, 'none', { s: li }) + R(bx, y + 12, Math.max(2, bw * v / all), 22, c, { op: .8 }) + T(bx + bw + 10, y + 29, fnum(v), { fs: 16 }); if (!nar) s += T(bx, y + 56, `空框是全看：${fnum(all)}`, { fs: 14, fill: mu }); });
+  $('#fig1').innerHTML = s;
+  $('#r1a').textContent = fnum(pTot); $('#r1al').textContent = mix ? '6 层一共算几对' : '一共算几对'; $('#r1b').textContent = pc(pTot / pAll);
+  $('#r1c').textContent = fnum(store); $('#r1cl').textContent = mix ? '写完最后一个，6 层一共存几份' : '写完最后一个，手里存几份';
+  $('#r1d').textContent = rs.cnt; $('#r1dl').textContent = `第 ${sel1 + 1} 行${mix ? `在第 ${p.layer} 层` : ''}认真看几份`;
+  const hit = $('#hit1'); hit.onclick = (e) => { const b = hit.getBoundingClientRect(); sel1 = Math.max(0, Math.min(n - 1, Math.floor((e.clientY - b.top) / b.height * n))); draw1(); };
+}
+const K1 = { 3: TOY.ktop, 4: 1 }; /* 挑 token 和挑块各记各的 k */
+seg('#m1', M1, 0, (i) => { mode1 = i; if (K1[i]) { $('#k1').value = K1[i]; $('#k1l').textContent = i === 4 ? '挑几块' : '挑几个'; } draw1(); });
+$('#k1').addEventListener('input', () => { K1[mode1] = +$('#k1').value; });
+['n1', 'w1', 'k1', 'b1', 'l1'].forEach((id) => $('#' + id).addEventListener('input', () => { if (id === 'n1') sel1 = -1; draw1(); }));
+
+/* ---------- 02 传话 ---------- */
+function relay(w, L, fullLast) {
+  let row = Array(NT).fill(0); row[ME] = 1; const reach = [new Set([ME])];
+  for (let l = 0; l < L; l++) { const ww = l === 0 && fullLast ? NT : w, nx = Array(NT).fill(0), st = new Set(); row.forEach((p, i) => { if (!reach[l].has(i)) return; const lo = Math.max(0, i - ww + 1); for (let j = lo; j <= i; j++) { nx[j] += p / (i - lo + 1); st.add(j); } }); row = nx; reach.push(st); }
+  return { row, reach };
+}
+function draw2() {
+  const p = +$('#p2').value - 1, w = +$('#w2').value, Ly = +$('#l2').value, fl = $('#c2').checked;
+  $('#p2v').textContent = p + 1; $('#w2v').textContent = w; $('#l2v').textContent = Ly;
+  const [W, H, nar] = vb('#fig2', 800, 430, 420, 430), mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), fg = css('--fg');
+  const x0 = nar ? 74 : 130, dx = (W - x0 - (nar ? 22 : 60)) / 11, y0 = 20, Hn = 262, dy = Math.min(56, Hn / Ly), yb = y0 + Hn;
+  const X = (j) => x0 + j * dx, Y = (l) => yb - l * dy; const { row, reach } = relay(w, Ly, fl); let s = '';
+  for (let l = Ly; l >= 1; l--) { const ww = l === Ly && fl ? NT : w; for (const i of reach[Ly - l]) for (let j = Math.max(0, i - ww + 1); j <= i; j++) s += L(X(i), Y(l), X(j), Y(l - 1), ok, 1, { op: .3 }); }
+  const okp = reach[Ly].has(p); let path = null;
+  if (okp) { path = [p]; let c = p; for (let l = 1; l <= Ly; l++) { c = l === Ly ? ME : fl ? p : Math.min(ME, c + w - 1); path.unshift(c); } for (let q = 0; q < Ly; q++) s += L(X(path[q]), Y(Ly - q), X(path[q + 1]), Y(Ly - q - 1), ac, 3.2); }
+  for (let l = 0; l <= Ly; l++) { if (Ly <= 6 || l % 2 === 0 || l === Ly) s += T(x0 - (nar ? 16 : 26), Y(l) + 5, l === 0 ? '输入' : `第 ${l} 层`, { a: 'end', fill: mu, fs: 14 });
+    for (let j = 0; j < NT; j++) { const on = reach[Ly - l].has(j), onp = path && path[Ly - l] === j, c = onp || (l === 0 && j === p) ? ac : on ? ok : li; s += `<circle cx="${X(j).toFixed(1)}" cy="${Y(l).toFixed(1)}" r="${onp ? 6 : dy < 34 ? 3.6 : 4.6}" fill="${c}"/>`; } }
+  const base = 386, mx = Math.max(...row);
+  for (let j = 0; j < NT; j++) { const h = 58 * row[j] / mx; s += R(X(j) - Math.min(11, dx * .36), base - h, Math.min(22, dx * .72), h, j === p ? ac : mu, { op: j === p ? 1 : .55, rx: 2 }); s += T(X(j), base + 20, String(j + 1), { a: 'middle', fs: 14, fill: j === p ? ac : j === ME ? fg : mu, w: j === p || j === ME ? 600 : 0 }); }
+  s += T(x0 - (nar ? 16 : 26), base - 12, '还剩', { a: 'end', fill: mu, fs: 14 }) + L(X(0) - 14, base, X(11) + 14, base, li, 1.2);
+  s += T(X(p), base + 38, '线索', { a: p === 0 ? 'start' : 'middle', fs: 14, fill: ac, w: 600 }) + (p < 10 ? T(X(11) + 12, base + 38, '提问', { a: 'end', fs: 14 }) : '');
+  $('#fig2').innerHTML = s;
+  $('#r2a').textContent = fl ? '全部' : Ly * (w - 1); $('#r2b').textContent = Math.ceil((ME - p) / (w - 1)); $('#r2c').textContent = okp ? pc(row[p], row[p] < .001 ? 3 : row[p] < .01 ? 2 : 1) : '传不到';
+}
+['p2', 'w2', 'l2', 'c2'].forEach((id) => $('#' + id).addEventListener('input', draw2));
+
+/* ---------- 03 改分数 ---------- */
+let mode3 = 0, S3 = TOY.S.slice(), geo3 = null;
+function draw3() {
+  const k = +$('#k3').value; $('#k3v').textContent = k; $('#k3c').classList.toggle('off', mode3 !== 2);
+  const all = [...Array(NT).keys()], inn = mode3 === 0 ? all : mode3 === 1 ? all.slice(NT - TOY.w) : topOf(NT, k, (j) => S3[j] - j * 1e-9);
+  const sink = $('#c3').checked ? TOY.sink : null, w = Array(NT).fill(null), ws = softmaxOver(inn.map((j) => S3[j]), sink); inn.forEach((j, q) => { w[j] = ws[q]; });
+  const full = softmaxOver(S3), out = [0, 1].map((d) => inn.reduce((a, j) => a + w[j] * TOY.V[j][d], 0));
+  const [W, H, nar] = vb('#fig3', 800, 364, 420, 380), mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fg = css('--fg');
+  const x0 = nar ? 52 : 90, dx = (W - x0 - (nar ? 8 : 20)) / 12, b1 = 168, h1 = 130, b2 = 326, h2 = 104, bw = Math.min(34, dx * .66), col = (j) => j === TOY.clue ? ac : j === TOY.dis ? wa : mu; let s = '';
+  s += T(x0 - 12, b1 - 60, '分数', { a: 'end', fs: 15 }) + T(x0 - 12, b2 - 46, '份额', { a: 'end', fs: 15 }) + L(x0 - 4, b1, W - 6, b1, li) + L(x0 - 4, b2, W - 6, b2, li);
+  for (let j = 0; j < NT; j++) { const x = x0 + (j + .5) * dx, on = w[j] != null, sg = j === TOY.clue || j === TOY.dis, h = h1 * S3[j] / 8;
+    s += R(x - bw / 2, b1 - h, bw, Math.max(h, 1), col(j), { op: on ? (sg ? 1 : .6) : .22, rx: 2 }) + R(x - bw / 2 - 2, b1 - h - 3, bw + 4, 6, col(j), { rx: 3 });
+    s += T(x, b1 - h - 9, String(S3[j]), { a: 'middle', fs: 14, fill: sg ? col(j) : mu });
+    s += R(x - dx / 2, b1 - h1 - 24, dx, h1 + 28, 'transparent', { x: ` data-j="${j}" style="cursor:ns-resize;touch-action:none"` });
+    s += T(x, b1 + 20, nar ? String(j + 1) : TOY.tokens[j], { a: 'middle', fs: 14, fill: sg ? col(j) : on ? fg : mu, w: sg ? 600 : 0 });
+    if (on) { const g = h2 * w[j]; s += R(x - bw / 2, b2 - g, bw, Math.max(g, 1), col(j), { op: sg ? 1 : .6, rx: 2 }); s += T(x, b2 - g - 7, nar ? (w[j] * 100).toFixed(0) : pc(w[j]), { a: 'middle', fs: 14, fill: sg ? col(j) : mu, w: sg ? 600 : 0 }); } else s += T(x, b2 - 7, '—', { a: 'middle', fs: 14, fill: mu }); }
+  s += nar ? T(x0, b2 + 24, '第 2 个是「密码 7」', { fs: 14, fill: ac }) + T(x0 + 170, b2 + 24, '第 9 个是「房间 3」', { fs: 14, fill: wa }) + T(x0, b2 + 44, '份额的单位是 %', { fs: 14, fill: mu }) : '';
+  if (sink != null) { const g = 1 - ws.reduce((a, b) => a + b, 0); s += nar ? T(W - 8, b2 + 44, `没给任何 token：${pc(g)}`, { a: 'end', fs: 14 }) : T(W - 20, b2 + 30, `没给任何 token 的份额：${pc(g)}`, { a: 'end', fs: 15 }); }
+  $('#fig3').innerHTML = s; geo3 = { b1, h1 };
+  const same = Math.abs(out[0] - out[1]) < 1e-9; $('#r3a').textContent = same ? '分不出' : out[0] > out[1] ? '7' : '3';
+  $('#r3b').textContent = out[0].toFixed(3); $('#r3c').textContent = out[1].toFixed(3); $('#r3d').textContent = pc(all.reduce((a, j) => a + (w[j] == null ? full[j] : 0), 0));
+}
+let drag3 = -1;
+const set3 = (e) => { const svg = $('#fig3'), m = svg.getScreenCTM().inverse(), y = new DOMPoint(e.clientX, e.clientY).matrixTransform(m).y; S3[drag3] = Math.max(0, Math.min(8, Math.round((geo3.b1 - y) / geo3.h1 * 16) / 2)); draw3(); };
+$('#fig3').addEventListener('pointerdown', (e) => { const j = e.target.dataset && e.target.dataset.j; if (j == null) return; drag3 = +j; try { $('#fig3').setPointerCapture(e.pointerId); } catch (_) {} set3(e); e.preventDefault(); });
+$('#fig3').addEventListener('pointermove', (e) => { if (drag3 >= 0) set3(e); });
+['pointerup', 'pointercancel'].forEach((t) => addEventListener(t, () => { drag3 = -1; }));
+seg('#m3', ['全看', '窗口 4', '挑 <i>k</i> 个'], 0, (i) => { mode3 = i; draw3(); });
+['k3', 'c3'].forEach((id) => $('#' + id).addEventListener('input', draw3));
+$('#rs3').onclick = () => { S3 = TOY.S.slice(); draw3(); };
+
+/* ---------- 04 索引器看走眼 ---------- */
+const N4 = 16384, TR4 = 60, U4 = 32, SC4 = 10;
+let D4 = null;
+function data4() { const r = rng(20261228); D4 = Array.from({ length: TR4 }, () => { const a = new Float32Array(N4), e = new Float32Array(N4); for (let i = 0; i < N4; i++) { a[i] = i < U4 ? SC4 : gauss(r); e[i] = gauss(r); } return { a, e }; }); }
+let memo4 = {};
+function ranks4(sg) { /* 每段话：给前 32 个「有用」位置各自算出有多少个无关 token 排在它前面 */
+  if (memo4[sg]) return memo4[sg]; if (!D4) data4();
+  const res = D4.map(({ a, e }) => { const o = new Float32Array(N4 - U4); for (let i = U4; i < N4; i++) o[i - U4] = a[i] + sg * e[i]; o.sort(); const us = []; for (let i = 0; i < U4; i++) { const v = a[i] + sg * e[i]; let lo = 0, hi = o.length; while (lo < hi) { const m = (lo + hi) >> 1; if (o[m] <= v) lo = m + 1; else hi = m; } us.push({ v, above: o.length - lo }); } return us; });
+  return memo4[sg] = res;
+}
+function curve4(sg, u) { /* 名次 = 排在前面的无关 token 数 + 排在前面的有用 token 数 + 1 */
+  const rk = [], worst = []; ranks4(sg).forEach((us) => { for (let g = 0; g + u <= U4; g += u) { const q = us.slice(g, g + u).sort((x, y) => y.v - x.v).map((x, i) => x.above + i + 1); rk.push(...q); worst.push(Math.max(...q)); } }); /* 每段话的 32 个有用位置按 u 个一组轮着用，样本多一些，曲线更稳 */
+  rk.sort((a, b) => a - b); worst.sort((a, b) => a - b); const cdf = (arr, k) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] <= k) lo = m + 1; else hi = m; } return lo / arr.length; };
+  return { rec: (k) => cdf(rk, k), all: (k) => cdf(worst, k), need: rk[Math.ceil(rk.length * .99) - 1] };
+}
+function draw4() {
+  const sg = +$('#s4s').value, u = +$('#u4').value, k = Math.round(2 ** +$('#k4').value); $('#s4sv').textContent = sg; $('#u4v').textContent = u; $('#k4v').textContent = fnum(k);
+  const c = curve4(sg, u), [W, H, nar] = vb('#fig4', 800, 330, 420, 330), mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), fg = css('--fg');
+  const x0 = nar ? 48 : 70, x1 = W - (nar ? 14 : 30), y0 = 40, y1 = 268, X = (kk) => x0 + (x1 - x0) * Math.log2(kk) / 14, Y = (v) => y1 - (y1 - y0) * v; let s = '';
+  for (const v of [0, .25, .5, .75, 1]) s += L(x0, Y(v), x1, Y(v), li, 1) + T(x0 - 8, Y(v) + 5, (v * 100) + '%', { a: 'end', fs: 14, fill: mu });
+  for (let q = 0; q <= 14; q += 2) { const kk = 2 ** q; s += L(X(kk), y1, X(kk), y1 + 5, li, 1) + T(X(kk), y1 + 22, nar && kk >= 1024 ? kk / 1024 + 'K' : String(kk), { a: 'middle', fs: 14, fill: mu }); }
+  s += T(x1, y1 + 46, [['挑几个 '], ['k', 'i']], { a: 'end', fs: 15 });
+  const pts = (f) => { let a = ''; for (let q = 0; q <= 14.001; q += .1) { const kk = 2 ** q; a += `${X(kk).toFixed(1)},${Y(f(kk)).toFixed(1)} `; } return a; };
+  s += L(X(k), y0 - 6, X(k), y1, fg, 1.4, { d: '4 4' });
+  s += `<polyline points="${pts(c.all)}" fill="none" stroke="${wa}" stroke-width="2.6"/><polyline points="${pts(c.rec)}" fill="none" stroke="${ac}" stroke-width="2.8"/>`;
+  s += `<circle cx="${X(k).toFixed(1)}" cy="${Y(c.rec(k)).toFixed(1)}" r="5" fill="${ac}"/><circle cx="${X(k).toFixed(1)}" cy="${Y(c.all(k)).toFixed(1)}" r="5" fill="${wa}"/>`;
+  s += R(x0, 8, 14, 14, ac) + T(x0 + 20, 20, '平均找回', { fs: 15, fill: ac }) + R(x0 + 110, 8, 14, 14, wa) + T(x0 + 130, 20, '一处都不漏', { fs: 15, fill: wa });
+  $('#fig4').innerHTML = s;
+  $('#r4a').textContent = pc(c.rec(k)); $('#r4b').textContent = pc(c.all(k), 0); $('#r4c').textContent = pc(k / N4, k / N4 < .01 ? 2 : 1); $('#r4d').textContent = fnum(c.need);
+}
+['s4s', 'u4', 'k4'].forEach((id) => $('#' + id).addEventListener('input', draw4));
+
+/* ---------- 05 真实的账本 ---------- */
+/* bw / bf / b：窗口层 / 全看层 / 每份有几个数；ix：索引用的短 k 有几个数；max：模型的上下文上限（config.json） */
+const DIM = { 'Gemma 3 27B': { bw: 16 * 256, bf: 16 * 256, max: 131072 }, 'gpt-oss-120b': { bw: 8 * 128, bf: 8 * 128, max: 131072 }, 'MiMo-V2-Flash': { bw: 8 * 320, bf: 4 * 320, max: 262144 }, 'DeepSeek-V3.2': { b: 576, ix: 128, max: 163840 }, 'GLM-5': { b: 576, ix: 128, max: 202752 }, 'DeepSeek-V4-Flash': { b: 512, ix: 128, max: 1048576 }, 'DeepSeek-V4-Pro': { b: 512, ix: 128, max: 1048576 } };
+const NAMES = Object.keys(TOY.real); let m5 = 5;
+function led(nm, n) {
+  const r = TOY.real[nm], d = DIM[nm]; let look, scan = 0, store, num;
+  if (r.full != null) { const a = Math.min(n, r.w); look = store = r.win * a + r.full * n; num = r.win * a * d.bw + r.full * n * d.bf; }
+  else if (r.pick) { look = r.L * Math.min(n, r.k); scan = store = r.L * n; num = store * (d.b + d.ix); }
+  else { const w = Math.min(n, r.w); look = r.only * w + r.csa * (Math.min(r.k, n / 4) + w) + r.hca * (n / 128 + w); scan = r.csa * n / 4; store = r.only * w + r.csa * (n / 4 + w) + r.hca * (n / 128 + w); num = store * d.b + scan * d.ix; }
+  return { look: look / r.L, scan: scan / r.L, store, bytes: num * 2, full: r.L * n, fullB: r.L * n * (d.bf || d.b) * 2 };
+}
+function desc5(nm) { const r = TOY.real[nm]; if (r.full != null) return `${nm}：${r.L} 层，${r.win} 层窗口（${r.w}），${r.full} 层全看。`; if (r.pick) return `${nm}：${r.L} 层，每层由索引器挑 ${r.k} 个。`; return `${nm}：${r.L} 层，${r.csa} 层每 4 个合成 1 份再挑 ${fnum(r.k)} 份，${r.hca} 层每 128 个合成 1 份全看${r.only ? `，${r.only} 层只有窗口` : ''}，每层都带 ${r.w} 的窗口。`; }
+function draw5() {
+  const nm = NAMES[m5], n = 2 ** +$('#n5').value, c = led(nm, n); $('#n5v').textContent = fmtCtx(n); $('#n5w').textContent = n > DIM[nm].max ? `超过了它的上限 ${fnum(DIM[nm].max)}，只是假设` : ''; $('#t5').textContent = desc5(nm);
+  const [W, H, nar] = vb('#fig5', 800, 330, 420, 616), mu = css('--muted'), li = css('--line'), ac = css('--accent'), ok = css('--ok'), fg = css('--fg'); let s = '';
+  const panel = (px, py, pw, ph, title, f, g, lo, hi, tick, col) => { const X = (e) => px + pw * (e - 12) / 8, Y = (v) => py + ph - ph * (Math.log10(v) - lo) / (hi - lo); s += T(px - (nar ? 46 : 44), py - 16, title, { fs: 15, w: 600 });
+    for (let q = lo; q <= hi; q++) s += L(px, Y(10 ** q), px + pw, Y(10 ** q), li, 1) + T(px - 7, Y(10 ** q) + 5, tick(q), { a: 'end', fs: 13, fill: mu });
+    for (let e = 12; e <= 20; e += 2) s += T(X(e), py + ph + 20, fmtCtx(2 ** e), { a: 'middle', fs: 14, fill: mu });
+    const line = (h) => { let a = ''; for (let e = 12; e <= 20.001; e += .25) a += `${X(e).toFixed(1)},${Y(h(led(nm, 2 ** e))).toFixed(1)} `; return a; };
+    s += `<polyline points="${line(g)}" fill="none" stroke="${mu}" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${line(f)}" fill="none" stroke="${col}" stroke-width="2.8"/>`;
+    const e = Math.log2(n); s += L(X(e), py, X(e), py + ph, fg, 1.2, { d: '3 4' }) + `<circle cx="${X(e).toFixed(1)}" cy="${Y(f(c)).toFixed(1)}" r="5.5" fill="${col}"/><circle cx="${X(e).toFixed(1)}" cy="${Y(g(c)).toFixed(1)}" r="4" fill="${mu}"/>`; };
+  const pw = nar ? 340 : 310, ph = 236;
+  panel(64, 48, pw, ph, 'KV cache', (r) => r.bytes, (r) => r.fullB, 7, 12, (q) => ['10 MB', '100 MB', '1 GB', '10 GB', '100 GB', '1 TB'][q - 7], ok);
+  panel(nar ? 64 : 470, nar ? 360 : 48, pw, ph - (nar ? 16 : 0), '平均每层认真看几份', (r) => r.look, (r) => r.full / TOY.real[nm].L, 2, 7, (q) => ['100', '1K', '10K', '100K', '1M', '10M'][q - 2], ac);
+  $('#fig5').innerHTML = s;
+  $('#r5a').textContent = fmtB(c.bytes); $('#r5b').textContent = fmtB(c.fullB); $('#r5c').textContent = fnum(c.look); $('#r5d').textContent = c.scan ? fnum(c.scan) : '不用索引器'; $('#r5e').textContent = pc(c.store / c.full);
+}
+seg('#m5', NAMES, m5, (i) => { m5 = i; draw5(); });
+$('#n5').addEventListener('input', draw5);
+
+/* ---------- 06 先合并再挑 ---------- */
+function calc6(m, z, p, w) {
+  const K = TOY.K.map((k) => k.slice()), V = TOY.V.map((v) => v.slice()); if (p !== TOY.clue) { [K[p], K[TOY.clue]] = [K[TOY.clue], K[p]]; [V[p], V[TOY.clue]] = [V[TOY.clue], V[p]]; }
+  const q = TOY.Q, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), sc = (k) => dot(q, k) / 2, nb = Math.floor(ME / m), blk = [];
+  for (let b = 0; b < nb; b++) { const id = [...Array(m).keys()].map((i) => b * m + i), ws = softmaxOver(id.map((i) => (i === p || i === TOY.dis ? z : 0))), mix = (D, n) => [...Array(n).keys()].map((d) => id.reduce((s, i, j) => s + ws[j] * D[i][d], 0)); const k = mix(K, 4); blk.push({ id, ws, k, v: mix(V, 2), s: sc(k) }); }
+  const pick = blk.length ? topOf(blk.length, 1, (b) => blk[b].s - b * 1e-9)[0] : -1, win = []; for (let i = NT - w; i < NT; i++) win.push(i);
+  const ents = (pick >= 0 ? [{ b: pick, s: blk[pick].s, v: blk[pick].v }] : []).concat(win.map((i) => ({ i, s: sc(K[i]), v: V[i] }))), sh = softmaxOver(ents.map((e) => e.s)); ents.forEach((e, i) => { e.w = sh[i]; });
+  return { blk, pick, win, ents, out: [0, 1].map((d) => ents.reduce((a, e) => a + e.w * e.v[d], 0)), store: nb + w, look: ents.length };
+}
+function draw6() {
+  const m = +$('#m6').value, z = +$('#z6').value, p = +$('#p6').value - 1, w = +$('#w6').value; $('#m6v').textContent = m; $('#z6v').textContent = z; $('#p6v').textContent = p + 1; $('#w6v').textContent = w;
+  const c = calc6(m, z, p, w), [W, H, nar] = vb('#fig6', 800, 340, 420, 340), mu = css('--muted'), li = css('--line'), ac = css('--accent'), wa = css('--warn'), ok = css('--ok'), fg = css('--fg'), pa = css('--paper');
+  const x0 = nar ? 46 : 80, cs = (W - x0 - (nar ? 6 : 20)) / 12, y1 = 84, y2 = 176, y3 = 312, h3 = 74, col = (i) => i === p ? ac : i === TOY.dis ? wa : mu; let s = '';
+  s += T(x0 - 10, y1 - 22, '权重', { a: 'end', fs: 14, fill: mu }) + T(x0 - 10, y1 + 20, nar ? '编号' : 'token', { a: 'end', fs: 14, fill: mu }) + T(x0 - 10, y2 + 20, '块', { a: 'end', fs: 14, fill: mu }) + T(x0 - 10, y3 - 30, '份额', { a: 'end', fs: 14, fill: mu });
+  c.blk.forEach((b, q) => { const xc = x0 + (q * m + m / 2) * cs, bw = Math.min(m * cs - 6, 120), sel = q === c.pick; b.id.forEach((i, j) => { const x = x0 + i * cs, h = 48 * b.ws[j]; s += R(x + cs * .22, y1 - 6 - h, cs * .56, h, col(i), { op: i === p || i === TOY.dis ? 1 : .55, rx: 2 }); s += L(x + cs / 2, y1 + 30, xc + (j - (m - 1) / 2) * bw / m * .7, y2 - 2, sel ? ac : mu, 1.2, { op: .7 }); if (m > 1 && (!nar || i === p || i === TOY.dis)) s += T(x + cs / 2, y1 - 11 - h, (b.ws[j] * 100).toFixed(0) + (nar ? '' : '%'), { a: 'middle', fs: 13, fill: i === p || i === TOY.dis ? col(i) : mu }); });
+    s += R(xc - bw / 2, y2, bw, 30, sel ? ac : mu, { op: sel ? .9 : .3, rx: 5 }) + T(xc, y2 + 21, sel || m > 2 ? b.s.toFixed(bw < 34 ? 1 : 2) : b.s.toFixed(1), { a: 'middle', fs: bw < 34 ? 12 : 14, fill: sel ? pa : fg, w: 600 }); });
+  for (let i = 0; i < NT; i++) { const x = x0 + i * cs, inw = i >= NT - w, sg = i === p || i === TOY.dis; s += R(x + 2, y1, cs - 4, 28, sg ? col(i) : inw ? ok : mu, { op: sg ? 1 : .5, rx: 4 }) + T(x + cs / 2, y1 + 20, String(i + 1), { a: 'middle', fs: 15, fill: sg ? pa : fg, w: 600 }); if (inw) s += R(x + .5, y1 - 1.5, cs - 1, 31, 'none', { s: ok, sw: 1.8, rx: 5 }); }
+  s += L(x0, y3, W - 6, y3, li, 1.2);
+  c.ents.forEach((e) => { const x = e.i == null ? x0 + (e.b * m + m / 2) * cs : x0 + (e.i + .5) * cs, bw = Math.min(cs * .6, 34), h = h3 * e.w, cc = e.i == null ? ac : e.i === p ? ac : e.i === TOY.dis ? wa : ok, off = e.i == null && m === 1 && c.win.includes(e.b) ? 0 : 0; s += R(x - bw / 2 + off, y3 - h, bw, Math.max(h, 1), cc, { op: cc === ok ? .6 : 1, rx: 2 }) + T(x, y3 - h - 6, nar ? (e.w * 100).toFixed(0) : pc(e.w), { a: 'middle', fs: 14, fill: cc, w: cc === ok ? 0 : 600 }); });
+  const pk = c.pick >= 0 ? x0 + (c.pick * m + m / 2) * cs : null; if (pk != null) s += T(Math.max(pk, x0 + 24), y3 + 19, '挑中的块', { a: 'middle', fs: 14, fill: ac });
+  if (w > 1) s += T(x0 + (NT - w / 2) * cs, y3 + 19, '窗口', { a: 'middle', fs: 14, fill: ok });
+  $('#fig6').innerHTML = s;
+  $('#r6a').textContent = Math.abs(c.out[0] - c.out[1]) < 1e-9 ? '分不出' : c.out[0] > c.out[1] ? '7' : '3'; $('#r6b').textContent = c.out[0].toFixed(3); $('#r6c').textContent = c.out[1].toFixed(3); $('#r6d').textContent = c.store; $('#r6e').textContent = c.look;
+}
+['m6', 'z6', 'p6', 'w6'].forEach((id) => $('#' + id).addEventListener('input', draw6));
+
+const all = () => { draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
+all();
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; all(); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Skill 实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.lab{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+textarea,input[type=text]{box-sizing:border-box;width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 22px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.fl{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.toggle{white-space:normal}.toggle input{accent-color:var(--accent)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)} .ro.ok{border-color:var(--ok)} .ro.warn{border-color:var(--warn)}
+.chk{list-style:none;padding:0;margin:0;font-size:14px;line-height:1.7}
+.chk li{padding-left:22px;position:relative;overflow-wrap:anywhere}
+.chk li::before{content:"";position:absolute;left:3px;top:.5em;width:11px;height:11px;border-radius:50%;background:var(--ok)}
+.chk li.bad{color:var(--warn)} .chk li.bad::before{background:var(--warn)}
+.why{font-size:15px;line-height:1.75;background:var(--bg);border-radius:6px;padding:10px 14px;margin:14px 0 0;overflow-wrap:anywhere}
+.why b{color:var(--accent)} .why.bad b{color:var(--warn)}
+.new{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;background:var(--bg);border-radius:6px;padding:10px 12px;margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.new span{display:block;font-family:var(--sans);font-size:13px;color:var(--muted);margin-bottom:2px}
+.new div+div{margin-top:12px}
+.exam{margin:0;padding:0;list-style:none;font-size:14.5px;line-height:1.55}
+.exam li{display:grid;grid-template-columns:minmax(0,1fr) 40px 48px 48px;gap:6px;align-items:center;padding:5px 8px;border-radius:5px;cursor:pointer}
+.exam li.hd{color:var(--muted);font-size:12.5px;cursor:default}
+.exam li>span:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.exam li.sel{background:var(--bg)} .exam li.err{color:var(--warn)}
+.dot{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;vertical-align:-3px}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.words{font-size:14px;margin:10px 0 0;line-height:2}
+.words i{font-style:normal;border:1.5px solid var(--accent);border-radius:4px;padding:1px 7px;margin-right:6px;white-space:nowrap}
+.words i.n{border-color:var(--warn);color:var(--warn)}
+details.dic{font-size:14px;color:var(--muted);margin-top:10px} details.dic summary{cursor:pointer}
+.eqs{display:flex;flex-wrap:wrap;gap:6px 40px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.card{background:var(--bg);border-radius:6px;padding:11px 13px;font-size:15px;line-height:1.6;display:flex;flex-direction:column;gap:9px;justify-content:space-between}
+.card .seg button{font-size:12.5px;padding:3px 9px}
+.card.right{background:var(--ok-soft)} .card.wrong{background:var(--warn-soft)}
+.card .rs{font-size:13.5px;color:var(--muted);margin:0;display:none} .card.shown .rs{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;box-sizing:border-box}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">Agent · Skill · SKILL.md · 按需展开 · 触发</div>
+  <h1>Skill 实验室</h1>
+  <p class="lede">一个写周报的 skill，拆开来看、跟着跑、对着考。解析、数 token、算工时都在页面里真的执行；凡是模型该做的判断，用一个规则写在明处的示意判断器代替。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>拆开一个 skill：三级各有多少 token</h2>
+  <p>一个 skill 是一个文件夹。这里的文件夹叫 <code>weekly-report</code>，里面有 <code>SKILL.md</code>、模板 <code>template.md</code> 和脚本 <code>sum.py</code>。它分三级进入模型的上下文：启动时只有开头那一行说明，任务对得上时读 <code>SKILL.md</code> 全文，步骤里用到时才拿模板和脚本的输出。</p>
+  <ol>
+    <li>框里就是正文那份 <code>SKILL.md</code>，可以直接改。改正文，看绿条变；改 <code>description</code>，看蓝条变。</li>
+    <li>点下面的按钮，各注入一种常见的写错，看检查清单里哪一条变橙。</li>
+    <li>点「漏掉第二个 ---」时，看蓝条变成 0：名字和说明读不出来，清单里就没有这个 skill，模型也就不会去打开它。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls btns" id="inj1"></div>
+    <div class="cols">
+      <div><label class="fl" for="t1">SKILL.md（可以改）</label><textarea id="t1" rows="17" spellcheck="false"></textarea></div>
+      <div><span class="fl">按公开规范检查</span><ul class="chk" id="c1" aria-live="polite"></ul></div>
+    </div>
+    <svg id="f1" viewBox="0 0 800 200" role="img" aria-label="三级各有多少 token" style="margin-top:16px"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a">–</b><span>第一级：一直在的 token</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>第二级：打开时多出的 token</span></div>
+      <div class="ro"><b id="r1c">–</b><span>第三级：模板加脚本输出</span></div>
+      <div class="ro"><b id="r1d">–</b><span>不进上下文的源码</span></div>
+    </div>
+    <p class="note" id="n1"></p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>跟着走五次请求：哪个文件在哪一步进来</h2>
+  <p>你说「帮我写这周的周报。」，模型要来回五次才写完。每一次请求都是上一次的全部内容，再加一段新的。模型那一侧写什么是事先写好的；拼请求、跑脚本、数 token 是真的。拖「走到第几次」，看图里多出一行，图下面是这一次新进来的原文。</p>
+  <ol>
+    <li>从第 1 次拖到第 5 次。找一找 <code>sum.py</code> 的源码在哪一步出现（答案是没有）。</li>
+    <li>勾上「先把源码读一遍」，再看最后一次请求多了多少 token，而总工时还是同一个数。</li>
+    <li>点「漏写周三的工时」，看脚本打印什么，模型接着怎么做。记录也可以自己改，脚本会重算，最后那份周报里的工时也跟着变。</li>
+    <li>把你说的话换成「『周报』用英文怎么说？」，看它一次就答完，这个 skill 只占了一行说明。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>你说</label><div class="seg" id="ask2"></div></div>
+      <div class="ctrl"><label for="k2">走到第几次</label><input id="k2" type="range" min="1" max="5" step="1" value="1"><b id="k2v">1</b></div>
+      <div class="ctrl btns"><button class="btn" id="prev2" type="button">上一步</button><button class="btn primary" id="next2" type="button">下一步</button></div>
+      <label class="toggle ctrl"><input type="checkbox" id="src2">先把 sum.py 的源码读一遍</label>
+    </div>
+    <div class="ctrls btns" id="log2b"></div>
+    <label class="fl" for="log2">log.md（可以改）</label><textarea id="log2" rows="6" spellcheck="false"></textarea>
+    <svg id="f2" viewBox="0 0 800 300" role="img" aria-label="每次请求里各段内容的 token" style="margin-top:16px"></svg>
+    <div class="legend" id="leg2"></div>
+    <div class="new" id="new2" aria-live="polite"></div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>这次请求的 token</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span>其中来自这个 skill（连同标记）</span></div>
+      <div class="ro"><b id="r2c">–</b><span>sum.py 打印的结果</span></div>
+      <div class="ro" id="ro2d"><b id="r2d">–</b><span>源码进上下文了吗</span></div>
+    </div>
+    <p class="note">注意看：第 4 次请求比第 3 次只多出一张便条和很细的一条，那就是脚本的输出。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>考那一行说明：该打开的打开了吗</h2>
+  <p>模型只凭 <code>description</code> 决定要不要打开一个 skill。下面准备了 10 句你会说的话，前 4 句该打开，后 6 句不该。改说明，马上重考。</p>
+  <p>真的模型是读懂意思来判断的，页面里没有模型，用一个<b>示意判断器</b>代替。它的规则全写在这里：它认得十几组词，一句话和说明里「什么时候用」的部分对上一组加 1 分，和「不要用」的部分对上一组扣 2 分，满 2 分就打开。同一组词两边都有（比如「周报」），只算加分。它不认得的词，写了也没有用。</p>
+  <ol>
+    <li>从左到右点前四个版本，每次说明只改一处，看哪几句从错变对，哪几句从对变错。</li>
+    <li>点任意一句，看它的分是怎么来的。</li>
+    <li>选「＋什么时候不用」，再勾上「加考 5 句没见过的」：它在没见过的句子上错了哪一句？换成「定稿」再看。</li>
+    <li>自己写一版说明，或者自己加一句话考它。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><div class="ctrl"><label>说明用哪一版</label><div class="seg" id="ver3"></div></div></div>
+    <label class="fl" for="t3">description（可以改）</label><textarea id="t3" rows="3" spellcheck="false"></textarea>
+    <p class="words" id="w3"></p>
+    <div class="ctrls" style="margin-top:12px"><label class="toggle"><input type="checkbox" id="fresh3">加考 5 句没见过的</label></div>
+    <ul class="exam" id="e3"></ul>
+    <p class="why" id="y3" aria-live="polite"></p>
+    <div class="ctrls" style="margin-top:14px">
+      <div class="ctrl" style="flex:1 1 260px"><input type="text" id="add3" aria-label="自己加一句话" placeholder="自己加一句，例如：给经理起草本周的周报"></div>
+      <div class="ctrl"><div class="seg" id="lab3"></div><button class="btn" id="addb3" type="button">加进去</button><button class="btn" id="clr3" type="button">清掉自己加的</button></div>
+    </div>
+    <div class="eqs"><div id="eqp3"></div><div id="eqr3"></div></div>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>精确率：打开的里有几成对</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>召回率：该打开的里有几成打开了</span></div>
+      <div class="ro" id="ro3c"><b id="r3c">–</b><span>答对几句</span></div>
+      <div class="ro"><b id="r3d">–</b><span>说明的 token</span></div>
+    </div>
+    <details class="dic"><summary>示意判断器认得的词</summary><div id="dic3"></div></details>
+    <p class="note">注意看：「处理文档」和「写周报」的召回率一样，毛病却相反。前一个说得太宽，什么都来；后一个说得太窄，换个说法就认不出。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>谁抢了谁：六个 skill 放在一起</h2>
+  <p>模型面对的是一整张清单。这里装了六个 skill，每句话让示意判断器给六条说明各打一次分（规则和上一个实验一样），分最高的被打开；最高分并列，就记成「说不准」；没有一个满 2 分，就是「没人接」。</p>
+  <ol>
+    <li>先看默认状态：<code>weekly-report</code> 和 <code>team-update</code> 的说明很像，第 3、4 句两边同分。</li>
+    <li>点「划清界线」，<code>team-update</code> 改成写给客户看的，看并列消失。</li>
+    <li>再点「说明只写：写周报」，看第 3、4 句会不会没人接，或者被别的 skill 接走。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls btns" id="pre4"></div>
+    <div class="cols">
+      <div><label class="fl" for="t4a">① weekly-report 的说明（可以改）</label><textarea id="t4a" rows="4" spellcheck="false"></textarea></div>
+      <div><label class="fl" for="t4b">② team-update 的说明（可以改，清空等于没装）</label><textarea id="t4b" rows="4" spellcheck="false"></textarea></div>
+    </div>
+    <svg id="f4" viewBox="0 0 800 400" role="img" aria-label="每句话在六个 skill 上的得分" style="margin-top:16px"></svg>
+    <div class="legend" id="leg4"></div>
+    <div class="readout">
+      <div class="ro ok"><b id="r4a">–</b><span>打开了该用的那个</span></div>
+      <div class="ro" id="ro4b"><b id="r4b">–</b><span>说不准</span></div>
+      <div class="ro" id="ro4c"><b id="r4c">–</b><span>打开了别的</span></div>
+      <div class="ro" id="ro4d"><b id="r4d">–</b><span>没人接</span></div>
+    </div>
+    <p class="note">注意看：改动的只有说明，六个 skill 的正文一个字没动。正文写得再好，没被打开就用不上。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>一条规矩该放哪</h2>
+  <p>给下面 12 条各选一个位置，再点「揭晓」。拿不准时按这个顺序问，停在第一个「是」：</p>
+  <ol>
+    <li>必须次次做到，不能指望模型记得？<b>hook</b>：harness 到了固定时机就运行的小程序，不经过模型。</li>
+    <li>要连到外面的系统才办得到？<b>MCP 工具</b>。</li>
+    <li>几乎每次对话都用得上，一两句能说完？<b>AGENTS.md</b>。</li>
+    <li>是一类任务的做法，有步骤、有格式？<b>skill</b>。</li>
+    <li>是一大堆资料，每次只用得上几段？<b>RAG</b>。</li>
+    <li>过程很长，你只要结论？<b>子 Agent</b>。</li>
+  </ol>
+  <div class="lab">
+    <div class="cards" id="cards5"></div>
+    <div class="ctrls" style="margin-top:14px;margin-bottom:0"><button class="btn primary" id="rev5" type="button">揭晓</button><button class="btn" id="rst5" type="button">重来</button></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">0 / 12</b><span>已选</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>和参考答案一样</span></div>
+    </div>
+    <p class="note">注意看：选 AGENTS.md 和 skill 的那几条，偶尔漏一次你都受得了。受不了的，才值得写成 hook。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 下面这段由 labs-src/agent-skills/toy.py 从 skill.js 原样写入，和文章用的是同一份代码 */
+/*SKILL*/
+/* 这一讲的全部计算：文件原文、SKILL.md 解析与规范检查、五次请求的拼法、算工时、示意判断器。
+   文章（toy.py 经 run.mjs 调用）和实验页用的是同一份代码。
+   改这里之后重跑 python3 labs-src/agent-skills/toy.py，它会把本文件原样写进实验页的 SKILL 标记之间。 */
+const SK = (() => {
+  /* ---- 数 token：特殊 token 各算 1 个，其余交给 o200k 分词器 ---- */
+  const SPLIT = /(<\|im_start\|>|<\|im_end\|>|<tool_call>|<\/tool_call>|<tool_response>|<\/tool_response>)/;
+  let encoder = null; const cache = new Map();
+  const setEncoder = (f) => { encoder = f; cache.clear(); };
+  const partLen = (s) => { let n = cache.get(s); if (n == null) { n = encoder ? encoder(s).length : Math.ceil(s.length / 1.6); cache.set(s, n); } return n; };
+  const count = (s) => s.split(SPLIT).reduce((a, p, i) => a + (!p ? 0 : i % 2 ? 1 : partLen(p)), 0);
+  const J = (v) => Array.isArray(v) ? '[' + v.map(J).join(', ') + ']' : (v && typeof v === 'object') ? '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + J(x)).join(', ') + '}' : JSON.stringify(v);
+
+  /* ---- 文件夹 weekly-report 里的三个文件 ---- */
+  const DIR = '.agents/skills/';
+  const DESC = '把一周的工作记录整理成固定格式的周报。用户要写周报、汇总这周做了什么、向上级汇报这周的工作时使用。修改已经写好的周报、翻译「周报」这个词、写日报或月报这类不是一周的汇报时，不要用。';
+  const BODY = `# 写周报
+
+1. 读项目根目录里的工作记录 log.md。没有这个文件就问用户，不要编。
+2. 总工时不要自己加。运行 \`python3 scripts/sum.py log.md\`，用它打印的数。
+   它报错时，把错误原样告诉用户，不要猜一个数补上。
+3. 读 assets/template.md，照它的格式写，不增加也不删掉标题。
+4. 每件事写一行：先写结果，再写工时。例：「订单列表可以按日期筛选了（5 h）」。
+5. 记录里没有的内容写「待补」。
+`;
+  const mk = (name, desc, body) => `---\nname: ${name}\ndescription: ${desc}\n---\n\n${body}`;
+  const SKILL = mk('weekly-report', DESC, BODY);
+  const TEMPLATE = `# 周报 {开始日期} 到 {结束日期}
+
+**总工时**：{总工时} h
+
+## 完成
+- {结果}（{工时} h）
+
+## 下周
+- {打算}
+`;
+  const SUMPY = String.raw`"""把工作记录里的工时加起来。用法：python3 sum.py log.md"""
+import re
+import sys
+
+total = 0
+for n, line in enumerate(open(sys.argv[1], encoding="utf-8"), 1):
+    if not line.startswith("- "):
+        continue                                   # 只看以「- 」开头的行
+    m = re.match(r"- \S+ (\d+(?:\.\d+)?) h ", line)  # 例：- 周一 3 h 修登录页
+    if m is None:
+        sys.exit(f"第 {n} 行没有写工时：{line.strip()}")
+    total += float(m.group(1))
+print(f"{total:g}")
+`;
+  const LOG = `# 工作记录 12-21 到 12-25
+- 周一 3 h 修登录页，手机上按钮点不动
+- 周二 5 h 订单列表加上按日期筛选
+- 周三 4 h 给订单列表补测试，写了 6 条
+- 周四 6 h 首页图片换小尺寸，打开从 4 s 降到 2 s
+- 周五 2 h 和设计核对结算页的新稿
+`;
+  /* 模型最后写的周报是事先写好的：每件事换成先写结果的说法，日期和工时照抄记录。记录里改成了别的事，就原样照抄 */
+  const RESULT = {
+    '修登录页，手机上按钮点不动': '登录页在手机上能正常点击了', '订单列表加上按日期筛选': '订单列表可以按日期筛选了', '给订单列表补测试，写了 6 条': '订单列表补了 6 条测试',
+    '首页图片换小尺寸，打开从 4 s 降到 2 s': '首页打开从 4 s 降到 2 s，图片换成了小尺寸', '和设计核对结算页的新稿': '结算页的新稿已和设计核对',
+  };
+  function writeReport(log, total) {
+    const days = (/^# 工作记录 (.+)$/m.exec(log) || [])[1] || '待补';
+    const done = [...log.matchAll(/^- \S+ (\S+) h (.+)$/gm)].map(([, h, what]) => `- ${RESULT[what.trim()] || what.trim()}（${h} h）`);
+    return `# 周报 ${days}\n\n**总工时**：${total} h\n\n## 完成\n${done.join('\n') || '- 待补'}\n\n## 下周\n- 待补`;
+  }
+  /* 没有 skill 时，每周要打的那段话：和 SKILL.md 正文、模板说的是同一件事 */
+  const LONGASK = `帮我写这周的周报。工作记录在 log.md，没有就问我，别编。先写总工时，加的时候别算错。每件事一行，先写结果再写工时，像「订单列表可以按日期筛选了（5 h）」。标题就三个：周报加日期、完成、下周。下周的打算记录里没有，写「待补」。`;
+
+  /* sum.py 的 JavaScript 版本，页面里真的跑它；行为和 Python 版逐条对过 */
+  function sumLog(text) {
+    let total = 0; const lines = text.split('\n'); const adds = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i].startsWith('- ')) continue;
+      const m = /^- \S+ (\d+(?:\.\d+)?) h /.exec(lines[i] + '\n');
+      if (!m) return { ok: false, out: `第 ${i + 1} 行没有写工时：${lines[i].trim()}`, adds };
+      adds.push(+m[1]); total += +m[1];
+    }
+    return { ok: true, out: String(+total.toPrecision(6)), total, adds };
+  }
+
+  const REPORT = writeReport(LOG, sumLog(LOG).out);
+
+  /* ---- 解析 SKILL.md，按公开规范（agentskills.io/specification）检查 ---- */
+  function parse(src) {
+    const t = src.replace(/\r/g, ''); const L = t.split('\n'); const r = { ok: false, name: '', description: '', body: t, front: '', err: '' };
+    if (L[0].trim() !== '---') { r.err = '第一行不是 ---，读不出开头的名字和说明'; return r; }
+    const end = L.findIndex((l, i) => i > 0 && l.trim() === '---');
+    if (end < 0) { r.err = '开头缺第二个 ---，不知道说明到哪里结束'; return r; }
+    const meta = {}; let key = null, folded = false;
+    for (const l of L.slice(1, end)) {
+      const m = /^([A-Za-z][\w-]*):(?:\s+(.*)|\s*)$/.exec(l);
+      if (m) { key = m[1]; const v = (m[2] || '').trim(); folded = v === '>' || v === '|'; meta[key] = folded ? '' : v; continue; }
+      if (key && /^\s+\S/.test(l)) { meta[key] += (meta[key] ? ' ' : '') + l.trim(); continue; }
+      if (l.trim()) { r.err = `开头里有一行认不出来：${l.trim()}`; return r; }
+    }
+    const un = (v = '') => /^".*"$|^'.*'$/.test(v) ? v.slice(1, -1) : v;
+    r.colon = /: /.test(meta.description || '') && !/^["']/.test(meta.description);
+    r.ok = true; r.name = un(meta.name); r.description = un(meta.description); r.front = L.slice(0, end + 1).join('\n'); r.body = L.slice(end + 1).join('\n').replace(/^\n+/, ''); r.meta = meta;
+    return r;
+  }
+  function check(src, folder) {
+    const p = parse(src); const out = [];
+    const add = (ok, text) => out.push({ ok, text });
+    if (!p.ok) { add(false, p.err); return { p, out }; }
+    add(true, '开头两行 --- 之间能读出来');
+    add(p.name.length >= 1 && p.name.length <= 64, `name 有 ${p.name.length} 个字符（1 到 64）`);
+    add(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.name), 'name 只用小写字母、数字和单个短横线，不以短横线开头或结尾');
+    add(p.name === folder, `name 和文件夹名一样（文件夹是 ${folder}）`);
+    const n = [...p.description].length;
+    add(n >= 1 && n <= 1024, `description 有 ${n} 个字符（1 到 1024）`);
+    add(!p.colon, 'description 里没有「英文冒号加空格」，有的话整段要加引号');
+    const k = p.body.trimEnd().split('\n').length, bt = count(p.body.trimEnd());
+    add(k <= 500 && bt <= 5000, `正文 ${k} 行、${bt} 个 token（建议 500 行、5,000 个 token 以内）`);
+    return { p, out };
+  }
+
+  /* ---- 一次请求怎么拼 ---- */
+  const SYS = '你是一个工作助手，在用户的项目目录里工作。回答用中文，简短。';
+  const fn = (name, description, properties, required) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } });
+  const TOOLS = [
+    fn('read_file', '读一个文件，返回全文。', { path: { type: 'string' } }, ['path']),
+    fn('bash', '在项目目录里执行一条 shell 命令，返回输出。', { command: { type: 'string' } }, ['command']),
+  ];
+  const TOOLTEXT = '\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n' + TOOLS.map(J).join('\n')
+    + '\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{"name": <function-name>, "arguments": <args-json-object>}\n</tool_call>';
+  const RULE = '\n\n# Skills\n\n下面每个 skill 是一套写好的做法。用户的任务和某一条说明对得上时，先用 read_file 读它的 SKILL.md，再动手。SKILL.md 里的相对路径从它所在的文件夹算起。\n<available_skills>\n';
+  const entry = (name, desc) => `<skill>\n<name>${name}</name>\n<description>${desc}</description>\n<location>${DIR}${name}/SKILL.md</location>\n</skill>\n`;
+  const OTHERS = [
+    ['expense-claim', '按公司格式填差旅报销单。用户提到报销、发票时使用。'],
+    ['release-notes', '根据提交记录写发布说明。用户要写更新日志、发布新版本时使用。'],
+  ];
+  const HEAD = '<|im_start|>assistant\n';
+  const user = (t) => `<|im_start|>user\n${t}<|im_end|>\n`;
+  const resp = (t) => `<|im_start|>user\n<tool_response>\n${t}\n</tool_response><|im_end|>\n`;
+  const callText = (think, name, args) => `${think}\n<tool_call>\n${J({ name, arguments: args })}\n</tool_call>`;
+  /* 一次运行：返回每次请求的分块。块的种类：base 其他固定内容，l1 说明，l2 SKILL.md 正文，l3 用到的文件与脚本输出，log 用户的工作记录，note 模型写的，src 脚本源码 */
+  function run(o = {}) {
+    const p = parse(o.skill ?? SKILL), log = o.log ?? LOG, ask = o.ask ?? '帮我写这周的周报。';
+    const D = DIR + 'weekly-report/';
+    const base = [['base', '<|im_start|>system\n' + SYS + TOOLTEXT + RULE], ['l1', entry(p.name, p.description)], ['base', OTHERS.map(([n, d]) => entry(n, d)).join('') + '</available_skills><|im_end|>\n' + user(ask)]];
+    const items = [], reqs = [];
+    const req = (say, note, kind, result) => {
+      const blocks = [...base, ...items, ['base', HEAD]].map(([k, t]) => [k, t, count(t)]);
+      reqs.push({ blocks, total: blocks.reduce((a, b) => a + b[2], 0), say, note, kind, result, noteTok: count(note + '<|im_end|>'), resultTok: result == null ? 0 : count(result) });
+      items.push(['note', note + '<|im_end|>\n']); if (result != null) items.push([kind, resp(result)]);
+    };
+    if (o.open === false) { req('直接回答', o.answer ?? '', null, null); return { reqs, sum: null, p }; }
+    const s = sumLog(log);
+    req('读 SKILL.md', callText('这件事有现成的做法，先读它。', 'read_file', { path: D + 'SKILL.md' }), 'l2', (o.skill ?? SKILL).replace(/\n$/, ''));
+    req('读 log.md', callText('第 1 步，读工作记录。', 'read_file', { path: 'log.md' }), 'log', log.replace(/\n$/, ''));
+    if (o.readSrc) req('读 sum.py', callText('先看看脚本怎么写的。', 'read_file', { path: D + 'scripts/sum.py' }), 'src', SUMPY.replace(/\n$/, ''));
+    req('运行 sum.py', callText('第 2 步，算总工时。', 'bash', { command: `python3 ${D}scripts/sum.py log.md` }), 'l3', s.out);
+    if (!s.ok) { req('告诉用户', `算不出总工时：${s.out}。补上工时之后我再写。`, null, null); return { reqs, sum: s, p }; }
+    req('读 template.md', callText('第 3 步，看格式。', 'read_file', { path: D + 'assets/template.md' }), 'l3', TEMPLATE.replace(/\n$/, ''));
+    req('写周报', writeReport(log, s.out), null, null);
+    return { reqs, sum: s, p };
+  }
+
+  /* ---- 示意判断器：真的模型是读懂意思，这里只认得下面这些词 ---- */
+  const GROUPS = {
+    '写': /写|整理|汇总|理一理|总结|生成|起草|处理/g,
+    '周报': /周报|weekly-report/g,
+    '这一周': /这周|本周|上周|一周|这星期|这个星期|这五天|这几天/g,
+    '工作': /工作|干的活|做了什么|做的事|进展/g,
+    '上级': /老板|上级|领导|经理|主管/g,
+    '文档': /文档|文件|合同/g,
+    '修改': /修改|改一下|改成|错别字|处理/g,
+    '翻译': /翻译|英文|怎么说/g,
+    '别的周期': /日报|月报|季报|上个月|这个月/g,
+    '客户': /客户|甲方/g,
+    '会议': /例会|会议|纪要/g,
+    '报销': /报销|发票|差旅/g,
+    '发布': /发布|更新日志|新版本/g,
+  };
+  const NAMES = Object.keys(GROUPS);
+  const groupsOf = (t, isSentence) => { const s = new Set(NAMES.filter((g) => t.match(GROUPS[g]))); if (isSentence && s.has('周报')) s.add('文档'); return s; };
+  const NEG = /不要用|不用于|不适用|别用|不归它管/;
+  const splitDesc = (d) => { const pos = [], neg = []; for (const c of d.split(/(?<=[。；;\n])/)) (NEG.test(c) ? neg : pos).push(c); return { pos: pos.join(''), neg: neg.join('') }; };
+  /* 对上「什么时候用」的词组一组加 1 分，对上「不要用」的一组扣 2 分；两边都出现的词组（比如「周报」）只算加分 */
+  const NEED = 2, PENALTY = 2;
+  function score(desc, sentence) {
+    const { pos, neg } = splitDesc(desc), P = groupsOf(pos), Q = groupsOf(sentence, true), N = groupsOf(neg);
+    const hit = NAMES.filter((g) => P.has(g) && Q.has(g)), bad = NAMES.filter((g) => N.has(g) && !P.has(g) && Q.has(g));
+    const s = hit.length - PENALTY * bad.length;
+    return { hit, bad, s, fire: s >= NEED };
+  }
+  const SENT = [
+    ['帮我写这周的周报', 1], ['把 log.md 整理成周报，老板下班前要', 1], ['这周干的活帮我理一理，要发给老板', 1], ['汇总一下我这五天做了什么，每件事花了几小时', 1],
+    ['「周报」用英文怎么说？', 0], ['上周那份周报里有错别字，帮我改一下', 0], ['把这份合同里的日期都改成 2027 年', 0], ['给这个函数写一段说明文档', 0], ['这周的例会改到几点了？', 0], ['这个月我一共加班了几小时？', 0],
+  ];
+  const FRESH = [['给领导写一段这星期的进展', 1], ['周五了，把我这几天做的事总结一下', 1], ['把上个月的工作整理成月报发给老板', 0], ['周报和日报有什么区别？', 0], ['把老板发来的文件翻译成中文', 0]];
+  const D3 = '写周报。用户要写周报、汇总这周做了什么、向上级汇报这周的工作时使用。';
+  const VERSIONS = [
+    ['太含糊', '处理文档。'], ['只写做什么', '写周报。'], ['加上什么时候用', D3],
+    ['加上什么时候不用', D3 + '修改已经写好的周报、翻译「周报」这个词时，不要用。'], ['定稿', DESC],
+  ];
+  function exam(desc, list = SENT) {
+    const rows = list.map(([t, y]) => ({ t, y, ...score(desc, t) }));
+    const fire = rows.filter((r) => r.fire).length, tp = rows.filter((r) => r.fire && r.y).length, pos = rows.filter((r) => r.y).length;
+    return { rows, fire, tp, fp: fire - tp, fn: pos - tp, pos, precision: fire ? tp / fire : null, recall: pos ? tp / pos : null, right: rows.filter((r) => r.fire === !!r.y).length };
+  }
+  /* 几个 skill 放在一起：分数最高的那个被打开；最高分并列就说不准 */
+  const RIVAL = '整理这周的工作进展，发给上级。', RIVAL_FIX = '给客户写项目进展说明。内部的周报不要用。';
+  const LIB = [['weekly-report', DESC], ['team-update', RIVAL], ['expense-claim', '填差旅报销单，整理发票。'], ['release-notes', '发布新版本时写更新日志。'], ['meeting-notes', '把会议记录整理成会议纪要。'], ['translate-doc', '翻译文档和合同。']];
+  function route(lib, sentence) {
+    const all = lib.map(([name, d]) => ({ name, ...score(d, sentence) })); const best = Math.max(...all.map((a) => a.s));
+    const win = best >= NEED ? all.filter((a) => a.s === best).map((a) => a.name) : [];
+    return { all, best, win };
+  }
+  return { setEncoder, count, DIR, DESC, BODY, SKILL, TEMPLATE, SUMPY, LOG, REPORT, LONGASK, SYS, TOOLS, TOOLTEXT, RULE, OTHERS, entry, user, resp, HEAD, mk, sumLog, parse, check, writeReport, run, GROUPS, NAMES, groupsOf, splitDesc, score, NEED, PENALTY, SENT, FRESH, VERSIONS, exam, RIVAL, RIVAL_FIX, LIB, route };
+})();
+/*ENDSKILL*/
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const pct = (x) => x == null ? '–' : (x * 100).toFixed(x * 100 % 1 ? 1 : 0) + '%';
+const tex = (el, s) => { try { el.innerHTML = katex.renderToString(s, { throwOnError: false }); } catch (e) { el.textContent = s; } };
+/* 图按容器的实际宽度画，字号就是屏幕上的字号，手机上也看得清 */
+const wide = (el, max = 900) => Math.round(Math.max(280, Math.min(max, el.parentElement.clientWidth - 36)));
+const setBox = (el, W, H) => el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const T = (x, y, s, c = 'fg', size = 14, anchor = 'start', w = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}"${w ? ` font-weight="${w}"` : ''} fill="${css('--' + c)}">${esc(s)}</text>`;
+const Rc = (x, y, w, h, c, r = 2) => `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(w, 1).toFixed(1)}" height="${h}" rx="${r}" fill="${css('--' + c)}"/>`;
+const Bx = (x, y, w, h, c, dash) => `<rect x="${(x + .7).toFixed(1)}" y="${y + .7}" width="${Math.max(w - 1.4, .6).toFixed(1)}" height="${h - 1.4}" rx="2" fill="none" stroke="${css('--' + c)}" stroke-width="1.4"${dash ? ' stroke-dasharray="5 4"' : ''}/>`;
+function seg(id, labels, init, cb) {
+  const el = $(id); let v = init;
+  const paint = () => [...el.children].forEach((c, j) => c.setAttribute('aria-pressed', j === v));
+  el.innerHTML = labels.map((l) => `<button type="button">${esc(l)}</button>`).join(''); paint();
+  [...el.children].forEach((b, i) => b.addEventListener('click', () => { v = i; paint(); cb(i); }));
+  return { get: () => v, set: (i) => { v = i; paint(); } };
+}
+const btns = (id, list, cb) => { $(id).innerHTML = list.map(([l]) => `<button class="btn" type="button">${esc(l)}</button>`).join(''); [...$(id).children].forEach((b, i) => b.addEventListener('click', () => cb(list[i][1], i))); };
+
+/* ================= 01 拆开一个 skill ================= */
+const FOLDER = 'weekly-report';
+btns('#inj1', [['还原', (s) => SK.SKILL], ['名字写成 Weekly_Report', () => SK.SKILL.replace('name: weekly-report', 'name: Weekly_Report')], ['漏掉第二个 ---', () => SK.SKILL.replace('\n---\n\n# 写周报', '\n\n# 写周报')], ['忘了写说明', () => SK.SKILL.replace(/description: .*/, 'description:')], ['说明里有英文冒号', () => SK.SKILL.replace(/description: .*/, 'description: 写周报。Use when: 用户要写周报。')]], (f) => { $('#t1').value = f(); draw1(); });
+$('#t1').value = SK.SKILL; $('#t1').addEventListener('input', draw1);
+function draw1() {
+  const src = $('#t1').value, { p, out } = SK.check(src, FOLDER), seen = p.ok && p.name && p.description;
+  $('#c1').innerHTML = out.map((o) => `<li class="${o.ok ? '' : 'bad'}">${esc(o.text)}</li>`).join('');
+  const l1 = seen ? SK.count(SK.entry(p.name, p.description)) : 0, l2 = SK.count(src.trimEnd()), tp = SK.count(SK.TEMPLATE.trimEnd()), sp = SK.count(SK.SUMPY.trimEnd()), o1 = SK.count(SK.sumLog(SK.LOG).out);
+  const el = $('#f1'), W = wide(el), rows = [['一行说明', l1, 'accent'], ['SKILL.md 全文', l2, 'ok'], ['template.md', tp, 'fg'], ['sum.py 源码', sp, 'muted', 1], ['sum.py 的输出', o1, 'fg']];
+  const x0 = 104, H = rows.length * 36 + 6, sc = (W - x0 - 122) / Math.max(260, l1, l2); setBox(el, W, H);
+  el.innerHTML = rows.map(([n, v, c, ds], i) => { const y = 4 + i * 36, w = v * sc; return T(x0 - 8, y + 18, n, c, 13.5, 'end') + (v ? (ds ? Bx(x0, y, w, 25, c, 1) : Rc(x0, y, w, 25, c, 3)) : '') + T(x0 + w + 8, y + 18, v + (ds ? '　不进上下文' : ''), c, 14); }).join('');
+  $('#r1a').textContent = fmt(l1); $('#r1b').textContent = fmt(l2); $('#r1c').textContent = fmt(tp + o1); $('#r1d').textContent = fmt(sp);
+  const bad = out.filter((o) => !o.ok).length;
+  $('#n1').textContent = !seen ? '名字或说明读不出来。按规范网站的建议，工具会跳过它：清单里没有它，模型不知道有这个 skill，正文写得再好也不会被打开。' : bad ? `有 ${bad} 条不合规范。有的工具会警告后照样加载，有的会直接跳过，最好改掉。` : `全部合规。平时只占 ${l1} 个 token，打开时再多 ${l2} 个，外加包着它的标记。`;
+}
+
+/* ================= 02 五次请求 ================= */
+const ASK2 = ['帮我写这周的周报。', '「周报」用英文怎么说？'];
+const ask2 = seg('#ask2', ASK2, 0, () => { $('#k2').value = 1; draw2(); });
+btns('#log2b', [['还原记录', SK.LOG], ['漏写周三的工时', SK.LOG.replace('周三 4 h', '周三')], ['周五改成 1.5 h', SK.LOG.replace('周五 2 h', '周五 1.5 h')]], (t) => { $('#log2').value = t; draw2(); });
+$('#log2').value = SK.LOG.trimEnd();
+$('#log2').addEventListener('input', () => draw2()); $('#k2').addEventListener('input', () => draw2()); $('#src2').addEventListener('change', () => draw2());
+$('#prev2').addEventListener('click', () => { $('#k2').value = +$('#k2').value - 1; draw2(); });
+$('#next2').addEventListener('click', () => { $('#k2').value = +$('#k2').value + 1; draw2(); });
+const COL2 = { base: 'line', l1: 'accent', l2: 'ok', log: 'muted', note: null, l3: 'fg', src: 'warn' };
+const NM2 = { l1: '一行说明', l2: 'SKILL.md', log: 'log.md', note: '模型写的便条', l3: '第三级', src: 'sum.py 源码' };
+$('#leg2').innerHTML = [['line', '系统提示、工具、你的话'], ['accent', '说明'], ['ok', 'SKILL.md'], [null, '模型写的便条'], ['muted', '你的记录'], ['fg', '脚本输出、模板'], ['warn', 'sum.py 源码']].map(([c, s]) => `<span><i style="${c ? `background:var(--${c})` : 'border:1.5px solid var(--muted)'}"></i>${s}</span>`).join('');
+function draw2() {
+  const idle = ask2.get() === 1, log = $('#log2').value.replace(/\n*$/, '\n');
+  const R = SK.run(idle ? { open: false, ask: ASK2[1], answer: 'Weekly report。' } : { log, readSrc: $('#src2').checked }), n = R.reqs.length;
+  $('#k2').max = n; const k = Math.min(+$('#k2').value, n); $('#k2').value = k; $('#k2v').textContent = `${k} / ${n}`;
+  $('#prev2').disabled = k === 1; $('#next2').disabled = k === n;
+  const el = $('#f2'), W = wide(el, 1100), x0 = 50, rh = 34, mx = Math.max(...R.reqs.map((q) => q.total)), sc = (W - x0 - 56) / mx; setBox(el, W, n * rh + 6);
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const y = 4 + i * rh; s += T(0, y + 17, `第 ${i + 1} 次`, i < k ? 'fg' : 'line', 13.5);
+    if (i >= k) { s += Bx(x0, y, R.reqs[i].total * sc, 24, 'line', 1); continue; }
+    let x = x0; for (const [kd, , t] of R.reqs[i].blocks) { const w = t * sc; s += kd === 'note' ? Bx(x, y, w, 24, 'muted') : Rc(x, y, w, 24, COL2[kd], 1.5); x += w; }
+    s += T(x + 6, y + 17, fmt(R.reqs[i].total), 'fg', 14, 'start', 600);
+  }
+  el.innerHTML = s;
+  const q = R.reqs[k - 1], prev = k > 1 ? R.reqs[k - 2] : null, out = [];
+  if (!prev) { const e = SK.entry(R.p.name, R.p.description).trimEnd(); out.push(['系统提示里的清单，weekly-report 这一条', SK.count(SK.entry(R.p.name, R.p.description)), e], ['你说的话', SK.count(ASK2[idle ? 1 : 0]), ASK2[idle ? 1 : 0]]); }
+  else out.push(['上一次模型写的便条', prev.noteTok, prev.note], [{ l2: 'read_file 带回的 SKILL.md', log: 'read_file 带回的 log.md', src: 'read_file 带回的 sum.py 源码', l3: prev.say === '运行 sum.py' ? 'sum.py 打印的内容' : 'read_file 带回的 template.md' }[prev.kind], prev.resultTok, prev.result]);
+  if (k === n) out.push([idle ? '模型直接回答，没有写便条' : '模型写出最后的回答', q.noteTok, q.note]);
+  $('#new2').innerHTML = out.map(([h, t, x]) => `<div><span>${esc(h)}，${fmt(t)} token</span>${esc(x)}</div>`).join('');
+  const own = q.blocks.filter(([kd]) => kd === 'l1' || kd === 'l2' || kd === 'l3' || kd === 'src').reduce((a, b) => a + b[2], 0), src = q.blocks.some(([kd]) => kd === 'src');
+  $('#r2a').textContent = fmt(q.total); $('#r2b').textContent = fmt(own);
+  const ran = R.sum && q.blocks.some(([kd]) => kd === 'l3'); $('#r2c').textContent = ran ? (R.sum.ok ? R.sum.out : '报错') : '还没运行'; if (idle) $('#r2c').textContent = '没有运行';
+  $('#r2d').textContent = src ? '进了' : '没有'; $('#ro2d').className = 'ro' + (src ? ' warn' : ' ok');
+}
+
+/* ================= 03 考说明 ================= */
+const VN = ['处理文档', '写周报', '＋什么时候用', '＋什么时候不用', '定稿'];
+let MINE = [], SEL = 5;
+const ver3 = seg('#ver3', VN, 0, (i) => { $('#t3').value = SK.VERSIONS[i][1]; draw3(); });
+const lab3 = seg('#lab3', ['该打开', '不该'], 0, () => {});
+$('#t3').value = SK.VERSIONS[0][1];
+$('#t3').addEventListener('input', () => { ver3.set(SK.VERSIONS.findIndex((v) => v[1] === $('#t3').value.trim())); draw3(); });
+$('#fresh3').addEventListener('change', () => { SEL = $('#fresh3').checked ? 12 : 5; draw3(); });
+$('#addb3').addEventListener('click', () => { const t = $('#add3').value.trim(); if (!t) return; MINE.push([t, lab3.get() === 0 ? 1 : 0]); $('#add3').value = ''; SEL = (SK.SENT.length + ($('#fresh3').checked ? SK.FRESH.length : 0)) + MINE.length - 1; draw3(); });
+$('#add3').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#addb3').click(); });
+$('#clr3').addEventListener('click', () => { MINE = []; draw3(); });
+$('#e3').addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) { SEL = +li.dataset.i; draw3(); } });
+$('#e3').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); SEL = +li.dataset.i; draw3(); $(`#e3 li[data-i="${SEL}"]`).focus(); } });
+$('#dic3').innerHTML = SK.NAMES.map((g) => `<p style="margin:4px 0"><b>${g}</b>：${SK.GROUPS[g].source.split('|').join('、')}</p>`).join('') + '<p style="margin:4px 0">另有一条：说到「周报」的句子，也算说到「文档」。</p>';
+function draw3() {
+  const d = $('#t3').value, list = [...SK.SENT, ...($('#fresh3').checked ? SK.FRESH : []), ...MINE], X = SK.exam(d, list); if (SEL >= list.length) SEL = 0;
+  const { pos, neg } = SK.splitDesc(d), P = [...SK.groupsOf(pos)], N = [...SK.groupsOf(neg)].filter((g) => !P.includes(g));
+  $('#w3').innerHTML = '认出来的词组：' + (P.map((g) => `<i>${g}</i>`).join('') || '一组也没有') + (N.length ? '　不要用：' + N.map((g) => `<i class="n">${g}</i>`).join('') : '');
+  $('#e3').innerHTML = '<li class="hd"><span>你说的话</span><span>得分</span><span>该打开</span><span>打开了</span></li>' + X.rows.map((r, i) => { const err = r.fire !== !!r.y; return `<li data-i="${i}" tabindex="0" class="${i === SEL ? 'sel ' : ''}${err ? 'err' : ''}"><span>${i + 1}　${esc(r.t)}</span><span>${String(r.s).replace('-', '−')}</span><span>${r.y ? '是' : '—'}</span><span><i class="dot${r.fire ? ' on' : ''}" role="img" aria-label="${r.fire ? '打开了' : '没打开'}"></i></span></li>`; }).join('');
+  const r = X.rows[SEL], err = r.fire !== !!r.y, W = $('#y3'); W.className = 'why' + (err ? ' bad' : '');
+  W.innerHTML = `<b>第 ${SEL + 1} 句</b>，对上 ${r.hit.length} 组${r.hit.length ? '（' + r.hit.join('、') + '）' : ''}${r.bad.length ? `，碰到「不要用」里的 ${r.bad.length} 组（${r.bad.join('、')}）` : ''}，${r.bad.length ? `${r.hit.length} − ${SK.PENALTY} × ${r.bad.length} = ` : ''}${String(r.s).replace('-', '−')} 分，${r.fire ? '满 2 分，打开' : '不到 2 分，不打开'}。${err ? (r.y ? '该打开却没打开，漏掉了。' : '不该打开却打开了，误开。') : '判断对了。'}`;
+  tex($('#eqp3'), X.fire ? `\\text{精确率}=\\dfrac{${X.tp}}{${X.fire}}=${pct(X.precision).replace('%', '\\%')}` : '\\text{精确率}=\\dfrac{0}{0}\\text{，一次都没打开}');
+  tex($('#eqr3'), `\\text{召回率}=\\dfrac{${X.tp}}{${X.pos}}=${pct(X.recall).replace('%', '\\%')}`);
+  $('#r3a').textContent = pct(X.precision); $('#r3b').textContent = pct(X.recall); $('#r3c').textContent = `${X.right} / ${list.length}`; $('#ro3c').className = 'ro' + (X.right === list.length ? ' ok' : ' warn'); $('#r3d').textContent = fmt(SK.count(d));
+}
+
+/* ================= 04 谁抢了谁 ================= */
+const S4 = [...SK.SENT.slice(0, 4).map(([t]) => [t, 0]), ['把出差的发票整理一下，我要报销', 2], ['新版本要发布了，写一份更新日志', 3], ['把今天的会议记录整理成纪要', 4], ['把这份合同翻译成英文', 5]];
+btns('#pre4', [['两条很像（默认）', [SK.DESC, SK.RIVAL]], ['划清界线', [SK.DESC, SK.RIVAL_FIX]], ['不装 team-update', [SK.DESC, '']], ['说明只写：写周报', ['写周报。', null]]], ([a, b]) => { $('#t4a').value = a; if (b != null) $('#t4b').value = b; draw4(); });
+$('#t4a').value = SK.DESC; $('#t4b').value = SK.RIVAL;
+$('#t4a').addEventListener('input', draw4); $('#t4b').addEventListener('input', draw4);
+$('#leg4').innerHTML = SK.LIB.map(([n], i) => `<span>${'①②③④⑤⑥'[i]} ${n}</span>`).join('') + '<span><i style="background:var(--accent)"></i>被打开</span><span><i style="background:var(--warn)"></i>同分，说不准</span><span><i style="border:2px dashed var(--ok)"></i>该用的那个</span>';
+function draw4() {
+  const lib = SK.LIB.map(([n, d], i) => [n, i === 0 ? $('#t4a').value : i === 1 ? $('#t4b').value : d]);
+  const el = $('#f4'), W = wide(el, 1000), two = W < 640, cw = two ? Math.floor(W / 6) : 62, cx = two ? 0 : W - 6 * cw, rh = two ? 58 : 38, top = 26, H = top + S4.length * rh + 4; setBox(el, W, H);
+  let s = '', right = 0, tie = 0, other = 0, none = 0;
+  for (let j = 0; j < 6; j++) s += T(cx + j * cw + cw / 2, 17, '①②③④⑤⑥'[j], 'muted', 15, 'middle');
+  S4.forEach(([t, want], i) => {
+    const r = SK.route(lib, t), y = top + i * rh, yc = two ? y + 21 : y + 3, name = lib[want][0];
+    const st = !r.win.length ? 'none' : r.win.length > 1 ? 'tie' : r.win[0] === name ? 'ok' : 'other'; if (st === 'ok') right++; else if (st === 'tie') tie++; else if (st === 'none') none++; else other++;
+    s += T(0, two ? y + 13 : y + 21, `${i + 1}　${t}`, st === 'ok' ? 'fg' : 'warn', two ? 13 : 14.5);
+    r.all.forEach((a, j) => { const x = cx + j * cw + 4, w = cw - 8, hot = r.win.includes(a.name), c = hot ? (st === 'tie' ? 'warn' : 'accent') : null; s += c ? Rc(x, yc, w, 28, c, 4) : Bx(x, yc, w, 28, 'line'); if (j === want) s += `<rect x="${x - 2}" y="${yc - 2}" width="${w + 4}" height="32" rx="5" fill="none" stroke="${css('--ok')}" stroke-width="2" stroke-dasharray="5 4"/>`; s += T(x + w / 2, yc + 19, String(a.s).replace('-', '−'), c ? 'bg' : 'muted', 14.5, 'middle', c ? 600 : ''); });
+  });
+  el.innerHTML = s;
+  $('#r4a').textContent = `${right} / ${S4.length}`; for (const [k, v] of [['b', tie], ['c', other], ['d', none]]) { $('#r4' + k).textContent = v; $('#ro4' + k).className = 'ro' + (v ? ' warn' : ''); }
+}
+
+/* ================= 05 该放哪 ================= */
+const PL = ['AGENTS.md', 'skill', 'hook', 'MCP 工具', 'RAG', '子 Agent'];
+const Q5 = [
+  ['写发布说明的格式和步骤', 1, '有步骤、有格式，只在发版时用得上。'],
+  ['任何时候都不许删 data/ 里的文件', 2, '漏一次就找不回来。写成文字，模型多半照做，没有保证；写成 hook，每次执行命令之前都由程序查一遍。'],
+  ['回答一律用中文', 0, '每次对话都用得上，一句话就说完了。'],
+  ['三百页员工手册，问到哪条查哪条', 4, '资料太多，不能整份放进来，也没有步骤可照做，只要取回相关的几段。'],
+  ['读完 60 个文件，告诉我登录是怎么实现的', 5, '过程很长，你只要一段结论。让它在自己的窗口里读，那 60 个文件就不占这边的地方。'],
+  ['在公司的工单系统里新建一张工单', 3, '要动外面的系统，光有文字办不到。工单怎么写才合格，可以另外写成 skill，两个一起用。'],
+  ['每次改完文件，自动把格式排整齐', 2, '每次都做，也不用动脑筋判断，交给程序最合适。靠模型记着做，改得多了总会忘。'],
+  ['客户来信投诉时，按这五步回信', 1, '是一类任务的做法。说明里要写清楚：普通咨询不要用。'],
+  ['这个项目用 node test.js 检查', 0, '改任何代码都用得上，很短，模型自己又不容易猜到。'],
+  ['从五年的客服记录里找相近的旧案例', 4, '一大堆资料，每次只用几条，按相近程度去取。'],
+  ['看公司日历，周三下午谁有空', 3, '答案在外面的系统里，而且随时在变，要现查。'],
+  ['核对十家供应商的报价，每家写一段结论', 5, '十件互不相干的事，可以派出去同时做，各自只交回一段。'],
+];
+let A5 = Q5.map(() => -1), SHOW5 = false;
+$('#cards5').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (!b) return; A5[+b.dataset.q] = +b.dataset.p; draw5(); const n = $(`#cards5 button[data-q="${b.dataset.q}"][data-p="${b.dataset.p}"]`); if (n) n.focus(); });
+$('#rev5').addEventListener('click', () => { SHOW5 = true; draw5(); }); $('#rst5').addEventListener('click', () => { A5 = Q5.map(() => -1); SHOW5 = false; draw5(); });
+function draw5() {
+  $('#cards5').innerHTML = Q5.map(([t, a, why], i) => `<div class="card${SHOW5 ? ' shown ' + (A5[i] === a ? 'right' : A5[i] >= 0 ? 'wrong' : '') : ''}"><span>${i + 1}　${esc(t)}</span><div class="seg">${PL.map((p, j) => `<button type="button" data-q="${i}" data-p="${j}" aria-pressed="${A5[i] === j}">${p}</button>`).join('')}</div><p class="rs"><b>${PL[a]}</b>。${esc(why)}</p></div>`).join('');
+  $('#r5a').textContent = `${A5.filter((x) => x >= 0).length} / ${Q5.length}`; $('#r5b').textContent = SHOW5 ? `${A5.filter((x, i) => x === Q5[i][1]).length} / ${Q5.length}` : '–';
+}
+
+function all() { draw1(); draw2(); draw3(); draw4(); draw5(); }
+function onTK() { if (window.TK && window.TK.o200k) { const e = window.TK.o200k; SK.setEncoder((s) => e.encode(s)); draw1(); draw2(); draw3(); } }
+window.addEventListener('tk-ready', onTK);
+let lastW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 4) { lastW = innerWidth; draw1(); draw2(); draw4(); } });
+all(); onTK();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer onload="onTK()"></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>联网搜索实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --ok-soft:#dcefe4;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --ok-soft:#1d3a2c; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.lab{overflow-wrap:anywhere}
+.ctrl input[type=range]{width:min(220px,52vw)}
+.ctrl input[type=text]{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;width:min(340px,70vw);box-sizing:border-box}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle{white-space:nowrap}
+.toggle input{accent-color:var(--accent)}
+.ro.ok{border-color:var(--ok)} .ro.warn{border-color:var(--warn)}
+.ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
+ol{margin:12px 0}
+.hits{display:grid;gap:10px;margin-top:14px}
+.hit{background:var(--bg);border-radius:6px;padding:10px 14px;font-size:15px;line-height:1.65}
+.hit .t{font-weight:600} .hit .m{font-size:13px;color:var(--muted)}
+.hit mark{background:var(--accent-soft);color:inherit;border-radius:2px;padding:0 1px}
+.hit .full{margin-top:8px;background:var(--paper);border-radius:6px;padding:8px 12px}
+.hit .btn{padding:2px 10px;margin-left:8px}
+textarea{box-sizing:border-box;width:100%;min-height:212px;font:inherit;font-size:15px;line-height:1.6;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;resize:vertical}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.sent{background:var(--bg);border-radius:6px;padding:10px 14px;margin-top:10px;font-size:15.5px}
+.sent.off{opacity:.45} .cite{margin-top:8px;font-size:14.5px;line-height:1.65}
+.cite.off .q,.cite.off .seg{opacity:.4}
+.cite .q{color:var(--muted)}
+.cite .seg{margin:4px 10px 0 0} .cite .seg button{padding:3px 10px}
+select{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;max-width:100%}
+.page{background:var(--bg);border-radius:6px;padding:12px 16px;margin-top:14px;font-size:16.5px;line-height:1.9}
+.page mark{background:var(--accent-soft);color:inherit;border-radius:2px}
+.page sup{color:var(--accent);font-weight:600;margin-left:2px}
+pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;background:var(--bg);border-radius:6px;padding:10px 12px;margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.eq{padding:4px 0 12px;margin:10px 0}
+td.num{white-space:nowrap} .hit .m i{font-style:normal;white-space:nowrap}
+.cap{font-size:14px;color:var(--muted);margin:14px 0 0}
+.stoprow td{background:var(--accent-soft)} .aft td{opacity:.4}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">Agent · 联网搜索 · 来源 · 引用 · 深度研究</div>
+  <h1>联网搜索实验室</h1>
+  <p class="lede">一个只有 12 个网页的小互联网，和一个问题：青竹镇的两座图书馆，周日哪座关得晚？搜索排名、摘要、token 数、引用的两个指标，都在页面里真的算。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>小互联网：换一个词，看到的答案就不一样</h2>
+  <p>12 个网页都是虚构的，其中 7 页提到河西馆周日几点关：4 页说 17:00，3 页说 20:00。你写搜索词，页面用 BM25（RAG 那一讲的打分办法）给 12 页排名，再从每页正文里截出搜索词最集中的 46 个字，当作摘要。</p>
+  <ol>
+    <li>先点「原问题」。看第 1 名是哪一页，读它的摘要：有没有回答问题？</li>
+    <li>点「河西馆 周日 关门」，再点「河西馆 周日 闭馆」。只差一个词，看条形右边的时间怎样从橙色变成绿色。</li>
+    <li>在「河西馆 周日 关门」的结果里打开第 1 名的全文，找到摘要没给你看的那句话。再看第 5 条的摘要，那里已经露出了什么线索？</li>
+    <li>自己写搜索词，试试能不能让官网公告排到第 1。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><div class="btns" id="pre1"></div></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="q1">搜索词</label><input id="q1" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="ctrl"><label for="k1">要几条结果</label><input id="k1" type="range" min="1" max="8" step="1" value="5"><b id="k1v">5</b></div>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 220" role="img" aria-label="搜索结果的排名、得分和各页说的关门时间"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r1a">–</b><span>说 17:00 的有几条</span></div>
+      <div class="ro ok"><b id="r1b">–</b><span>说 20:00 的有几条</span></div>
+      <div class="ro"><b id="r1c">–</b><span>这一批摘要的 token</span></div>
+      <div class="ro acc"><b id="r1d">–</b><span>打开的全文一共多少 token</span></div>
+    </div>
+    <div class="hits" id="hits1" aria-live="polite"></div>
+    <p class="note">注意看：摘要里高亮的是搜索词命中的字。打开「有问必答」的全文，「我没去过」那句话里没有搜索词，所以摘要截不到它。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>七页说法，算几个来源</h2>
+  <p>把提到河西馆周日关门时间的 7 页都摆出来，左边说 17:00，右边说 20:00。</p>
+  <ol>
+    <li>先按页数数：4 比 3，多数说 17:00。</li>
+    <li>打开「顺着出处合并」。箭头从抄的一页指向被抄的一页，灰框是抄来的，不再单独算；同一家网站发的几页也只算一个。</li>
+    <li>下面的表里可以改「谁抄谁」。把「有问必答」改成「自己的」，等于假设答主真的去过，看票数变成几比几。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><label class="toggle"><input type="checkbox" id="m2">顺着出处合并</label><button class="btn" type="button" id="reset2">恢复原样</button></div>
+    <svg id="fig2" viewBox="0 0 800 260" role="img" aria-label="七个网页的说法与抄写关系"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="r2a">–</b><span id="r2al">说 17:00 的页数</span></div>
+      <div class="ro ok"><b id="r2b">–</b><span id="r2bl">说 20:00 的页数</span></div>
+      <div class="ro"><b id="r2c">–</b><span>多数说河西馆几点关</span></div>
+      <div class="ro" id="ro2d"><b id="r2d">–</b><span>于是周日关得晚的是（城东馆 18:00）</span></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>网页</th><th>内容从哪来</th><th>和县报 2024 年那篇一字不差的最长片段</th></tr></thead><tbody id="tb2"></tbody></table></div>
+    <p class="note">注意看：「周末去哪儿」和「慢慢走旅行网」与县报有 30 个字符一字不差，连 16:45 都一样。官网和县报也有 13 个字相同，那是馆里分区的名字，和时间无关。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>什么时候停</h2>
+  <p>每一圈做两件事：搜一次（5 条结果），打开排名最前、还没打开过的那一页。打开读过的才算「知道」，摘要里看到的不算。页面数一数这一页带来几条新事实，再按你选的规则决定停不停。停下以后，用手里的事实回答：见过 20:00 就按 20:00 算，只见过 17:00 就按 17:00 算，再和城东馆的 18:00 比。</p>
+  <ol>
+    <li>路线甲配「连着 1 圈没有新事实」，停在第 6 圈，答对了。</li>
+    <li>换成路线乙，规则不变。看它停在哪里、答成什么。</li>
+    <li>把规则逐个往后换，看哪一条能救回路线乙，多花了多少 token。</li>
+    <li>搜索词可以随便改，一行一条。试着让第 4 圈就搜到官网。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>路线</label><div class="seg" id="route3"></div></div>
+      <div class="ctrl"><label>停的规则</label><div class="seg" id="rule3"></div></div>
+      <div class="ctrl"><label for="cap3">最多几圈</label><input id="cap3" type="range" min="1" max="8" step="1" value="8"><b id="cap3v">8</b></div>
+    </div>
+    <div class="cols">
+      <div><label class="cap" for="qs3" style="margin:0 0 6px;display:block">搜索词，一行一圈</label><textarea id="qs3" spellcheck="false"></textarea></div>
+      <svg id="fig3" viewBox="0 0 600 280" role="img" aria-label="知道的事实数随圈数的变化"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro acc"><b id="r3a">–</b><span>停在第几圈</span></div>
+      <div class="ro"><b id="r3b">–</b><span>搜回来和打开的 token</span></div>
+      <div class="ro" id="ro3c"><b id="r3c">–</b><span>回答：周日关得晚的是</span></div>
+      <div class="ro" id="ro3d"><b id="r3d">–</b><span>河西馆的时间有没有第一手来源</span></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>圈</th><th>打开的网页</th><th>新事实</th><th style="text-align:right">累计 token</th></tr></thead><tbody id="tb3"></tbody></table></div>
+    <p class="note">注意看：线变平有两种原因，一种是真的没有新东西了，一种是一直在同一堆抄来的网页里打转。只看这条线，分不出是哪一种。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>4 句话、5 条引用，逐条核对</h2>
+  <p>这是正文里那份回答。每条引用下面是它指向的网页里最相关的一句原文。你来判断：这句原文支持整句话、只支持前半句、只支持后半句，还是都不支持。两个数跟着你的判断算：</p>
+  <div class="eq">\[ \text{覆盖}=\frac{\text{整句有支持的句子}}{\text{全部句子}} \]</div>
+  <div class="eq">\[ \text{准确}=\frac{\text{支持本句的引用}}{\text{全部引用}} \]</div>
+  <ol>
+    <li>现在填的是参考判断：覆盖 \(3/4\)，准确 \(4/5\)。点「清空，自己判」，从头判一遍。</li>
+    <li>去掉引用 [4]，看哪个数变，哪个数不变。</li>
+    <li>把 [4] 留回来，去掉第 ④ 句，再看一次。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls"><button class="btn" type="button" id="clr4">清空，自己判</button><button class="btn" type="button" id="ref4">填上参考判断</button></div>
+    <svg id="fig4" viewBox="0 0 520 230" role="img" aria-label="四句话和五条引用的支持关系"></svg>
+    <div class="readout">
+      <div class="ro" id="ro4a"><b id="r4a">–</b><span>引用覆盖</span></div>
+      <div class="ro" id="ro4b"><b id="r4b">–</b><span>引用准确</span></div>
+    </div>
+    <div class="eq" id="eq4a"></div><div class="eq" id="eq4b"></div>
+    <div id="sents4"></div>
+    <p class="note">注意看：[1] 和 [2] 各撑半句，合起来才够，所以两条都算对。把其中一条改成「不支持」，整句就没有支持了，另一条也跟着不算。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>从报文到角标：start_index 和 end_index</h2>
+  <p>API 返回的是一段文字，加一张标注单。每条标注写着「从第几个到第几个」和一个网址，编号从 0 开始，终点不算在内。你的程序要按编号切出那一段，在它后面插上角标。</p>
+  <ol>
+    <li>选一条引用，看两个编号圈住了哪几个字。</li>
+    <li>拖一拖起点和终点，看下面网页上的底色和角标跟着走。</li>
+    <li>把「接口给的是」换成「字节数」，「程序当成」仍然是「字数」。这就是正文里那个坑：角标跑到了别的话上。</li>
+    <li>把「程序当成」也换成「字节数」，两边一致，又对了。</li>
+  </ol>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>引用</label><div class="seg" id="c5"></div></div>
+      <div class="ctrl"><label>接口给的是</label><div class="seg" id="api5"></div></div>
+      <div class="ctrl"><label>程序当成</label><div class="seg" id="prog5"></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="a5">start_index</label><input id="a5" type="range" min="0" max="100" step="1" value="7"><b id="a5v">7</b></div>
+      <div class="ctrl"><label for="b5">end_index</label><input id="b5" type="range" min="0" max="100" step="1" value="19"><b id="b5v">19</b></div>
+      <button class="btn" type="button" id="reset5">恢复</button>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 200" role="img" aria-label="回答逐字编号和圈住的一段"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r5a">–</b><span>程序圈住了几个字</span></div>
+      <div class="ro" id="ro5b"><b id="r5b">–</b><span>和应该标的那段一样吗</span></div>
+    </div>
+    <p class="cap">网页上显示成这样</p>
+    <div class="page" id="page5"></div>
+    <pre id="json5"></pre>
+    <p class="note">注意看：一个汉字或中文标点占 3 个字节，数字、英文冒号和空格占 1 个。英文每个字母都是 1 个字节，所以这个错在英文例子里看不出来。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/*CORE*/
+const TOY = /*TOY*/{"question":"青竹镇的两座图书馆，周日哪座关得晚？","pages":[{"site":"青竹镇政府网","url":"qingzhu.example/culture","title":"青竹镇公共文化设施一览","date":"2026-03-10","text":"本镇现有公共图书馆两座：城东馆，竹溪路 18 号；河西馆，河西路 5 号。两馆都由青竹镇图书馆统一管理，一张读者证通借通还。文化站一处：镇中心广场 1 号，有排练厅和展厅。体育场地三处：镇体育馆、河滨步道、城东篮球场。各场馆的开放时间以各自官网公布的为准，本页不单独更新。","tok":152},{"site":"青竹镇图书馆官网","url":"lib.qingzhu.example/hexi","title":"河西馆开放时间","date":"2026-09-01","text":"河西馆开放时间：周二至周五 9:00–18:00，周六和周日 9:00–20:00，周一闭馆。闭馆前一刻钟停止入馆。法定节假日的安排另行公告。地址：河西路 5 号。馆内有少儿阅览区、自习区和报刊区，自习区的座位先到先得。","tok":128},{"site":"青竹镇图书馆官网","url":"lib.qingzhu.example/chengdong","title":"城东馆开放时间","date":"2026-01-05","text":"城东馆开放时间：周二至周六 9:00–21:00，周日 9:00–18:00，周一闭馆。闭馆前一刻钟停止入馆。地址：竹溪路 18 号。一楼是借还大厅和少儿阅览区，二楼是自习区，三楼是地方文献室，查阅地方文献请提前一天预约。","tok":126},{"site":"青竹镇图书馆官网","url":"lib.qingzhu.example/notice/0825","title":"关于延长河西馆周日开放时间的公告","date":"2026-08-25","text":"各位读者：为方便上班和上学的读者，自 2026 年 9 月 1 日起，河西馆周日闭馆时间由 17:00 延长至 20:00，其他日期不变。城东馆的开放时间不作调整。延长的时段里，借书、还书、自习照常。青竹镇图书馆。","tok":130},{"site":"溪山县报","url":"news.example/2024/0512","title":"河西馆今天开馆，青竹镇有了第二座图书馆","date":"2024-05-12","text":"本报讯 5 月 12 日上午，青竹镇图书馆河西馆正式开馆，这是镇上继城东馆之后的第二座公共图书馆。新馆共两层，藏书 3 万册，设少儿阅览区、自习区和报刊区。开馆初期，河西馆周日 9:00 开门，17:00 关门，16:45 停止入馆。当天前 100 位办证的读者，每人获赠一枚书签。","tok":162},{"site":"慢慢走旅行网","url":"trip.example/qingzhu","title":"青竹镇两日游攻略：老街、竹海和一座图书馆","date":"2025-07-03","text":"第一天上午逛老街，中午吃竹筒饭，下午去竹海，门票 40 元。第二天如果下雨，可以去河西馆坐一坐：周日 9:00 开门，17:00 关门，16:45 停止入馆，不要门票。晚上在河滨步道散步。从县城坐 3 路公交，到河西路下车。图书馆的时间抄自溪山县报 2024 年的开馆报道，出发前最好再打电话问一下。","tok":167},{"site":"周末去哪儿","url":"weekend.example/1020","title":"青竹镇周末去处合集：河西馆、竹海、老街","date":"2026-10-20","text":"整理了几个周末的好去处，带孩子也合适。河西馆：周日 9:00 开门，17:00 关门，16:45 停止入馆，安静，有少儿阅览区。竹海：门票 40 元，上午人少。老街：竹筒饭必吃。以上内容转自《青竹镇两日游攻略》，觉得有用请收藏转发。","tok":141},{"site":"有问必答","url":"ask.example/88213","title":"河西馆周日几点关门？","date":"2026-11-02","text":"问：想周日下午去河西馆还书，请问河西馆周日几点关门？答：17:00 关门，16:45 停止入馆，别去太晚。补充一句，我没去过，是在溪山县报的开馆报道里看到的。这个回答有 12 人觉得有用。","tok":108},{"site":"林间小记","url":"blog.example/hexi-night","title":"在河西馆待到天黑","date":"2026-11-15","text":"今天周日，吃完午饭去了河西馆，自习区几乎坐满了，等了一会儿才有位置。天黑以后人还是不少。七点半的时候广播响了，说晚上八点闭馆，请大家抓紧还书。出来时河滨步道的灯都亮了。下次要早点来占座。","tok":108},{"site":"溪山县报","url":"news.example/2026/0903","title":"河西馆添了两台自助借书机","date":"2026-09-03","text":"本报讯 9 月起，青竹镇图书馆河西馆一楼新添了两台自助借书机，刷读者证就能借书，每次最多借 5 本。馆方介绍，机器启用后，排队借书的时间明显缩短。城东馆的自助借书机计划明年春天安装。","tok":120},{"site":"云水县图书馆","url":"lib.yunshui.example/hours","title":"云水县图书馆开放时间","date":"2026-06-01","text":"云水县图书馆开放时间：周二至周日 9:00–21:00，周一闭馆。馆外有自助还书口，全天可以还书。周日晚上的讲座凭读者证入场。咨询电话见页面底部。","tok":94},{"site":"百事通资讯","url":"tips.example/library-sunday","title":"两座图书馆周日哪座关得晚？教你三招查清楚","date":"2026-12-01","text":"很多人都想知道，两座图书馆周日哪座关得晚。其实不同的图书馆，周日关门的时间不一样，有的关得早，有的关得晚。第一招，打电话问。第二招，看门口的告示。第三招，上网搜一搜。学会这三招，再也不怕白跑一趟。周日去图书馆，是个好习惯。","tok":139}],"says":{"5":"17:00","6":"17:00","7":"17:00","8":"17:00","2":"20:00","4":"20:00","9":"20:00"},"from":{"6":5,"7":6,"8":5},"site":{"2":"图书馆官网","4":"图书馆官网","5":"溪山县报","9":"林间小记"},"official":[2,3,4],"short":{"1":"政府网：设施一览","2":"官网：河西馆时间","3":"官网：城东馆时间","4":"官网：延长公告","5":"县报 2024：开馆","6":"旅行网：两日游攻略","7":"周末去哪儿：合集","8":"有问必答：几点关","9":"林间小记：待到天黑","10":"县报 2026：借书机","11":"云水县图书馆","12":"百事通：教你三招"},"facts":[["a","两座馆叫城东馆、河西馆",[1,5]],["b","两馆同归青竹镇图书馆管",[1]],["c","城东馆周日 18:00 关",[3]],["d","河西馆周日 17:00 关",[5,6,7,8]],["e","17:00 出自县报 2024 年报道",[5,6,8]],["f","河西馆周日 20:00 关",[2,4,9]],["g","9 月 1 日起 17:00 改 20:00",[4]]],"routes":{"甲":["青竹镇 公共图书馆","城东馆 周日 关门","河西馆 周日 关门","河西馆 周日 闭馆","河西馆 周日 17:00 20:00","河西馆 周日 晚上","青竹镇图书馆 公告","河西馆 周日 时间"],"乙":["青竹镇 公共图书馆","城东馆 周日 关门","河西馆 周日 关门","河西馆 周日 几点关门","河西馆 几点关门","河西馆 周日 闭馆","河西馆 周日 17:00 20:00","河西馆 周日 晚上"]},"rules":["一能回答就停","连着 1 圈没有新事实","连着 2 圈没有新事实","没有新事实，且两馆时间都有官网页"],"answer":["河西馆关得晚：它周日 20:00 关门，城东馆 18:00 关门。","河西馆原来周日 17:00 关门，今年 9 月 1 日起延长到 20:00。","镇上的公共图书馆只有这两座。","周日晚上人不多，不用提前占座。"],"cites":[{"no":1,"s":0,"page":2,"seg":"它周日 20:00 关门","half":[1,0],"quote":"周六和周日 9:00–20:00","span":[7,19]},{"no":2,"s":0,"page":3,"seg":"城东馆 18:00 关门","half":[0,1],"quote":"周日 9:00–18:00","span":[20,32]},{"no":3,"s":1,"page":4,"seg":"河西馆原来周日 17:00 关门，今年 9 月 1 日起延长到 20:00","half":[1,1],"quote":"自 2026 年 9 月 1 日起，河西馆周日闭馆时间由 17:00 延长至 20:00","span":[33,70]},{"no":4,"s":1,"page":10,"seg":"河西馆原来周日 17:00 关门，今年 9 月 1 日起延长到 20:00","half":[0,0],"quote":"9 月起，青竹镇图书馆河西馆一楼新添了两台自助借书机","span":[33,70]},{"no":5,"s":2,"page":1,"seg":"镇上的公共图书馆只有这两座","half":[1,1],"quote":"本镇现有公共图书馆两座","span":[71,84]}]}/*END*/; // 由 labs-src/web-search-deep-research/toy.py 写入，和正文同一组数据
+const PG = TOY.pages, K1 = 1.5, B_ = 0.75, WIN = 46;
+function tokenize(s) { // 中文相邻两字当一个词，英文和数字整个当一个词
+  const out = []; for (const m of s.toLowerCase().matchAll(/[a-z0-9][a-z0-9\-]*|[一-鿿]+/g)) { const t = m[0]; if (/^[a-z0-9]/.test(t) || t.length === 1) out.push(t); else for (let i = 0; i + 1 < t.length; i++) out.push(t.slice(i, i + 2)); } return out;
+}
+const TF = PG.map((p) => { const c = new Map(); for (const t of tokenize(p.title + '。' + p.text)) c.set(t, (c.get(t) || 0) + 1); return c; });
+const LEN = TF.map((c) => [...c.values()].reduce((a, x) => a + x, 0)), AVG = LEN.reduce((a, x) => a + x, 0) / PG.length;
+const DF = new Map(); TF.forEach((c) => { for (const t of c.keys()) DF.set(t, (DF.get(t) || 0) + 1); });
+const idf = (t) => { const n = DF.get(t) || 0; return Math.log(1 + (PG.length - n + 0.5) / (n + 0.5)); };
+function search(q, k = 5) { // → [{no, s}]，no 是网页编号（1 起）
+  const qs = [...new Set(tokenize(q))];
+  return TF.map((c, i) => ({ no: i + 1, s: qs.reduce((a, t) => { const f = c.get(t) || 0; return f ? a + idf(t) * f * (K1 + 1) / (f + K1 * (1 - B_ + B_ * LEN[i] / AVG)) : a; }, 0) }))
+    .filter((x) => x.s > 1e-9).sort((a, b) => b.s - a.s || a.no - b.no).slice(0, k);
+}
+function snippet(q, no) { // 正文里搜索词最集中（按 IDF 加权）的 46 个字
+  const body = PG[no - 1].text, qs = [...new Set(tokenize(q))]; let best = -1, win = [];
+  for (let a = 0; a < Math.max(1, body.length - WIN + 1); a++) { const w = new Set(tokenize(body.slice(a, a + WIN))), sc = qs.reduce((x, t) => (w.has(t) ? x + idf(t) : x), 0); if (sc > best + 1e-9) { best = sc; win = [a]; } else if (Math.abs(sc - best) <= 1e-9 && a === win[win.length - 1] + 1) win.push(a); }
+  const a = win[Math.floor(win.length / 2)]; return (a ? '…' : '') + body.slice(a, a + WIN) + (a + WIN < body.length ? '…' : '');
+}
+const listJSON = (q, k = 5) => JSON.stringify(search(q, k).map(({ no }) => ({ title: PG[no - 1].title, url: PG[no - 1].url, date: PG[no - 1].date, snippet: snippet(q, no) })));
+let TOK = (s) => Math.round([...s].reduce((a, c) => a + (c > '\u2e7f' ? 0.85 : 0.35), 0)), TOKREAL = false; // 分词器加载前按字数估算
+function runRoute(qs) {
+  const opened = [], known = []; let cum = 0;
+  return qs.map((q, i) => { const res = search(q), hit = res.find((x) => !opened.includes(x.no)), no = hit ? hit.no : null, nw = TOY.facts.filter(([k, , ps]) => ps.includes(no) && !known.includes(k)).map((f) => f[0]);
+    if (no) opened.push(no); known.push(...nw); cum += TOK(listJSON(q)) + (no ? PG[no - 1].tok : 0); return { r: i + 1, q, open: no, nw, total: known.length, tokens: cum }; });
+}
+function stopAt(log, rule) {
+  const known = new Set(), opened = new Set(); let dry = 0, hit = false, l = null;
+  for (l of log) { l.nw.forEach((k) => known.add(k)); opened.add(l.open); dry = l.nw.length ? 0 : dry + 1;
+    const can = known.has('c') && (known.has('d') || known.has('f')), off = opened.has(3) && (opened.has(2) || opened.has(4));
+    if ((rule === 0 && can) || (rule === 1 && dry >= 1) || (rule === 2 && dry >= 2) || (rule === 3 && dry >= 1 && off)) { hit = true; break; } }
+  if (!l) return { r: 0, tokens: 0, hexi: null, ans: null, off: false, hit: false };
+  const hexi = known.has('f') ? '20:00' : known.has('d') ? '17:00' : null;
+  return { r: l.r, tokens: l.tokens, hexi, ans: hexi && known.has('c') ? (hexi > '18:00' ? '河西馆' : '城东馆') : null, off: opened.has(2) || opened.has(4), hit };
+}
+function lcs(a, b) { let best = '', prev = new Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) { const cur = new Array(b.length + 1).fill(0); for (let j = 1; j <= b.length; j++) if (a[i - 1] === b[j - 1]) { cur[j] = prev[j - 1] + 1; if (cur[j] > best.length) best = a.slice(i - cur[j], i); } prev = cur; } return best; }
+function sources(from) { // 合并同源：顺着「抄自」走到头，再把同一家网站的合成一个
+  const root = (n) => { const seen = new Set(); while (from[n] && !seen.has(n)) { seen.add(n); n = from[n]; } return n; }, set = {};
+  for (const n of Object.keys(TOY.says).map(Number)) { const r = root(n); (set[TOY.says[n]] ||= new Set()).add(PG[r - 1].site + '|' + (TOY.says[n])); } return { '17:00': (set['17:00'] || new Set()).size, '20:00': (set['20:00'] || new Set()).size };
+}
+function judge(J, keepC, keepS) { // J[编号] = [支持前半句, 支持后半句] 或 null（还没判）
+  const okS = [], okC = []; let nS = 0, nC = 0;
+  TOY.answer.forEach((_, s) => { if (!keepS[s]) return; nS++; const cs = TOY.cites.filter((c) => c.s === s && keepC[c.no]); nC += cs.length; const j = cs.map((c) => J[c.no] || [0, 0]), full = cs.filter((c, i) => j[i][0] && j[i][1]), un = j.some((x) => x[0]) && j.some((x) => x[1]);
+    if (un) okS.push(s); full.forEach((c) => okC.push(c.no)); if (un && !full.length) cs.forEach((c, i) => { if (j[i][0] || j[i][1]) okC.push(c.no); }); });
+  return { okS, okC, nS, nC };
+}
+const TEXT = TOY.answer.join(''), ENC = new TextEncoder(), blen = (s) => ENC.encode(s).length;
+const toByte = (i) => blen(TEXT.slice(0, i));
+function cut(a, b, unit) { // 按字或按字节切；返回 [起, 止]（字的编号）
+  if (unit === 0) return [Math.min(a, TEXT.length), Math.min(Math.max(a, b), TEXT.length)];
+  const at = (x) => { let n = 0, i = 0; while (i < TEXT.length && n < x) { n += blen(TEXT[i]); i++; } return i; }; return [at(a), at(Math.max(a, b))];
+}
+/*ENDCORE*/
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), about = (n) => (TOKREAL ? '' : '约 ') + fmt(n);
+const wide = (el, max = 1100) => Math.round(Math.max(280, Math.min(max, el.parentElement.clientWidth || max)));
+const TC = { '17:00': 'warn', '20:00': 'ok' };
+const tx = (x, y, s, col = 'fg', size = 15, anchor = 'start', w = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${anchor}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${col})">${esc(s)}</text>`;
+const bx = (x, y, w, h, col, sw = 1.8, rx = 6, dash = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" style="fill:none;stroke:var(--${col});stroke-width:${sw}${dash ? ';stroke-dasharray:' + dash : ''}"/>`;
+const rc = (x, y, w, h, col, rx = 4, op = 1) => `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(w, 1).toFixed(1)}" height="${h}" rx="${rx}" style="fill:var(--${col});opacity:${op}"/>`;
+function seg(el, labels, init, cb, fmtL = esc) { let v = init; const box = typeof el === 'string' ? $(el) : el; box.innerHTML = labels.map((l, i) => `<button type="button" aria-pressed="${i === v}">${fmtL(l)}</button>`).join(''); const set = (i) => { v = i; [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); }; [...box.children].forEach((b, i) => b.addEventListener('click', () => { set(i); cb(i); })); return { get: () => v, set }; }
+const cutText = (s, w, size) => { let n = 0, out = ''; for (const c of s) { n += c > '\u2e7f' ? size : size * 0.56; if (n > w) return out + '…'; out += c; } return s; };
+
+/* ---------- 01 小互联网 ---------- */
+const PRE = [TOY.question, '青竹镇 公共图书馆', '城东馆 周日 关门', '河西馆 周日 关门', '河西馆 周日 闭馆']; const open1 = new Set();
+$('#pre1').innerHTML = PRE.map((q, i) => `<button class="btn" type="button">${i ? esc(q) : '原问题'}</button>`).join('');
+[...$('#pre1').children].forEach((b, i) => b.addEventListener('click', () => { $('#q1').value = PRE[i]; draw1(); }));
+$('#q1').value = PRE[0]; $('#q1').addEventListener('input', () => draw1()); $('#k1').addEventListener('input', () => draw1());
+const markHits = (q, s) => { const qs = new Set(tokenize(q)), on = new Array(s.length).fill(false), low = s.toLowerCase(); for (const m of low.matchAll(/[a-z0-9][a-z0-9\-]*|[一-鿿]+/g)) { const t = m[0]; if (/^[a-z0-9]/.test(t) || t.length === 1) { if (qs.has(t)) for (let j = 0; j < t.length; j++) on[m.index + j] = true; } else for (let i = 0; i + 1 < t.length; i++) if (qs.has(t.slice(i, i + 2))) on[m.index + i] = on[m.index + i + 1] = true; } let out = '', cur = false; [...s].forEach((c, i) => { if (on[i] !== cur) { out += on[i] ? '<mark>' : '</mark>'; cur = on[i]; } out += esc(c); }); return out + (cur ? '</mark>' : ''); };
+function draw1() {
+  const q = $('#q1').value.trim(), k = +$('#k1').value, res = search(q, k); $('#k1v').textContent = k;
+  [...$('#pre1').children].forEach((b, i) => b.setAttribute('aria-pressed', PRE[i] === $('#q1').value));
+  const el = $('#fig1'), W = wide(el), narrow = W < 560, rowH = narrow ? 48 : 36, H = Math.max(1, res.length) * rowH + 10; el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const nameW = narrow ? 0 : 230, x0 = narrow ? 26 : nameW + 40, barW = W - x0 - (narrow ? 104 : 130), mx = Math.max(1e-9, ...res.map((r) => r.s)); let s = '';
+  res.forEach((r, i) => { const y = 6 + i * rowH, t = TOY.says[r.no], by = narrow ? y + 22 : y + 4, w = barW * r.s / mx;
+    s += tx(4, y + 17, i + 1, 'muted') + tx(26, y + 17, cutText(TOY.short[r.no], narrow ? W - 40 : nameW, 15), 'fg');
+    s += rc(x0, by, w, narrow ? 14 : 18, t ? TC[t] : 'line') + tx(x0 + w + 6, by + (narrow ? 12 : 14), r.s.toFixed(2), 'muted', 14) + tx(W - 4, by + (narrow ? 12 : 14), t || '没说', t ? TC[t] : 'muted', 15, 'end', t ? 600 : ''); });
+  if (!res.length) s = tx(4, 24, '一页也没搜到：没有哪个词在网页里原样出现过。', 'muted'); el.innerHTML = s;
+  $('#r1a').textContent = res.filter((r) => TOY.says[r.no] === '17:00').length; $('#r1b').textContent = res.filter((r) => TOY.says[r.no] === '20:00').length;
+  $('#r1c').textContent = res.length ? about(TOK(listJSON(q, k))) : 0; $('#r1d').textContent = fmt(res.filter((r) => open1.has(r.no)).reduce((a, r) => a + PG[r.no - 1].tok, 0));
+  $('#hits1').innerHTML = res.map((r, i) => { const p = PG[r.no - 1], o = open1.has(r.no); return `<div class="hit"><div class="t">${i + 1}. ${esc(p.title)}</div><div class="m">${esc(p.site)} · ${esc(p.url)} · <i>${p.date}</i><button class="btn" type="button" data-n="${r.no}">${o ? '收起' : '打开全文'}</button></div><div>${markHits(q, snippet(q, r.no))}</div>${o ? `<div class="full">${esc(p.text)}</div>` : ''}</div>`; }).join('');
+  $('#hits1').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const n = +b.dataset.n; open1.has(n) ? open1.delete(n) : open1.add(n); draw1(); }));
+}
+
+/* ---------- 02 几个来源 ---------- */
+const OPT2 = { 5: [0], 6: [0, 5], 7: [0, 5, 6], 8: [0, 5], 2: [0], 4: [0], 9: [0, 2] }; let from2 = { ...TOY.from };
+const ORD = [7, 6, 8, 5, 2, 4, 9];
+function table2() {
+  $('#tb2').innerHTML = ORD.map((n) => { const l = n === 5 ? '' : lcs(PG[n - 1].text, PG[4].text), o = OPT2[n]; const sel = o.length > 1 ? `<select data-n="${n}" aria-label="${esc(TOY.short[n])}的内容从哪来">${o.map((v) => `<option value="${v}"${(from2[n] || 0) === v ? ' selected' : ''}>${v ? '抄自' + TOY.short[v].split('：')[0] : '自己的'}</option>`).join('')}</select>` : '自己的'; return `<tr><td>${esc(TOY.short[n])}</td><td>${sel}</td><td>${l ? `${l.length} 个字符：「${esc(l)}」` : '就是这一页'}</td></tr>`; }).join('');
+  $('#tb2').querySelectorAll('select').forEach((x) => x.addEventListener('change', () => { from2[+x.dataset.n] = +x.value || undefined; draw2(); }));
+}
+function draw2() {
+  const on = $('#m2').checked, el = $('#fig2'), W = wide(el), H = 236, cw = Math.min(260, W / 2 - 46), fs = cw < 150 ? 12.5 : 15; el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const xr = W / 2 + 8, pos = {}; [7, 6, 8, 5].forEach((n, i) => pos[n] = [4, 40 + i * 50]); [2, 4, 9].forEach((n, i) => pos[n] = [xr, 40 + i * 50]);
+  const v = on ? sources(from2) : { '17:00': 4, '20:00': 3 }, unit = on ? '个来源' : '页'; let s = tx(4, 24, `17:00：${v['17:00']} ${unit}`, 'warn', 16, 'start', 600) + tx(xr, 24, `20:00：${v['20:00']} ${unit}`, 'ok', 16, 'start', 600);
+  ORD.forEach((n) => { const [x, y] = pos[n], f = on && from2[n]; s += bx(x, y, cw, 32, f ? 'line' : TC[TOY.says[n]]) + tx(x + 7, y + 21, cutText(TOY.short[n], cw - 10, fs), f ? 'muted' : 'fg', fs); });
+  if (on) { let lane = 0; ORD.forEach((n) => { const m = from2[n]; if (!m) return; const [x, y] = pos[n], ym = pos[m][1], r = x + cw, lx = r + 12 + (lane++ % 3) * 9, yt = ym + 12 + (n % 3) * 5; s += `<path d="M${r} ${y + 16} H${lx} V${yt} H${r + 9}" style="fill:none;stroke:var(--accent);stroke-width:2"/><path d="M${r + 1} ${yt} l10 -4.5 v9 z" style="fill:var(--accent)"/>`; });
+    s += bx(xr - 4, 34, cw + 8, 94, 'ok', 1.3, 8, '4 4'); }
+  el.innerHTML = s;
+  $('#r2a').textContent = v['17:00']; $('#r2b').textContent = v['20:00']; $('#r2al').textContent = on ? '说 17:00 的来源数' : '说 17:00 的页数'; $('#r2bl').textContent = on ? '说 20:00 的来源数' : '说 20:00 的页数';
+  const w = v['17:00'] === v['20:00'] ? null : v['17:00'] > v['20:00'] ? '17:00' : '20:00'; $('#r2c').textContent = w || '打平'; $('#r2d').textContent = w ? (w === '20:00' ? '河西馆' : '城东馆，错') : '定不下来'; $('#ro2d').className = 'ro ' + (w === '20:00' ? 'ok' : 'warn');
+}
+$('#m2').addEventListener('change', draw2); $('#reset2').addEventListener('click', () => { from2 = { ...TOY.from }; $('#m2').checked = false; table2(); draw2(); });
+
+/* ---------- 03 什么时候停 ---------- */
+const RN = Object.keys(TOY.routes); const route3 = seg('#route3', RN.map((r) => '路线' + r), 0, (i) => { $('#qs3').value = TOY.routes[RN[i]].join('\n'); draw3(); });
+const rule3 = seg('#rule3', TOY.rules, 1, () => draw3()); $('#qs3').value = TOY.routes[RN[0]].join('\n');
+$('#qs3').addEventListener('input', () => draw3()); $('#cap3').addEventListener('input', () => draw3());
+function draw3() {
+  const cap = +$('#cap3').value; $('#cap3v').textContent = cap;
+  const qsAll = $('#qs3').value.split('\n').map((x) => x.trim()).filter(Boolean), qs = qsAll.slice(0, cap), log = runRoute(qs), st = stopAt(log, rule3.get()), rc3 = route3.get() ? 'warn' : 'accent';
+  const el = $('#fig3'), W = wide(el, 700), H = 270, x0 = 34, pw = W - x0 - 14, y0 = 26, ph = H - y0 - 44, X = (r) => x0 + pw * r / 8, Y = (v) => y0 + ph * (1 - v / 7); el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = `<line x1="${x0}" y1="${y0 + ph}" x2="${x0 + pw}" y2="${y0 + ph}" style="stroke:var(--line);stroke-width:1.5"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 + ph}" style="stroke:var(--line);stroke-width:1.5"/>`;
+  for (let v = 0; v <= 7; v++) s += tx(x0 - 7, Y(v) + 5, v, 'muted', 13, 'end'); for (let r = 1; r <= 8; r++) s += tx(X(r), y0 + ph + 19, r, 'muted', 13, 'middle'); s += tx(x0 + 6, 14, '知道的事实', 'muted', 13) + tx(x0 + pw, H - 4, '第几圈', 'muted', 13, 'end');
+  const pts = [[0, 0], ...log.map((l) => [l.r, l.total])], line = (ps, op) => ps.length > 1 ? `<polyline points="${ps.map(([r, v]) => X(r).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${rc3});stroke-width:2.5;opacity:${op}"/>` : '';
+  s += line(pts.slice(st.r), 0.3) + line(pts.slice(0, st.r + 1), 1); log.forEach((l) => { s += `<circle cx="${X(l.r)}" cy="${Y(l.total)}" r="4.5" style="fill:var(--${rc3});opacity:${l.r > st.r ? 0.35 : 1}"/>`; });
+  if (st.r) s += `<line x1="${X(st.r)}" y1="${y0 + 4}" x2="${X(st.r)}" y2="${y0 + ph}" style="stroke:var(--fg);stroke-width:1.6;stroke-dasharray:5 4"/>` + tx(X(st.r) + (st.r > 6 ? -6 : 6), Y(0) - 10, st.hit ? '停' : qsAll.length > cap ? '到上限了' : '搜索词用完了', 'fg', 15, st.r > 6 ? 'end' : 'start', 600); el.innerHTML = s;
+  $('#r3a').textContent = st.r; $('#r3b').textContent = about(st.tokens); $('#r3c').textContent = st.ans ? st.ans + (st.ans === '河西馆' ? '，对' : '，错') : '答不出来'; $('#ro3c').className = 'ro ' + (st.ans === '河西馆' ? 'ok' : 'warn'); $('#r3d').textContent = st.off ? '有，官网' : '没有'; $('#ro3d').className = 'ro ' + (st.off ? 'ok' : 'warn');
+  const FN = Object.fromEntries(TOY.facts.map(([k, n]) => [k, n])); $('#tb3').innerHTML = log.map((l) => `<tr class="${l.r === st.r ? 'stoprow' : l.r > st.r ? 'aft' : ''}"><td>${l.r}</td><td>${l.open ? esc(TOY.short[l.open]) : '没有新网页可开'}</td><td>${l.nw.length ? l.nw.map((k) => esc(FN[k])).join('；') : '没有'}</td><td class="num">${about(l.tokens)}</td></tr>`).join('');
+}
+
+/* ---------- 04 核对引用 ---------- */
+const HALF = [[1, 1], [1, 0], [0, 1], [0, 0]], refJ = () => Object.fromEntries(TOY.cites.map((c) => [c.no, c.half])); let J4 = refJ(), keepC = {}, keepS = {}; TOY.cites.forEach((c) => keepC[c.no] = true); TOY.answer.forEach((_, i) => keepS[i] = true);
+const NUM = '①②③④', SL = ['河西馆关得晚', '9 月起延长', '只有这两座', '晚上人不多'];
+function build4() {
+  $('#sents4').innerHTML = TOY.answer.map((a, s) => `<div class="sent${keepS[s] ? '' : ' off'}"><div>${NUM[s]} ${esc(a)} <button class="btn" type="button" data-s="${s}">${keepS[s] ? '去掉这句' : '留回来'}</button></div>` + TOY.cites.filter((c) => c.s === s).map((c) => { const p = PG[c.page - 1], j = J4[c.no]; return `<div class="cite${keepC[c.no] ? '' : ' off'}"><div class="q">[${c.no}] ${esc(p.site)}《${esc(p.title)}》：「${esc(c.quote)}」</div><div class="seg" data-c="${c.no}">${['整句', '前半句', '后半句', '不支持'].map((t, i) => `<button type="button" aria-pressed="${!!j && j[0] === HALF[i][0] && j[1] === HALF[i][1]}">${t}</button>`).join('')}</div><button class="btn" type="button" data-d="${c.no}">${keepC[c.no] ? '去掉 [' + c.no + ']' : '留回来'}</button></div>`; }).join('') + (TOY.cites.some((c) => c.s === s) ? '' : '<div class="cite"><div class="q">没有引用</div></div>') + '</div>').join('');
+  $('#sents4').querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { keepS[b.dataset.s] = !keepS[b.dataset.s]; build4(); draw4(); }));
+  $('#sents4').querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { keepC[b.dataset.d] = !keepC[b.dataset.d]; build4(); draw4(); }));
+  $('#sents4').querySelectorAll('[data-c]').forEach((d) => [...d.children].forEach((b, i) => b.addEventListener('click', () => { J4[d.dataset.c] = HALF[i]; build4(); draw4(); })));
+}
+const kx = (el, s) => { try { katex.render(s, $(el), { displayMode: true, throwOnError: false }); } catch (e) { $(el).textContent = s; } };
+function draw4() {
+  const r = judge(J4, keepC, keepS), W = wide($('#fig4')), nar = W < 560, x0 = nar ? 112 : Math.max(150, W * 0.2), cw = nar ? (W - x0 - 46) / 5 : (W - x0 - 150) / 5, xe = nar ? W - 22 : W - 75, fs = nar ? 13.5 : 16, rh = 46; $('#fig4').setAttribute('viewBox', `0 0 ${W} 230`); let s = '';
+  TOY.cites.forEach((c, j) => s += tx(x0 + j * cw + cw / 2, 26, `[${c.no}]`, keepC[c.no] && keepS[c.s] ? 'accent' : 'muted', 16, 'middle', 600)); s += tx(xe, 26, nar ? '整句' : '整句有支持？', 'muted', 14, 'middle');
+  TOY.answer.forEach((_, i) => { const y = 44 + i * rh, on = keepS[i]; s += tx(nar ? 0 : 8, y + 25, NUM[i] + ' ' + SL[i], on ? 'fg' : 'muted', fs);
+    TOY.cites.forEach((c, j) => { const pd = nar ? 2.5 : Math.max(5, (cw - 90) / 2), x = x0 + j * cw + pd, w = cw - 2 * pd; if (c.s !== i || !on || !keepC[c.no]) { s += bx(x, y, w, 38, 'line', 1); return; } const jd = J4[c.no], col = !jd ? 'muted' : r.okC.includes(c.no) ? 'ok' : 'warn'; s += bx(x, y, w, 38, col, 1.8, 5); if (!jd) { s += tx(x + w / 2, y + 26, '？', 'muted', 18, 'middle'); return; } if (jd[0]) s += rc(x + 3, y + 3, (w - 6) / 2, 32, col, 2, 0.75); if (jd[1]) s += rc(x + 3 + (w - 6) / 2, y + 3, (w - 6) / 2, 32, col, 2, 0.75); if (!jd[0] && !jd[1]) s += tx(x + w / 2, y + 26, '×', 'warn', 20, 'middle', 700); });
+    s += tx(xe, y + 26, !on ? '去掉' : r.okS.includes(i) ? '有' : '没有', !on ? 'muted' : r.okS.includes(i) ? 'ok' : 'warn', fs, 'middle', 600); }); $('#fig4').innerHTML = s;
+  const pend = TOY.cites.filter((c) => keepC[c.no] && keepS[c.s] && !J4[c.no]).length; if (pend) { for (const id of ['#r4a', '#r4b']) $(id).textContent = `还差 ${pend} 条没判`; $('#ro4a').className = $('#ro4b').className = 'ro'; $('#eq4a').innerHTML = $('#eq4b').innerHTML = ''; return; }
+  const pc = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '–'; $('#r4a').textContent = pc(r.okS.length, r.nS); $('#r4b').textContent = pc(r.okC.length, r.nC); $('#ro4a').className = 'ro ' + (r.okS.length === r.nS ? 'ok' : 'warn'); $('#ro4b').className = 'ro ' + (r.okC.length === r.nC ? 'ok' : 'warn');
+  const f = (n, a, b) => `\\text{${n}}=\\frac{${a}}{${b}}` + (b ? `=${pc(a, b).replace('%', '\\%')}` : ''); kx('#eq4a', f('覆盖', r.okS.length, r.nS)); kx('#eq4b', f('准确', r.okC.length, r.nC));
+}
+$('#clr4').addEventListener('click', () => { J4 = {}; build4(); draw4(); }); $('#ref4').addEventListener('click', () => { J4 = refJ(); Object.keys(keepC).forEach((k) => keepC[k] = true); Object.keys(keepS).forEach((k) => keepS[k] = true); build4(); draw4(); });
+
+/* ---------- 05 报文到角标 ---------- */
+const UN = ['字数', '字节数']; const c5 = seg('#c5', TOY.cites.map((c) => `[${c.no}]`), 0, () => load5()), api5 = seg('#api5', UN, 0, () => load5()), prog5 = seg('#prog5', UN, 0, () => draw5());
+function load5() { const [a, b] = TOY.cites[c5.get()].span, u = api5.get(), mx = u ? blen(TEXT) : TEXT.length; for (const id of ['#a5', '#b5']) $(id).max = mx; $('#a5').value = u ? toByte(a) : a; $('#b5').value = u ? toByte(b) : b; draw5(); }
+for (const id of ['#a5', '#b5']) $(id).addEventListener('input', () => draw5()); $('#reset5').addEventListener('click', load5);
+function draw5() {
+  const c = TOY.cites[c5.get()], a = +$('#a5').value, b = +$('#b5').value, [i0, i1] = cut(a, b, prog5.get()), good = i0 === c.span[0] && i1 === c.span[1]; $('#a5v').textContent = a; $('#b5v').textContent = b;
+  const el = $('#fig5'), W = wide(el), cw = W < 560 ? 27 : 34, per = Math.floor((W - 4) / cw), rows = Math.ceil(TEXT.length / per), rh = 45, H = rows * rh + 2; el.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = '';
+  [...TEXT].forEach((ch, i) => { const x = 2 + (i % per) * cw, y = 2 + Math.floor(i / per) * rh, on = i >= i0 && i < i1; if (on) s += rc(x + 1, y, cw - 2, 26, 'accent', 3, 0.25); s += bx(x + 1, y, cw - 2, 26, on ? 'accent' : 'line', on ? 1.5 : 1, 3) + tx(x + cw / 2, y + 18.5, ch === ' ' ? '␣' : ch, ch === ' ' ? 'muted' : 'fg', 15, 'middle') + tx(x + cw / 2, y + 38, i, on ? 'accent' : 'muted', 10.5, 'middle'); }); el.innerHTML = s;
+  $('#r5a').textContent = i1 - i0; $('#r5b').textContent = good ? '一样' : '不一样'; $('#ro5b').className = 'ro ' + (good ? 'ok' : 'warn');
+  $('#page5').innerHTML = i1 > i0 ? esc(TEXT.slice(0, i0)) + '<mark>' + esc(TEXT.slice(i0, i1)) + `</mark><sup>[${c.no}]</sup>` + esc(TEXT.slice(i1)) : esc(TEXT);
+  const p = PG[c.page - 1]; $('#json5').textContent = JSON.stringify({ type: 'url_citation', url: 'https://' + p.url, title: p.title, start_index: a, end_index: b }, null, 2);
+}
+
+function all() { draw1(); draw2(); draw3(); draw4(); draw5(); }
+function onTK() { if (window.TK && window.TK.o200k) { TOK = (s) => window.TK.o200k.encode(s).length; TOKREAL = true; draw1(); draw3(); } }
+window.addEventListener('tk-ready', onTK); table2(); build4(); load5(); all(); onTK();
+let lastW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 4) { lastW = innerWidth; all(); } });
+</script>
+<script src="/labs/tokenizer-llm/tiktoken.js" defer></script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>视频生成实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.lab .ctrls:last-of-type{margin-bottom:14px}
+.ctrl input[type=range]{width:150px}
+.ro.acc b{color:var(--accent)}
+.tap{cursor:pointer}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">视频生成 · 时空 TOKEN · 三维位置 · 注意力 · 账单</div>
+  <h1>视频生成实验室</h1>
+  <p class="lede">一段 5 帧、每帧 4 × 4 像素的小视频，再加上几个公开模型的真实尺寸。改一个数，看画面闪不闪、动作丢不丢、账单涨多少。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>单独画，还是一起画</h2>
+  <p>训练集里只有两段视频：白点往右走，白点往左走，各占一半。第 1 行是正在去噪的五帧，从噪声（\(t = 1\)）走四步到画好（\(t = 0\)）。每帧下面的横条，是这一刻它觉得自己像「往右走」的份额：过半（蓝色）就往右那边走，不到一半（绿色）就往左那边走。</p>
+  <p>先看每帧单独去噪：五个份额各是各的。再把「几帧一起看」调到 5，五帧共用一个份额。下面的 200 个小格，是另外抽 200 份噪声、用同样的办法各画一段的结果。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>几帧一起看</label><span class="seg" id="a-k"></span></div>
+      <div class="ctrl"><label for="a-s">走了几步</label><input id="a-s" type="range" min="0" max="4" step="1" value="4"><b id="a-sv"></b></div>
+      <label class="toggle"><input type="checkbox" id="a-f">给定首帧</label>
+      <button class="btn" id="a-n">换一份噪声</button>
+      <button class="btn" id="a-0">用正文的噪声</button>
+    </div>
+    <svg id="a-fig" viewBox="0 0 480 170" role="img" aria-label="正在去噪的五帧，以及每帧像往右走的份额"></svg>
+    <svg id="a-many" viewBox="0 0 480 86" role="img" aria-label="200 段视频的结果，每格一段"></svg>
+    <div class="readout">
+      <div class="ro" id="a-r1w"><b id="a-r1">–</b><span>上面这一段走完四步</span></div>
+      <div class="ro warn"><b id="a-r2">–</b><span>200 段里闪了几段</span></div>
+      <div class="ro"><b id="a-r3">–</b><span>按概率算，闪的比例</span></div>
+      <div class="ro ok"><b id="a-r4">–</b><span>200 段里前后一致的</span></div>
+    </div>
+    <p class="note">用正文的噪声、走 1 步：每帧单独看，第 2 帧的份额是 42.6%；五帧一起看，全是 57.4%。再勾上「给定首帧」：五帧一起看时，200 段全部往右，因为只有「往右走」是这样开头的。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>时间压多狠，动作还在不在</h2>
+  <p>第 1 帧单独一组，后面 4 帧按你选的数并组；空间上每 2 × 2 格并成一块。每块只留前几个数：第 1 个是亮度，第 2 个是变化（后一半减前一半），再往后是左右、上下的差别。上面一行是原来的画面，下面一行只用留下的数还原。</p>
+  <p>先看默认的样子：4 帧并 1 组、留 2 个数，就是正文里手算的那一组。把 2 改成 1，白点就不动了。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>视频</label><span class="seg" id="b-v"></span></div>
+      <div class="ctrl"><label>几帧并一组</label><span class="seg" id="b-t"></span></div>
+      <div class="ctrl"><label>每块留几个数</label><span class="seg" id="b-c"></span></div>
+    </div>
+    <svg id="b-fig" viewBox="0 0 480 232" role="img" aria-label="原来的五帧和压缩后还原的五帧"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="b-r1">–</b><span>80 个数压成</span></div>
+      <div class="ro"><b id="b-r2">–</b><span>每格平均差多少（均方根）</span></div>
+      <div class="ro" id="b-r3w"><b id="b-r3">–</b><span>后 4 帧倒着放，压出来一样吗</span></div>
+    </div>
+    <p class="note">选「不动」、每块留 1 个数：1 帧一组要 20 个数，4 帧一组只要 8 个，还原得一样好。画面不变，时间怎么压都不吃亏。选「乱跳」、4 帧一组，留 2 个数也分不出正放和倒放：白点每帧都换边，前一半和后一半的平均没有差别。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>三个数的位置</h2>
+  <p>4 组画面，每组 4 行 4 列。橙框是提问的 token，它想找某个方向上的邻居。向量分成三份，各按组号、行号、列号转，每差一格转 60°，得分是三个夹角的余弦相加：</p>
+  <div class="eq">\[ \cos\alpha_{\text{组}} + \cos\alpha_{\text{行}} + \cos\alpha_{\text{列}} \]</div>
+  <p>默认和正文一样：它在第 1 组、第 0 行、第 1 列，想找「上一组、同一行、左边一格」。挪动它，看蓝色最浓的那一格是不是跟着走。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="c-f">组</label><input id="c-f" type="range" min="0" max="3" value="1"><b id="c-fv"></b></div>
+      <div class="ctrl"><label for="c-r">行</label><input id="c-r" type="range" min="0" max="3" value="0"><b id="c-rv"></b></div>
+      <div class="ctrl"><label for="c-c">列</label><input id="c-c" type="range" min="0" max="3" value="1"><b id="c-cv"></b></div>
+      <div class="ctrl"><label>想找</label><span class="seg q" id="c-wf"></span><span class="seg q" id="c-wr"></span><span class="seg q" id="c-wc"></span></div>
+    </div>
+    <svg id="c-fig" viewBox="0 0 480 436" role="img" aria-label="四组画面里每个 token 的得分"></svg>
+    <div class="readout">
+      <div class="ro warn"><b id="c-r1">–</b><span>提问的 token（组,行,列）</span></div>
+      <div class="ro acc"><b id="c-r2">–</b><span>得分最高的 token</span></div>
+      <div class="ro"><b id="c-r3">–</b><span>最高分</span></div>
+      <div class="ro"><b id="c-r4">–</b><span>问它自己的得分</span></div>
+    </div>
+    <p class="note">只要想找的那一格在画面里，它就正好是 3 分，和提问的 token 站在哪里无关。想找的方向走出画面时，最高分就到不了 3。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>谁看得见谁</h2>
+  <p>点任意一个小块，让它提问。蓝色是它在一层里直接看得见的；浅色是消息要经过别人转手才能到的；灰色是还收不到的。</p>
+  <p>默认是正文的例子：2 组、每组 2 × 2，提问的是白点走到的右上块，选「分开看」。白点原来待的第 0 组左上块是浅色，要转一手。再换成大一点的视频，选「滑动窗口」，把层数一层层往上加。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>视频</label><span class="seg" id="d-g"></span></div>
+      <div class="ctrl"><label>看的范围</label><span class="seg" id="d-m"></span></div>
+      <div class="ctrl"><label for="d-l">叠几层</label><input id="d-l" type="range" min="1" max="6" value="1"><b id="d-lv"></b></div>
+    </div>
+    <svg id="d-fig" viewBox="0 0 480 230" role="img" aria-label="提问的 token 能看见哪些 token"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="d-r1">–</b><span>一层里直接看得见（连自己）</span></div>
+      <div class="ro"><b id="d-r2">–</b><span>叠完这些层，收得到消息</span></div>
+      <div class="ro warn"><b id="d-r3">–</b><span>这段视频一层算几对</span></div>
+      <div class="ro warn"><b id="d-r4">–</b><span>换成 Wan 480p，一层算几对</span></div>
+    </div>
+    <p class="note">滑动窗口每个方向只看前后一格，一层最多看 27 个。小视频每个方向只有 2 格，窗口一下就盖满了；换成 Wan 480p，它只要 82.7 万对，比分开看还少 60 多倍。代价是消息一层只能走一格，离得远的要叠好几层才碰得到面。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>账单</h2>
+  <p>按正文第六、八、十二步的算法，把一段视频从头算到尾：先数 token，再数对数，再乘每一对和每个 token 要做的运算，最后乘层数、步数，还有每步跑几遍。</p>
+  <p>图里横轴是时长，纵轴是一张 H100 按峰值算力跑要多少时间。绿色是每个 token 自己的计算，蓝色是两两互看。拖时长，看蓝色怎么越来越厚。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>模型</label><span class="seg" id="e-m"></span></div>
+      <div class="ctrl"><label>画面</label><span class="seg" id="e-r"></span></div>
+      <div class="ctrl"><label>看的范围</label><span class="seg" id="e-a"></span></div>
+      <div class="ctrl"><label for="e-d">时长</label><input id="e-d" type="range" min="1" max="30" value="5"><b id="e-dv"></b></div>
+      <div class="ctrl"><label for="e-s">步数</label><input id="e-s" type="range" min="4" max="50" value="50"><b id="e-sv"></b></div>
+      <label class="toggle"><input type="checkbox" id="e-g" checked>每步跑两遍（guidance）</label>
+    </div>
+    <svg id="e-fig" viewBox="0 0 480 250" role="img" aria-label="计算时间随视频时长的变化"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="e-r1">–</b><span id="e-r1s">token</span></div>
+      <div class="ro"><b id="e-r2">–</b><span>一层算几对</span></div>
+      <div class="ro"><b id="e-r3">–</b><span>前向次数</span></div>
+      <div class="ro warn"><b id="e-r4">–</b><span>一张 H100 的理想时间</span></div>
+      <div class="ro"><b id="e-r5">–</b><span>其中互看占</span></div>
+      <div class="ro ok"><b id="e-r6">–</b><span>按宽 × 高 × 帧数 ÷ 1024 计的 token</span></div>
+    </div>
+    <p class="note">默认是正文那一段：32,760 个 token，168 s。时间是推算的理想值：按峰值算力，不算压缩和还原；HunyuanVideo 1.5 省略了文字 token，「分开看」按每层多一套 q、k、v 和输出矩阵算。最后一个数是火山方舟的计费公式，它随时长等比例涨，不像计算量那样越涨越快。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>一段接一段地画</h2>
+  <p>白点本来每帧走 1 格。每一段先看前面最后几帧，估出它走多快，再照着画 4 帧，接着画下一段。纵轴是白点偏离正确位置多少格，0 是一点没偏。</p>
+  <p>「只偏一次」是正文的算例：开头最后一帧偏了 0.1 格，后面全照自己看到的画。「每帧都偏一点」更像真实情况：每画一帧都带一点随机误差，图里是 60 次的结果，粗线是偏差大小的平均。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>误差</label><span class="seg" id="f-m"></span></div>
+      <div class="ctrl"><label>看前面几帧</label><span class="seg" id="f-k"></span></div>
+      <div class="ctrl"><label for="f-n">接几段</label><input id="f-n" type="range" min="1" max="10" value="5"><b id="f-nv"></b></div>
+      <div class="ctrl" id="f-sw"><label for="f-s">每帧误差</label><input id="f-s" type="range" min="1" max="20" value="5"><b id="f-sv"></b></div>
+      <button class="btn" id="f-r">再来 60 次</button>
+    </div>
+    <svg id="f-fig" viewBox="0 0 480 260" role="img" aria-label="白点偏离正确位置的格数随段数变化"></svg>
+    <div class="readout">
+      <div class="ro"><b id="f-r1">–</b><span>接完第 1 段，偏几格</span></div>
+      <div class="ro warn"><b id="f-r2">–</b><span id="f-r2s">接完最后一段，偏几格</span></div>
+      <div class="ro"><b id="f-r3">–</b><span>总共画了几帧</span></div>
+    </div>
+    <p class="note">把「看前面几帧」从 2 加到 16，偏差小了很多：多看几帧，速度估得准。只看 1 帧最糟：单独一帧看不出白点往哪边走，这里就让它左右各一半地猜。</p>
+  </div>
+</section>
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 视频生成一讲的计算核心：由 toy.py 内联进实验页 index.html；也可以在 node 里单独加载来核对数字。
+   小视频：5 帧，每帧 4 × 4，黑 0 白 1，白点在第 2 行。约定和流匹配那一讲相同：t = 1 是噪声，t = 0 是画好的样子。 */
+const VG = (() => {
+  /* ———— 随机数：mulberry32 + Box–Muller，固定种子 ———— */
+  function rng(seed) {
+    let a = seed >>> 0, spare = null;
+    const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const n = () => { if (spare !== null) { const s = spare; spare = null; return s; } let x = 0; while (x === 0) x = u(); const y = u(), r = Math.sqrt(-2 * Math.log(x)); spare = r * Math.sin(2 * Math.PI * y); return r * Math.cos(2 * Math.PI * y); };
+    return { u, n };
+  }
+  const RIGHT = [0, 0, 1, 2, 3], LEFT = RIGHT.map((c) => 3 - c), ROW = 1;
+  const frame = (c) => Array.from({ length: 16 }, (_, i) => (i === ROW * 4 + c ? 1 : 0));
+  const video = (cols) => cols.map(frame);
+
+  /* ———— 实验 01：几帧一起去噪。份额 ∝ e^(−Σε²/2)，ε 是「配这段视频要的噪声」，对这一伙帧的全部像素求和 ———— */
+  const VR = video(RIGHT), VL = video(LEFT);
+  function noise(R, er, el) { return RIGHT.map((c, f) => { const x = Array.from({ length: 16 }, () => R.n()); if (er) { x[ROW * 4 + c] = er[f]; x[ROW * 4 + LEFT[f]] = el[f]; } return x; }); }
+  const bunches = (k) => { const o = []; for (let i = 0; i < 5; i += k) o.push(Array.from({ length: Math.min(k, 5 - i) }, (_, j) => i + j)); return o; };
+  function shareR(x, fs, t, first) {
+    if (first && fs.includes(0)) return 1;                       // 首帧是给定的、没有噪声的：只有「往右走」是这样开头的
+    let a = 0, b = 0;
+    for (const f of fs) for (let i = 0; i < 16; i++) { a += ((x[f][i] - (1 - t) * VR[f][i]) / t) ** 2; b += ((x[f][i] - (1 - t) * VL[f][i]) / t) ** 2; }
+    return 1 / (1 + Math.exp((a - b) / 2));
+  }
+  function denoise(x0, k, first, N = 4) {
+    let x = x0.map((r) => r.slice()); if (first) x[0] = VR[0].slice();
+    const B = bunches(k), tr = [];
+    for (let s = 0; s <= N; s++) {
+      const t = 1 - s / N, p = [];
+      if (s < N) B.forEach((fs) => { const q = shareR(x, fs, t, first); fs.forEach((f) => (p[f] = q)); }); else tr[N - 1].p.forEach((q, f) => (p[f] = q));
+      tr.push({ t, x: x.map((r) => r.slice()), p });
+      if (s < N) { const g = 1 / N / t; x = x.map((r, f) => (first && f === 0 ? r : r.map((v, i) => v - g * (v - (p[f] * VR[f][i] + (1 - p[f]) * VL[f][i]))))); }
+    }
+    return tr;
+  }
+  const picks = (tr) => tr[tr.length - 1].p.map((q) => q > 0.5);
+  const kind = (pk) => (pk.every((v) => v) ? 'R' : pk.every((v) => !v) ? 'L' : 'X');
+
+  /* ———— 实验 02：时间并 vt 帧、空间并 2 × 2。每块用一组互相垂直的 ±1 图样去量，只留前 C 个：第 1 个是亮度，第 2 个是变化 ———— */
+  const TB = { 1: [[1]], 2: [[1, 1], [-1, 1]], 4: [[1, 1, 1, 1], [-1, -1, 1, 1], [1, -1, -1, 1], [1, -1, 1, -1]] };
+  const SB = [[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]];
+  const ORDER = [[0, 0], [1, 0], [0, 1], [0, 2], [1, 1], [1, 2], [0, 3], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [3, 0], [3, 1], [3, 2], [3, 3]];
+  const cell = (r, c, s) => (2 * r + (s >> 1)) * 4 + 2 * c + (s & 1);
+  function compress(vid, vt, C) {
+    const T = TB[vt], ord = ORDER.filter(([a]) => a < vt), K = Math.min(C, ord.length), groups = [[0]];
+    for (let i = 1; i < 5; i += vt) groups.push(Array.from({ length: vt }, (_, j) => i + j));
+    const rec = vid.map(() => new Array(16).fill(0)), code = [];
+    groups.forEach((g, gi) => {
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+        const at = (j, s) => vid[gi === 0 ? 0 : g[j]][cell(r, c, s)], n = vt * 4, z = [];    // 第 0 组只有一帧：当作重复 vt 遍再量，和时间有关的数自然是 0
+        for (let q = 0; q < K; q++) { const [a, b] = ord[q]; let v = 0; for (let j = 0; j < vt; j++) for (let s = 0; s < 4; s++) v += T[a][j] * SB[b][s] * at(j, s); v /= n; z.push(v); for (let j = 0; j < (gi ? vt : 1); j++) for (let s = 0; s < 4; s++) rec[g[j]][cell(r, c, s)] += v * T[a][j] * SB[b][s]; }
+        code.push(z);
+      }
+    });
+    let e = 0; vid.forEach((f, i) => f.forEach((v, j) => (e += (v - rec[i][j]) ** 2)));
+    return { rec, code, nums: groups.length * 4 * K, K, rms: Math.sqrt(e / 80), groups: groups.length };
+  }
+  const codeGap = (a, b) => Math.max(...a.code.flatMap((z, i) => z.map((v, j) => Math.abs(v - b.code[i][j]))));
+
+  /* ———— 实验 03：三维位置。每份一对，每差一格转 th 度；want 是提问者自带的提前量 ———— */
+  const score = (q, k, want, th) => q.reduce((s, a, i) => s + Math.cos(((a - k[i] + want[i]) * th * Math.PI) / 180), 0);
+
+  /* ———— 实验 04：谁看得见谁 ———— */
+  const cells = ([F, H, W]) => { const o = []; for (let f = 0; f < F; f++) for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) o.push([f, r, c]); return o; };
+  const RULE = {
+    full: [() => true], frame: [(a, b) => a[0] === b[0]], cell: [(a, b) => a[1] === b[1] && a[2] === b[2]],
+    win: [(a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1)],
+  };
+  RULE.split = [RULE.frame[0], RULE.cell[0]];                     // 一层里先看同一组，再看同一格
+  /* 叠 L 层以后，提问者能收到谁的消息：从提问者往回找，每一层把可达集合扩一次；返回每个 token 最少要几层（0 是自己），够不到是 Infinity */
+  function reach(size, q, mode, L) {
+    const all = cells(size), dist = all.map((a) => (a.every((v, i) => v === q[i]) ? 0 : Infinity)); let cur = all.filter((_, i) => dist[i] === 0);
+    for (let l = 1; l <= L; l++) {
+      for (const rule of [...RULE[mode]].reverse()) { const nx = all.filter((a) => cur.some((b) => rule(b, a))); nx.forEach((a) => { const i = a[0] * size[1] * size[2] + a[1] * size[2] + a[2]; if (dist[i] > l) dist[i] = l; }); cur = nx.concat(cur); cur = [...new Set(cur)]; }
+    }
+    return { all, dist };
+  }
+  function pairs([F, H, W], mode) {
+    const s = H * W, w = (n) => 3 * n - 2;                         // 滑动窗口：每个方向只看自己和前后各一格，边上的少看一格
+    return { full: (F * s) ** 2, frame: F * s * s, cell: s * F * F, split: F * s * s + s * F * F, win: w(F) * w(H) * w(W) }[mode];
+  }
+
+  /* ———— 实验 05：账单 ———— */
+  const MODELS = {
+    wan: { name: 'Wan 2.1 14B', h: 5120, ffn: 13824, L: 40, cross: 1, fps: 16, vt: 4, px: 16, res: { '480p': [832, 480], '720p': [1280, 720] } },
+    hy: { name: 'HunyuanVideo 1.5', h: 2048, ffn: 8192, L: 54, cross: 0, fps: 24, vt: 4, px: 16, res: { '480p': [848, 480], '720p': [1280, 720] } },
+    wan5: { name: 'Wan 2.2 5B', h: 3072, ffn: 14336, L: 30, cross: 1, fps: 24, vt: 4, px: 32, res: { '480p': [832, 480], '720p': [1280, 704] } },
+  };
+  const H100 = 989.4e12;
+  function bill(m, res, sec, steps, cfg, mode = 'full') {
+    const M = MODELS[m], [w, h] = M.res[res], frames = 1 + M.vt * Math.round((M.fps * sec) / M.vt), g = [1 + (frames - 1) / M.vt, Math.ceil(h / M.px), Math.ceil(w / M.px)];
+    const tok = g[0] * g[1] * g[2], pr = pairs(g, mode), own = (8 + 4 * M.cross + (mode === 'split' ? 8 : 0)) * M.h ** 2 + 4 * M.h * M.ffn, k = M.L * steps * cfg;
+    const att = pr * 4 * M.h * k, self = tok * own * k;
+    return { frames, g, tok, pairs: pr, fw: steps * cfg, att, self, ops: att + self, sec: (att + self) / H100, attSec: att / H100, selfSec: self / H100, fee: (w * h * M.fps * sec) / 1024, w, h };
+  }
+
+  /* ———— 实验 06：一段接一段地画。真实位置每帧走 1 格；每段用最近 K 帧的位置拟合一条直线，照着再画 4 帧 ———— */
+  function chain({ segs, K, sigma, once, R }) {
+    const P = []; for (let i = 0; i < 16; i++) P.push(i - 15 + (once ? (i === 15 ? 0.1 : 0) : sigma * R.n()));   // 已有的 16 帧，最后一帧的正确位置是 0
+    const off = [P[15]];
+    for (let s = 0; s < segs; s++) {
+      const y = P.slice(-K), n = y.length, mx = (n - 1) / 2, my = y.reduce((a, b) => a + b, 0) / n; let sl, end;
+      if (n === 1) { sl = R.u() < 0.5 ? 1 : -1; end = my; }        // 只有一帧，看不出往哪走：训练集里两个方向各一半
+      else { let a = 0, b = 0; y.forEach((v, i) => { a += (i - mx) * (v - my); b += (i - mx) ** 2; }); sl = a / b; end = my + sl * (n - 1 - mx); }
+      for (let j = 1; j <= 4; j++) { const p = end + sl * j + (once ? 0 : sigma * R.n()); P.push(p); off.push(p - (s * 4 + j)); }
+    }
+    return off;
+  }
+  return { rng, RIGHT, LEFT, ROW, frame, video, VR, VL, noise, bunches, denoise, picks, kind, compress, codeGap, score, cells, RULE, reach, pairs, MODELS, bill, chain, H100 };
+})();
+if (typeof module !== 'undefined') module.exports = VG;
+
+/* 正文算例的数字，由 toy.py 写入 */
+const TOY = /*TOY*/{"right": [0, 0, 1, 2, 3], "left": [3, 3, 2, 1, 0], "row": 1, "er": [0.9, -0.4, 0.7, -0.2, 0.6], "el": [-0.3, 0.5, 0.3, 0.4, -0.2], "d": [1.2, -0.9, 0.4, -0.6, 0.8], "p1": [0.59869, 0.42556, 0.53328, 0.45017, 0.56627], "pall": 0.57444, "z1": [[0.25, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], "z2": [[0.125, -0.25], [0.125, 0.25], [0.0, 0.0], [0.0, 0.0]], "g480": [21, 30, 52], "tok480": 32760, "full480": 1073217600, "split480": 51793560, "sec480": 168.02, "sec720": 655.896, "th": 60, "sc": [[0, 0, 0, 3.0], [0, 0, 1, 2.5], [0, 1, 0, 2.5], [0, 1, 1, 2.0], [1, 0, 0, 2.5], [1, 0, 1, 2.0], [1, 1, 0, 2.0], [1, 1, 1, 1.5]], "drift0": 0.1}/*END*/;
+const $ = (s) => document.querySelector(s);
+const fmt = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+const big = (v) => (v >= 1e12 ? fmt(v / 1e12, 2) + ' 万亿' : v >= 1e8 ? fmt(v / 1e8, 2) + ' 亿' : v >= 1e4 ? fmt(v / 1e4, v >= 1e6 ? 0 : 1) + ' 万' : fmt(v));
+const time = (s) => (s < 10 ? fmt(s, 1) + ' s' : s < 600 ? fmt(s) + ' s' : s < 7200 ? fmt(s / 60) + ' min' : fmt(s / 3600, 1) + ' h');
+/* 画图小工具：颜色只用 CSS 变量，主题切换时自动变 */
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/_([^_]+)_/g, '<tspan font-style="italic">$1</tspan>');
+const tx = (x, y, s, c = 'fg', z = 15, a = 'start', w = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${w ? ` font-weight="${w}"` : ''} style="fill:var(--${c})">${esc(s)}</text>`;
+const ln = (x1, y1, x2, y2, c = 'line', w = 1.5, d = '', o = 1) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--${c});stroke-width:${w};stroke-opacity:${o}${d ? ';stroke-dasharray:' + d : ''}"/>`;
+const rc = (x, y, w, h, c, o = 1, r = 2) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(1)}" height="${Math.max(h, 0).toFixed(1)}" rx="${r}" style="fill:var(--${c});fill-opacity:${o}"/>`;
+const bx = (x, y, w, h, c, s = 1.5, r = 2) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="${r}" style="fill:none;stroke:var(--${c});stroke-width:${s}"/>`;
+const pl = (p, c, w = 2.5, o = 1) => `<polyline points="${p.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w};stroke-opacity:${o}"/>`;
+const gray = (v) => Math.round(255 * Math.sqrt(Math.max(0, Math.min(1, v))));      // 开方：很暗的格子也看得见，和正文的图一样
+const pic = (x, y, s, a) => a.map((v, i) => { const g = gray(v); return `<rect x="${x + (i % 4) * s}" y="${y + (i >> 2) * s}" width="${s}" height="${s}" fill="rgb(${g},${g},${g})" style="stroke:var(--muted);stroke-width:.8"/>`; }).join('') + bx(x, y, 4 * s, 4 * s, 'muted', 1.4, 1);
+/* 画的内容固定在 480 宽里（手机上字也看得清）；屏幕宽时只把画布两边放宽，图不会被放得过大 */
+const VB = {};
+function vb(id, H) { if (H) VB[id] = H; const el = $(id), W = Math.max(480, el.parentElement.clientWidth / 1.6); el.setAttribute('viewBox', `${((480 - W) / 2).toFixed(1)} 0 ${W.toFixed(1)} ${VB[id]}`); }
+/* 分段按钮 */
+function seg(id, opts, val, cb) {
+  const el = $(id); el.innerHTML = opts.map(([v, n]) => `<button type="button" data-v="${v}">${n}</button>`).join('');
+  const api = { v: val, set(v) { api.v = v; el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }, off(f) { el.querySelectorAll('button').forEach((b) => (b.disabled = f(b.dataset.v))); } };
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const o = opts.find(([v]) => String(v) === b.dataset.v); api.set(o[0]); cb(); });
+  api.set(val); return api;
+}
+
+/* ———— 01 ———— */
+let aSeed = 0;
+const aK = seg('#a-k', [1, 2, 3, 4, 5].map((v) => [v, v === 1 ? '1（单独）' : v === 5 ? '5（全部）' : String(v)]), 1, () => draw1());
+function draw1() {
+  const k = aK.v, s = +$('#a-s').value, first = $('#a-f').checked, R = VG.rng(1 + aSeed);
+  const tr = VG.denoise(aSeed ? VG.noise(R) : VG.noise(R, TOY.er, TOY.el), k, first), now = tr[s], kd = VG.kind(VG.picks(tr));
+  $('#a-sv').textContent = s;
+  let h = tx(8, 18, `_t_ = ${now.t}`, 'fg', 16);
+  const S = 18, W = 72, x0 = 74, gp = 10; VG.bunches(k).forEach((fs) => { const a = x0 + fs[0] * (W + gp), b = x0 + fs[fs.length - 1] * (W + gp) + W; h += rc(a, 24, b - a, 4, 'accent', 1, 2); });
+  for (let f = 0; f < 5; f++) {
+    const x = x0 + f * (W + gp), p = now.p[f], c = p > 0.5 ? 'accent' : p < 0.5 ? 'ok' : 'muted';
+    h += tx(x + W / 2, 18, `第 ${f + 1} 帧`, 'muted', 14, 'middle') + pic(x, 34, S, now.x[f]) + rc(x, 116, W, 12, 'line') + rc(x, 116, W * p, 12, c) + ln(x + W / 2, 113, x + W / 2, 131, 'fg', 1.2) + tx(x + W / 2, 150, (p * 100).toFixed(1) + '%', c, 15, 'middle');
+  }
+  h += tx(8, 127, '像往右', 'muted', 14); $('#a-fig').innerHTML = h;
+  const c = { R: 0, L: 0, X: 0 }, Q = VG.rng(9000 + aSeed), res = []; for (let i = 0; i < 200; i++) { const q = VG.kind(VG.picks(VG.denoise(VG.noise(Q), k, first))); c[q]++; res.push(q); }
+  res.sort((a, b) => 'RLX'.indexOf(a) - 'RLX'.indexOf(b));
+  let g = res.map((q, i) => rc(14 + (i % 40) * 11.3, 6 + ((i / 40) | 0) * 11.3, 9.6, 9.6, q === 'X' ? 'warn' : q === 'R' ? 'accent' : 'ok', 1, 1.5)).join('');
+  g += rc(14, 70, 11, 11, 'accent') + tx(30, 80, `一直往右 ${c.R}`, 'fg', 14) + rc(170, 70, 11, 11, 'ok') + tx(186, 80, `一直往左 ${c.L}`, 'fg', 14) + rc(326, 70, 11, 11, 'warn') + tx(342, 80, `闪 ${c.X}`, 'fg', 14);
+  $('#a-many').innerHTML = g;
+  const m = VG.bunches(k).length, th = first ? 1 - 0.5 ** (m - 1) : 1 - 2 * 0.5 ** m;
+  $('#a-r1').textContent = { R: '一直往右', L: '一直往左', X: '闪了' }[kd]; $('#a-r1w').className = 'ro ' + (kd === 'X' ? 'warn' : 'ok');
+  $('#a-r2').textContent = c.X; $('#a-r3').textContent = (th * 100).toFixed(th * 100 % 1 ? 2 : 0) + '%'; $('#a-r4').textContent = 200 - c.X;
+}
+$('#a-s').addEventListener('input', draw1); $('#a-f').addEventListener('change', draw1);
+$('#a-n').addEventListener('click', () => { aSeed++; draw1(); }); $('#a-0').addEventListener('click', () => { aSeed = 0; draw1(); });
+
+/* ———— 02 ———— */
+const VID = { R: VG.RIGHT, L: VG.LEFT, S: [1, 1, 1, 1, 1], J: [0, 2, 0, 3, 1] };
+const bV = seg('#b-v', [['R', '往右走'], ['L', '往左走'], ['S', '不动'], ['J', '乱跳']], 'R', () => draw2());
+const bT = seg('#b-t', [[1, '1'], [2, '2'], [4, '4']], 4, () => draw2());
+const bC = seg('#b-c', [[1, '1'], [2, '2'], [4, '4'], [8, '8']], 2, () => draw2());
+function draw2() {
+  const top = { 1: 4, 2: 4, 4: 8 }[bT.v]; bC.off((v) => +v > top); if (bC.v > top) bC.set(top);   // 再多留，压完就不比原来的 80 个数少了
+  const cols = VID[bV.v], v = VG.video(cols), rv = VG.video([cols[0], ...cols.slice(1).reverse()]), a = VG.compress(v, bT.v, bC.v), b = VG.compress(rv, bT.v, bC.v), same = VG.codeGap(a, b) < 1e-9, still = bV.v === 'S';
+  const S = 18, W = 72, x0 = 74, gp = 10; let h = tx(8, 68, '原来', 'fg', 16) + tx(8, 178, '还原', 'accent', 16);
+  for (let f = 0; f < 5; f++) { const x = x0 + f * (W + gp); h += tx(x + W / 2, 18, `第 ${f + 1} 帧`, 'muted', 14, 'middle') + pic(x, 26, S, v[f]) + pic(x, 136, S, a.rec[f]); }
+  const G = [[0, 0]]; for (let i = 1; i < 5; i += bT.v) G.push([i, i + bT.v - 1]);
+  G.forEach(([p, q], i) => { const l = x0 + p * (W + gp), r = x0 + q * (W + gp) + W; h += rc(l, 106, r - l, 4, 'accent') + tx((l + r) / 2, 127, `第 ${i} 组`, 'accent', 14, 'middle'); });
+  $('#b-fig').innerHTML = h;
+  $('#b-r1').textContent = a.nums + ' 个'; $('#b-r2').textContent = a.rms.toFixed(3);
+  $('#b-r3').textContent = still ? '一样，本来就没动' : same ? '一样，分不出' : '不一样，分得出'; $('#b-r3w').className = 'ro ' + (still ? '' : same ? 'warn' : 'ok');
+}
+
+/* ———— 03 ———— */
+const cW = [seg('#c-wf', [[-1, '上一组'], [0, '同一组'], [1, '下一组']], -1, () => draw3()), seg('#c-wr', [[-1, '上一行'], [0, '同一行'], [1, '下一行']], 0, () => draw3()), seg('#c-wc', [[-1, '左一格'], [0, '同一列'], [1, '右一格']], -1, () => draw3())];
+function draw3() {
+  const q = ['f', 'r', 'c'].map((k) => +$('#c-' + k).value), w = cW.map((s) => s.v); ['f', 'r', 'c'].forEach((k, i) => ($(`#c-${k}v`).textContent = q[i]));
+  const S = 44, all = VG.cells([4, 4, 4]).map((k) => [k, VG.score(q, k, w, TOY.th)]), top = all.reduce((a, b) => (b[1] > a[1] + 1e-9 ? b : a)); let h = '';
+  const at = ([g, r, c]) => [40 + (g % 2) * 224 + c * S, 28 + (g >> 1) * 212 + r * S];
+  for (let g = 0; g < 4; g++) { const [x, y] = at([g, 0, 0]); h += tx(x + 2 * S, y - 9, `第 ${g} 组`, 'accent', 16, 'middle'); }
+  for (const [k, v] of all) { const [x, y] = at(k); h += rc(x, y, S, S, 'accent', Math.max(0, (v - 0.4) / 2.6) ** 2 * 0.75, 0) + bx(x, y, S, S, 'muted', 0.8, 0) + tx(x + S / 2, y + 28, fmt(v, 1), 'fg', 15, 'middle', k.every((a, i) => a === top[0][i]) ? 700 : ''); }
+  { const [x, y] = at(q); h += bx(x + 2, y + 2, S - 4, S - 4, 'warn', 3.5); }
+  $('#c-fig').innerHTML = h;
+  $('#c-r1').textContent = q.join(','); $('#c-r2').textContent = top[0].join(','); $('#c-r3').textContent = fmt(top[1], 1); $('#c-r4').textContent = fmt(VG.score(q, q, w, TOY.th), 1);
+}
+['f', 'r', 'c'].forEach((k) => $('#c-' + k).addEventListener('input', draw3));
+
+/* ———— 04 ———— */
+let dQ = [1, 0, 1];
+const dG = seg('#d-g', [['s', '小视频 2 × 2 × 2'], ['b', '大一点 5 × 4 × 6']], 's', () => { dQ = dG.v === 's' ? [1, 0, 1] : [4, 1, 4]; draw4(); });
+const dM = seg('#d-m', [['full', '全部互看'], ['frame', '同一组'], ['cell', '同一格'], ['split', '分开看'], ['win', '滑动窗口']], 'split', () => draw4());
+function draw4() {
+  const size = dG.v === 's' ? [2, 2, 2] : [5, 4, 6], L = +$('#d-l').value, m = dM.v, { all, dist } = VG.reach(size, dQ, m, L), [F, H, W] = size; $('#d-lv').textContent = L;
+  const S = dG.v === 's' ? 62 : 22, gx = dG.v === 's' ? 48 : 20, per = dG.v === 's' ? 2 : 3; let h = '', dir = 0, got = 0;
+  const x00 = (480 - (per * W * S + (per - 1) * gx)) / 2, at = ([g, r, c]) => [x00 + (g % per) * (W * S + gx) + c * S, 30 + ((g / per) | 0) * (H * S + 32) + r * S];
+  for (let g = 0; g < F; g++) { const [x, y] = at([g, 0, 0]); h += tx(x + (W * S) / 2, y - 8, `第 ${g} 组`, 'muted', 15, 'middle'); }
+  all.forEach((k, i) => {
+    const [x, y] = at(k), me = dist[i] === 0, d = VG.RULE[m].some((f) => f(dQ, k)), r = dist[i] <= L; if (d) dir++; if (r) got++;
+    h += `<g class="tap" data-k="${k.join(',')}">` + rc(x, y, S, S, me ? 'warn' : d ? 'accent' : r ? 'accent' : 'line', me ? 1 : d ? 0.85 : r ? 0.3 : 0.45, 0) + bx(x, y, S, S, 'paper', 1.5, 0) + '</g>';
+  });
+  const by = dG.v === 's' ? 186 : 0, lx = dG.v === 's' ? [40, 130, 250, 356] : null;
+  const leg = [['warn', 1, '提问的'], ['accent', 0.85, '直接看得见'], ['accent', 0.3, '转手才收到'], ['line', 0.45, '收不到']];
+  if (lx) leg.forEach(([c, o, n], i) => (h += rc(lx[i], by, 14, 14, c, o) + tx(lx[i] + 20, by + 12, n, 'fg', 14)));
+  else { const [x, y] = at([5, 0, 0]); leg.forEach(([c, o, n], i) => (h += rc(x + 8, y + 2 + i * 22, 14, 14, c, o) + tx(x + 28, y + 14 + i * 22, n, 'fg', 14))); }
+  vb('#d-fig', dG.v === 's' ? 210 : 30 + 2 * H * S + 32 + 8); $('#d-fig').innerHTML = h; dispatchEvent(new Event('resize'));
+  $('#d-r1').textContent = `${dir} 个`; $('#d-r2').textContent = `${got} / ${all.length} 个`; $('#d-r3').textContent = fmt(VG.pairs(size, m)); $('#d-r4').textContent = big(VG.pairs(TOY.g480, m));
+}
+$('#d-fig').addEventListener('click', (e) => { const g = e.target.closest('.tap'); if (!g) return; dQ = g.dataset.k.split(',').map(Number); draw4(); });
+$('#d-l').addEventListener('input', draw4);
+
+/* ———— 05 ———— */
+const eM = seg('#e-m', Object.entries(VG.MODELS).map(([k, m]) => [k, m.name]), 'wan', () => draw5());
+const eR = seg('#e-r', [['480p', '480p'], ['720p', '720p']], '480p', () => draw5());
+const eA = seg('#e-a', [['full', '全部互看'], ['split', '分开看']], 'full', () => draw5());
+function draw5() {
+  const d = +$('#e-d').value, st = +$('#e-s').value, cfg = $('#e-g').checked ? 2 : 1, B = (s) => VG.bill(eM.v, eR.v, s, st, cfg, eA.v), b = B(d), mx = B(30); $('#e-dv').textContent = d + ' s'; $('#e-sv').textContent = st;
+  const X0 = 66, X1 = 466, Y0 = 212, Y1 = 30, X = (s) => X0 + (s / 30) * (X1 - X0);
+  const unit = mx.sec > 36000 ? [3600, 'h'] : mx.sec > 900 ? [60, 'min'] : [1, 's'], M = mx.sec / unit[0], step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((q) => M / q <= 5) || 1000, top = M * 1.04, Y = (v) => Y0 - (v / unit[0] / top) * (Y0 - Y1);
+  const S = Array.from({ length: 59 }, (_, i) => 1 + i * 0.5).map((s) => [s, B(s)]);
+  const area = (lo, hi, c) => `<polygon points="${S.map(([s, q]) => X(s).toFixed(1) + ',' + Y(hi(q)).toFixed(1)).concat(S.slice().reverse().map(([s, q]) => X(s).toFixed(1) + ',' + Y(lo(q)).toFixed(1))).join(' ')}" style="fill:var(--${c});fill-opacity:.8"/>`;
+  let h = area(() => 0, (q) => q.selfSec, 'ok') + area((q) => q.selfSec, (q) => q.sec, 'accent') + ln(X0, Y0, X1, Y0) + ln(X0, Y0, X0, Y1 - 6);
+  for (let v = 0; v <= M; v += step) h += ln(X0 - 4, Y(v * unit[0]), X0, Y(v * unit[0])) + tx(X0 - 8, Y(v * unit[0]) + 5, fmt(v), 'muted', 14, 'end');
+  h += tx(X0 - 8, 18, unit[1], 'muted', 14, 'end'); for (const s of [5, 10, 15, 20, 25, 30]) h += ln(X(s), Y0, X(s), Y0 + 5) + tx(X(s), Y0 + 21, s + (s === 30 ? ' s' : ''), 'muted', 14, 'middle');
+  h += ln(X(d), Y0, X(d), Y(b.sec), 'warn', 2.5) + `<circle cx="${X(d).toFixed(1)}" cy="${Y(b.sec).toFixed(1)}" r="6" style="fill:var(--warn)"/>`;
+  h += rc(84, 6, 13, 13, 'accent', 0.8) + tx(102, 18, '两两互看', 'fg', 14) + rc(184, 6, 13, 13, 'ok', 0.8) + tx(202, 18, '每个 token 自己', 'fg', 14);
+  $('#e-fig').innerHTML = h;
+  $('#e-r1').textContent = fmt(b.tok); $('#e-r1s').textContent = `token：${b.g.join(' × ')}`; $('#e-r2').textContent = big(b.pairs); $('#e-r3').textContent = b.fw; $('#e-r4').textContent = time(b.sec); $('#e-r5').textContent = fmt((b.att / b.ops) * 100) + '%'; $('#e-r6').textContent = fmt(b.fee);
+}
+['#e-d', '#e-s'].forEach((s) => $(s).addEventListener('input', draw5)); $('#e-g').addEventListener('change', draw5);
+
+/* ———— 06 ———— */
+let fSeed = 1;
+const fM = seg('#f-m', [['once', '只偏一次'], ['all', '每帧都偏一点']], 'once', () => draw6());
+const fK = seg('#f-k', [1, 2, 4, 8, 16].map((v) => [v, String(v)]), 2, () => draw6());
+function draw6() {
+  const once = fM.v === 'once', segs = +$('#f-n').value, sg = +$('#f-s').value / 100, R = VG.rng(100 * fSeed + 7), runs = Array.from({ length: once && fK.v > 1 ? 1 : 60 }, () => VG.chain({ segs, K: fK.v, sigma: sg, once, R }));
+  $('#f-nv').textContent = segs; $('#f-sv').textContent = sg.toFixed(2) + ' 格'; $('#f-sw').style.opacity = once ? 0.35 : 1; $('#f-s').disabled = once; $('#f-r').disabled = once && fK.v > 1;
+  const N = 4 * segs, avg = Array.from({ length: N + 1 }, (_, i) => runs.reduce((s, r) => s + Math.abs(r[i]), 0) / runs.length), one = runs.length === 1;
+  const lim = Math.max(0.5, ...runs.flat().map(Math.abs)) * 1.08, X0 = 58, X1 = 466, Yt = 30, Yb = 226, lo = one ? 0 : -lim, X = (k) => X0 + (k / N) * (X1 - X0), Y = (v) => Yb - ((v - lo) / (lim - lo)) * (Yb - Yt);
+  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((q) => (lim - lo) / q <= 6) || 100; let h = tx(X0 + 6, 18, '白点偏了几格', 'muted', 14);
+  for (let n = 0; n <= segs; n++) h += ln(X(4 * n), Yt - 4, X(4 * n), Yb, 'line', 1, '4 4');
+  for (let v = Math.ceil(lo / step) * step; v <= lim; v += step) { const u = Math.abs(v) < 1e-9 ? 0 : v; h += ln(X0 - 4, Y(u), X0, Y(u)) + tx(X0 - 8, Y(u) + 5, fmt(u, step < 1 ? 1 : 0), 'muted', 14, 'end'); }
+  h += ln(X0, Y(0), X1, Y(0), 'fg', 1.6);
+  for (let n = 1; n <= segs; n++) if (segs <= 6 || n % 2 === 0) h += tx((X(4 * n - 4) + X(4 * n)) / 2, Yb + 21, segs <= 6 ? `第 ${n} 段` : String(n), 'muted', 14, 'middle');
+  if (!one) runs.forEach((r) => (h += pl(r.map((v, i) => [X(i), Y(v)]), 'warn', 1, 0.3)));
+  h += pl(avg.map((v, i) => [X(i), Y(v)]), 'warn', 3); if (one) avg.forEach((v, i) => (h += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i % 4 ? 3 : 5.5}" style="fill:var(--warn)"/>`));
+  $('#f-fig').innerHTML = h; $('#f-r1').textContent = fmt(avg[4], 2); $('#f-r2').textContent = fmt(avg[N], 2); $('#f-r2s').textContent = `接完第 ${segs} 段，偏几格${one ? '' : '（平均）'}`; $('#f-r3').textContent = 16 + N;
+}
+['#f-n', '#f-s'].forEach((s) => $(s).addEventListener('input', draw6)); $('#f-r').addEventListener('click', () => { fSeed++; draw6(); });
+
+for (const [k, H] of [['#a-fig', 160], ['#a-many', 86], ['#b-fig', 214], ['#c-fig', 422], ['#d-fig', 210], ['#e-fig', 240], ['#f-fig', 254]]) vb(k, H);
+addEventListener('resize', () => Object.keys(VB).forEach((k) => vb(k)));
+draw1(); draw2(); draw3(); draw4(); draw5(); draw6();
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

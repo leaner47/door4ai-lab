@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>语音识别实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.clip{margin:20px 0}
+.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.ctrl b{font-variant-numeric:tabular-nums;min-width:2.4em}
+input[type=range]{accent-color:var(--accent);max-width:200px}
+input[type=range].w{accent-color:var(--warn)}
+input[type=text]{font:inherit;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;min-width:0;width:240px;max-width:100%;box-sizing:border-box}
+.eqs{min-height:96px;margin-top:10px}
+.eqs .katex-display{margin:8px 0}
+.eqs .sub{font-size:15px;margin:4px 0;text-align:center}
+#fig4b{margin-top:10px}
+#fig6b{margin-top:10px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">CTC · 空白符 · 填表 · 逐帧挑 · 错误率</div>
+  <h1>语音识别实验室</h1>
+  <p class="lede">声音有几十上百帧，字只有几个，没人标过谁对谁。六个实验从一条压缩规则开始，走到在页面里真的训练一个小识别模型，最后数一数它错了几处。所有数都是当场算的。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>压缩规则：一长串怎么变成一句话</h2>
+  <p>每一帧写一个字，或者写一个空白（写作「空」）。变成文字分两步：先把连着重复的并成一个，再把空白全部删掉。</p>
+  <p>在输入框里写一串试试，「空」字或者减号都算空白。先看默认的「妈空妈妈」怎么留住两个「妈」，再删掉那个「空」，看会发生什么。最后打开开关，把两步倒过来做。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="in1">每一帧写的</label><input id="in1" type="text" maxlength="14" value="妈空妈妈" autocomplete="off"></div>
+      <div class="btns" id="ex1"></div>
+      <label class="toggle"><input type="checkbox" id="rev1">倒过来：先删空白，再并重复</label>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 220" role="img" aria-label="一串写法经过两步变成文字"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>用了几帧</span></div>
+      <div class="ro"><b id="r1b">–</b><span>第一步之后剩几个</span></div>
+      <div class="ro ok"><b id="r1c">–</b><span>压出来的文字</span></div>
+    </div>
+    <p class="note">注意看连线：几格的线汇到一处，说明它们在这一步并成了一个。叠字能不能留下，只看两个相同的字中间有没有空白。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>同一句话的所有写法，概率加起来</h2>
+  <p>4 帧声音，每帧给「空、你、好」三个概率。能压成「你好」的写法一共 15 种，一种写法的概率是四个数相乘，整句话的概率是 15 种相加。</p>
+  <p>先点左边表里的某一列，选中一帧，再拖两根滑块改它的概率（剩下的都归「空」）。看右边哪一种写法占大头，再看总和怎么变。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>正确的文字</label><div class="seg" id="tg2"><button data-v="1,2" aria-pressed="true">你好</button><button data-v="1" aria-pressed="false">你</button><button data-v="2" aria-pressed="false">好</button><button data-v="1,1" aria-pressed="false">你你</button><button data-v="2,1" aria-pressed="false">好你</button></div></div>
+      <button class="btn" id="rs2">恢复正文的数</button>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label>改哪一帧</label><div class="seg" id="fr2"><button data-v="0" aria-pressed="true">1</button><button data-v="1" aria-pressed="false">2</button><button data-v="2" aria-pressed="false">3</button><button data-v="3" aria-pressed="false">4</button></div></div>
+      <div class="ctrl"><label for="a2">写「你」</label><input id="a2" type="range" min="0" max="1" step="0.05" value="0.8"><b id="a2v"></b></div>
+      <div class="ctrl"><label for="b2">写「好」</label><input id="b2" type="range" min="0" max="1" step="0.05" value="0.1" class="w"><b id="b2v"></b></div>
+    </div>
+    <div class="two">
+      <svg id="fig2a" viewBox="0 0 400 190" role="img" aria-label="四帧各自的三个概率"></svg>
+      <svg id="fig2b" viewBox="0 0 400 420" role="img" aria-label="能压成目标文字的每一种写法和它的概率"></svg>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>写法有几种（共 81 种）</span></div>
+      <div class="ro"><b id="r2b">–</b><span>最大的一种占总和</span></div>
+      <div class="ro ok"><b id="r2c">–</b><span>加起来的总和 \(P\)</span></div>
+      <div class="ro"><b id="r2d">–</b><span>损失 \(-\ln P\)</span></div>
+    </div>
+    <p class="note">默认的数和文章里一样：最大的一种只有 0.12，总和却有 0.5686。换成「你你」，写法只剩 5 种，因为中间一定要有空白。把第 1 帧的「你」拖到 0：「你好」还有哪些写法不是 0？</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>填表：不用列，也能得到同一个总和</h2>
+  <p>把目标文字的前后和中间都插上「空」，排成几行，列是 4 帧。一格的数是：先把上一列里能走到这里的几格加起来，再乘这一帧写这个符号的概率。</p>
+  <p>一格一格点「下一格」，看绿箭头从哪几格来，下面的算式怎么写。用的是实验 02 里的概率和目标文字，在那边改了，这里也跟着变。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn pri" id="nx3">下一格</button><button class="btn" id="pv3">上一格</button><button class="btn" id="al3">全部填满</button><button class="btn" id="rs3">重来</button></div>
+      <label class="toggle"><input type="checkbox" id="one3">概率都当成 1（数一数有几种写法）</label>
+    </div>
+    <svg id="fig3" viewBox="0 0 640 300" role="img" aria-label="一格一格填表，箭头指出每一格从哪几格来"></svg>
+    <div class="eqs" id="eq3"></div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>填了几格</span></div>
+      <div class="ro ok"><b id="r3b">–</b><span>最后两格相加</span></div>
+      <div class="ro"><b id="r3c">–</b><span id="r3cl">实验 02 一种种列出来的总和</span></div>
+    </div>
+    <p class="note">两种算法的结果每次都一样。打开「都当成 1」，表里填的就变成「走到这一格有几条路」，最后得到 15。在实验 02 里把文字换成「你你」再回来：第二个「你」那一行不能从第一个「你」直接来，箭头少了一条，15 变成 5。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>真的训练一个：只给文字，不给时刻</h2>
+  <p>三种音调当三个「字」：低（400 Hz）、中（800 Hz）、高（1,600 Hz）。训练数据是 200 段合成的声音，每段只配一行字，比如「中低低」，不告诉模型每个音从哪一帧到哪一帧。模型是一个 1,468 个参数的小网络，每一步看 16 段声音，算 CTC 的损失和梯度，改一次参数。</p>
+  <p>点「开始训练」。图最上面的彩条是真实的答案，模型看不到；下面的线是它给每一帧的概率。先看灰线（空）怎么占满，再看彩色的尖峰怎么长出来。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="btns"><button class="btn pri" id="go4">开始训练</button><button class="btn" id="st4">走 10 步</button><button class="btn" id="rs4">从头来</button><button class="btn" id="sd4">换一组随机的起点</button></div>
+      <div class="btns"><button class="btn" id="cl4">换一段声音看</button><button class="btn" id="pl4">听这段声音</button></div>
+      <label class="toggle"><input type="checkbox" id="sh4">画出「份额」（这一帧该往哪边改）</label>
+    </div>
+    <svg id="fig4" viewBox="0 0 800 300" role="img" aria-label="每一帧写空、低、中、高的概率"></svg>
+    <svg id="fig4b" viewBox="0 0 800 130" role="img" aria-label="损失随训练步数下降"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>训练了几步</span></div>
+      <div class="ro warn"><b id="r4b">–</b><span>这一步的平均损失</span></div>
+      <div class="ro"><b id="r4c">–</b><span>没训练过的 50 段，整段写对几段</span></div>
+      <div class="ro"><b id="r4d">–</b><span>这 50 段的字错率</span></div>
+      <div class="ro ok"><b id="r4e">–</b><span>图上这段读出来是</span></div>
+    </div>
+    <p class="note">默认的起点和文章里的图是同一个，到 400 步是 46 段。尖峰通常比真实的音短得多，位置也只是大概对。打开「份额」：虚线是用当前的概率算出来的「多半该写什么」，实线一步步向它靠拢，两条线贴在一起时，就没有什么可改的了。换几组起点，尖峰的宽窄和先学会哪个音都会不一样。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>逐帧挑，和按整句挑</h2>
+  <p>只有一个字「好」和「空」两种选择，每一帧的概率都一样。逐帧挑：哪个概率大就写哪个。按整句挑：把每句话所有写法的概率加起来，挑总和最大的那句话。</p>
+  <p>拖「空」的概率。图上每条线是一句话的总和怎么随它变化，竖线是现在的位置，涂了底色的一段是两种办法答案不同的区间。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="b5">每帧写「空」的概率</label><input id="b5" type="range" min="0.02" max="0.98" step="0.01" value="0.6"><b id="b5v"></b></div>
+      <div class="ctrl"><label for="t5">帧数</label><input id="t5" type="range" min="2" max="6" step="1" value="2"><b id="t5v"></b></div>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 300" role="img" aria-label="每句话的总和随空白概率变化的曲线"></svg>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>逐帧挑得到</span></div>
+      <div class="ro ok"><b id="r5b">–</b><span>按整句挑得到</span></div>
+      <div class="ro"><b id="r5c">–</b><span id="r5cl">什么都没说的总和</span></div>
+      <div class="ro warn"><b id="r5d">–</b><span>「好」的总和</span></div>
+      <div class="ro"><b id="r5e">–</b><span>两种办法不同的区间</span></div>
+    </div>
+    <p class="note">默认是文章里的例子：逐帧挑什么都没有，按整句是「好」，0.64 对 0.36。加几帧，区间会变宽：帧数越多，一个字的写法越多，每一种单独看就越不起眼。到 5 帧以上，左边还会多出一段：逐帧挑得到「好」，按整句算却是「好好」更大。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>错误率计算器</h2>
+  <p>把识别结果和正确文字对齐，数一数换了几个、漏了几个、多了几个，除以正确文字的字数。怎么对齐才能错得最少，靠填一张表。</p>
+  <p>改两个输入框里的字，或者点几个现成的例子。表里从左上角走到右下角的那条路，就是上面的对齐。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="rf6">正确文字</label><input id="rf6" type="text" maxlength="60" value="明天下午三点见" autocomplete="off"></div>
+      <div class="ctrl"><label for="hy6">识别结果</label><input id="hy6" type="text" maxlength="60" value="天下五三点钟见" autocomplete="off"></div>
+    </div>
+    <div class="ctrls">
+      <div class="btns" id="ex6"></div>
+      <div class="ctrl"><label>按什么数</label><div class="seg" id="un6"><button data-v="c" aria-pressed="true">字</button><button data-v="w" aria-pressed="false">词（用空格分开）</button></div></div>
+      <label class="toggle"><input type="checkbox" id="nm6" checked>先去掉标点、统一大小写和数字</label>
+    </div>
+    <svg id="fig6a" viewBox="0 0 800 130" role="img" aria-label="正确文字和识别结果的对齐"></svg>
+    <svg id="fig6b" viewBox="0 0 800 330" role="img" aria-label="最少错误数的表"></svg>
+    <p class="note" id="big6" hidden>字数多，表太大，这里就不画了，数还是照样算。</p>
+    <div class="readout">
+      <div class="ro"><b id="r6a">–</b><span>换</span></div>
+      <div class="ro"><b id="r6b">–</b><span>漏</span></div>
+      <div class="ro"><b id="r6c">–</b><span>多</span></div>
+      <div class="ro"><b id="r6d">–</b><span id="r6dl">正确文字的字数</span></div>
+      <div class="ro warn"><b id="r6e">–</b><span>错误率</span></div>
+    </div>
+    <p class="note">点「编出一句话」：正确文字只有 1 个字，错误率是 400%。点「写法不同」，再把统一写法的开关关掉：意思没变，错误率从 0 变成了 50%。最后点「漏了「不」」，再把识别结果改成「我不同意啊」：一个意思反了，一个意思没变，错误率却都是 25%。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+/* 正文算例：由 labs-src/speech-recognition/toy.py 写入 */
+const TOY = /*TOY*/{"P": [[0.1, 0.8, 0.1], [0.3, 0.5, 0.2], [0.2, 0.2, 0.6], [0.5, 0.1, 0.4]], "sum": 0.5686, "ways": [["你你好空", 0.12], ["你你好好", 0.096], ["你空好空", 0.072], ["你空好好", 0.0576], ["你好好空", 0.048], ["你好好好", 0.0384], ["你你空好", 0.032], ["你你你好", 0.032], ["你空空好", 0.0192], ["你好空空", 0.016], ["空你好空", 0.015], ["空你好好", 0.012], ["空你空好", 0.004], ["空你你好", 0.004], ["空空你好", 0.0024]], "ref": "明天下午三点见", "hyp": "天下五三点钟见"}/*END*/;
+/* 计算核心：labs-src/speech-recognition/core.js，由 toy.py 原样填入 */
+/*CORE*/
+/* 语音识别一讲的计算核心：CTC 的合并、求和、填表、梯度，编辑距离，合成音调与小网络训练。
+   文章的图（toy.py 用 node 调用）和实验页（toy.py 把本文件填进 CORE 标记之间）用的是同一份代码。 */
+const Core = (() => {
+  // ———— CTC：符号 0 永远是空白 ————
+  const collapse = (path) => { const m = path.filter((c, i) => i === 0 || c !== path[i - 1]); return { merged: m, out: m.filter((c) => c !== 0) }; };
+  // 列出所有写法，按压缩后的文字归类；P[t][c] 是第 t 帧写符号 c 的概率
+  function enumerate(P) {
+    const T = P.length, K = P[0].length, by = new Map(); const path = new Array(T).fill(0);
+    (function rec(t, p) {
+      if (t === T) { const k = collapse(path).out.join(','); if (!by.has(k)) by.set(k, { text: k === '' ? [] : k.split(',').map(Number), sum: 0, paths: [] }); const g = by.get(k); g.sum += p; g.paths.push({ path: path.slice(), p }); return; }
+      for (let c = 0; c < K; c++) { path[t] = c; rec(t + 1, p * P[t][c]); }
+    })(0, 1);
+    const all = [...by.values()]; all.forEach((g) => g.paths.sort((a, b) => b.p - a.p)); return all.sort((a, b) => b.sum - a.sum);
+  }
+  const extend = (text) => { const z = [0]; text.forEach((c) => z.push(c, 0)); return z; };
+  // 第 s 行这一格能从上一帧的哪几行来
+  const froms = (z, s) => { const f = [s]; if (s >= 1) f.push(s - 1); if (s >= 2 && z[s] !== 0 && z[s] !== z[s - 2]) f.push(s - 2); return f; };
+  // 填表：A[t][s] = 前 t+1 帧、写到第 s 行，所有写法的概率之和
+  function table(P, text) {
+    const z = extend(text), S = z.length, T = P.length, A = [];
+    for (let t = 0; t < T; t++) { A.push(new Array(S).fill(0)); for (let s = 0; s < S; s++) A[t][s] = (t === 0 ? (s < 2 ? 1 : 0) : froms(z, s).reduce((a, r) => a + A[t - 1][r], 0)) * P[t][z[s]]; }
+    const total = S === 1 ? A[T - 1][0] : A[T - 1][S - 1] + A[T - 1][S - 2];
+    return { z, A, total };
+  }
+  // 前后各填一遍（每列除以列和，免得数太小），得到损失和每一帧每个符号的份额 G[t][c]
+  function shares(P, text) {
+    const z = extend(text), S = z.length, T = P.length, K = P[0].length, A = [], B = [], cs = []; let loss = 0;
+    for (let t = 0; t < T; t++) { const a = new Float64Array(S); let c = 0; for (let s = 0; s < S; s++) { let v = 0; if (t === 0) v = s < 2 ? 1 : 0; else for (const r of froms(z, s)) v += A[t - 1][r]; a[s] = v * P[t][z[s]]; c += a[s]; } if (!(c > 0)) return null; for (let s = 0; s < S; s++) a[s] /= c; loss -= Math.log(c); A.push(a); cs.push(c); }
+    const end = A[T - 1][S - 1] + (S > 1 ? A[T - 1][S - 2] : 0); if (!(end > 0)) return null; loss -= Math.log(end);
+    for (let t = T - 1; t >= 0; t--) { const b = new Float64Array(S); if (t === T - 1) { b[S - 1] = 1; if (S > 1) b[S - 2] = 1; } else { for (let s = 0; s < S; s++) for (const r of froms(z, s)) b[r] += B[t + 1][s] * P[t + 1][z[s]]; for (let s = 0; s < S; s++) b[s] /= cs[t + 1]; } B[t] = b; }
+    const G = P.map((_, t) => { const g = new Array(K).fill(0); let n = 0; for (let s = 0; s < S; s++) { const v = A[t][s] * B[t][s]; g[z[s]] += v; n += v; } return g.map((v) => v / n); });
+    return { loss, G };
+  }
+  const greedy = (P) => { const path = P.map((r) => r.indexOf(Math.max(...r))); return { path, out: collapse(path).out }; };
+
+  // ———— 错误率：E[i][j] = 正确文字前 i 个对识别结果前 j 个，最少几处错 ————
+  function align(ref, hyp) {
+    const n = ref.length, m = hyp.length, E = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) E[i][j] = ref[i - 1] === hyp[j - 1] ? E[i - 1][j - 1] : 1 + Math.min(E[i - 1][j - 1], E[i - 1][j], E[i][j - 1]);
+    const ops = [], route = [[n, m]]; let i = n, j = m;
+    while (i || j) {
+      if (i && j && ref[i - 1] === hyp[j - 1]) { ops.push(['=', ref[i - 1], hyp[j - 1]]); i--; j--; }
+      else if (i && j && E[i][j] === E[i - 1][j - 1] + 1) { ops.push(['换', ref[i - 1], hyp[j - 1]]); i--; j--; }
+      else if (i && E[i][j] === E[i - 1][j] + 1) { ops.push(['漏', ref[i - 1], '']); i--; }
+      else { ops.push(['多', '', hyp[j - 1]]); j--; }
+      route.push([i, j]);
+    }
+    ops.reverse(); route.reverse(); const c = (k) => ops.filter((o) => o[0] === k).length;
+    return { E, ops, route, S: c('换'), D: c('漏'), I: c('多'), N: n, errors: E[n][m] };
+  }
+
+  // ———— 合成音调：三种音当三个「字」，每 20 ms 一帧 ————
+  const SR = 8000, HOP = 160, TT = 32, TONE = [0, 400, 800, 1600], PROBE = [200, 400, 600, 800, 1200, 1600, 2400, 3200], NF = PROBE.length;
+  const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const WAVES = PROBE.map((f) => { const c = new Float64Array(HOP), s = new Float64Array(HOP); for (let i = 0; i < HOP; i++) { c[i] = Math.cos(2 * Math.PI * f * i / SR); s[i] = Math.sin(2 * Math.PI * f * i / SR); } return [c, s]; });
+  function clip(R) {
+    const n = 2 + Math.floor(R() * 3), text = [], spans = []; let t = 1 + Math.floor(R() * 4);
+    for (let k = 0; k < n; k++) {
+      const c = 1 + Math.floor(R() * 3), len = 4 + Math.floor(R() * 5); if (k && c === text[k - 1]) t += 3; else if (k) t += Math.floor(R() * 4);
+      if (t + len > TT - 1) break; text.push(c); spans.push([t, t + len]); t += len;
+    }
+    const x = new Float32Array(TT * HOP);
+    text.forEach((c, k) => { const [a, b] = spans[k], f = TONE[c] * (0.96 + 0.08 * R()), g = 0.4 + 0.6 * R(), n0 = a * HOP, N = (b - a) * HOP; for (let i = 0; i < N; i++) x[n0 + i] += g * Math.sin(2 * Math.PI * f * i / SR) * Math.min(1, i / 80, (N - i) / 80); });
+    for (let i = 0; i < x.length; i++) x[i] += 0.12 * (R() + R() + R() - 1.5);
+    const F = []; for (let t2 = 0; t2 < TT; t2++) F.push(WAVES.map(([c, s]) => { let a = 0, b = 0; for (let i = 0; i < HOP; i++) { const v = x[t2 * HOP + i]; a += v * c[i]; b += v * s[i]; } return (Math.log10((a * a + b * b) / 6400 + 1e-4) + 3.5) / 1.2; }));
+    return { x, F, text, spans };
+  }
+  // ———— 小网络：看前后各 CTX 帧 → 隐藏层 tanh → 4 个分数 → softmax ————
+  const CTX = 3, IN = (2 * CTX + 1) * NF, HID = 24, OUT = 4, NP = IN * HID + HID + HID * OUT + OUT;
+  function net(seed) { const R = rng(seed), w = new Float64Array(NP); for (let i = 0; i < NP; i++) w[i] = (R() * 2 - 1) * (i < IN * HID ? 0.1 : i < IN * HID + HID ? 0 : i < IN * HID + HID + HID * OUT ? 0.2 : 0); return { w, m: new Float64Array(NP), v: new Float64Array(NP), t: 0 }; }
+  function forward(w, F) {
+    const T = F.length, X = [], H = [], P = [], o1 = IN * HID, o2 = o1 + HID, o3 = o2 + HID * OUT;
+    for (let t = 0; t < T; t++) {
+      const x = new Float64Array(IN); for (let d = -CTX; d <= CTX; d++) { const f = F[t + d]; for (let k = 0; k < NF; k++) x[(d + CTX) * NF + k] = f ? f[k] : 0; }
+      const h = new Float64Array(HID); for (let j = 0; j < HID; j++) { let a = w[o1 + j]; for (let k = 0; k < IN; k++) a += w[j * IN + k] * x[k]; h[j] = Math.tanh(a); }
+      const z = []; for (let c = 0; c < OUT; c++) { let a = w[o3 + c]; for (let j = 0; j < HID; j++) a += w[o2 + c * HID + j] * h[j]; z.push(a); }
+      const mx = Math.max(...z), e = z.map((v) => Math.exp(v - mx)), s = e.reduce((a, b) => a + b, 0); X.push(x); H.push(h); P.push(e.map((v) => v / s));
+    }
+    return { X, H, P };
+  }
+  // 一个训练步：每段声音求 份额 → 分数的梯度是 P − G → 反向传播 → Adam
+  function step(M, clips, lr) {
+    const { w, m, v } = M, g = new Float64Array(NP), o1 = IN * HID, o2 = o1 + HID, o3 = o2 + HID * OUT; let L = 0, n = 0;
+    for (const c of clips) {
+      const f = forward(w, c.F), r = shares(f.P, c.text); if (!r) continue; L += r.loss; n++;
+      for (let t = 0; t < TT; t++) { const d = f.P[t].map((p, k) => p - r.G[t][k]), h = f.H[t], x = f.X[t];
+        for (let k = 0; k < OUT; k++) { g[o3 + k] += d[k]; for (let j = 0; j < HID; j++) g[o2 + k * HID + j] += d[k] * h[j]; }
+        for (let j = 0; j < HID; j++) { let e = 0; for (let k = 0; k < OUT; k++) e += d[k] * w[o2 + k * HID + j]; e *= 1 - h[j] * h[j]; g[o1 + j] += e; const b = j * IN; for (let k = 0; k < IN; k++) g[b + k] += e * x[k]; } }
+    }
+    M.t++; const b1 = 1 - Math.pow(0.9, M.t), b2 = 1 - Math.pow(0.999, M.t);
+    for (let i = 0; i < NP; i++) { const q = g[i] / n; m[i] = 0.9 * m[i] + 0.1 * q; v[i] = 0.999 * v[i] + 0.001 * q * q; w[i] -= lr * (m[i] / b1) / (Math.sqrt(v[i] / b2) + 1e-8); }
+    return L / n;
+  }
+  function test(w, clips) { let e = 0, n = 0, ok = 0; for (const c of clips) { const a = align(c.text, greedy(forward(w, c.F).P).out); e += a.errors; n += a.N; ok += a.errors === 0; } return { err: e / n, ok, n: clips.length }; }
+  // 文章和实验 04 共用的一套数据：200 段用来训练，50 段用来考，再留一段专门画图
+  function setup(seed) { const R = rng(100), pool = Array.from({ length: 200 }, () => clip(R)), exam = Array.from({ length: 50 }, () => clip(R)); return { M: net(seed), pool, exam, at: 0, step: 0, loss: null }; }
+  function advance(S) { const b = []; for (let i = 0; i < 16; i++) b.push(S.pool[S.at++ % S.pool.length]); S.loss = step(S.M, b, 0.01); S.step++; return S.loss; }
+  const SHOW = 14, SEED = 2;
+  return { collapse, enumerate, extend, froms, table, shares, greedy, align, rng, clip, net, forward, step, test, setup, advance, SHOW, SEED, SR, HOP, TT, TONE, PROBE, NP, CTX, HID, NF };
+})();
+/*ENDCORE*/
+const $ = (s) => document.getElementById(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tex = (s, d) => katex.renderToString(s, { displayMode: !!d, throwOnError: false });
+const num = (v, d = 4) => { const t = v.toFixed(d).replace(/\.?0+$/, ''); return t === '-0' || t === '' ? '0' : t.replace('-', '−'); };
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; pick(id, b.dataset.v); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
+function pick(id, v) { $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === String(v))); }
+const narrow = (id) => { const w = $(id).parentElement.clientWidth; return w > 0 && w < 620; };
+const setVB = (id, w, h) => { $(id).setAttribute('viewBox', `0 0 ${w} ${h}`); };
+/* SVG 小工具：颜色只用 CSS 变量，切换深浅色不用重画 */
+const fl = (c, o) => `style="fill:var(--${c})${o != null ? ';opacity:' + o : ''}"`;
+const st = (c, w = 2, d, o) => `style="stroke:var(--${c});stroke-width:${w};fill:none${d ? ';stroke-dasharray:' + d : ''}${o != null ? ';opacity:' + o : ''}"`;
+const T = (x, y, s, c = 'fg', a = 'start', z = 15, b) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="600"' : ''} ${fl(c)}>${esc(s)}</text>`;
+const R = (x, y, w, h, c, r = 4, o) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="${r}" ${fl(c, o)}/>`;
+const B = (x, y, w, h, c = 'line', s = 1.6, d, r = 5) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" ${st(c, s, d)}/>`;
+const Ln = (a, b, c, d, k = 'line', w = 1.5, ds) => `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" ${st(k, w, ds)}/>`;
+const Pl = (p, c, w = 2, d) => `<polyline points="${p.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}" ${st(c, w, d)}/>`;
+function Ar(x1, y1, x2, y2, c, w = 2.2, L = 9) { const g = Math.atan2(y2 - y1, x2 - x1), a = 0.42, q = (s) => `${(x2 - L * Math.cos(g + s)).toFixed(1)} ${(y2 - L * Math.sin(g + s)).toFixed(1)}`; return Ln(x1, y1, x2 - L * Math.cos(g), y2 - L * Math.sin(g), c, w) + `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)} L${q(a)} L${q(-a)} z" ${fl(c)}/>`; }
+const SYM = ['空', '你', '好'], SC = ['muted', 'accent', 'warn'];
+const cell = (x, y, ch, c, w = 36, h = 36, z = 17) => { const e = ch === '空'; return B(x, y, w, h, e ? 'line' : c, 1.8, e ? '3 3' : null) + T(x + w / 2, y + h / 2 + z * 0.36, ch, e ? 'muted' : c, 'middle', e ? z - 2 : z); };
+
+/* ================= 01 压缩规则 ================= */
+const EX1 = ['妈空妈妈', '妈妈妈妈', '你你好好', '空你空空好好', '谢空谢空你你'];
+$('ex1').innerHTML = EX1.map((s) => `<button class="btn" data-v="${s}">${s}</button>`).join('');
+$('ex1').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('in1').value = b.dataset.v; draw1(); } });
+function draw1() {
+  const raw = [...$('in1').value.replace(/[\s]/g, '')].map((c) => (/[空\-_－—]/.test(c) ? '空' : c)).slice(0, 14), rev = $('rev1').checked;
+  const hue = {}; raw.forEach((c) => { if (c !== '空' && !(c in hue)) hue[c] = ['accent', 'warn', 'ok', 'fg'][Object.keys(hue).length % 4]; });
+  const items = raw.map((c, i) => ({ c, from: [i] }));
+  const merge = (a) => a.reduce((o, v, i) => { if (o.length && o[o.length - 1].c === v.c) o[o.length - 1].from.push(i); else o.push({ c: v.c, from: [i] }); return o; }, []);
+  const drop = (a) => a.map((v, i) => ({ c: v.c, from: [i] })).filter((v) => v.c !== '空');
+  const s1 = rev ? drop(items) : merge(items), s2 = rev ? merge(s1) : drop(s1), out = s2.map((v) => v.c).join('');
+  const nw = narrow('fig1'), W = nw ? 360 : 800, n = Math.max(raw.length, 1), X0 = nw ? 6 : 150, gap = nw ? 3 : 6, w = Math.min(36, (W - X0 - 8) / n - gap), lab = nw ? 20 : 0, H = nw ? 254 : 222, Y = nw ? [22, 104, 186] : [10, 92, 174];
+  setVB('fig1', W, H); const xs = [[], [], []], names = ['每一帧写的', rev ? '先删空白' : '先并重复', rev ? '再并重复' : '再删空白'];
+  let s = '';
+  [items, s1, s2].forEach((row, r) => {
+    s += nw ? T(6, Y[r] - 6, names[r], 'muted', 'start', 14) : T(0, Y[r] + 24, names[r], 'muted', 'start', 16);
+    row.forEach((v, i) => { const src = r === 0 ? null : v.from.map((k) => xs[r - 1][k]); const x = r === 0 ? X0 + i * (w + gap) : (src[0] + src[src.length - 1]) / 2; xs[r].push(x); s += cell(x, Y[r], v.c, hue[v.c], w, 36, Math.min(17, w * 0.55));
+      if (src) { const cy = Y[r - 1] + 40; if (src.length > 1) { const a = src[0] + w / 2, b = src[src.length - 1] + w / 2, m = (a + b) / 2; s += Pl([[a, cy], [a, cy + 7], [b, cy + 7], [b, cy]], hue[v.c] || 'muted', 2) + Ln(m, cy + 7, x + w / 2, Y[r] - (nw ? 22 : 4), hue[v.c] || 'muted', 1.6); } else s += Ln(src[0] + w / 2, cy, x + w / 2, Y[r] - (nw ? 22 : 4), 'line', 1.4); } });
+  });
+  $('fig1').innerHTML = s; $('r1a').textContent = raw.length; $('r1b').textContent = s1.length; $('r1c').textContent = out || '（没有字）';
+}
+$('in1').addEventListener('input', draw1); $('rev1').addEventListener('change', draw1);
+
+/* ================= 02 所有写法 ================= */
+let P = TOY.P.map((r) => r.slice()), target = [1, 2], fr = 0;
+const all2 = () => { const g = Core.enumerate(P).find((v) => v.text.join() === target.join()); return g || { sum: 0, paths: [] }; };
+function draw2() {
+  $('a2').value = P[fr][1]; $('b2').value = P[fr][2]; $('a2v').textContent = P[fr][1].toFixed(2); $('b2v').textContent = P[fr][2].toFixed(2); pick('fr2', fr);
+  const g = all2(); let s = ''; const X = 40, CW = 88, H = 44;
+  for (let t = 0; t < 4; t++) { s += `<g class="col" data-t="${t}" style="cursor:pointer">` + R(X + t * CW - 3, 2, CW, 164, 'line', 6, t === fr ? 0.45 : 0) + T(X + t * CW + 41, 22, `第 ${t + 1} 帧`, t === fr ? 'fg' : 'muted', 'middle', 15, t === fr);
+    for (let c = 0; c < 3; c++) s += R(X + t * CW, 32 + c * H, 82, 38, SC[c], 5, (0.08 + 0.42 * P[t][c]).toFixed(3)) + T(X + t * CW + 41, 32 + c * H + 25, num(P[t][c], 2), 'fg', 'middle', 16); s += '</g>'; }
+  for (let c = 0; c < 3; c++) s += T(28, 32 + c * H + 26, SYM[c], SC[c], 'end', 17, 1);
+  $('fig2a').innerHTML = s;
+  const n = g.paths.length, h = Math.max(26 * n + 6, 60); setVB('fig2b', 400, h); s = ''; const mx = Math.max(...g.paths.map((p) => p.p), 1e-9);
+  g.paths.forEach((p, i) => { const y = 4 + i * 26; p.path.forEach((c, k) => { s += cell(4 + k * 29, y, SYM[c], SC[c], 26, 21, 14); }); s += R(126, y + 2, 200 * p.p / mx, 17, 'ok', 3, 0.75) + T(132 + 200 * p.p / mx, y + 16, num(p.p), 'fg', 'start', 14); });
+  $('fig2b').innerHTML = s; $('r2a').textContent = n; $('r2b').textContent = g.sum > 0 ? (100 * g.paths[0].p / g.sum).toFixed(1) + '%' : '–'; $('r2c').textContent = num(g.sum); $('r2d').textContent = g.sum > 0 ? (-Math.log(g.sum)).toFixed(3) : '∞';
+  dispatchEvent(new Event('d4a-fit')); draw3();
+}
+const setP = (c, v) => { const o = 3 - c; v = Math.round(v * 100) / 100; const r = P[fr]; r[c] = v; r[o] = Math.min(r[o], Math.round((1 - v) * 100) / 100); r[0] = Math.max(0, Math.round((1 - r[1] - r[2]) * 100) / 100); draw2(); };
+$('a2').addEventListener('input', () => setP(1, +$('a2').value)); $('b2').addEventListener('input', () => setP(2, +$('b2').value));
+seg('fr2', (v) => { fr = +v; draw2(); }); seg('tg2', (v) => { target = v.split(',').map(Number); k3 = 0; draw2(); });
+$('fig2a').addEventListener('click', (e) => { const c = e.target.closest('.col'); if (c) { fr = +c.dataset.t; draw2(); } });
+$('rs2').addEventListener('click', () => { P = TOY.P.map((r) => r.slice()); target = [1, 2]; pick('tg2', '1,2'); fr = 0; k3 = 0; draw2(); });
+
+/* ================= 03 填表 ================= */
+let k3 = 0;
+function draw3() {
+  const one = $('one3').checked, Q = one ? P.map((r) => r.map(() => 1)) : P, z = Core.extend(target), S = z.length, { A, total } = Core.table(Q, target), N = S * 4; k3 = Math.min(k3, N);
+  const f = (v) => num(v, one ? 0 : 5), nw = narrow('fig3'), W = nw ? 360 : 580, X = nw ? 34 : 50, CW = nw ? 80 : 136, H = 46, bw = nw ? 58 : 82, bh = 34; setVB('fig3', W, 40 + S * H);
+  let s = ''; for (let t = 0; t < 4; t++) s += T(X + t * CW + bw / 2, 22, `第 ${t + 1} 帧`, 'muted', 'middle', 14);
+  const ct = k3 ? Math.floor((k3 - 1) / S) : -1, cs = k3 ? (k3 - 1) % S : -1;
+  for (let r = 0; r < S; r++) { const y = 34 + r * H; s += T(X - 10, y + 23, SYM[z[r]], SC[z[r]], 'end', 17, 1);
+    for (let t = 0; t < 4; t++) { const x = X + t * CW, done = t * S + r < k3, cur = t === ct && r === cs, end = k3 === N && t === 3 && r >= S - 2; s += (end ? R(x, y, bw, bh, 'ok', 5, 0.18) : '') + B(x, y, bw, bh, cur || end ? 'ok' : 'line', cur || end ? 2.6 : 1.3) + (done ? T(x + bw / 2, y + 22, f(A[t][r]), cur || end ? 'ok' : A[t][r] === 0 ? 'muted' : 'fg', 'middle', nw ? 14 : 15, cur || end) : ''); } }
+  let e = '', src = [];
+  if (k3) { src = ct ? Core.froms(z, cs).slice().reverse() : []; const pv = one ? 1 : P[ct][z[cs]];
+    src.forEach((r) => { s += Ar(X + (ct - 1) * CW + bw + 2, 34 + r * H + bh / 2, X + ct * CW - 3, 34 + cs * H + bh / 2 + (r - cs) * 5, 'ok', 2.2); });
+    const nm = `\\alpha_{${cs + 1},${ct + 1}}`;
+    if (!ct) e = cs < 2 ? tex(`${nm} = p_1(\\text{${SYM[z[cs]]}}) = ${f(A[0][cs])}`, 1) : tex(`${nm} = 0`, 1) + '<p class="sub">第 1 帧只能写开头的「空」，或者第一个字，还到不了这一行。</p>';
+    else { const sum = src.reduce((a, r) => a + A[ct - 1][r], 0), a = src.map((r) => f(A[ct - 1][r])).join(' + '); e = tex(`\\begin{aligned}${nm} &= (${a}) \\times ${num(pv, 2)} \\\\ &= ${f(sum)} \\times ${num(pv, 2)} = ${f(A[ct][cs])}\\end{aligned}`, 1);
+      if (cs >= 2 && z[cs] === 0) e += '<p class="sub">这一行是「空」：不能从更上面的「空」来，那样会跳过中间的字。</p>'; else if (cs >= 2 && z[cs] === z[cs - 2]) e += '<p class="sub">前后两个字相同：不能从上一个字直接来，那样会并成一个。</p>'; }
+  } else e = '<p class="sub">点「下一格」开始。先填第 1 列，从上往下。</p>';
+  if (k3 === N) e += tex(`${f(A[3][S - 2])} + ${f(A[3][S - 1])} = ${f(total)}`, 1);
+  $('fig3').innerHTML = s; $('eq3').innerHTML = e; $('r3a').textContent = `${k3} / ${N}`; $('r3b').textContent = k3 === N ? num(total, one ? 0 : 4) : '–';
+  const g = all2(); $('r3c').textContent = one ? g.paths.length : num(g.sum); $('r3cl').textContent = one ? '实验 02 一种种列出来的条数' : '实验 02 一种种列出来的总和';
+  $('nx3').disabled = k3 === N; $('pv3').disabled = k3 === 0; dispatchEvent(new Event('d4a-fit'));
+}
+$('nx3').addEventListener('click', () => { k3++; draw3(); }); $('pv3').addEventListener('click', () => { k3 = Math.max(0, k3 - 1); draw3(); });
+$('al3').addEventListener('click', () => { k3 = 99; draw3(); }); $('rs3').addEventListener('click', () => { k3 = 0; draw3(); }); $('one3').addEventListener('change', draw3);
+
+/* ================= 04 训练小 CTC ================= */
+const CH = ['空', '低', '中', '高'], TC = ['muted', 'accent', 'warn', 'ok'];
+let S4 = null, seed4 = Core.SEED, show4 = null, showSeed = Core.SHOW, hist = [], run4 = false, score = null;
+function start4() { run4 = false; S4 = Core.setup(seed4); show4 = Core.clip(Core.rng(showSeed)); hist = []; score = Core.test(S4.M.w, S4.exam); draw4(); }
+function steps4(n) { for (let i = 0; i < n; i++) hist.push(Core.advance(S4)); if (S4.step % 20 === 0) score = Core.test(S4.M.w, S4.exam); }
+function draw4() {
+  $('go4').textContent = run4 ? '暂停' : S4.step ? '接着训练' : '开始训练'; $('go4').disabled = !run4 && S4.step >= 800; $('st4').disabled = run4 || S4.step >= 800;
+  const Pb = Core.forward(S4.M.w, show4.F).P, G = $('sh4').checked ? Core.shares(Pb, show4.text).G : null, nw = narrow('fig4'), W = nw ? 360 : 800, X = nw ? 40 : 60, U = W - X - 8, H = nw ? 260 : 300, y0 = 52, y1 = H - 46, px = (t) => X + U * t / Core.TT; setVB('fig4', W, H);
+  let s = T(X - 8, 24, '真实', 'muted', 'end', 14); show4.spans.forEach(([a, b], k) => { const c = show4.text[k]; s += R(px(a), 6, px(b) - px(a), 26, TC[c], 4, 0.85) + T((px(a) + px(b)) / 2, 25, CH[c], 'bg', 'middle', 15); });
+  s += Ln(X, y1, X + U, y1, 'line', 1.5) + Ln(X, y0, X + U, y0, 'line', 1, '2 4') + T(X - 8, y1 + 4, '0', 'muted', 'end', 14) + T(X - 8, y0 + 5, '1', 'muted', 'end', 14);
+  for (let t = 0; t <= Core.TT; t += 8) s += Ln(px(t), y1, px(t), y1 + 5, 'line', 1.3) + T(px(t), y1 + 20, String(t), 'muted', t === Core.TT ? 'end' : 'middle', 14); s += T(X + U / 2, y1 + 40, '第几帧', 'muted', 'middle', 14);
+  const cv = (M, c, d) => Pl(M.map((r, t) => [px(t + 0.5), y1 - (y1 - y0) * r[c]]), TC[c], c ? (d ? 1.8 : 3) : (d ? 1.4 : 1.8), d); for (let c = 0; c < 4; c++) { if (G) s += cv(G, c, '4 4'); s += cv(Pb, c); }
+  $('fig4').innerHTML = s;
+  const h2 = 130, m = Math.max(100, S4.step), top = 35, lx = (i) => X + U * i / m, ly = (v) => h2 - 24 - (h2 - 40) * Math.min(1, v / top); setVB('fig4b', W, h2);
+  s = Ln(X, h2 - 24, X + U, h2 - 24, 'line', 1.5) + T(X - 8, h2 - 20, '0', 'muted', 'end', 14) + T(X - 8, 21, String(top), 'muted', 'end', 14) + T(X, h2 - 6, '损失，横轴是步数', 'muted', 'start', 14) + T(X + U, h2 - 6, String(m), 'muted', 'end', 14); if (hist.length > 1) s += Pl(hist.map((v, i) => [lx(i + 1), ly(v)]), 'warn', 2.2); $('fig4b').innerHTML = s;
+  const w = (a) => a.map((c) => CH[c]).join('') || '（没有字）'; $('r4a').textContent = S4.step; $('r4b').textContent = S4.loss == null ? '–' : S4.loss.toFixed(S4.loss < 0.1 ? 3 : 2); $('r4c').textContent = `${score.ok} / ${score.n}`; $('r4d').textContent = (100 * score.err).toFixed(1) + '%'; $('r4e').textContent = w(Core.greedy(Pb).out);
+}
+function loop4() { if (!run4) return; steps4(1); if (S4.step % 20 && S4.step < 800) steps4(1); if (S4.step >= 800 || S4.step === 400) run4 = false; draw4(); if (run4) requestAnimationFrame(loop4); }
+$('go4').addEventListener('click', () => { run4 = !run4; draw4(); if (run4) loop4(); });
+$('st4').addEventListener('click', () => { steps4(10); score = Core.test(S4.M.w, S4.exam); draw4(); });
+$('rs4').addEventListener('click', () => { start4(); }); $('sd4').addEventListener('click', () => { seed4++; start4(); });
+$('cl4').addEventListener('click', () => { showSeed++; show4 = Core.clip(Core.rng(showSeed)); draw4(); }); $('sh4').addEventListener('change', draw4);
+let ac = null; $('pl4').addEventListener('click', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const b = ac.createBuffer(1, show4.x.length, Core.SR); b.getChannelData(0).set(show4.x.map((v) => v * 0.3)); const n = ac.createBufferSource(); n.buffer = b; n.connect(ac.destination); n.start(); } catch (e) { $('pl4').textContent = '这个浏览器放不了声音'; } });
+
+/* ================= 05 逐帧挑与按整句挑 ================= */
+function draw5() {
+  const b = +$('b5').value, n = +$('t5').value; $('b5v').textContent = b.toFixed(2); $('t5v').textContent = n;
+  const texts = []; for (let k = 0; 2 * k - 1 <= n; k++) texts.push(new Array(k).fill(1)); const name = (t) => '好'.repeat(t.length) || '没有字', at = (x, t) => Core.table(new Array(n).fill([x, 1 - x]), t).total;
+  const best = (x) => texts.reduce((a, t) => { const v = at(x, t); return v > a[1] + 1e-12 ? [t, v] : a; }, [null, -1])[0], greedy = (x) => (x >= 0.5 ? [] : [1]);
+  let lo = null, hi = null; for (let i = 1; i < 1000; i++) { const x = i / 1000; if (best(x).length !== greedy(x).length) { if (lo == null) lo = x; hi = x; } }
+  const nw = narrow('fig5'), W = nw ? 360 : 800, H = nw ? 260 : 300, X = nw ? 38 : 60, U = W - X - 14, y0 = 34, y1 = H - 44, px = (x) => X + U * x, py = (v) => y1 - (y1 - y0) * v; setVB('fig5', W, H);
+  const col = ['muted', 'warn', 'accent', 'ok'];
+  let s = lo != null ? R(px(lo), y0, px(hi) - px(lo), y1 - y0, 'warn', 0, 0.13) : ''; s += Ln(X, y1, X + U, y1, 'line', 1.5) + Ln(X, y0, X, y1, 'line', 1.5) + T(X - 7, y1 + 5, '0', 'muted', 'end', 14) + T(X - 7, y0 + 5, '1', 'muted', 'end', 14);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) s += Ln(px(v), y1, px(v), y1 + 5, 'line', 1.3) + T(px(v), y1 + 20, String(v), 'muted', v === 1 ? 'end' : 'middle', 14); s += T(X + U / 2, y1 + 38, '每帧写「空」的概率', 'muted', 'middle', 14);
+  texts.forEach((t, k) => { s += Pl(Array.from({ length: 101 }, (_, i) => [px(i / 100), py(at(i / 100, t))]), col[k], k < 2 ? 2.8 : 1.8); });
+  let lx = X; texts.forEach((t, k) => { const w = 22 + (t.length || 3) * 15 + 14; s += R(lx, 10, 14, 5, col[k], 2) + T(lx + 19, 18, name(t), col[k], 'start', 14); lx += w; });
+  s += Ln(px(b), y0, px(b), y1, 'fg', 1.6, '4 4'); texts.forEach((t, k) => { s += `<circle cx="${px(b).toFixed(1)}" cy="${py(at(b, t)).toFixed(1)}" r="5" ${fl(col[k])}/>`; }); $('fig5').innerHTML = s;
+  $('r5a').textContent = greedy(b).length ? '好' : '没有字'; $('r5b').textContent = name(best(b)); $('r5c').textContent = num(at(b, [])); $('r5d').textContent = num(at(b, [1])); $('r5e').textContent = lo == null ? '没有' : `${lo.toFixed(2)} 到 ${hi.toFixed(2)}`;
+}
+$('b5').addEventListener('input', draw5); $('t5').addEventListener('input', draw5);
+
+/* ================= 06 错误率 ================= */
+const EX6 = [['正文的例子', '明天下午三点见', '天下五三点钟见', 'c'], ['编出一句话', '好', '谢谢观看', 'c'], ['写法不同', '3点见！', '三点见', 'c'], ['漏了「不」', '我不同意', '我同意', 'c'], ['英文按词', 'The meeting starts at three', 'the meetings start at three', 'w']];
+$('ex6').innerHTML = EX6.map((e, i) => `<button class="btn" data-i="${i}">${e[0]}</button>`).join('');
+$('ex6').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const x = EX6[+b.dataset.i]; $('rf6').value = x[1]; $('hy6').value = x[2]; pick('un6', x[3]); draw6(); });
+const DG = '零一二三四五六七八九', cn = (n) => { if (n < 10) return DG[n]; if (n < 100) return (n >= 20 ? DG[Math.floor(n / 10)] : '') + '十' + (n % 10 ? DG[n % 10] : ''); return [...String(n)].map((d) => DG[+d]).join(''); };
+const norm = (s) => s.toLowerCase().replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/\d+/g, (d) => (d.length > 1 && d[0] === '0' ? [...d].map((q) => DG[+q]).join('') : cn(+d))).replace(/[\p{P}\p{S}]/gu, '');
+const un6 = seg('un6', () => draw6());
+function draw6() {
+  const byW = un6() === 'w', cut = (v) => { const s = $('nm6').checked ? norm(v) : v; return byW ? s.trim().split(/\s+/).filter(Boolean) : [...s.replace(/\s+/g, '')]; }, a = cut($('rf6').value), h = cut($('hy6').value), r = Core.align(a, h);
+  const nw = narrow('fig6a'), W = nw ? 360 : 800, X = nw ? 40 : 56, wd = byW ? r.ops.map((o) => Math.max(34, 12 + 8.6 * Math.max([...o[1]].length, [...o[2]].length))) : r.ops.map(() => 34);
+  let x = X, y = 6, s = ''; const RH = 118; const head = () => { s += T(0, y + 23, '正确', 'muted', 'start', 14) + T(0, y + 67, '识别', 'muted', 'start', 14); }; head();
+  r.ops.forEach((o, i) => { if (x + wd[i] > W - 4) { x = X; y += RH; head(); } const bad = o[0] !== '='; [[y, o[1]], [y + 44, o[2]]].forEach(([yy, c]) => { s += c ? B(x, yy, wd[i], 34, bad ? 'warn' : 'line', bad ? 2.2 : 1.4) + T(x + wd[i] / 2, yy + 23, c, bad ? 'warn' : 'fg', 'middle', byW ? 15 : 17) : B(x, yy, wd[i], 34, 'line', 1.3, '3 3'); }); if (bad) s += T(x + wd[i] / 2, y + 100, o[0], 'warn', 'middle', 15, 1); x += wd[i] + 6; });
+  setVB('fig6a', W, y + RH - 6); $('fig6a').innerHTML = s;
+  const n = a.length, m = h.length, big = n > 12 || m > 12 || byW; $('fig6b').style.display = big ? 'none' : ''; $('big6').hidden = !big; $('big6').textContent = byW ? '按词数的时候表头太长，表就不画了，数还是照样算。' : '字数多，表太大，这里就不画了，数还是照样算。';
+  if (!big) { const X0 = nw ? 36 : 60, cw = Math.min(nw ? 40 : 54, (W - X0 - 4) / (m + 1)), ch = 30, Y0 = 34; setVB('fig6b', nw ? 360 : X0 + 54 * 13, Y0 + (n + 1) * ch + 4); s = ''; const on = new Map(r.route.map((p, k) => [p.join(), k]));
+    for (let j = 0; j <= m; j++) s += T(X0 + j * cw + cw / 2, 24, j ? h[j - 1] : '无', j ? 'fg' : 'muted', 'middle', 15);
+    for (let i = 0; i <= n; i++) { s += T(X0 - 10, Y0 + i * ch + 20, i ? a[i - 1] : '无', i ? 'fg' : 'muted', 'end', 15); for (let j = 0; j <= m; j++) { const k = on.get(i + ',' + j), hit = k != null, bad = hit && k > 0 && r.ops[k - 1][0] !== '='; if (hit) s += R(X0 + j * cw + 1.5, Y0 + i * ch + 1.5, cw - 3, ch - 3, bad ? 'warn' : 'line', 4, bad ? 0.35 : 0.75); s += T(X0 + j * cw + cw / 2, Y0 + i * ch + 20, String(r.E[i][j]), hit ? 'fg' : 'muted', 'middle', 15, hit); } }
+    $('fig6b').innerHTML = s; }
+  $('r6a').textContent = r.S; $('r6b').textContent = r.D; $('r6c').textContent = r.I; $('r6d').textContent = r.N; $('r6dl').textContent = byW ? '正确文字的词数' : '正确文字的字数'; $('r6e').textContent = r.N ? (100 * r.errors / r.N).toFixed(1) + '%' : '没有正确文字，算不了';
+  dispatchEvent(new Event('d4a-fit'));
+}
+['rf6', 'hy6'].forEach((k) => $(k).addEventListener('input', draw6)); $('nm6').addEventListener('change', draw6);
+
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+const all = () => { draw1(); draw2(); if (S4) draw4(); draw5(); draw6(); };
+all(); setTimeout(start4, 30);
+let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; all(); } });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);addEventListener('d4a-fit',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>

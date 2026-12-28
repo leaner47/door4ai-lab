@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>程序与进程实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c; --c3:#7a4fc4; --c4:#8a6a14; --c5:#2f7f8c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --c3:#b494f2; --c4:#d6b658; --c5:#6fc3d1; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; --c3:#b494f2; --c4:#d6b658; --c5:#6fc3d1; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro>span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--fg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+.btn.bad{border-color:var(--warn);color:var(--warn)}
+.ro.acc b{color:var(--accent)}
+pre{font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0 0;min-height:6.6em;background:var(--bg);border-radius:6px;padding:12px 14px}
+pre .e{color:var(--warn)} pre .g{color:var(--ok)} pre .q{color:var(--muted)}
+code{font-family:var(--mono)}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.svc>div{background:var(--bg);border-radius:6px;padding:10px 12px;font-size:14px}
+.svc b{display:block;font-size:15px}
+.svc .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+input[type=number]{width:76px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+.st{color:var(--muted);font-size:13px}.st.on{color:var(--ok)}.st.er{color:var(--warn)}
+svg [data-k]{cursor:pointer}
+.key{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">指令 · 内存 · 进程 · 时间片 · 端口</div>
+  <h1>程序与进程实验室</h1>
+  <p class="lede">一个从 0 数到 3 的小程序，在页面里的玩具 CPU 上真的跑起来。先看它怎么一条条做完，再同时开几份、中途关掉、抢同一个端口，最后搬到两台机器上。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>玩具 CPU：一条一条地走</h2>
+  <p>程序是这四行：<code>n = 0</code>，<code>while n &lt; 3:</code>，<code>n = n + 1</code>，<code>print(n)</code>。翻译成 CPU 的小动作，是下图左边的 7 条指令，放在内存的 0–6 号格；n 住在 7 号格。</p>
+  <p>CPU 每次只做三件事：看指针指着哪一格，照那条指令做，再把指针加 1（遇到「跳」就直接改指针）。按「走一步」，看蓝色箭头挪到哪、右边多出来的点落在哪一行。每个点是一次，和它左边的指令在同一行。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="n1">数到几</label><input id="n1" type="range" min="0" max="20" step="1" value="3"><b id="n1v"></b></div>
+      <label class="toggle"><input type="checkbox" id="bug1">把 4 号指令错写成「跳到 0」</label>
+      <div class="btns"><button class="btn pri" id="st1">走一步</button><button class="btn" id="lp1">走 4 步</button><button class="btn" id="end1">走到停</button><button class="btn" id="rs1">重来</button></div>
+    </div>
+    <svg id="fig1" viewBox="0 0 800 330" role="img" aria-label="内存里的八个格子，以及每一次执行的是哪条指令"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r1a"></b><span>指令指针</span></div>
+      <div class="ro"><b id="r1b"></b><span>比较结果</span></div>
+      <div class="ro"><b id="r1c"></b><span>n 现在的值</span></div>
+      <div class="ro"><b id="r1d"></b><span>已经做了几条</span></div>
+      <div class="ro ok"><b id="r1e"></b><span>走到停一共几条</span></div>
+      <div class="ro"><b id="r1f"></b><span>屏幕上打印出</span></div>
+    </div>
+    <p class="note">先走到停，数一数是不是 17 条。再把「数到几」改成 10，走到停，应该是 \(4\times 10+5=45\) 条。最后勾上那个写错的指令，再走到停：n 每一圈都被打回 0，点会一直往右长，永远到不了打印。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>两份内存：同一个「地址 7」，两个地方</h2>
+  <p>同一个程序开了两份，进程 4101 和 4102。指令里写的地址都从 0 数起，内核给每个进程记一个起点，真正的位置是 \(\text{起点}+\text{地址}\)。</p>
+  <p>第一步，不动任何东西，按「让 4101 做」和「让 4102 做」，看各自改的是哪一格。第二步，挪一挪起点：真正的位置变了，程序一个字都不用改。第三步，把地址拖到 8 以上，那已经不是它的内存了，再按一次试试。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="a2">指令里写的地址</label><input id="a2" type="range" min="0" max="12" step="1" value="7"><b id="a2v"></b></div>
+      <div class="ctrl"><label>做什么</label><div class="seg" id="op2"><button data-v="add" aria-pressed="true">那一格加 1</button><button data-v="read" aria-pressed="false">只读一下</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="sa2">4101 的起点</label><input id="sa2" type="range" min="100" max="180" step="10" value="100"><b id="sa2v"></b></div>
+      <div class="ctrl"><label for="sb2">4102 的起点</label><input id="sb2" type="range" min="200" max="280" step="10" value="200"><b id="sb2v"></b></div>
+    </div>
+    <div class="ctrls"><div class="btns"><button class="btn pri" id="da2">让 4101 做</button><button class="btn pri" id="db2">让 4102 做</button><button class="btn" id="rs2">两个都重新启动</button></div></div>
+    <svg id="fig2" viewBox="0 0 800 300" role="img" aria-label="两个进程各自的八格内存和换算后的真实位置"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r2a"></b><span>4101 的真正位置</span></div>
+      <div class="ro ok"><b id="r2b"></b><span>4102 的真正位置</span></div>
+      <div class="ro" id="r2box"><b id="r2c"></b><span>刚才那一下的结果</span></div>
+    </div>
+    <p class="note">不管起点怎么挪，4101 怎么写都碰不到 4102 的格子。越界的那个会被内核停掉，另一个照常。0–6 号格放的是指令，真实的系统里也只许读、不许改，对它们加 1 同样会被停掉。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>一个核，几个进程轮流用</h2>
+  <p>只有一个核，一次只能做一条指令。内核规定每人一次最多做几条（时间片），到了就换人；换一次人本身也要花时间。下图横着是时间，一行是一个进程，橙色是换人花掉的。</p>
+  <p>先看默认的样子：两个进程各 17 条，每次 4 条，换人花 1 条的时间，一共 43。再把时间片往小拖，看橙色变多；往大拖，看另一个进程要等多久才轮到。点任意一段，下面会写出换人时内核替它记下了什么。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="p3">几个进程</label><input id="p3" type="range" min="1" max="5" step="1" value="2"><b id="p3v"></b></div>
+      <div class="ctrl"><label for="n3">每个数到</label><input id="n3" type="range" min="1" max="8" step="1" value="3"><b id="n3v"></b></div>
+      <div class="ctrl"><label for="q3">时间片</label><input id="q3" type="range" min="1" max="20" step="1" value="4"><b id="q3v"></b></div>
+      <div class="ctrl"><label for="c3">换一次人花</label><input id="c3" type="range" min="0" max="4" step="1" value="1"><b id="c3v"></b></div>
+    </div>
+    <svg id="fig3" viewBox="0 0 800 200" role="img" aria-label="一个核轮流执行几个进程的时间线"></svg>
+    <p class="sum" id="d3"></p>
+    <div class="readout">
+      <div class="ro"><b id="r3a"></b><span>全部做完用了（条）</span></div>
+      <div class="ro warn"><b id="r3b"></b><span>换人次数</span></div>
+      <div class="ro warn"><b id="r3c"></b><span>花在换人上的比例</span></div>
+      <div class="ro acc"><b id="r3d"></b><span>最久要等多久才轮到（条）</span></div>
+    </div>
+    <p class="note">时间片拖到 1：换了 33 次人，将近一半时间白花。拖到 17：只换 1 次，可是 4102 要干等 18 条才轮到。</p>
+  </div>
+  <p>玩具里换一次人要 1 条指令的时间，真实的 CPU 上大约是 2 μs，时间片是几 ms。下面换成真实的数字，两张图共用一条横轴，左边短、右边长。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label for="t3">时间片</label><input id="t3" type="range" min="0" max="14" step="1" value="8"><b id="t3v"></b></div>
+      <div class="ctrl"><label for="s3x">换一次人</label><input id="s3x" type="range" min="1" max="10" step="1" value="2"><b id="s3xv"></b></div>
+      <div class="ctrl"><label for="m3">抢着用的进程</label><input id="m3" type="range" min="2" max="50" step="1" value="10"><b id="m3v"></b></div>
+    </div>
+    <svg id="fig3b" viewBox="0 0 800 300" role="img" aria-label="时间片长短对换人浪费和等待时间的影响"></svg>
+    <div class="eq" id="eq3"></div>
+    <div class="readout">
+      <div class="ro warn"><b id="r3e"></b><span>花在换人上的比例</span></div>
+      <div class="ro acc"><b id="r3f"></b><span>等一圈才轮到</span></div>
+    </div>
+    <p class="note">往左拖，上面那条线抬头：花在换人上的时间越来越多。往右拖，下面那条线抬头：等一圈越来越久，超过 100 ms，人就能觉出它不是立刻有反应的。现在的系统把时间片放在中间那一段。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>关掉再开：还剩多少</h2>
+  <p>程序要数到 20，已经数到 13 了。蓝线是内存里的 n，深色台阶是硬盘上 <code>n.txt</code> 里存着的 n。按「关掉」，内存收回，蓝线断掉；再按「重新打开」，新进程只能从文件里读，看它从几开始。</p>
+  <p>换一种存法，图会重新数到 13，再关一次比一比。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>怎么存</label><div class="seg" id="md4"><button data-v="mem" aria-pressed="false">不存</button><button data-v="each" aria-pressed="false">每次都存</button><button data-v="k" aria-pressed="true">隔几次存一次</button></div></div>
+      <div class="ctrl"><label for="k4">隔几次</label><input id="k4" type="range" min="2" max="10" step="1" value="5"><b id="k4v"></b></div>
+    </div>
+    <div class="ctrls"><div class="btns"><button class="btn pri" id="c4">数 1 下</button><button class="btn" id="c4x">数 5 下</button><button class="btn bad" id="x4">关掉</button><button class="btn pri" id="o4">重新打开</button><button class="btn" id="rs4">从头来</button></div></div>
+    <svg id="fig4" viewBox="0 0 800 300" role="img" aria-label="内存里的 n 和文件里的 n 随操作变化"></svg>
+    <div class="readout">
+      <div class="ro acc"><b id="r4a"></b><span>内存里的 n</span></div>
+      <div class="ro"><b id="r4b"></b><span>文件里的 n</span></div>
+      <div class="ro"><b id="r4c"></b><span>写了几次文件</span></div>
+      <div class="ro warn"><b id="r4d"></b><span id="r4dl"></span></div>
+    </div>
+    <p class="note">默认每 5 次存一次：在 13 关掉，重开从 10 开始，丢 3 次，只写了 2 次文件。改成每次都存，一次不丢，要写 13 次。改成不存，什么都不剩。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>端口登记处：谁占着 8080</h2>
+  <p>内核有一张表，记着哪个端口归哪个进程，先到先得。昨天你关掉窗口的时候，留言板没有跟着停，它还在后台占着 8080，编号 3977，父进程已经变成 1 号。</p>
+  <p>第一步，按留言板的「启动」，你会撞上那句报错。第二步，按「查谁占着」，找出编号。第三步，按「停掉」，再启动一次。中间随时可以按「送一份数据」，看内核把它交给了谁。</p>
+  <div class="lab">
+    <div class="svc" id="svc5"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="po5">端口</label><input id="po5" type="number" min="1" max="65535" value="8080"><button class="btn" id="se5">送一份数据</button><button class="btn" id="ls5">查谁占着</button></div>
+      <div class="ctrl"><label for="pi5">进程编号</label><input id="pi5" type="number" min="1" max="99999" value=""><button class="btn bad" id="kl5">停掉</button></div>
+      <button class="btn" id="rs5">从头来</button>
+    </div>
+    <svg id="fig5" viewBox="0 0 800 260" role="img" aria-label="正在跑的进程和内核的端口登记表"></svg>
+    <pre id="log5" aria-live="polite"></pre>
+    <p class="note">三个服务都能同时跑，只要端口不一样：把聊天服务改成 8081 试试。停掉一个进程，它登记的端口马上从表里消失，不用它自己来归还。报错里的 48 是 Mac 的号码，Linux 是 98，Windows 是 10048。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>两台机器，会话记在哪里</h2>
+  <p>你登录一次，之后每次请求都带着会话编号 1868。请求轮流分给几台机器，每台上跑的都是同样的程序，但内存各是各的。第 1 次请求是登录，看后面哪几次不认得你。</p>
+  <p>先看默认的情形，再依次换成「固定送到同一台」和「记在共用的数据库」。最后勾上「A 重启一次」，把三种再看一遍。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>会话怎么办</label><div class="seg" id="md6"><button data-v="mem" aria-pressed="true">记在接到登录的那台内存里，轮流分</button><button data-v="stick" aria-pressed="false">记在内存里，固定送到同一台</button><button data-v="db" aria-pressed="false">记在共用的数据库，轮流分</button></div></div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="m6">几台机器</label><input id="m6" type="range" min="1" max="4" step="1" value="2"><b id="m6v"></b></div>
+      <div class="ctrl"><label for="q6">几次请求</label><input id="q6" type="range" min="2" max="12" step="1" value="6"><b id="q6v"></b></div>
+      <label class="toggle"><input type="checkbox" id="rb6">第 4 次请求之前，A 重启一次</label>
+    </div>
+    <svg id="fig6" viewBox="0 0 800 260" role="img" aria-label="每次请求分到哪台机器，认不认得这个会话"></svg>
+    <div class="readout">
+      <div class="ro ok"><b id="r6a"></b><span>认得你的请求</span></div>
+      <div class="ro warn"><b id="r6b"></b><span>不认得你的请求</span></div>
+      <div class="ro"><b id="r6c"></b><span>会话放在</span></div>
+    </div>
+    <p class="note">轮流分的时候，机器越多，越不容易碰上记着你的那台。固定送到同一台，平时没问题，A 一重启就全断。记在数据库里，两样都不怕。这里说的「不认得」，真实的网站会让你重新登录。</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}
+/* 与正文算例相同的一组数，由 labs-src/program-process/toy.py 写入 */
+const T = /*TOY*/{"code": ["n = 0", "while n < 3:", "    n = n + 1", "print(n)"], "names": ["赋值", "比较", "跳走", "加 1", "跳回", "打印", "停机"], "slice": 4, "cost": 1, "a0": 100, "b0": 200, "size": 8, "nAddr": 7, "pidA": 4101, "pidB": 4102, "pidWeb": 4300, "stop": 13, "k": 5, "goal": 20, "ctxUs": 2.0, "np": 10, "reqs": 6, "sid": 1868, "total": 17, "tend": 43, "nsw": 9}/*END*/;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+/* ---- 画图小工具：颜色只用 CSS 变量，切换深浅色不用重画 ---- */
+const narrow = (id) => { const w = $(id).clientWidth; return w > 0 && w < 620; };
+function board(id, h, nh) { const n = narrow(id), W = n ? 380 : 800, H = n ? nh : h; $(id).setAttribute('viewBox', `0 0 ${W} ${H}`); return { n, W, H }; }
+const tx = (x, y, s, c = 'fg', o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 15}" text-anchor="${o.a || 'start'}"${o.b ? ' font-weight="600"' : ''}${o.i ? ' font-style="italic"' : ''} style="fill:var(--${c})">${esc(s)}</text>`;
+const rc = (x, y, w, h, c, o = {}) => `<rect x="${x}" y="${y}" width="${Math.max(w, .5)}" height="${h}" rx="${o.r ?? 3}" style="fill:var(--${c});fill-opacity:${o.o ?? 1}"${o.k !== undefined ? ` data-k="${o.k}"` : ''}/>`;
+const bx = (x, y, w, h, c, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r ?? 0}" style="fill:${o.f ? `var(--${o.f})` : 'none'};fill-opacity:.14;stroke:var(--${c});stroke-width:${o.w || 1.5}${o.d ? ';stroke-dasharray:4 4' : ''}"/>`;
+const ln = (x1, y1, x2, y2, c, w = 1.5, d) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${c});stroke-width:${w}${d ? ';stroke-dasharray:4 4' : ''}"/>`;
+const pl = (pts, c, w = 2.4) => `<polyline points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" style="fill:none;stroke:var(--${c});stroke-width:${w}"/>`;
+const dt = (x, y, c, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" style="fill:var(--${c})"/>`;
+function ar(x1, y1, x2, y2, c, w = 2.2, d) { const g = Math.atan2(y2 - y1, x2 - x1), L = 10, a = .42; const p = (k) => `${(x2 - L * Math.cos(g + k)).toFixed(1)} ${(y2 - L * Math.sin(g + k)).toFixed(1)}`; return ln(x1, y1, (x2 - 8 * Math.cos(g)).toFixed(1), (y2 - 8 * Math.sin(g)).toFixed(1), c, w, d) + `<path d="M${x2} ${y2} L${p(a)} L${p(-a)} z" style="fill:var(--${c})"/>`; }
+function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
+
+/* ================= 玩具 CPU ================= */
+const fresh = () => ({ ip: 0, less: null, n: null, done: false, out: null, count: 0 });
+function step(s, N, bug) {
+  const i = s.ip; s.ip = i + 1; s.count++;
+  if (i === 0) s.n = 0;
+  else if (i === 1) s.less = s.n < N;
+  else if (i === 2) { if (!s.less) s.ip = 5; }
+  else if (i === 3) s.n += 1;
+  else if (i === 4) s.ip = bug ? 0 : 1;
+  else if (i === 5) s.out = s.n;
+  else { s.done = true; s.ip = 6; }
+  return i;
+}
+const descs = (N, bug) => ['把 n 设成 0', `比较 n 和 ${N}`, `不小于 ${N}，跳到 5`, 'n 加 1', bug ? '跳到 0（写错了）' : '跳到 1', '打印 n', '停'];
+const less = (v) => v === null ? '还没有' : v ? '小于' : '不小于';
+
+let s1 = fresh(), h1 = [];
+function reset1() { s1 = fresh(); h1 = []; draw1(); }
+function go1(k) { const N = +$('n1').value, bug = $('bug1').checked; for (let j = 0; j < k && !s1.done; j++) { const i = step(s1, N, bug); h1.push([i, s1.n]); } draw1(); }
+function draw1() {
+  const N = +$('n1').value, bug = $('bug1').checked, full = 4 * N + 5;
+  $('n1v').textContent = N;
+  const { n: nar, W } = board('fig1', 330, 330);
+  const top = 34, rh = 32, lx = 34, lw = nar ? 84 : 226, cx = nar ? 132 : 300, D = descs(N, bug);
+  let g = tx(lx, 20, '内存', 'muted') + tx(cx, 20, '每个点是一次', 'muted');
+  for (let i = 0; i < 8; i++) {
+    const y = top + i * rh, cur = i === s1.ip && !s1.done, isn = i === 7;
+    g += bx(lx, y, lw, rh, isn || cur ? 'accent' : 'line', { w: isn || cur ? 2.2 : 1.3, f: isn || cur ? 'accent' : '' });
+    g += tx(lx + 8, y + 21, i, 'muted', { s: 14 });
+    g += tx(lx + 28, y + 21, isn ? `n：${s1.n === null ? '空' : s1.n}` : T.names[i], bug && i === 4 ? 'warn' : isn ? 'accent' : 'fg', { b: isn || cur });
+    if (!nar && !isn) g += tx(lx + 76, y + 21, D[i], bug && i === 4 ? 'warn' : 'muted', { s: 14 });
+    if (cur) g += ar(6, y + 16, lx - 3, y + 16, 'accent', 2.6);
+    if (!isn) g += ln(cx, y + 16, W - 8, y + 16, 'line', 1);
+  }
+  const cap = bug ? Math.max(full, 37) : full, off = Math.max(0, h1.length - cap), sc = Math.min((W - 16 - cx) / cap, 30), X = (k) => cx + (k + .5) * sc;
+  const vis = h1.slice(off), pts = vis.map(([i], k) => [X(k), top + i * rh + 16]);
+  if (pts.length > 1) g += pl(pts, 'accent', 1.6);
+  pts.forEach(([x, y], k) => g += dt(x.toFixed(1), y, k === pts.length - 1 ? 'warn' : 'accent', k === pts.length - 1 ? 6 : Math.min(4.5, Math.max(2.2, sc * .4))));
+  const yn = top + 7 * rh; let a = 0;
+  while (a < vis.length) { let b = a; while (b + 1 < vis.length && vis[b + 1][1] === vis[a][1]) b++; const x0 = cx + a * sc, w = (b - a + 1) * sc; g += bx((x0 + 1).toFixed(1), yn + 5, (w - 2).toFixed(1), 22, 'accent', { f: 'accent' }); if (w > String(vis[a][1]).length * 8 + 1) g += tx((x0 + w / 2).toFixed(1), yn + 21, vis[a][1], 'accent', { a: 'middle', s: 14 }); a = b + 1; }
+  const yb = yn + rh + 20;
+  g += tx(cx, yb, vis.length ? `第 ${off + 1} 次` : '还没开始', 'muted', { s: 14 });
+  if (vis.length > 1 && (vis.length * sc > 120)) g += tx((cx + vis.length * sc).toFixed(1), yb, `第 ${h1.length} 次`, 'muted', { a: 'end', s: 14 });
+  $('fig1').innerHTML = g;
+  $('r1a').textContent = s1.done ? '停了' : s1.ip; $('r1b').textContent = less(s1.less); $('r1c').textContent = s1.n === null ? '空' : s1.n;
+  $('r1d').textContent = s1.count; $('r1e').innerHTML = bug && N > 0 ? '永远不停' : katex.renderToString(`4\\times ${N}+5=${full}`); $('r1f').textContent = s1.out === null ? '还没有' : s1.out;
+  for (const id of ['st1', 'lp1', 'end1']) $(id).disabled = s1.done;
+}
+$('n1').addEventListener('input', reset1); $('bug1').addEventListener('change', reset1);
+$('st1').addEventListener('click', () => go1(1)); $('lp1').addEventListener('click', () => go1(4)); $('rs1').addEventListener('click', reset1);
+$('end1').addEventListener('click', () => go1($('bug1').checked ? 60 : 1000));
+
+/* ================= 两份内存 ================= */
+let m2; const init2 = () => { m2 = { a: { n: 2, dead: false }, b: { n: 0, dead: false }, msg: '还没动过', bad: false, last: null }; };
+init2();
+const op2 = seg('op2', () => { m2.last = null; draw2(); });
+function do2(p) {
+  const o = m2[p], a = +$('a2').value, pid = p === 'a' ? T.pidA : T.pidB; m2.last = p; m2.bad = false;
+  if (o.dead) { m2.msg = `${pid} 已经停了`; draw2(); return; }
+  if (a > 7) { o.dead = true; m2.bad = true; m2.msg = `越界，${pid} 被停掉`; }
+  else if (op2() === 'read') m2.msg = a === 7 ? `${pid} 读到 ${o.n}` : `${pid} 读到「${T.names[a]}」`;
+  else if (a < 7) { o.dead = true; m2.bad = true; m2.msg = `指令不许改，${pid} 被停掉`; }
+  else { o.n++; m2.msg = `${pid} 的 n 变成 ${o.n}`; }
+  draw2();
+}
+function draw2() {
+  const a = +$('a2').value, S = { a: +$('sa2').value, b: +$('sb2').value };
+  $('a2v').textContent = a; $('sa2v').textContent = S.a; $('sb2v').textContent = S.b;
+  const { n: nar, W } = board('fig2', 270, 330); let g = '';
+  ['a', 'b'].forEach((p, r) => {
+    const o = m2[p], col = p === 'a' ? 'accent' : 'ok', pid = p === 'a' ? T.pidA : T.pidB, cw = nar ? 28 : 46, x0 = nar ? 8 : 190, y = nar ? 62 + r * 162 : 48 + r * 132, ch = 40, c = o.dead ? 'line' : col;
+    if (nar) g += tx(8, y - 36, `进程 ${pid}${o.dead ? '（已停）' : ''}　起点 ${S[p]}`, o.dead ? 'muted' : col, { b: 1 });
+    else g += bx(8, y - 8, 160, 58, o.dead ? 'line' : col, { r: 6, w: 2, d: o.dead }) + tx(20, y + 14, `进程 ${pid}`, o.dead ? 'muted' : col, { b: 1 }) + tx(20, y + 37, o.dead ? '已停' : `起点 ${S[p]}`, o.dead ? 'muted' : 'fg');
+    for (let i = 0; i < 13; i++) {
+      const x = x0 + i * cw, mine = i < 8;
+      g += bx(x, y, cw, ch, mine ? (i === 7 && !o.dead ? col : 'line') : 'line', { w: i === 7 && !o.dead ? 2.2 : 1.3, d: !mine || o.dead, f: i === 7 && !o.dead ? col : '' });
+      if (mine && !o.dead) g += tx(x + cw / 2, y + 25.5, i === 7 ? o.n : T.names[i], i === 7 ? col : 'fg', { a: 'middle', s: i === 7 ? 17 : nar ? 12 : 15, b: i === 7 });
+      if (!nar || i === 0 || i === 7 || i === 12) g += tx(x + cw / 2, y + ch + 18, S[p] + i, i === 7 ? col : 'muted', { a: 'middle', s: 13 });
+    }
+    const tc = a > 7 ? 'warn' : col, xt = x0 + a * cw + cw / 2;
+    g += ar(xt, y - 22, xt, y - 2, tc, 2.4);
+    const eq = `${S[p]} + ${a} = ${S[p] + a}${a > 7 ? '，不是它的' : ''}`, half = eq.length * 4.6;
+    g += tx(Math.min(Math.max(xt, x0 + half), W - half - 8), y + ch + (nar ? 40 : 40), eq, tc, { a: 'middle' });
+  });
+  $('fig2').innerHTML = g;
+  $('r2a').textContent = a > 7 ? '越界' : S.a + a; $('r2b').textContent = a > 7 ? '越界' : S.b + a; $('r2c').textContent = m2.msg; $('r2box').className = 'ro' + (m2.bad ? ' warn' : '');
+}
+for (const id of ['a2', 'sa2', 'sb2']) $(id).addEventListener('input', draw2);
+$('da2').addEventListener('click', () => do2('a')); $('db2').addEventListener('click', () => do2('b')); $('rs2').addEventListener('click', () => { init2(); draw2(); });
+
+/* ================= 一个核轮流 ================= */
+function sched(P, N, q, cost) {
+  const st = Array.from({ length: P }, fresh), segs = [], Q = st.map((_, i) => i); let t = 0, sw = 0;
+  while (Q.length) { const p = Q.shift(), t0 = t; let k = 0; const from = st[p].ip; while ((k < q || !Q.length) && !st[p].done) /* 没有别人在排队，就不用换 */ { step(st[p], N); k++; t++; } segs.push({ p, from, s: t0, e: t, st: { ...st[p] } }); if (!st[p].done) Q.push(p); if (Q.length) { sw++; t += cost; } }
+  return { segs, sw, t };
+}
+const COL = ['accent', 'ok', 'c3', 'c4', 'c5']; let sel3 = 0;
+function draw3() {
+  const P = +$('p3').value, N = +$('n3').value, q = +$('q3').value, c = +$('c3').value;
+  $('p3v').textContent = P; $('n3v').textContent = N; $('q3v').textContent = q + ' 条'; $('c3v').textContent = c + ' 条';
+  const { segs, sw, t } = sched(P, N, q, c); if (sel3 >= segs.length) sel3 = 0;
+  const rh = 34, H = 34 + (P + 1) * rh + 14, { n: nar, W } = board('fig3', H, H), x0 = 52, sc = (W - x0 - 10) / t; let g = '';
+  g += tx(x0, 18, '0', 'muted', { s: 14 }) + tx(W - 10, 18, t, 'muted', { a: 'end', s: 14 }) + tx((x0 + W - 10) / 2, 18, '时间（条）', 'muted', { a: 'middle', s: 14 });
+  for (let i = 0; i < P; i++) { const y = 30 + i * rh; g += tx(x0 - 8, y + 19, T.pidA + i, COL[i], { a: 'end', b: 1 }) + ln(x0, y + 28, W - 10, y + 28, 'line', 1); }
+  const ys = 30 + P * rh; g += tx(x0 - 8, ys + 19, '换人', 'warn', { a: 'end' }) + ln(x0, ys + 28, W - 10, ys + 28, 'line', 1);
+  segs.forEach((s, k) => {
+    const y = 30 + s.p * rh, x = x0 + s.s * sc, w = (s.e - s.s) * sc;
+    g += rc(x.toFixed(1), y, Math.max(w - .8, .6).toFixed(1), 27, COL[s.p], { k, o: k === sel3 ? 1 : .55 });
+    if (k === sel3) g += ln(x + w, 26, x + w, ys + 30, 'fg', 1.4, 1);
+    if (w > 22) g += `<text x="${(x + w / 2).toFixed(1)}" y="${y + 19}" font-size="14" text-anchor="middle" style="fill:var(--bg);pointer-events:none">${s.e - s.s}</text>`;
+    if (k < segs.length - 1 && c) g += rc((x0 + s.e * sc).toFixed(1), ys + 2, Math.max(c * sc - .8, .6).toFixed(1), 25, 'warn', { r: 2 });
+  });
+  $('fig3').innerHTML = g;
+  let wait = 0; for (let i = 0; i < P; i++) { let last = 0; for (const s of segs) if (s.p === i) { wait = Math.max(wait, s.s - last); last = s.e; } }
+  const s = segs[sel3], pid = T.pidA + s.p;
+  $('d3').textContent = `选中第 ${sel3 + 1} 段：${pid} 从 ${s.from} 号指令开始，做了 ${s.e - s.s} 条。` + (s.st.done ? '它做完了，内核收回它的内存和编号，不用再记。' : `换人时内核替它记下：指针 ${s.st.ip}，比较结果「${less(s.st.less)}」。它的 n 是 ${s.st.n}，留在它自己的内存里，不用抄。`);
+  $('r3a').textContent = t; $('r3b').textContent = sw; $('r3c').textContent = pct(sw * c / t); $('r3d').textContent = wait;
+}
+for (const id of ['p3', 'n3', 'q3', 'c3']) $(id).addEventListener('input', () => { sel3 = 0; draw3(); });
+$('fig3').addEventListener('click', (e) => { const k = e.target.dataset.k; if (k !== undefined) { sel3 = +k; draw3(); } });
+
+const SL = [10, 20, 50, 100, 200, 500, 1000, 2000, 2800, 5000, 10000, 20000, 50000, 100000, 200000];
+const us = (v) => v < 1000 ? +v.toFixed(0) + ' μs' : v < 1e6 ? +(v / 1000).toPrecision(3) + ' ms' : +(v / 1e6).toPrecision(3) + ' s';
+function draw3b() {
+  const t = SL[+$('t3').value], s = +$('s3x').value, m = +$('m3').value, w = s / (t + s), wt = (m - 1) * (t + s);
+  $('t3v').textContent = us(t); $('s3xv').textContent = s + ' μs'; $('m3v').textContent = m;
+  const { n: nar, W } = board('fig3b', 300, 330), x0 = nar ? 62 : 74, x1 = W - 14, X = (v) => x0 + (Math.log10(v) - 1) / (Math.log10(200000) - 1) * (x1 - x0);
+  const pa = { t: 34, b: nar ? 140 : 130 }, pb = { t: nar ? 186 : 172, b: nar ? 292 : 268 }, xs = Array.from({ length: 80 }, (_, i) => 10 * Math.pow(20000, i / 79));
+  const YA = (v) => pa.b - v / .5 * (pa.b - pa.t), LO = Math.log10(5), HI = 7.1, YB = (v) => pb.b - (Math.log10(Math.max(v, 5)) - LO) / (HI - LO) * (pb.b - pb.t);
+  let g = tx(x0, pa.t - 14, '花在换人上的比例', 'warn') + tx(x0, pb.t - 14, `${m} 个进程轮一圈要等多久`, 'accent');
+  for (const v of [0, .25, .5]) g += ln(x0, YA(v), x1, YA(v), 'line', 1) + tx(x0 - 8, YA(v) + 5, v * 100 + '%', 'muted', { a: 'end', s: 13 });
+  for (const v of [100, 1e4, 1e6]) g += ln(x0, YB(v), x1, YB(v), 'line', 1) + tx(x0 - 8, YB(v) + 5, us(v), 'muted', { a: 'end', s: 13 });
+  g += ln(x0, YB(1e5), x1, YB(1e5), 'warn', 1.2, 1) + tx(x0 + 6, YB(1e5) - 5, '100 ms', 'warn', { s: 13 });
+  g += ln(x0, pb.b, x1, pb.b, 'line', 1);
+  g += pl(xs.map((v) => [X(v), YA(s / (v + s))]), 'warn') + pl(xs.map((v) => [X(v), YB((m - 1) * (v + s))]), 'accent');
+  g += ln(X(t), pa.t, X(t), pb.b, 'muted', 1.2, 1) + dt(X(t).toFixed(1), YA(w).toFixed(1), 'warn', 6) + dt(X(t).toFixed(1), YB(wt).toFixed(1), 'accent', 6);
+  for (const v of nar ? [10, 1000, 100000] : [10, 100, 1000, 10000, 100000]) g += tx(X(v), pb.b + 20, us(v), 'muted', { a: v === 10 ? 'start' : 'middle', s: 13 });
+  $('fig3b').innerHTML = g;
+  const wp = w > .01 ? pct(w) : w > .00005 ? pct(w, 2) : pct(w, 4);
+  $('r3e').textContent = wp; $('r3f').textContent = us(wt);
+  $('eq3').innerHTML = katex.renderToString(`\\frac{s}{t+s}=\\frac{${s}}{${t}+${s}}\\approx ${wp.replace('%', '\\%')}`, { displayMode: true });
+}
+for (const id of ['t3', 's3x', 'm3']) $(id).addEventListener('input', draw3b);
+
+/* ================= 关掉再开 ================= */
+let s4; const md4 = seg('md4', () => { reset4(true); });
+const every = () => md4() === 'mem' ? 0 : md4() === 'each' ? 1 : +$('k4').value;
+function reset4(run) { s4 = { mem: 0, file: null, writes: 0, pid: T.pidA, ev: [['open', 0, null]], lost: null }; if (run) for (let i = 0; i < T.stop; i++) one4(); draw4(); }
+function one4() { if (s4.mem === null || s4.mem >= T.goal) return; s4.mem++; const k = every(); if (k && s4.mem % k === 0) { s4.file = s4.mem; s4.writes++; } s4.ev.push(['n', s4.mem, s4.file]); s4.lost = null; }
+function close4() { if (s4.mem === null) return; s4.lost = s4.mem - (s4.file ?? 0); s4.ev.push(['close', s4.mem, s4.file]); s4.mem = null; }
+function open4() { if (s4.mem !== null) return; s4.mem = s4.file ?? 0; s4.pid++; s4.ev.push(['open', s4.mem, s4.file]); }
+function draw4() {
+  $('k4v').textContent = $('k4').value; $('k4').disabled = md4() !== 'k';
+  const { n: nar, W } = board('fig4', 300, 300), x0 = 40, x1 = W - 14, yb = 262, yt = 46, cap = nar ? 26 : 46, ev = s4.ev.slice(-cap), sc = (x1 - x0) / (Math.max(ev.length, nar ? 18 : 26) + .5), X = (i) => x0 + (i + .5) * sc, Y = (v) => yb - v / T.goal * (yb - yt);
+  let g = '';
+  for (const v of [0, 5, 10, 15, 20]) g += ln(x0, Y(v), x1, Y(v), 'line', 1) + tx(x0 - 8, Y(v) + 5, v, 'muted', { a: 'end', s: 14 });
+  const fp = []; ev.forEach((e, i) => { if (e[2] !== null) { if (fp.length) fp.push([X(i), fp[fp.length - 1][1]]); fp.push([X(i), Y(e[2])]); } });
+  if (fp.length) { fp.push([X(ev.length - 1) + sc * .5, fp[fp.length - 1][1]]); g += pl(fp, 'fg', 2.2); }
+  let run = []; const flush = () => { if (run.length > 1) g += pl(run, 'accent', 2.4); run = []; };
+  ev.forEach((e, i) => { if (e[0] === 'open') { flush(); run = [[X(i), Y(e[1])]]; g += ln(X(i), yt - 6, X(i), yb, 'muted', 1.2, 1) + tx(X(i) + (X(i) > W - 48 ? 14 : i === 0 ? 0 : 3), 34, i === 0 && s4.ev.length <= cap ? '打开' : '重开', 'muted', { a: X(i) > W - 48 ? 'end' : 'start', s: 14 }); } else if (e[0] === 'n') run.push([X(i), Y(e[1])]); else { run.push([X(i), Y(e[1])]); flush(); g += ln(X(i), yt - 6, X(i), yb, 'warn', 1.6, 1) + tx(X(i) - 3, 34, '关掉', 'warn', { a: 'end', s: 14 }) + ln(X(i), Y(e[1]), X(i), Y(e[2] ?? 0), 'warn', 4); } if (e[0] !== 'close') g += dt(X(i).toFixed(1), Y(e[1]).toFixed(1), 'accent', nar ? 3 : 3.6); });
+  flush();
+  g += dt(x0 + 8, 288, 'accent', 5) + tx(x0 + 18, 293, '内存里的 n', 'accent', { s: 14 }) + ln(x0 + 110, 288, x0 + 134, 288, 'fg', 2.4) + tx(x0 + 140, 293, '文件里的 n', 'fg', { s: 14 }) + tx(x1, 293, s4.mem === null ? '进程已关' : `进程 ${s4.pid}`, s4.mem === null ? 'warn' : 'accent', { a: 'end', s: 14 });
+  $('fig4').innerHTML = g;
+  $('r4a').textContent = s4.mem === null ? '没了' : s4.mem; $('r4b').textContent = s4.file === null ? '没有文件' : s4.file; $('r4c').textContent = s4.writes;
+  if (s4.lost !== null) { $('r4d').textContent = s4.lost; $('r4dl').textContent = '刚才关掉，丢了几次'; } else { $('r4d').textContent = s4.mem - (s4.file ?? 0); $('r4dl').textContent = '现在关掉会丢几次'; }
+  const on = s4.mem !== null; $('c4').disabled = $('c4x').disabled = !on || s4.mem >= T.goal; $('x4').disabled = !on; $('o4').disabled = on;
+}
+$('k4').addEventListener('input', () => reset4(true)); $('rs4').addEventListener('click', () => reset4(false));
+$('c4').addEventListener('click', () => { one4(); draw4(); }); $('c4x').addEventListener('click', () => { for (let i = 0; i < 5; i++) one4(); draw4(); });
+$('x4').addEventListener('click', () => { close4(); draw4(); }); $('o4').addEventListener('click', () => { open4(); draw4(); });
+
+/* ================= 端口登记处 ================= */
+const SVC = ['留言板', '聊天服务', '图片服务']; let s5;
+function reset5() { s5 = { next: T.pidWeb, procs: [{ pid: 3977, name: '留言板（昨天的）', port: 8080, ppid: 1 }], log: [], status: SVC.map(() => ['没在跑', '']), hit: null }; if ($('pi5')) $('pi5').value = ''; build5(); draw5(); }
+const say = (s, c = '') => { s5.log.push(c ? `<span class="${c}">${esc(s)}</span>` : esc(s)); s5.log = s5.log.slice(-8); };
+function build5() { $('svc5').innerHTML = SVC.map((n, i) => `<div><b>${n}</b><div class="row"><label class="st" for="pt5${i}">端口</label><input type="number" id="pt5${i}" min="1" max="65535" value="8080"><button class="btn pri" data-i="${i}" id="go5${i}">启动</button></div><span class="st" id="ss5${i}"></span></div>`).join(''); }
+const portOk = (v) => Number.isInteger(v) && v >= 1 && v <= 65535;
+function start5(i) {
+  if (s5.procs.some((p) => p.svc === i)) return;
+  const port = +$('pt5' + i).value, pid = s5.next++; s5.hit = null;
+  say(`$ 启动${SVC[i]}，端口 ${port}`, 'q');
+  if (!portOk(port)) { say(`[${pid}] 端口要在 1 到 65535 之间`, 'e'); s5.status[i] = ['端口不对', 'er']; draw5(); return; }
+  if (s5.procs.some((p) => p.port === port)) { say(`[${pid}] OSError: [Errno 48] Address already in use`, 'e'); say(`[${pid}] 退出码 1`, 'e'); s5.status[i] = [`启动失败，${port} 已被占用`, 'er']; }
+  else { s5.procs.push({ pid, name: SVC[i], port, ppid: 3900, svc: i }); say(`[${pid}] 正在监听 ${port}`, 'g'); s5.status[i] = [`在跑，编号 ${pid}`, 'on']; }
+  draw5();
+}
+function draw5() {
+  SVC.forEach((_, i) => { const r = s5.procs.some((p) => p.svc === i); $('ss5' + i).textContent = s5.status[i][0]; $('ss5' + i).className = 'st ' + s5.status[i][1]; $('go5' + i).disabled = r; $('pt5' + i).disabled = r; });
+  const H = 64 + Math.max(2, s5.procs.length) * 48 + 30, { n: nar, W } = board('fig5', H, H), bw = nar ? 150 : 220, tx0 = nar ? 192 : 330, tw = nar ? 108 : 170, rh = 46; let g = tx(8, 20, '正在跑的进程', 'muted', { s: 14 }) + tx(tx0, 20, '端口登记表', 'muted', { s: 14 });
+  g += bx(tx0, 28, tw, 30, 'line') + tx(tx0 + 10, 48, '端口', 'muted', { s: 14 }) + tx(tx0 + tw / 2 + 6, 48, '进程', 'muted', { s: 14 });
+  if (!s5.procs.length) g += tx(8, 80, '一个都没有', 'muted') + tx(tx0 + 10, 80, '空的', 'muted');
+  s5.procs.forEach((p, k) => {
+    const y = 64 + k * (rh + 2), old = p.svc === undefined, col = old ? 'warn' : ['accent', 'ok', 'c3'][p.svc], hit = s5.hit === p.pid;
+    g += bx(8, y, bw, rh - 6, col, { r: 6, w: hit ? 3 : 1.8 }) + tx(16, y + 17, p.name, col, { s: nar ? 13 : 15, b: 1 }) + tx(16, y + 34, `编号 ${p.pid}，父进程 ${p.ppid}`, 'fg', { s: 13 });
+    g += bx(tx0, y, tw, rh - 6, col, { w: hit ? 3 : 1.6, f: col }) + tx(tx0 + 10, y + 25, p.port, col) + tx(tx0 + tw / 2 + 6, y + 25, p.pid, col) + ar(bw + 12, y + 20, tx0 - 4, y + 20, col, 1.8);
+  });
+  const q = s5.sent; if (q) { const k = s5.procs.findIndex((p) => p.pid === s5.hit), y = k >= 0 ? 64 + k * (rh + 2) + 20 : 0, xx = tx0 + tw; if (k >= 0) g += ar(W - (nar ? 6 : 116), y, xx + 4, y, 'fg', 2.2) + (nar ? tx(W - 6, y - 8, `到 ${q}`, 'fg', { a: 'end', s: 13 }) : tx(W - 8, y + 5, `送到 ${q} 的数据`, 'fg', { a: 'end', s: 14 })); else g += tx(W - 8, H - 10, `送到 ${q} 的数据：没有进程登记，退回`, 'warn', { a: 'end', s: 14 }); }
+  $('fig5').innerHTML = g; $('log5').innerHTML = s5.log.join('\n') || '<span class="q">这里会出现每一步的输出</span>';
+}
+$('svc5').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { s5.sent = null; start5(+b.dataset.i); } });
+$('se5').addEventListener('click', () => { const v = +$('po5').value, p = s5.procs.find((x) => x.port === v); s5.sent = v; s5.hit = p ? p.pid : null; say(`来了一份写着 ${v} 的数据`, 'q'); say(p ? `内核查表：${v} 归 ${p.pid}，交给${p.name}` : `内核查表：没有人登记 ${v}，退回`, p ? 'g' : 'e'); draw5(); });
+$('ls5').addEventListener('click', () => { const v = +$('po5').value, p = s5.procs.find((x) => x.port === v); s5.sent = null; s5.hit = p ? p.pid : null; say(`$ lsof -i :${v}`, 'q'); say(p ? `Python  ${p.pid}` : '（没有输出：没人占着）'); if (p) $('pi5').value = p.pid; draw5(); });
+$('kl5').addEventListener('click', () => { const v = +$('pi5').value; if (!v) { say('先填一个进程编号', 'e'); draw5(); return; } const k = s5.procs.findIndex((x) => x.pid === v); s5.sent = null; s5.hit = null; say(`$ kill ${v}`, 'q'); if (k < 0) say(`没有编号是 ${v} 的进程`, 'e'); else { const p = s5.procs[k]; s5.procs.splice(k, 1); if (p.svc !== undefined) s5.status[p.svc] = ['没在跑', '']; say(`${p.name} 停了，内核收回端口 ${p.port}`, 'g'); } draw5(); });
+$('rs5').addEventListener('click', reset5);
+
+/* ================= 两台机器 ================= */
+const md6 = seg('md6', () => draw6());
+function sim6(mode, M, R, reboot) {
+  const mem = Array.from({ length: M }, () => new Set()), db = new Set(), out = [];
+  for (let i = 0; i < R; i++) {
+    if (reboot && i === 3) mem[0].clear();
+    const m = mode === 'stick' ? 0 : i % M;
+    if (i === 0) { (mode === 'db' ? db : mem[m]).add(T.sid); out.push([m, true]); } else out.push([m, (mode === 'db' ? db : mem[m]).has(T.sid)]);
+  }
+  return { out, mem, db };
+}
+function draw6() {
+  const M = +$('m6').value, R = +$('q6').value, rb = $('rb6').checked, mode = md6(); $('m6v').textContent = M; $('q6v').textContent = R;
+  const { out, mem, db } = sim6(mode, M, R, rb), rh = 52, H = 44 + M * rh + (mode === 'db' ? 52 : 6), { n: nar, W } = board('fig6', H, H);
+  const bw = nar ? 104 : 190, x0 = bw + 24, sc = (W - x0 - 8) / R, X = (i) => x0 + (i + .5) * sc, r = Math.min(14, sc * .42), cols = ['accent', 'ok', 'c3', 'c4']; let g = tx(8, 20, nar ? '第几次' : '第几次请求', 'muted', { s: 14 });
+  for (let m = 0; m < M; m++) { const y = 34 + m * rh, has = mem[m].has(T.sid); g += bx(8, y, bw, 42, cols[m], { r: 6, w: 1.9 }) + tx(18, y + 18, `机器 ${'ABCD'[m]}`, cols[m], { b: 1 }) + tx(18, y + 35, has ? `${nar ? '有' : '内存里有'} ${T.sid}` : nar ? '没有' : '内存里没有', 'fg', { s: 13 }) + ln(x0 - 8, y + 21, W - 8, y + 21, 'line', 1); }
+  if (rb && R > 3) { const x = x0 + 3 * sc; g += ln(x, 28, x, 34 + M * rh - 6, 'warn', 1.6, 1) + rc(x - 3, 40, 6, 30, 'warn'); }
+  out.forEach(([m, ok], i) => { const x = X(i), y = 55 + m * rh, k = r * .42; g += tx(x.toFixed(1), 20, i + 1, 'fg', { a: 'middle', s: nar && R > 9 ? 13 : 15 }) + dt(x.toFixed(1), y, ok ? cols[m] : 'warn', r) + `<path d="${ok ? `M${x - k} ${y} l${k * .8} ${k * .9} l${k * 1.3} ${-k * 1.8}` : `M${x - k} ${y - k} l${2 * k} ${2 * k} M${x + k} ${y - k} l${-2 * k} ${2 * k}`}" style="stroke:var(--bg);stroke-width:2.4;fill:none"/>`; });
+  if (mode === 'db') { const y = 34 + M * rh + 4; g += bx(8, y, W - 16, 36, 'fg', { r: 6, w: 1.8 }) + tx(18, y + 23, `数据库（每台都来这里查）：有 ${T.sid}`, 'fg', { s: nar ? 14 : 15 }); }
+  $('fig6').innerHTML = g; const hit = out.filter((o) => o[1]).length;
+  $('r6a').textContent = `${hit} / ${R}`; $('r6b').textContent = `${R - hit} / ${R}`; $('r6c').textContent = mode === 'db' ? '数据库' : 'A 的内存';
+}
+for (const id of ['m6', 'q6']) $(id).addEventListener('input', draw6); $('rb6').addEventListener('change', draw6);
+
+reset1(); draw2(); draw3(); draw3b(); reset4(true); reset5(); draw6();
+let w0 = innerWidth; addEventListener('resize', () => { if (innerWidth === w0) return; w0 = innerWidth; draw1(); draw2(); draw3(); draw3b(); draw4(); draw5(); draw6(); });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
