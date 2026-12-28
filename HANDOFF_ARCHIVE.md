@@ -1,6 +1,38 @@
-# HANDOFF 归档：2026-10-13 至 2026-11-10 的工作日志
+# HANDOFF 归档：2026-10-13 至 2026-12-28（重写旧讲第 3 批）的工作日志
 
 从 HANDOFF.md 第 6 节原文移来（2026-12-28），倒序。
+
+- **2026-12-28 · Claude（重写旧讲，第 3 批：模型篇 20–45，7 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留；7 讲的 `public/videos/<slug>/` 与 `manim-src/<slug>/` 都已删除。`toy.py` 都只用标准库；layernorm、model-evaluation 另需 node（`lab_numbers.mjs` 直接跑实验页里的计算核心取读数）：
+  - `gradient-descent`（20）：四次排队买奶茶的记录，一个参数 L = 2.5w² − 16w + 27（谷底 3.2），再到两个参数（谷底 (2, 2)）；学习率上限 2/a、小批量、窄谷、Momentum 与 Adam 手算，三种走法 234 / 44 / 40 步。17 图、5 个「停一下」、实验 00–06（新增 00、06）。
+  - `residual-connection`（25）：每层一个数（w = b = 0.5）看 0.125 对 3.375，展开成 8 条路，分支除以 √L；真的 16 维 100 层网络误差 0.728 对 0.015。14 图、4 个「停一下」、实验 00–05（新增 05）。改了实验页 `/*NET*/` 段要先跑 `node labs-src/residual-connection/real.mjs`（约 1.5 min）。
+  - `backpropagation`（30）：(ab + c)² 的 42 / 28 / 14，再手算 2 → 3 → 1 小网络的 13 个梯度，走一步损失 0.6272 → 0.0741；前向 9 次乘法、反向 18 次。16 图、5 个「停一下」、实验 00–05（新增 05 分叉相加）。
+  - `layernorm`（35）：x = (5, −1, 7, 5)（均值 4、标准差 3、均方根 5），每层长度乘 √2；BatchNorm 对照、RMSNorm、Pre / Post-Norm 用同一个分支手算。14 图、5 个「停一下」、实验 00–07（新增 06、07）。
+  - `lora`（40）：4 × 4 的 W 从秩 1 梯度讲到合并；Llama-3-8B 全量 128.5 GB、LoRA 16.3 GB、QLoRA 5.9 GB（旧稿 4.2 GB 漏了不压的嵌入表和输出矩阵）。14 图、5 个「停一下」、实验 00–06（新增 06）。旧稿里残留的 git 冲突标记已随重写消失。改了实验页共用核心要先跑 `smallnet.mjs`。
+  - `rlhf-alignment`（42）：同一问题三个回答，从 Bradley–Terry、奖励黑客、KL 惩罚讲到 DPO；GPT-3 300 B token、InstructGPT 4–9 个回答、Llama 2 双奖励模型与四档评分已对原论文查实，那条待补查已清掉。15 图、7 个「停一下」、实验 00–06。
+  - `model-evaluation`（45）：10 道题小考卷三种判法、标准误、逐题比较要 116 题、pass@k、数据污染、Elo、裁判的位置偏差；benchmark 状态表截至 2026-12-28。18 图、5 个「停一下」、实验 00–07（新增 06、07）。
+  - 衔接句：`pretraining`（碗的记号）、`scaling-laws`（损失是预训练那一讲讲的；下一讲是分布式训练）、`overfitting`（私有卷「几乎不动」）、`post-training`（去掉「第 30 讲」）、`distillation`（「词元级」改「token 级」，含图 8），各重跑生成脚本。
+  - 验收：`npm run build` 通过；七讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
+
+- **2026-12-28 · Claude（重写旧讲，第 2 批：模型篇 4–15，6 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留。6 讲的 `toy.py` 都只用标准库（tokenizer-llm 另需 node；kv-cache-quantization、mixture-of-experts 需要 Python 3.12 及以上）：
+  - `tokenizer-llm`（4）：BPE 用 low ×5 / lower ×2 / newest ×6 / widest ×3 逐次数对（79 → 70 → 61 → 54 → 47），「小猫坐在」按 Llama 3 公开词表从 12 个字节合并成 3 个 token，再走完 Llama-3-8B 的五站；KV Cache 单位改成 1000 进位。17 图、5 个「停一下」、实验 00–06。`tiktoken.js` 未动。
+  - `multihead-gqa`（7）：头 1 原样取自 `labs-src/attention-qkv/toy.json`，再手算头 2（「买了」61.8%）、拼接、乘 W_O；切头不加参数；GQA 直接取平均与再训练的对比；Llama-3-8B 每步 7.36 / 15.05 ms。14 图、5 个「停一下」、实验 00–06（新增 06 正文的两个头）；删除视频与 manim 源码。
+  - `mlp`（8）：接注意力讲的 x′ = (0.736, 1.657) 走一个 2 → 4 → 2 小 MLP，方向 45° → 66° → 82°；没经过注意力的 x 四个神经元都不亮；ReLU → SiLU → SwiGLU；Qwen3-0.6B 参数与真实神经元。12 图、4 个「停一下」、实验 00–04（新增 04 正文里的小 MLP）。
+  - `kv-cache-quantization`（10，实验页 `public/labs/kv-cache/`）：注意力讲的 16 个 k、v 压到 2 位再重算注意力（x′ 66° → 64°），离群值、K 按通道 / V 按 token、MLA。13 图、5 个「停一下」、实验 00–05（新增 00 哪些数要重算）。
+  - `weight-quantization`（12）：一个 2 × 4 矩阵从 BF16 逐位还原一路算到 AWQ、GPTQ；困惑度表换成 Huang 等 2024（arXiv 2404.14047）表 1；Q4_K_M 的构成按 llama.cpp 源码核对。13 图、5 个「停一下」、实验 00–05；删除视频与 manim 源码。
+  - `mixture-of-experts`（15）：4 个 token × 4 个专家手算路由、份额、负载、偏置调平、容量因子；Mixtral 46.7B / 12.9B、DeepSeek-V3 671B / 37.6B、DeepSeek-V4-Flash 284B / 13.8B（官方写 13B）。13 图、5 个「停一下」、实验 00–06；删除视频与 manim 源码。
+  - 衔接句：`vectors-softmax`（采样改称「上一讲第四站」）、`positional-encoding`（「扩成几十个头」改「切成几十个头」），各重跑 toy.py。
+  - 查实：H100 SXM 80 GB、3.35 TB/s 见 NVIDIA 官方 H100 产品页（2026-12-28），推理服务讲那条待补查已划掉。
+  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
+
+- **2026-12-28 · Claude（重写旧讲，第 1 批：基础篇 5 讲）** — 本人放行后开始重写还停在旧标准的 28 讲。每讲一个写手 + 一个审校（复算、查证、看图、直接改），各在独立 worktree，同时最多 4 个；主会话统一合并。slug、order 不变，现有实验全部保留。**改这几讲都是改 `labs-src/<slug>/article.src.md` 或 `toy.py` 后跑 `python3 labs-src/<slug>/toy.py`**：
+  - `computer-anatomy`（2）：贯穿算例 80 亿参数 × 2 B = 16 GB 的模型，每写一个 token 全部参数读一遍；RTX 4090 15.9 ms / 63 token/s、双通道 DDR5 178.6 ms / 5.6、M4 Max 29.3 ms / 34，放大到 24 / 30 / 40 / 140 GB 看断崖；CPU 与 GPU 并行对接力；Docker 与虚拟机；服务器。16 图、7 个「停一下」、实验 00–06（新增 06「换成你自己的电脑算一遍」）。规格常量集中在 `toy.py`，文章和实验页都从 `toy.json` 取数；实验页还要按该目录 README 用 anatomy kit 跑 `build.mjs`。
+  - `internet-basics`（2.5）：贯穿算例「上海的电脑打开洛杉矶服务器上的 blog.example.com」，DNS 213 ms、握手 505 ms、总账 718 ms（CDN 140 ms），NAT 前后四张运单，路由逐跳，DNS 污染只讲原理和现象。17 图、7 个「停一下」、实验 00–07（新增 07 分包与慢启动）。
+  - `git-github`（3）：同一个仓库 `your-name/demo` 13 个提交，从 `git init` 走到合并 PR；`gitrun.py` 在临时目录真跑 git，hashlib 与页内迷你 Git 三边哈希一致。22 图、6 个「停一下」、实验 00–05。需要本机有 git 和 node。
+  - `cloudflare-basics`（3.5，无实验页）：一个小网站一次只加一样，708 → 496 → 285 → 121 ms，源站请求 30,000 → 24 次/天，费用同步算；价格与限制 2026-12-28 重查。20 图、5 个「停一下」。
+  - `ai-coding-tools`（3.8）：同一个 `average` 函数的 bug 从一句话修到 commit，LCS 手算 5 × 5 表，三种权限模式问 5 / 3 / 0 次，先 commit 与不 commit 两条路线；删除视频与 manim 源码。13 图、6 个「停一下」、实验 00–04。需要本机有 git 和 node。
+  - 另改 `reasoning-models` 末段衔接句（下一讲蒸馏），重跑 toy.py 只变一行（该脚本需要 numpy）。
+  - 约定：提到别的讲用讲名，不写「第 105 讲」这类编号（order 与目录显示的讲号不是一回事）。
+  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
 
 - **2026-11-10 · Claude（session_01XA2mSKhhqXqAoVgJSjf8N8）** — 本人问「预测下一个词的模型是怎么学会调用工具的」后要求写成教材，并选择**并入并按新标准重写第 100 讲** `tool-calling`（slug、order 不变；标题改为《大模型怎么调用工具：只会预测下一个 token 的模型，是怎么动手的》）。新增 `labs-src/tool-calling/`：`toy.py`（贯穿算例「上海现在天气怎么样？」+ `get_weather`，按 Qwen 的 Hermes 式模板把整段对话写成 token 串；算出全部数字、生成 11 张 SVG、填 `article.src.md` 写出文章，并把同一组数写进实验页里 `/*TOY*/…/*END*/` 之间的 TOY 常量）、`count_tokens.mjs` / `tok_pieces.mjs`（同源 o200k 计数与切分；特殊 token `<|im_start|>` `<|im_end|>` `<tool_call>` `</tool_call>` `<tool_response>` `</tool_response>` 各算 1 个）。正文：模型只会写下一个 token（四个候选，写便条 12.9%）→ 便条的约定与 21 个 token、四个决定点 → 一次来回五步 → 工具清单渲染进系统提示（176 token，其中工具 JSON 85）→ 整段 273 token 谁写了什么（模型 40 个，14.7%；两次请求读 189 + 254）→ API 报文（Anthropic / OpenAI，与模板的对照表）→ 怎么学会的六节：预训练与少样本（ReAct）/ Toolformer 的损失筛选（权重 max(0, 1 − 0.2t)，三种前缀手算 1.242 / 1.134 / 0.113，L⁻ − L⁺ = 1.021 ≥ 1.0）/ SFT 教格式（损失遮罩、便条逐 token 损失、p − y 走一步 12.9% → 35.2%）/ SFT 教时机（z = b + w·x，只有正例 10 步后沸点问题也 62.3% 想调，加反例后 86.1% 对 21.1%）/ 数据合成（APIGen、Kimi K2）/ 强化学习（四条轨迹的组内优势，细节指向第 41、42 讲）→ 校验与 is_error、strict → 工具定义的 token 开销 → 并行（3,760 对 2,080 ms）；4 个「停一下」。实验页 `public/labs/tool-calling/`：原 00–05 保留（00 默认改为查天气，回答措辞与文章一致），新增 06 Toolformer 筛选 / 07 教时机（页内真实训练）/ 08 一条训练样本逐 token 的损失遮罩；页面接入 KaTeX（只渲染 `#s6` `#s7`）。删除 `public/videos/tool-calling/` 与 `manim-src/tool-calling/`。**改这一讲：改 `article.src.md` 或 `toy.py` 后跑 `python3 labs-src/tool-calling/toy.py`（需要 node）；实验页其余部分直接改 index.html，但不要动 TOY 常量。**事实 2026-11-10 查证：Toolformer（GPT-J 6.7B、五种工具、筛选公式与权重；τ_f = 1.0 时计算器 994 条取自二手转述的表 2）、Qwen2.5 tokenizer_config（`<tool_call>` 151657 / `</tool_call>` 151658、模板文字、工具结果放 user 段的 `<tool_response>`）、Anthropic 工具文档（Claude 5.5 系列工具系统提示 286 / 406 token、`strict: true`）、OpenAI Responses 的 `function_call` / `function_call_output`、APIGen（60,000 条、3,673 个 API、21 类、三道检查）、Kimi K2（3,000+ 真实 MCP 工具、20,000+ 合成工具）、BFCL 的 irrelevance 类。便条逐 token 概率、Toolformer 三列概率、初始分数均为示意并已在文中标明。本地 build 通过；文章页与实验页 1440 浅色 / 390 深色无横向滚动、公式不溢出（长式已拆行）、KaTeX 无报错、无脚本错误，新实验逐项点过；个人信息检索 0。
 

@@ -3,7 +3,7 @@
 > 这份文件是本项目的唯一交接入口。任何 AI 或人接手时**先读完本文件**，再动手。
 > 任何一次工作结束前，**必须**按文末「更新协议」更新本文件并提交。没有更新 HANDOFF 的工作视为未完成。
 
-最后更新：2026-12-28 05:38 America/New_York · 更新者：Claude（重写旧讲的主会话）
+最后更新：2026-12-28 07:43 America/New_York · 更新者：Claude（重写旧讲的主会话）
 
 ---
 
@@ -48,6 +48,7 @@ door4ai-lab/
 ├── README.md               ← 面向人的简短说明
 ├── astro.config.mjs        ← site: https://lab.door4ai.com, sitemap（排除 /login/ /account/）
 ├── migrations/0001_init.sql ← D1 全部表（账号、Passkey、会话、来源、商品、订单、支付、权益、审计）
+├── scripts/check-lesson.mjs ← 单讲检查：`node scripts/check-lesson.mjs . <slug> [--no-build] [--shots 目录]`，查 1440 浅 / 390 深 / 1512 浅三种视口的横向滚动、脚本错误、KaTeX、公式溢出、图内文字重叠与出画布，可截图
 ├── scripts/gen-access-map.mjs ← 构建前运行：从文章 frontmatter 生成 functions/_lib/access-map.ts（门禁用）
 ├── scripts/test-auth.sh + test-auth-e2e.mjs + test-admin-jwt.mjs ← 账号系统本地测试：端到端 43 项（Passkey 虚拟验证器、单会话踢下线、两步验证与防重放、恢复码、后台开通/撤销/下线/渠道码）+ Access JWT 校验 9 项。运行：`CHROMIUM_PATH=… bash scripts/test-auth.sh`
 ├── src/
@@ -145,6 +146,7 @@ door4ai-lab/
 - 需要大数据表的实验（如分词器词表）把打包好的 JS 放在实验页同目录（`public/labs/<slug>/xxx.js`），同源、受同样的门禁保护；不依赖外部 CDN，国内访问更稳。
 - 课程顺序：注意力 QKV（order 5）在前，KV Cache（order 10）在后，因为 KV cache 建立在 Q/K/V 概念上。
 - 课程顺序（2026-10-22 本人指定）：推理服务（13）在量化（12）与 MoE（15）之间；过拟合（22）在梯度下降（20）与残差（25）之间；分布式训练（39）在 Scaling Laws（38）与 LoRA（40）之间；蒸馏（44）在推理模型（43）与模型评测（45）之间；扩散模型（50）为模型篇最后一讲；Agent 安全预定 132（Trace 与 Eval 130 与网关 135 之间）。
+- **几讲共用同一组数据，改一处要一起改**（2026-12-28）：`vectors-softmax` / `attention-qkv` / `positional-encoding` / `multihead-gqa` / `mlp` / `kv-cache-quantization` 共用注意力那组数；`post-training` 与 `policy-gradient-ppo` 共用「17 × 3」；`reasoning-models` 与 `on-policy-distillation` 共用「12 个一箱」；`weight-quantization` 的 2 × 4 矩阵被 `model-files` 读取；`agent-harness` 的小网店被 `code-search` 扩用；`tool-calling` 的 token 数被 `streaming`、`mcp` 等读取；`cloudflare-basics` / `http-api-json` / `database-basics` / `deployment` 共用留言网站；会话编号 1868 在 `program-process` 与 `mcp` 里相同。
 - 课程顺序：残差连接（order 25）紧接梯度下降（20）：讲深网络为什么训不动。
 - 课程顺序：梯度下降（order 20）放在 KV Cache 之后：前面几讲讲推理，从这一讲开始讲训练（参数从哪来）；后续训练相关的讲（反向传播、LoRA 等）接在 20 之后。课程目录的「第 N 讲」由 order 排序自动生成。
 - **MCP 讲按 2026-07-28 规范写**（2026-12-28 再次核对仍是当前版本）：无状态，去掉了 `initialize` 握手与 `Mcp-Session-Id`，新增 `server/discover`，结果必带 `resultType`，Streamable HTTP 请求必带 `Mcp-Method` / `Mcp-Name` 头；实验 01 可切回 2025-11-25 握手式对照。规范再更新时改 `labs-src/mcp/weather_server.py` 与 `article.src.md` 后重跑 `toy.py`（文章和实验页的报文都由它生成）。
@@ -224,10 +226,16 @@ door4ai-lab/
   - trace-eval：OpenTelemetry GenAI 约定仍是 Development 状态，字段名会改
   - gateway-orchestration：三档模型的正确率、自报把握的分布、可用率与限流比例都是示意；状态页的 99.84% / 99.92% 是 2026-12-28 的滚动值
 - [ ] 待补查（第一批并行写手标注的）：INT8 按每权重 8.125 位（组 128 + FP16 scale）是写手自设；Orca / SGLang 论文出处凭记忆。分布式训练讲 405B 气泡 48%（假设 m = 16）与每卡 6.7 GB 是推算；激活值 34sbh 按 GPT 结构，对 Llama 为量级估算
-- [ ] **新写 36 讲进行中**（2026-12-28 本人要求继续挖掘话题、至少 20 个子 agent 同时写）：每讲一个写手 + 一个审校，各在 `.claude/worktrees/<slug>`、分支 `rewrite/<slug>` 里写，验收后分批合并：
+- [x] **新写 36 讲，全部上线**（2026-12-28，本人要求继续挖掘话题、至少 20 个子 agent 同时写）；课程共 79 讲：
   - 基础篇：`program-process` 2.3 · `http-api-json` 2.6 · `command-line` 2.8 · `reading-code` 3.1 · `database-basics` 3.4 · `deployment` 3.6
   - 模型篇：`random-variance` 4.8 · `two-layer-induction` 8.5 · `sparse-attention` 11 · `linear-attention-hybrid` 11.5 · `model-files` 12.5 · `llm-nondeterminism` 13.5 · `muon-optimizer` 36 · `policy-gradient-ppo` 41.5 · `on-policy-distillation` 44.5 · `hallucination` 45.5 · `ai-text-detection` 45.6 · `superposition-sae` 46 · `image-autoencoder` 49 · `flow-matching` 51 · `video-generation` 54 · `sound-to-tokens` 55 · `speech-recognition` 56 · `audio-tokens-tts` 58
   - Agent 篇：`tool-design` 102 · `agent-memory` 116 · `code-search` 117 · `web-search-deep-research` 117.5 · `text-to-sql` 118 · `code-as-action` 121 · `agent-skills` 121.5 · `agent-sandbox` 123 · `async-tasks` 126 · `realtime-voice` 127 · `long-running-agents` 136 · `durable-agent` 137
+- [ ] 待补查（新写 36 讲留下的；正文里都已写明是示意、假设或推算）：
+  - 产品行为、价格、模型名、接口字段都是 2026-12-28 的快照，改到相关讲时重新核对：`http-api-json`、`async-tasks`、`code-as-action`、`agent-skills`、`agent-sandbox`、`agent-memory`、`video-generation`、`hallucination`（SimpleQA / AA-Omniscience 排名）、`text-to-sql`（Spider 2.0-Lite）、`ai-text-detection`（查重平台实测）
+  - Agent 篇新讲都没有用真实 API 密钥调过模型，模型写的便条按规则模拟，正文已说明；`command-line`、`program-process`、`agent-sandbox` 的命令只在 macOS 上实跑过
+  - 声音类（`sound-to-tokens`、`speech-recognition`、`audio-tokens-tts`、`realtime-voice`）的播放和麦克风只在无头 Chrome 里确认能用，没有人耳听过，也没有在 Safari / iPhone 上试过
+  - `linear-attention-hybrid`、`two-layer-induction`、`image-autoencoder`、`superposition-sae` 等讲页内训练得出的数字只对那份代码和随机种子成立
+- [ ] 全部新稿只在 Chrome 里看过，没有在 Safari、Firefox 和真手机上测过
 - [ ] 本人自学时发现缺口再补
 - [ ] 没有统计/分析（可考虑 Cloudflare Web Analytics，免费，一行脚本）
 - [x] 账号系统第 0 期代码完成并推送（默认关闭，线上行为不变）：邮箱验证码注册/登录、Passkey、单会话、注册来源、门禁、登录/账号/购买占位页；本地端到端 22/22 通过（2026-10-14）
@@ -245,6 +253,46 @@ door4ai-lab/
 - [ ] 哪几讲免费试听未定（在文章 frontmatter 写 `access: free` 即可）
 
 ## 6. 工作日志（倒序，每次工作追加一条）
+
+- **2026-12-28 · Claude（新写 36 讲，课程 43 → 79 讲）** — 本人要求「话题继续挖掘，至少 20 个子 agent 一起写」。做法：10 个只读 agent 从不同角度挖出 97 个候选（没入选的 33 题存进 `labs-src/_backlog/topics.md`）→ 选 36 讲，写总目录划清「管什么 / 不管什么」→ 24 路并行，每讲一个写手 + 一个审校，各在独立 worktree → 12 个只看成稿的事实审计查了 1964 条，挑出 78 处问题（17 处写错）→ 10 个统稿人各管相邻约 8 讲，改审计问题、157 处衔接句、重复与叫法，再各配一个复核 → 主会话看图、合并、全量检查。生成方式都是 `python3 labs-src/<slug>/toy.py`（只用标准库，多数另需 node），例外写在各讲 toy.py 开头：
+  - `program-process`（2.3）：从 0 数到 3 的四行程序翻成 7 种玩具指令、跑 17 条；同一程序开两份、关掉后丢什么、父子进程、端口占用、两台机器的会话。14 图、6 个「停一下」、6 个实验。
+  - `http-api-json`（2.6）：留言网站的一次 GET（75 B）和一次 POST（146 B）逐字节拆开，Content-Length 写错会怎样、状态码、谁该重试、密钥放哪，最后套到一次大模型调用。15 图、5 个「停一下」、5 个实验。
+  - `command-line`（2.8）：6 行、91 B 的 app.log，`grep ERROR app.log | cut … | sort | uniq -c` 一站站走；拆词、引号、星号、PATH、三个口、退出码、危险命令。toy.py 在临时文件夹里真跑命令。17 图、8 个「停一下」、6 个实验。
+  - `reading-code`（3.1）：15 行的奶茶店单子走 15 步得 61；变量、列表、字典、循环、函数、报错怎么读、JavaScript 对照，毕业题是 Agent Loop 的真代码。13 图、7 个「停一下」、6 个实验。
+  - `database-basics`（3.4）：8 行留言表：四句 SQL、索引、100 万行实测、两人同时点赞丢一个、事务与断电、两表相连、参数化。实测重跑用 `measure.py`。15 图、6 个「停一下」、6 个实验。
+  - `deployment`（3.6）：给留言板加「AI 帮我润色」：localhost、构建、密钥、流水线、换版本时 40 个请求丢几个、回滚与改表。14 图、6 个「停一下」、6 个实验。
+  - `random-variance`（4.8）：一枚 ±1 的硬币从抛 1 次到 128 次：方差、标准差、√n、正态、平均的 1/√n、点积的 √d、初始化取多大。12 图、5 个「停一下」、6 个实验。
+  - `two-layer-induction`（8.5）：「叫张伟来了，张」用手搭的两层注意力猜出「伟」（0.898），一层做不到；归纳头，页内真训一层与两层小模型。12 图、4 个「停一下」、6 个实验。
+  - `sparse-attention`（11）：12 个 token 的消息里找「密码 7」：全看 78 对、窗口 42 对、挑 2 个、先合并再挑；七个公开模型的两笔账。各模型比例由公开 config 推算。12 图、5 个「停一下」、6 个实验。
+  - `linear-attention-hybrid`（11.5）：2 × 2 的本子写三条消息：只加不减读出 (8, 1.2)，先减再写读出 (5, 0)；遗忘、容量、混合比例。18 图、4 个「停一下」、6 个实验。
+  - `model-files`（12.5）：把量化讲的 2 × 4 矩阵写成 82 B 的 safetensors，再对账真的 Qwen3-0.6B 文件夹；分片、GGUF。`facts.py` 联网重取文件头（不取权重）。14 图、7 个「停一下」、6 个实验。
+  - `llm-nondeterminism`（13.5）：「上海在」后面三个候选：两遍抽中同一个的机会 38%；温度 0 时 128 + 0.5 + 0.5 − 120 按不同顺序加得 8 或 9。14 图、5 个「停一下」、6 个实验。
+  - `muon-optimizer`（36）：更新量 (5, 4; 4, 5) 两个方向是 9 倍和 1 倍，Adam 丢掉一个方向，1.5x − 0.5x³ 反复套八次把两边都拉到 1。toy.py 要跑 30–95 s。13 图、4 个「停一下」、6 个实验。
+  - `policy-gradient-ppo`（41.5）：沿用后训练的「17 × 3」：ln p 从哪来、基准线把方差 0.0961 降到 0.0205、新旧概率之比、裁剪、PPO 对 GRPO。11 图、4 个「停一下」、5 个实验。
+  - `on-policy-distillation`（44.5）：「12 × 3 =」后面老师 0.95 / 0.05、学生 0.70 / 0.30：逐字得分、反向 KL、两个方向的脾气、多个老师。13 图、6 个「停一下」、6 个实验。
+  - `hallucination`（45.5）：20 句生日语料，只出现一次的占 20%；考试规则怎样鼓励瞎猜、扣分门槛 t/(1 − t)、校准、四类对策。12 图、4 个「停一下」、6 个实验。
+  - `ai-text-detection`（45.6）：甲乙两句逐 token 的意外程度、1000 篇作文里标红的四个有三个冤枉、绿名单水印（16 个里 11 个绿）。页内语料约 440 KB。15 图、5 个「停一下」、5 个实验。
+  - `superposition-sae`（46）：三个意思挤进 2 个数（互隔 120°），稀疏时读得回、一起来就丢；2 → 4 → 2 的稀疏自编码器把方向找回来。15 图、4 个「停一下」、6 个实验。
+  - `image-autoencoder`（49）：两像素的图压成一个数再还原；VAE 的那一项、发糊、码本与编号。改了 core.js 先跑 `train.mjs`。14 图、5 个「停一下」、6 个实验。
+  - `flow-matching`（51）：一个像素、黑白两张图、噪声 0.5：1 步落在 0、2 步 0.46、4 步 1.0；重新配对、少步蒸馏。实验页由 `lab.src.html` 生成。13 图、4 个「停一下」、6 个实验。
+  - `video-generation`（54）：5 帧 4 × 4 的白点压成 8 个 token；三维位置、全看与分开看、Wan 2.1 480p 的 32,760 个 token 与时长价格。实验页由 `lab.src.html` 生成。15 图、5 个「停一下」、6 个实验。
+  - `sound-to-tokens`（55）：8 个采样点逐条和余弦做点积得 0、8、0、4、0；混叠、频谱图、mel、Whisper 的 30 s → 1,500 个 token。17 图、6 个「停一下」、6 个实验。
+  - `speech-recognition`（56）：4 帧里 15 种写法压成「你好」，加起来 0.5686，填表得同一个数；CTC 对编码器加解码器、错误率。16 图、6 个「停一下」、6 个实验。
+  - `audio-tokens-tts`（58）：(2.3, −0.8) 过三层码本，误差 1.53 → 0.53 → 0.13；k-means、错开写、流式播放。改了 core.js 的编码部分先跑 `train.mjs`（约 4 min）。12 图、5 个「停一下」、6 个实验。
+  - `tool-design`（102）：「小王上周买的耳机到哪了？」用三版工具各跑一遍；合并接口、字段、编号、报错写法，12 个小任务评一次。12 图、4 个「停一下」、6 个实验。
+  - `agent-memory`（116）：30 天四次会话、四条记忆，相关 + 时近 + 重要三项打分，写入前对账、失效日期、常驻与按需、180 天模拟。13 图、5 个「停一下」、6 个实验。
+  - `code-search`（117）：五个文件的小网店、三个问题；grep、三字母索引、符号表、代码地图、向量、哈希树更新。15 图、4 个「停一下」、5 个实验。
+  - `web-search-deep-research`（117.5）：12 个虚构网页的小互联网，「周日哪座图书馆关得晚」；来源去重、冲突、何时停、引用覆盖与准确。12 图、4 个「停一下」、5 个实验。
+  - `text-to-sql`（118）：同一句「一共卖了多少」得到 280 / 200 / 560；给模型看什么、三道自查、只读账号、按结果评。9 图、5 个「停一下」、6 个实验。
+  - `code-as-action`（121）：「谁的差旅超了预算」从 7 次调用变成 2 次；中间结果不进上下文、写错再改、权限在门口逐次查。12 图、4 个「停一下」、6 个实验。
+  - `agent-skills`（121.5）：写周报的 skill 走五次请求看哪个文件何时进上下文；用 10 句话考那一行说明的精确率和召回率。11 图、4 个「停一下」、5 个实验。
+  - `agent-sandbox`（123）：tidy.py 的六个动作逐个过内核门口的表；路径化简、读写分开、网络代理、三种隔离层级。只讲失手，不讲攻击。`real_run.py` 只能在 macOS 上重跑。13 图、5 个「停一下」、5 个实验。
+  - `async-tasks`（126）：125 s 的测试碰上 60 s 断开的网关：任务编号、轮询间隔的账、谁来问、回调去重、取消。14 图、5 个「停一下」、6 个实验。
+  - `realtime-voice`（127）：一句带两次停顿的话：等 100 / 300 / 500 ms 各误切几次、按内容判断、1,200 ms 的链路、插话与历史、回声消除。14 图、5 个「停一下」、6 个实验。
+  - `long-running-agents`（136）：六项功能的记账网页：不留交接 48 万 token，留交接 23.2 万；功能清单、进度文件、每项一次提交、压缩还是重置。14 图、5 个「停一下」、6 个实验。
+  - `durable-agent`（137）：查酒店、付 480 元、发邮件，6 个断点：从头再来 3 个会付两遍，记日志剩 1 个，加编号 0 个；等人批准、按能不能重复分三类。12 图、6 个「停一下」、6 个实验。
+  - 统稿：78 处审计问题全部改好（例如 HTTP 讲「500 再试一两次」区分 GET 与 POST，命令行讲补上 zsh 窗口默认不认 `#` 注释，稀疏注意力讲去掉一条有反例的定论）；157 处衔接句逐条处理；「上一讲 / 下一讲 / 再下一讲」按目录逐条核对。跨讲统一：H100 的 BF16 算力都用 989.4 TFLOPS，「数学那一讲」改称「向量那一讲」，`prompt-engineering` 的 GSM8K 数字按 Wei 等 2022 原表改为 17.9% → 56.9%。`vectors-softmax` 标题由「读懂大模型需要的全部数学」改为「读懂大模型要反复用到的几种运算」（后面多了方差一讲；本人若要改回，只动 `article.src.md` 的 title）。示例报文里的模型名仍有 claude-sonnet-5-5 与 5-6 两种，都有效，没有统一
+  - 验收：`npm run build` 通过（88 页）；79 讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠（扩散讲 ε̂ 的帽子和推理模型讲的美元金额是误报）；个人信息检索 0
 
 - **2026-12-28 · Claude（重写旧讲，第 4 批：Agent 篇 10 讲；28 讲全部重写完）** — 做法同第 1 批。slug、order 不变，现有实验全部保留；各讲视频与 Manim 源码已删除。全部只用 Python 标准库 + node：
   - `agent-loop`（105）：「北京和上海现在哪个更热？」三圈 193 / 258 / 323 = 774 token，发送总量按圈数平方涨，prompt cache 之后几乎成直线；ReAct、三道兜底、重试与成功率。13 图、6 个「停一下」、6 个实验。
@@ -264,39 +312,7 @@ door4ai-lab/
   - 验收：`npm run build` 通过；十讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
   - 线上核对（本人在 Chrome 登录后）：43 讲文章正文与 41 个实验页逐字对照本地构建，82 页完全一致；`git-github`、`cloudflare-basics` 两讲只差 Cloudflare 自动加的邮箱混淆（页面脚本会还原，读者看到的是正常邮箱）。41 个实验页在线上按 390 / 1440 宽各加载一遍，无横向滚动、无公式报错。
 
-- **2026-12-28 · Claude（重写旧讲，第 3 批：模型篇 20–45，7 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留；7 讲的 `public/videos/<slug>/` 与 `manim-src/<slug>/` 都已删除。`toy.py` 都只用标准库；layernorm、model-evaluation 另需 node（`lab_numbers.mjs` 直接跑实验页里的计算核心取读数）：
-  - `gradient-descent`（20）：四次排队买奶茶的记录，一个参数 L = 2.5w² − 16w + 27（谷底 3.2），再到两个参数（谷底 (2, 2)）；学习率上限 2/a、小批量、窄谷、Momentum 与 Adam 手算，三种走法 234 / 44 / 40 步。17 图、5 个「停一下」、实验 00–06（新增 00、06）。
-  - `residual-connection`（25）：每层一个数（w = b = 0.5）看 0.125 对 3.375，展开成 8 条路，分支除以 √L；真的 16 维 100 层网络误差 0.728 对 0.015。14 图、4 个「停一下」、实验 00–05（新增 05）。改了实验页 `/*NET*/` 段要先跑 `node labs-src/residual-connection/real.mjs`（约 1.5 min）。
-  - `backpropagation`（30）：(ab + c)² 的 42 / 28 / 14，再手算 2 → 3 → 1 小网络的 13 个梯度，走一步损失 0.6272 → 0.0741；前向 9 次乘法、反向 18 次。16 图、5 个「停一下」、实验 00–05（新增 05 分叉相加）。
-  - `layernorm`（35）：x = (5, −1, 7, 5)（均值 4、标准差 3、均方根 5），每层长度乘 √2；BatchNorm 对照、RMSNorm、Pre / Post-Norm 用同一个分支手算。14 图、5 个「停一下」、实验 00–07（新增 06、07）。
-  - `lora`（40）：4 × 4 的 W 从秩 1 梯度讲到合并；Llama-3-8B 全量 128.5 GB、LoRA 16.3 GB、QLoRA 5.9 GB（旧稿 4.2 GB 漏了不压的嵌入表和输出矩阵）。14 图、5 个「停一下」、实验 00–06（新增 06）。旧稿里残留的 git 冲突标记已随重写消失。改了实验页共用核心要先跑 `smallnet.mjs`。
-  - `rlhf-alignment`（42）：同一问题三个回答，从 Bradley–Terry、奖励黑客、KL 惩罚讲到 DPO；GPT-3 300 B token、InstructGPT 4–9 个回答、Llama 2 双奖励模型与四档评分已对原论文查实，那条待补查已清掉。15 图、7 个「停一下」、实验 00–06。
-  - `model-evaluation`（45）：10 道题小考卷三种判法、标准误、逐题比较要 116 题、pass@k、数据污染、Elo、裁判的位置偏差；benchmark 状态表截至 2026-12-28。18 图、5 个「停一下」、实验 00–07（新增 06、07）。
-  - 衔接句：`pretraining`（碗的记号）、`scaling-laws`（损失是预训练那一讲讲的；下一讲是分布式训练）、`overfitting`（私有卷「几乎不动」）、`post-training`（去掉「第 30 讲」）、`distillation`（「词元级」改「token 级」，含图 8），各重跑生成脚本。
-  - 验收：`npm run build` 通过；七讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
-
-- **2026-12-28 · Claude（重写旧讲，第 2 批：模型篇 4–15，6 讲）** — 做法同第 1 批。slug、order 不变，现有实验全部保留。6 讲的 `toy.py` 都只用标准库（tokenizer-llm 另需 node；kv-cache-quantization、mixture-of-experts 需要 Python 3.12 及以上）：
-  - `tokenizer-llm`（4）：BPE 用 low ×5 / lower ×2 / newest ×6 / widest ×3 逐次数对（79 → 70 → 61 → 54 → 47），「小猫坐在」按 Llama 3 公开词表从 12 个字节合并成 3 个 token，再走完 Llama-3-8B 的五站；KV Cache 单位改成 1000 进位。17 图、5 个「停一下」、实验 00–06。`tiktoken.js` 未动。
-  - `multihead-gqa`（7）：头 1 原样取自 `labs-src/attention-qkv/toy.json`，再手算头 2（「买了」61.8%）、拼接、乘 W_O；切头不加参数；GQA 直接取平均与再训练的对比；Llama-3-8B 每步 7.36 / 15.05 ms。14 图、5 个「停一下」、实验 00–06（新增 06 正文的两个头）；删除视频与 manim 源码。
-  - `mlp`（8）：接注意力讲的 x′ = (0.736, 1.657) 走一个 2 → 4 → 2 小 MLP，方向 45° → 66° → 82°；没经过注意力的 x 四个神经元都不亮；ReLU → SiLU → SwiGLU；Qwen3-0.6B 参数与真实神经元。12 图、4 个「停一下」、实验 00–04（新增 04 正文里的小 MLP）。
-  - `kv-cache-quantization`（10，实验页 `public/labs/kv-cache/`）：注意力讲的 16 个 k、v 压到 2 位再重算注意力（x′ 66° → 64°），离群值、K 按通道 / V 按 token、MLA。13 图、5 个「停一下」、实验 00–05（新增 00 哪些数要重算）。
-  - `weight-quantization`（12）：一个 2 × 4 矩阵从 BF16 逐位还原一路算到 AWQ、GPTQ；困惑度表换成 Huang 等 2024（arXiv 2404.14047）表 1；Q4_K_M 的构成按 llama.cpp 源码核对。13 图、5 个「停一下」、实验 00–05；删除视频与 manim 源码。
-  - `mixture-of-experts`（15）：4 个 token × 4 个专家手算路由、份额、负载、偏置调平、容量因子；Mixtral 46.7B / 12.9B、DeepSeek-V3 671B / 37.6B、DeepSeek-V4-Flash 284B / 13.8B（官方写 13B）。13 图、5 个「停一下」、实验 00–06；删除视频与 manim 源码。
-  - 衔接句：`vectors-softmax`（采样改称「上一讲第四站」）、`positional-encoding`（「扩成几十个头」改「切成几十个头」），各重跑 toy.py。
-  - 查实：H100 SXM 80 GB、3.35 TB/s 见 NVIDIA 官方 H100 产品页（2026-12-28），推理服务讲那条待补查已划掉。
-  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
-
-- **2026-12-28 · Claude（重写旧讲，第 1 批：基础篇 5 讲）** — 本人放行后开始重写还停在旧标准的 28 讲。每讲一个写手 + 一个审校（复算、查证、看图、直接改），各在独立 worktree，同时最多 4 个；主会话统一合并。slug、order 不变，现有实验全部保留。**改这几讲都是改 `labs-src/<slug>/article.src.md` 或 `toy.py` 后跑 `python3 labs-src/<slug>/toy.py`**：
-  - `computer-anatomy`（2）：贯穿算例 80 亿参数 × 2 B = 16 GB 的模型，每写一个 token 全部参数读一遍；RTX 4090 15.9 ms / 63 token/s、双通道 DDR5 178.6 ms / 5.6、M4 Max 29.3 ms / 34，放大到 24 / 30 / 40 / 140 GB 看断崖；CPU 与 GPU 并行对接力；Docker 与虚拟机；服务器。16 图、7 个「停一下」、实验 00–06（新增 06「换成你自己的电脑算一遍」）。规格常量集中在 `toy.py`，文章和实验页都从 `toy.json` 取数；实验页还要按该目录 README 用 anatomy kit 跑 `build.mjs`。
-  - `internet-basics`（2.5）：贯穿算例「上海的电脑打开洛杉矶服务器上的 blog.example.com」，DNS 213 ms、握手 505 ms、总账 718 ms（CDN 140 ms），NAT 前后四张运单，路由逐跳，DNS 污染只讲原理和现象。17 图、7 个「停一下」、实验 00–07（新增 07 分包与慢启动）。
-  - `git-github`（3）：同一个仓库 `your-name/demo` 13 个提交，从 `git init` 走到合并 PR；`gitrun.py` 在临时目录真跑 git，hashlib 与页内迷你 Git 三边哈希一致。22 图、6 个「停一下」、实验 00–05。需要本机有 git 和 node。
-  - `cloudflare-basics`（3.5，无实验页）：一个小网站一次只加一样，708 → 496 → 285 → 121 ms，源站请求 30,000 → 24 次/天，费用同步算；价格与限制 2026-12-28 重查。20 图、5 个「停一下」。
-  - `ai-coding-tools`（3.8）：同一个 `average` 函数的 bug 从一句话修到 commit，LCS 手算 5 × 5 表，三种权限模式问 5 / 3 / 0 次，先 commit 与不 commit 两条路线；删除视频与 manim 源码。13 图、6 个「停一下」、实验 00–04。需要本机有 git 和 node。
-  - 另改 `reasoning-models` 末段衔接句（下一讲蒸馏），重跑 toy.py 只变一行（该脚本需要 numpy）。
-  - 约定：提到别的讲用讲名，不写「第 105 讲」这类编号（order 与目录显示的讲号不是一回事）。
-  - 验收：`npm run build` 通过；六讲文章页与实验页 1440 浅色 / 390 深色 / 1512 浅色无横向滚动、无脚本错误、KaTeX 无报错，图内文字无重叠；个人信息检索 0。
-
-更早的日志（2026-10-13 至 2026-11-10）原文在 [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md)，平时不用读，按需检索。
+更早的日志（2026-10-13 至 2026-12-28 重写旧讲第 3 批）原文在 [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md)，平时不用读，按需检索。
 
 ## 7. 下一步建议（接手者可直接挑一个做）
 
