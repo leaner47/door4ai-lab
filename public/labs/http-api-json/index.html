@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>HTTP、API 与 JSON 实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{
+  --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
+  --accent:#1f5fd1; --accent-soft:#dfe8fb; --warn:#c2541b; --warn-soft:#fbe6d9; --ok:#2a8a5c;
+  --sans:"Times New Roman",Times,"PingFang SC","Heiti SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000; --paper:#111214; --fg:#e8e6df; --muted:#9aa1ab; --line:#333941;
+  --accent:#6f9cf0; --accent-soft:#23334f; --warn:#f08a56; --warn-soft:#4a2a1a; --ok:#5ec48f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.8;margin:0}
+.wrap{box-sizing:border-box;padding-inline:clamp(18px,9vw - 16px,200px);padding-block:40px 80px}
+header{margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0 12px;font-weight:700;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+section{margin-top:64px}
+h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
+p{margin:12px 0}
+p code,li code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+ul,ol{padding-left:1.2em}
+.aside{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:16px 0;font-size:15.5px}
+.aside b{display:block;margin-bottom:2px}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
+.lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
+.ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.ctrl label{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg.q button[aria-pressed=true]{background:var(--warn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.toggle input{accent-color:var(--warn)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
+.ro{border-top:2px solid var(--line);padding-top:6px}
+.ro b{display:block;font-size:20px;font-weight:600}
+.ro span{font-size:12px;color:var(--muted)}
+.ro.warn b{color:var(--warn)} .ro.ok b{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:15px;margin-top:10px;line-height:1.9}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{text-align:right}
+.tw{overflow-x:auto}
+p code,li code,td code,.note code{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+.btn{color:var(--fg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--accent);width:200px;max-width:100%}
+.figbox{margin-inline:auto}
+input[type=text]{font-family:var(--mono);font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0;width:100%;box-sizing:border-box}
+textarea{display:block;font-family:var(--mono);font-size:13.5px;line-height:1.6;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:8px;width:100%;box-sizing:border-box;resize:vertical}
+.fields{display:grid;gap:10px;margin-bottom:14px}
+.fields label{display:block;font-size:14px;color:var(--muted);margin-bottom:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.h{font-size:14px;color:var(--muted);margin:0 0 6px}
+.wire{font-family:var(--mono);font-size:13.5px;line-height:1.55;font-variant-numeric:tabular-nums}
+.wr{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:0 10px;align-items:baseline;margin:2px 0}
+.wr>span:first-child{font-family:var(--sans);font-size:14px;font-weight:600;text-align:right}
+.wr>span:nth-child(2){border-left:5px solid var(--line);padding:1px 0 1px 9px;overflow-wrap:anywhere;white-space:pre-wrap;min-height:1.55em}
+.wr>b{font-family:var(--sans);font-weight:400;font-size:14px;white-space:nowrap}
+.wr i{font-style:normal;color:var(--muted);font-size:12px}
+.wr.start>span:first-child,.wr.start>span:nth-child(2),.wr.start>b{color:var(--accent)} .wr.start>span:nth-child(2){border-color:var(--accent)}
+.wr.head>span:first-child,.wr.head>span:nth-child(2),.wr.head>b{color:var(--ok)} .wr.head>span:nth-child(2){border-color:var(--ok)}
+.wr.blank>span:first-child,.wr.blank>b{color:var(--muted)}
+.wr.body>span:nth-child(2){border-color:var(--fg)}
+.empty{font-size:15px;color:var(--muted);margin:0}
+.wire .empty{font-family:var(--sans)}
+.err{color:var(--warn)}
+.log{font-size:15px;margin:10px 0 0;padding-left:1.3em;line-height:1.7}
+.jt{font-family:var(--mono);font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:0 0 12px}
+.jt .un{color:var(--muted);opacity:.65} .jt .cur{background:var(--accent);color:#fff;border-radius:3px} .jt .bad{background:var(--warn);color:#fff;border-radius:3px}
+.pick button{min-width:2.4em}
+.pick button.right{box-shadow:inset 0 -3px 0 var(--accent)} .pick button.wrong{box-shadow:inset 0 -3px 0 var(--warn)}
+.say{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15px;line-height:1.6;max-inline-size:none}
+.say b{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.say.me{margin-left:12%} .say.it{margin-right:12%;background:var(--accent-soft);border-color:transparent} .say.bad{border-color:var(--warn);color:var(--warn)}
+@media (max-width:560px){.wire{font-size:12.5px}.wr{grid-template-columns:3.2em minmax(0,1fr) auto;gap:0 7px}.wr>span:first-child,.wr>b{font-size:13px}.wr>span:nth-child(2){padding-left:7px}.lab{padding:14px 12px}}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<div class="wrap">
+<header class="lab-intro">
+  <div class="eyebrow">HTTP · API · JSON · 状态码 · 密钥 · 无状态</div>
+  <h1>HTTP、API 与 JSON 实验室</h1>
+  <p class="lede">页面里有一台小服务器，管着一个留言网站。你写的每条请求都会先变成真正的字节，再由它一个字节一个字节地解析、办事、回答，什么都没有事先写好。</p>
+</header>
+
+<section id="s1">
+  <h2><span class="n">01</span>请求组装台</h2>
+  <p>一条请求就是一段文字，分四部分：起始行说要办什么，头是几行说明，空行表示头写完了，最后是正文。你填的东西会拼成下面那条「请求」，也就是连接里真正走的字节，每行末尾标着多少 B；按「发送」，服务器的回答就出现在「响应」里。</p>
+  <p>先按顺序点这三个：「取留言」发一次，看到 1 条留言；换成「写留言」发一次，回答是 201；再「取留言」一次，回来的正文里就有两条了。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="seg" id="p1"></div></div>
+    <div class="ctrls">
+      <div class="ctrl"><label>方法</label><div class="seg" id="m1"><button data-v="GET">GET</button><button data-v="POST">POST</button><button data-v="DELETE">DELETE</button></div></div>
+      <label class="toggle"><input type="checkbox" id="host1" checked>自动写 Host</label>
+      <label class="toggle"><input type="checkbox" id="len1" checked>自动数 Content-Length</label>
+    </div>
+    <div class="fields">
+      <div><label for="u1">网址</label><input id="u1" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="two" style="gap:10px">
+        <div><label for="h1">其他的头，一行一条</label><textarea id="h1" rows="3" spellcheck="false"></textarea></div>
+        <div><label for="b1">正文</label><textarea id="b1" rows="3" spellcheck="false"></textarea></div>
+      </div>
+    </div>
+    <div class="btns" style="margin-bottom:16px"><button class="btn pri" id="go1">发送</button><button class="btn" id="re1">把网站恢复原样</button></div>
+    <div class="two">
+      <div><p class="h">请求</p><div class="wire" id="q1"></div></div>
+      <div><p class="h">响应</p><div class="wire" id="a1"></div><ol class="log" id="l1"></ol></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r1a">–</b><span>空行以及上面的部分</span></div>
+      <div class="ro"><b id="r1b">–</b><span>正文</span></div>
+      <div class="ro"><b id="r1c">–</b><span>整条请求</span></div>
+      <div class="ro"><b id="r1d">–</b><span>网站上存着的留言</span></div>
+    </div>
+    <p class="note">试试网址里写汉字，比如在后面加 <code>?name=小林</code>，看起始行变成什么。把「自动写 Host」关掉再发，看服务器回哪个数；或者点「写留言」，删掉正文里的一个引号再发。写留言在 10 s 里连发 11 次，会撞上限流。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">02</span>Content-Length 写错一格</h2>
+  <p>服务器不认识「正文结束」，只会照 <code>Content-Length</code> 数够字节就收手。下面一格是一个字节：英文符号占 1 格，汉字占 3 格。前面一段是写留言的正文，蓝色的是紧跟着发来的下一条请求，它本身没有任何错。</p>
+  <p>拖动滑块改掉写在头里的长度，橙线就是服务器数到的地方。先看正确的 48，再拖到 30（把字符数错当成字节数），最后拖到 60。</p>
+  <div class="lab">
+    <div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,3fr)"><div><label for="n2t">名字</label><input id="n2t" type="text" maxlength="8" autocomplete="off" style="font-family:var(--sans);font-size:16px"></div><div><label for="t2">留言内容</label><input id="t2" type="text" maxlength="24" autocomplete="off" style="font-family:var(--sans);font-size:16px"></div></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="c2">Content-Length</label><input id="c2" type="range" min="0" step="1"><b id="c2v"></b></div>
+      <div class="btns"><button class="btn" id="c2c">按字符数写</button><button class="btn" id="c2b">按字节数写</button></div>
+      <label class="toggle"><input type="checkbox" id="n2" checked>后面紧跟一条取留言</label>
+    </div>
+    <div class="figbox" style="max-width:760px"><svg id="fig2" viewBox="0 0 480 200" role="img" aria-label="连接里的字节，一格一个，橙线是服务器数到的地方"></svg></div>
+    <div class="two" style="margin-top:12px"><div id="o2a"></div><div id="o2b"></div></div>
+    <div class="readout">
+      <div class="ro"><b id="r2a">–</b><span>正文的字符数</span></div>
+      <div class="ro"><b id="r2b">–</b><span>正文的字节数</span></div>
+      <div class="ro"><b id="r2c">–</b><span>头里写的长度</span></div>
+      <div class="ro"><b id="r2d">–</b><span>写留言得到</span></div>
+      <div class="ro"><b id="r2e">–</b><span>取留言得到</span></div>
+    </div>
+    <p class="note">把名字和留言都换成英文，字符数和字节数就一样了，两个按钮写出来的都对。所以这种 bug 只用英文测试时发现不了。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">03</span>一个字符一个字符读 JSON</h2>
+  <p>程序读 JSON 时手里只记两件事：现在在哪一层容器里，下一个字符可以是什么。每读一个字符就对一下，对得上就往下长，对不上就停下报错。</p>
+  <p>按「前进」一个字符一个字符走，或者按「连续读」。蓝底的是刚读到的字符，下面的树是读到这里为止长出来的样子。然后换成后面几种错误，看它停在第几个字符。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="seg" id="p3"></div></div>
+    <div class="fields"><div><label for="t3">JSON 文字（可以直接改）</label><textarea id="t3" rows="3" spellcheck="false"></textarea></div></div>
+    <div class="ctrls">
+      <div class="btns"><button class="btn" id="b3b">后退</button><button class="btn pri" id="b3f">前进</button><button class="btn" id="b3p">连续读</button><button class="btn" id="b3e">读到底</button></div>
+      <div class="ctrl"><label for="x3">读了几个字符</label><input id="x3" type="range" min="0" step="1"><b id="x3v"></b></div>
+    </div>
+    <div class="jt" id="j3"></div>
+    <div class="figbox" style="max-width:760px"><svg id="fig3" viewBox="0 0 480 120" role="img" aria-label="读到这里为止长出来的 JSON 树"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r3a">–</b><span>现在在哪一层</span></div>
+      <div class="ro"><b id="r3b">–</b><span>下一个可以是</span></div>
+      <div class="ro" id="r3cw"><b id="r3c">–</b><span>结果</span></div>
+    </div>
+    <p class="note">注意「多一个逗号」：逗号本身是合法的，读到它时一切正常，要到下一个字符才发现后面没有东西。所以报错的位置，常常比真正写错的地方靠后一点。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">04</span>状态码分诊</h2>
+  <p>十条响应，每条都由页内服务器当场算出来。先看请求和响应，回答两个问题：是谁的问题？同一条请求一个字不改再发一遍，有没有用？</p>
+  <p>判断完再按「真的重发看看」：同一条请求会在 1 s、5 s、12 s 后各发一次（页内的时钟直接拨过去，不用真等），看结果有没有变。</p>
+  <div class="lab">
+    <div class="ctrls"><div class="seg pick" id="p4"></div></div>
+    <div class="two">
+      <div><p class="h">请求</p><div class="wire" id="q4"></div></div>
+      <div><p class="h">响应</p><div class="wire" id="a4"></div></div>
+    </div>
+    <div class="ctrls" style="margin-top:16px">
+      <div class="ctrl"><label>是谁的问题</label><div class="seg" id="w4"><button data-v="none">没有问题</button><button data-v="me">我的</button><button data-v="srv">对方的</button><button data-v="unk">还不知道</button></div></div>
+      <div class="ctrl"><label>原样重发有用吗</label><div class="seg" id="g4"><button data-v="none">不用</button><button data-v="no">没用</button><button data-v="wait">等一等再发</button><button data-v="check">先查办成没有</button></div></div>
+      <button class="btn pri" id="go4">真的重发看看</button>
+    </div>
+    <div class="figbox" style="max-width:460px"><svg id="fig4" viewBox="0 0 316 66" role="img" aria-label="同一条请求在四个时刻得到的状态码"></svg></div>
+    <p class="sum" id="s4t"></p>
+    <div class="readout">
+      <div class="ro"><b id="r4a">–</b><span>答对的题数</span></div>
+      <div class="ro"><b id="r4b">–</b><span>重发之后网站上的留言</span></div>
+    </div>
+    <p class="note">比较第 7 条和第 8 条：都是 5 开头，一条怎么发都一样，一条等一等就好。再看第 10 条重发之后，网站上有几条留言（原来只有 1 条）。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">05</span>和大模型说两句话</h2>
+  <p>还是那四部分，这次发给一个大模型的接口。页内的假模型很笨，只会从 <code>messages</code> 里找名字、宠物和城市，但有一点和真的一样：<b>它只看得到这一条请求里写了什么</b>。</p>
+  <p>第一句已经发过了。现在按「发送」问第二句，它答得出。然后按「重新开始」，关掉「带上历史」，再问同样两句，看它怎么回答，请求的正文里少了什么。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <label class="toggle"><input type="checkbox" id="k5h" checked>带上历史</label>
+      <div class="ctrl"><label>密钥</label><div class="seg" id="k5"><button data-v="ok" aria-pressed="true">放在头里</button><button data-v="none" aria-pressed="false">没带</button><button data-v="bad" aria-pressed="false">写错一位</button></div></div>
+      <button class="btn" id="re5">重新开始</button>
+    </div>
+    <div class="ctrls" style="flex-wrap:nowrap"><input id="t5" type="text" autocomplete="off" aria-label="要说的话" style="font-family:var(--sans);font-size:16px"><button class="btn pri" id="go5" style="white-space:nowrap">发送</button></div>
+    <div class="btns" id="c5" style="margin-bottom:14px"></div>
+    <div class="two">
+      <div><p class="h">对话</p><div id="d5"></div></div>
+      <div><p class="h">最后这句话发出去的请求</p><div class="wire" id="q5"></div><p class="h" style="margin-top:14px">响应</p><div class="wire" id="a5"></div></div>
+    </div>
+    <div class="figbox" style="max-width:760px"><svg id="fig5" viewBox="0 0 480 200" role="img" aria-label="每一次提问的请求正文有多少字节" style="margin-top:14px"></svg></div>
+    <div class="readout">
+      <div class="ro"><b id="r5a">–</b><span>状态码</span></div>
+      <div class="ro"><b id="r5b">–</b><span>messages 里的元素</span></div>
+      <div class="ro"><b id="r5c">–</b><span>新说的这句话</span></div>
+      <div class="ro"><b id="r5d">–</b><span>请求正文</span></div>
+    </div>
+    <p class="note">多说几句，看柱子一根比一根高：每一次都把前面的对话整份重发。响应里的 <code>usage</code> 是页内粗数的（一个汉字、标点或英文词算 1 个），真实的模型用分词器数。</p>
+  </div>
+</section>
+</div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
+<script>
+const TOY = /*TOY*/{"host": "example.com", "chen": {"name": "小陈", "body": "求拍摄地点"}, "lin": {"name": "小林", "body": "照片拍得真好！"}, "full": {"id": 2, "name": "小林", "body": "照片拍得真好！", "approved": true, "photo": null, "replies": [{"name": "站长", "body": "谢谢！"}]}, "jerr": [["{'name':\"小林\"}", "键要用英文双引号，单引号不行"], ["{“name”:\"小林\"}", "“ 和 ” 是中文引号，JSON 不认"], ["{\"name\":\"小林\",}", "逗号后面还得有一对，最后一对后面不能留逗号"], ["{\"name\":\"小林\" \"body\":\"好\"}", "两对之间漏了逗号"], ["{\"body\":\"他说\"好\"了\"}", "字符串在「说」后面的双引号就结束了，后面多出一个「好」"], ["{\"name\":\"小林\",\"body\":\"照", "还没收尾，内容就没了（长度写错、网络断开）"], ["\u003c!doctype html>", "根本不是 JSON，是一张网页"]], "jpos": [1, 1, 13, 13, 12, 22, 0], "key": "sk-demo-1234", "ver": "2026-10-21", "model": "claude-sonnet-5-5", "q1": "我叫小林，我养了一只猫，叫年糕。", "a1": "你好，小林！记住了，你的猫叫年糕。", "q2": "我的猫叫什么？", "a2": "你的猫叫年糕。", "a2bad": "你还没有告诉过我，你的猫叫什么。", "limitW": 10, "restart": 5, "bytes": {"get": 75, "res1": 115, "post": 146, "postBody": 48, "l1": 311, "l1b": 136, "l2bad": 109, "l2": 271}}/*END*/;   // 由 labs-src/http-api-json/toy.py 写入，和文章同一组请求
+/*CORE*/
+const ENC = new TextEncoder(), DEC = new TextDecoder();
+const enc = (s) => ENC.encode(s), nb = (s) => enc(s).length;
+const J = (v) => JSON.stringify(v);
+const PHRASE = { 200: 'OK', 201: 'Created', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 429: 'Too Many Requests', 500: 'Internal Server Error', 503: 'Service Unavailable' };
+const cat = (a, b) => { const r = new Uint8Array(a.length + b.length); r.set(a); r.set(b, a.length); return r; };
+
+/* 把起始行、头、正文拼成一条真正的报文 */
+function build(start, headers, body = '') { return start + '\r\n' + headers.map((h) => h + '\r\n').join('') + '\r\n' + body; }
+/* 从字节流 buf 的第 at 个字节起，读出一条请求。ok：读到一条；need：还没到齐，在等；bad：读不懂 */
+function readRequest(buf, at = 0) {
+  let i = -1;
+  for (let k = at; k + 3 < buf.length; k++) if (buf[k] === 13 && buf[k + 1] === 10 && buf[k + 2] === 13 && buf[k + 3] === 10) { i = k; break; }
+  const firstEnd = buf.indexOf(13, at), first = DEC.decode(buf.slice(at, firstEnd < 0 ? buf.length : firstEnd)).replace(/\ufffd+/g, '▯');
+  if (i < 0) return { state: 'need', first, miss: null, why: '头还没写完，一直没等到空行' };
+  const lines = DEC.decode(buf.slice(at, i)).split('\r\n');
+  const m = lines[0].match(/^([!#$%&'*+\-.^_`|~0-9A-Za-z]+) ([!-~]+) HTTP\/1\.1$/);
+  if (!m) return { state: 'bad', first, why: '起始行读不懂' };
+  const headers = {}, order = []; let hosts = 0;
+  for (const l of lines.slice(1)) {
+    const h = l.match(/^([!#$%&'*+\-.^_`|~0-9A-Za-z]+):[ \t]*(.*?)[ \t]*$/);
+    if (!h) return { state: 'bad', first, why: `这一行头读不懂：${l}` };
+    if (h[1].toLowerCase() === 'host') hosts++;
+    headers[h[1].toLowerCase()] = h[2]; order.push([h[1], h[2]]);
+  }
+  if (hosts !== 1) return { state: 'bad', first, why: hosts ? '写了不止一行 Host' : '没有 Host，不知道你找哪个网站' };
+  const cl = headers['content-length'];
+  if (cl !== undefined && !/^\d+$/.test(cl)) return { state: 'bad', first, why: 'Content-Length 不是一个数' };
+  const n = cl === undefined ? 0 : +cl, from = i + 4;
+  if (from + n > buf.length) return { state: 'need', first, miss: from + n - buf.length, have: buf.length - from, why: `正文还差 ${from + n - buf.length} 个字节` };
+  const u = new URL('http://x' + (m[2][0] === '/' ? m[2] : '/'));
+  return { state: 'ok', first, method: m[1], target: m[2], path: u.pathname, query: u.searchParams, headers, order, bodyBytes: buf.slice(from, from + n), body: DEC.decode(buf.slice(from, from + n)), next: from + n };
+}
+function reply(code, value, extra = []) {
+  const body = J(value), headers = ['Content-Type: application/json', `Content-Length: ${nb(body)}`, ...extra];
+  return { code, start: `HTTP/1.1 ${code} ${PHRASE[code]}`, headers, body };
+}
+/* 留言网站：路由、密钥、限流、存取都是真的在算；now 由外面给（s） */
+const KEYS = { 'sk-admin-1': '管理员', 'sk-member-1': '普通成员' };
+function makeSite() {
+  const S = { msgs: [{ id: 1, ...TOY.chen }], nextId: 2, hits: [], upAt: -1 };
+  const E = (code, msg, extra) => reply(code, { error: msg }, extra);
+  S.handle = (r, now) => {
+    const log = []; const out = (x, why) => { log.push(why); x.log = log; return x; };
+    if (now < S.upAt) return out(E(503, '正在重启，请稍后再来', [`Retry-After: ${Math.ceil(S.upAt - now)}`]), '程序正在重启，先回一句 503');
+    let v;
+    if (r.bodyBytes.length) {
+      try { v = JSON.parse(r.body); } catch (e) { return out(E(400, '正文不是合法的 JSON'), `正文 ${r.bodyBytes.length} B，JSON 解析失败`); }
+      log.push(`正文 ${r.bodyBytes.length} B，是合法的 JSON`);
+    }
+    const one = r.path.match(/^\/api\/messages\/(\d+)$/);
+    const allow = r.path === '/api/messages' || r.path === '/api/stats' ? 'GET' : r.path === '/api/post' ? 'POST' : one ? 'DELETE' : null;
+    if (!allow) return out(E(404, '没有这个地址'), `没有 ${r.path} 这个地址`);
+    if (r.method !== allow) return out(E(405, `这个地址只接受 ${allow}`, [`Allow: ${allow}`]), `有 ${r.path}，但它不接受 ${r.method}`);
+    log.push(`找到 ${r.method} ${r.path}`);
+    if (one) {
+      const k = (r.headers.authorization || '').match(/^Bearer (\S+)$/), who = k && KEYS[k[1]];
+      if (!who) return out(E(401, '需要密钥', ['WWW-Authenticate: Bearer']), k ? '密钥不认识' : '没带密钥，不知道你是谁');
+      if (who !== '管理员') return out(E(403, '只有管理员能删留言'), `认出你是${who}，但${who}不能删留言`);
+      log.push('认出你是管理员');
+      const i = S.msgs.findIndex((x) => x.id === +one[1]); if (i < 0) return out(E(404, '没有这条留言'), `没有编号 ${one[1]} 的留言`);
+      S.msgs.splice(i, 1); return out(reply(200, { deleted: +one[1] }), '删掉了');
+    }
+    if (r.path === '/api/stats') { // 这段代码里真有一个 bug：第 100 条留言还不存在
+      try { return out(reply(200, { longest: S.msgs[99].body.length }), '算好了'); } catch (e) { return out(E(500, '服务器内部错误'), `服务器的代码崩了：${e.name}`); }
+    }
+    if (r.path === '/api/messages') {
+      const lim = r.query.get('limit') ?? '20'; if (!/^[1-9]\d*$/.test(lim)) return out(E(400, 'limit 要写正整数'), 'limit 看不懂');
+      const list = S.msgs.slice(-lim).reverse().map(({ name, body }) => ({ name, body }));
+      return out(reply(200, list), `取出最新的 ${list.length} 条`);
+    }
+    S.hits = S.hits.filter((t) => now - t < TOY.limitW);
+    if (S.hits.length >= 10) return out(E(429, '太快了，歇一会儿再来', [`Retry-After: ${Math.max(1, Math.ceil(S.hits[0] + TOY.limitW - now))}`]), `${TOY.limitW} s 内已经有 10 条了`);
+    if (!v || typeof v.name !== 'string' || typeof v.body !== 'string') return out(E(400, 'name 和 body 都要有，而且是字符串'), '缺了必填的字段');
+    S.hits.push(now); S.msgs.push({ id: S.nextId, name: v.name, body: v.body }); return out(reply(201, { id: S.nextId++ }), '存好了');
+  };
+  return S;
+}
+/* 一条连接：按到达的字节依次读出请求、依次回答；读不懂就回 400 并断开 */
+function serve(site, buf, now) {
+  const out = []; let at = 0;
+  while (at < buf.length) {
+    const r = readRequest(buf, at);
+    if (r.state === 'ok') { out.push({ r, res: site.handle(r, now) }); at = r.next; continue; }
+    if (r.state === 'bad') { const res = reply(400, { error: r.why }, ['Connection: close']); res.log = [r.why, '后面的字节也不敢信了，断开连接']; out.push({ r, res }); }
+    else out.push({ r, res: null });
+    break;
+  }
+  return out;
+}
+
+/* JSON：一个字符一个字符读，返回读完前 n 个字符时的树、所在的层、下一个可以是什么、错在哪 */
+function scanJSON(text, n) {
+  const root = { kind: null, key: null, kids: [], val: undefined, done: false };
+  const stack = []; let mode = 'value', cur = root, buf = '', isKey = false, esc = 0, hex = '', err = null, first = false, word = '';
+  const KN = { true: true, false: false, null: null };
+  const open = () => { const t = stack[stack.length - 1]; if (!t) return root; const nd = { kind: null, key: t.kind === '对象' ? t.pend : t.kids.length, kids: [], val: undefined, done: false }; t.kids.push(nd); return nd; };
+  const after = () => { mode = stack.length ? 'comma' : 'end'; };
+  const NUM = /^-?(0|[1-9]\d*)?$|^-?(0|[1-9]\d*)\.\d*$|^-?(0|[1-9]\d*)(\.\d+)?[eE][+-]?\d*$/, NUMOK = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+  const endNum = (i) => { if (!NUMOK.test(buf)) { err = { at: i, why: '这个数字没写完整' }; return false; } cur.val = Number(buf); cur.done = true; after(); return true; };
+  const show = (c) => (c === undefined ? '末尾' : c === '\n' ? '换行' : `「${c}」`);
+  const step = (c, i) => {
+    if (mode === 'string') {
+      if (esc === 1) { const E = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' }; if (c === 'u') { esc = 2; hex = ''; return; } if (!(c in E)) { err = { at: i, why: `反斜杠后面不能跟${show(c)}` }; return; } buf += E[c]; esc = 0; }
+      else if (esc === 2) { if (!/[0-9a-fA-F]/.test(c)) { err = { at: i, why: '\\u 后面要有 4 个十六进制字符' }; return; } hex += c; if (hex.length === 4) { buf += String.fromCharCode(parseInt(hex, 16)); esc = 0; } }
+      else if (c === '\\') esc = 1;
+      else if (c === '"') { if (isKey) { stack[stack.length - 1].pend = buf; mode = 'colon'; } else { cur.val = buf; cur.done = true; after(); } return; }
+      else if (c < ' ') { err = { at: i, why: '字符串里不能直接换行，要写成 \\n' }; return; }
+      else buf += c;
+      if (!isKey) cur.val = buf; return;
+    }
+    if (mode === 'number') { if (/[0-9+\-.eE]/.test(c)) { if (!NUM.test(buf + c)) { err = { at: i, why: '数字不能这样写' }; return; } buf += c; cur.val = buf; return; } if (!endNum(i)) return; }
+    if (mode === 'word') { if (word[buf.length] !== c) { err = { at: i, why: `只有 true、false、null 三个词，这里不是` }; return; } buf += c; cur.val = buf; if (buf === word) { cur.val = KN[word]; cur.done = true; after(); } return; }
+    if (c === ' ' || c === '\n' || c === '\t' || c === '\r') return;
+    const top = stack[stack.length - 1];
+    const close = () => { const t = stack.pop(); t.done = true; after(); };
+    if (mode === 'value') {
+      if (c === ']' && first && top && top.kind === '数组') { close(); return; }
+      const start = (kind) => { cur = open(); cur.kind = kind; first = false; };
+      if (c === '"') { start('字符串'); mode = 'string'; isKey = false; buf = ''; esc = 0; cur.val = ''; }
+      else if (c === '-' || (c >= '0' && c <= '9')) { start('数字'); mode = 'number'; buf = c; cur.val = c; }
+      else if (c === 't' || c === 'f' || c === 'n') { start(c === 'n' ? '空' : '真假'); mode = 'word'; word = { t: 'true', f: 'false', n: 'null' }[c]; buf = c; cur.val = c; }
+      else if (c === '{') { start('对象'); stack.push(cur); mode = 'key'; first = true; }
+      else if (c === '[') { start('数组'); stack.push(cur); mode = 'value'; first = true; }
+      else err = { at: i, why: i === 0 || !stack.length ? `一个值不能以${show(c)}开头，这不是 JSON` : c === ']' ? '最后一个后面不能留逗号' : `这里该有一个值，却是${show(c)}` };
+    } else if (mode === 'key') {
+      if (c === '"') { mode = 'string'; isKey = true; buf = ''; esc = 0; first = false; }
+      else if (c === '}' && first) close();
+      else err = { at: i, why: c === '}' ? '最后一对后面不能留逗号' : `这里该是键，键要以英文双引号开头，却是${show(c)}` };
+    } else if (mode === 'colon') { if (c === ':') { mode = 'value'; first = false; } else err = { at: i, why: `键后面该是冒号，却是${show(c)}` }; }
+    else if (mode === 'comma') {
+      if (c === ',') { mode = top.kind === '对象' ? 'key' : 'value'; first = false; }
+      else if (c === (top.kind === '对象' ? '}' : ']')) close();
+      else err = { at: i, why: `这里该是逗号或${top.kind === '对象' ? '右花括号' : '右方括号'}，却是${show(c)}` };
+    } else err = { at: i, why: '一个值已经读完了，后面不该还有东西' };
+  };
+  let i = 0; for (; i < n && !err; i++) step(text[i], i);
+  if (!err && n >= text.length) { if (mode === 'number') endNum(n); if (!err && mode !== 'end') err = { at: text.length, why: '内容没了，还没收尾' }; }
+  const rows = [], at = new Map(); (function walk(nd, d, p) { if (!nd.kind) return; const me = rows.length; at.set(nd, me); rows.push({ d, key: nd.key, kind: nd.kind, val: nd.val, done: nd.done, p }); nd.kids.forEach((k) => walk(k, d + 1, me)); })(root, 0, null);
+  const last = stack[stack.length - 1];
+  if (last && last.kind === '对象' && ((mode === 'string' && isKey) || mode === 'colon' || mode === 'value')) rows.push({ d: stack.length, key: mode === 'string' ? buf : last.pend, open: mode === 'string', kind: '', val: undefined, done: false, p: at.get(last) });
+  const next = err ? '–' : { value: first && last && last.kind === '数组' ? '一个值，或 ]' : '一个值', key: first ? '键的引号，或 }' : '键的引号', colon: '冒号', comma: last && last.kind === '对象' ? '逗号，或 }' : '逗号，或 ]', end: '没有了', string: '内容，或右引号', number: '数字，或结束', word: `「${word[buf.length] || ''}」` }[mode];
+  const val = (nd) => nd.kind === '对象' ? Object.fromEntries(nd.kids.map((k) => [k.key, val(k)])) : nd.kind === '数组' ? nd.kids.map(val) : nd.val;
+  return { rows, depth: stack.map((s) => s.kind), next, err, done: mode === 'end' && !err, value: mode === 'end' && !err ? val(root) : undefined };
+}
+
+/* 页内假模型：只看 messages，找名字、宠物、城市 */
+function fakeModel(messages) {
+  const said = messages.filter((m) => m.role === 'user').map((m) => String(m.content)), last = said[said.length - 1];
+  const N = /我叫(?!什么)([^，。！？,.!?\s]{1,8})/, P = /(猫|狗|兔子|仓鼠|鸟)[，,]?(?:它|他|她)?(?:的名字)?(?:是)?叫(?!什么)([^，。！？,.!?\s]{1,8})/, C = /我(?:住在|在|来自)(?!哪)([\u4e00-\u9fa5]{2,3}?)(?=[，。！？,.!?\s]|$)/;
+  const find = (re) => { for (let i = said.length - 1; i >= 0; i--) { const m = said[i].match(re); if (m) return m; } return null; };
+  let m = last.match(/(猫|狗|兔子|仓鼠|鸟).*叫什么/);
+  if (m) { const p = find(P); return p && p[1] === m[1] ? `你的${p[1]}叫${p[2]}。` : `你还没有告诉过我，你的${m[1]}叫什么。`; }
+  if (/我叫什么|我的名字|我是谁/.test(last)) { const n = find(N); return n ? `你叫${n[1]}。` : '你还没有告诉过我你的名字。'; }
+  if (/我.*(在哪|哪里|哪儿)/.test(last)) { const c = find(C); return c ? `你说过你在${c[1]}。` : '你还没有告诉过我你在哪里。'; }
+  const n = last.match(N), p = last.match(P), c = last.match(C);
+  if (n || p || c) return (n ? `你好，${n[1]}！` : '') + '记住了，' + [p && `你的${p[1]}叫${p[2]}`, c && `你在${c[1]}`, n && !p && !c && `你叫${n[1]}`].filter(Boolean).join('，') + '。';
+  return '收到。我是页内的假模型，只会记名字、宠物和城市。';
+}
+const roughTokens = (s) => (String(s).match(/[A-Za-z0-9]+|[^\sA-Za-z0-9]/g) || []).length;
+let llmSeq = 0;
+function llmServer(r) {
+  if (r.path !== '/v1/messages' || r.method !== 'POST') return reply(404, { type: 'error', error: { type: 'not_found_error', message: '没有这个地址' } });
+  if (r.headers.authorization !== 'Bearer ' + TOY.key) return reply(401, { type: 'error', error: { type: 'authentication_error', message: '密钥不对，或者没带' } });
+  let v; try { v = JSON.parse(r.body); } catch (e) { return reply(400, { type: 'error', error: { type: 'invalid_request_error', message: '正文不是合法的 JSON' } }); }
+  const text = fakeModel(v.messages);
+  return Object.assign(reply(200, { id: 'msg_' + String(++llmSeq).padStart(2, '0'), type: 'message', role: 'assistant', model: v.model, content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: v.messages.reduce((a, m) => a + roughTokens(m.content), 0), output_tokens: roughTokens(text) } }), { text });
+}
+/*CORE-END*/
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const css = (v) => `var(--${v})`;
+const press = (box, v) => $$(box + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+const seg = (box, items, fn) => { if (items) $(box).innerHTML = items.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join(''); $(box).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); }); };
+/* 和文章里的图同一套画法：左边是哪一部分，中间原文，右边字节数 */
+function wire(start, headers, body, bodyShown) {
+  const row = (k, name, t, n) => `<div class="wr ${k}"><span>${name}</span><span>${esc(t)}${k === 'body' ? '' : '<i> ⏎</i>'}</span><b>${n} B</b></div>`;
+  return row('start', '起始行', start, nb(start) + 2) + headers.map((h, i) => row('head', i ? '' : '头', h, nb(h) + 2)).join('') + row('blank', '空行', '', 2) + (body ? row('body', '正文', bodyShown ?? body, nb(body)) : '');
+}
+const wireRes = (x, pretty) => wire(x.start, x.headers, x.body, pretty ? JSON.stringify(JSON.parse(x.body), null, 2) : undefined);
+/* SVG 小工具 */
+const st = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(';');
+const T = (x, y, s, col = 'fg', size = 15, anc = 'start', more = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="${anc}" xml:space="preserve" style="${st({ fill: css(col), ...more })}">${esc(s)}</text>`;
+const MONO = { 'font-family': 'var(--mono)' }, BOLD = { 'font-weight': 600 };
+const L = (x1, y1, x2, y2, col = 'line', w = 1.5, dash) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="${st({ stroke: css(col), 'stroke-width': w, ...(dash ? { 'stroke-dasharray': dash } : {}) })}"/>`;
+const R = (x, y, w, h, fill, stroke, rx = 4, sw = 1.4, op) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(w, 0).toFixed(1)}" height="${h.toFixed(1)}" rx="${rx}" style="${st({ fill: fill ? css(fill) : 'none', stroke: stroke ? css(stroke) : 'none', 'stroke-width': sw, ...(op ? { 'fill-opacity': op } : {}) })}"/>`;
+const narrow = () => $('.wrap').clientWidth < 560;
+const setH = (svg, h, w = 480) => { const v = `0 0 ${Math.ceil(w)} ${Math.ceil(h)}`; if (svg.getAttribute('viewBox') !== v) { svg.setAttribute('viewBox', v); const H = Math.min((() => { try { return window.top.innerHeight; } catch (e) { return innerHeight; } })() * .62, 620); svg.style.maxWidth = Math.round(H * w / h) + 'px'; } };
+
+/* ———— 01 请求组装台 ———— */
+let site1 = makeSite(), res1 = null;
+const PRE1 = {
+  get: ['取留言', 'GET', '/api/messages', 'Accept: application/json', ''], one: ['只取 1 条', 'GET', '/api/messages?limit=1', 'Accept: application/json', ''],
+  post: ['写留言', 'POST', '/api/post', 'Content-Type: application/json', J(TOY.lin)], del: ['删留言，没带密钥', 'DELETE', '/api/messages/1', '', ''],
+  key: ['删留言，带管理员密钥', 'DELETE', '/api/messages/1', 'Authorization: Bearer sk-admin-1', ''], typo: ['路径写错', 'GET', '/api/message', 'Accept: application/json', ''],
+};
+let meth1 = 'GET';
+function req1() {
+  let u; try { u = new URL($('#u1').value.trim()); } catch (e) { return { err: '网址不完整，要从 https:// 开始写' }; }
+  const extra = $('#h1').value.split('\n').map((s) => s.trim()).filter(Boolean), body = $('#b1').value;
+  const headers = [...($('#host1').checked ? ['Host: ' + u.host] : []), ...extra, ...($('#len1').checked && (body || meth1 === 'POST') ? [`Content-Length: ${nb(body)}`] : [])];
+  return { start: `${meth1} ${u.pathname}${u.search} HTTP/1.1`, headers, body };
+}
+function draw1() {
+  const q = req1(); press('#m1', meth1);
+  $('#q1').innerHTML = q.err ? `<p class="empty err">${q.err}</p>` : wire(q.start, q.headers, q.body);
+  const nBody = q.err ? 0 : nb(q.body), all = q.err ? 0 : nb(build(q.start, q.headers, q.body));
+  $('#r1a').textContent = `${all - nBody} B`; $('#r1b').textContent = `${nBody} B`; $('#r1c').textContent = `${all} B`; $('#r1d').textContent = `${site1.msgs.length} 条`;
+  $('#go1').disabled = !!q.err;
+  $('#a1').innerHTML = !res1 ? '<p class="empty">按「发送」，回答会出现在这里。</p>' : res1.wait ? `<p class="empty err">没有回答。服务器还在等：${esc(res1.wait)}</p>` : wireRes(res1);
+  $('#l1').innerHTML = res1 && res1.log ? res1.log.map((s) => `<li>${esc(s)}</li>`).join('') : '';
+}
+function load1(k) { const [, m, p, h, b] = PRE1[k]; meth1 = m; $('#u1').value = 'https://' + TOY.host + p; $('#h1').value = h; $('#b1').value = b; $('#host1').checked = $('#len1').checked = true; press('#p1', k); res1 = null; draw1(); }
+function send1() { const q = req1(); if (q.err) return; const [x] = serve(site1, enc(build(q.start, q.headers, q.body)), Date.now() / 1000); res1 = x.res || { wait: x.r.why }; draw1(); }
+seg('#p1', Object.entries(PRE1).map(([k, v]) => [k, v[0]]), load1);
+seg('#m1', null, (v) => { meth1 = v; res1 = null; press('#p1', ''); draw1(); });
+['#u1', '#h1', '#b1', '#host1', '#len1'].forEach((s) => $(s).addEventListener('input', () => { res1 = null; press('#p1', ''); draw1(); }));
+$('#go1').addEventListener('click', send1);
+$('#re1').addEventListener('click', () => { site1 = makeSite(); load1('get'); });
+
+/* ———— 02 长度写错 ———— */
+const GET2 = build('GET /api/messages HTTP/1.1', ['Host: ' + TOY.host, 'Accept: application/json']);
+function draw2(resetLen) {
+  const body = J({ name: $('#n2t').value, body: $('#t2').value }), n = nb(body), chars = [...body].length, PER = narrow() ? 16 : 24, follow = $('#n2').checked;
+  const max = n + 24; $('#c2').max = max; if (resetLen) $('#c2').value = n; const cl = +$('#c2').value; $('#c2v').textContent = cl;
+  const head = build('POST /api/post HTTP/1.1', ['Host: ' + TOY.host, 'Content-Type: application/json', `Content-Length: ${cl}`]);
+  const stream = enc(head + body + (follow ? GET2 : ''));
+  /* 画格子：正文 + 下一条请求的开头 */
+  const cells = []; const put = (s, src) => { for (const c of s) { const k = nb(c); cells.push({ c: c === '\r' ? '␍' : c === '\n' ? '␊' : c, k, src }); } };
+  put(body, 'body'); const rowsN = Math.ceil((n + (follow ? 24 : 0)) / PER); if (follow) put(GET2.slice(0, rowsN * PER - n), 'next');
+  const cw = 19.4, ch = 34, gap = 16, x0 = 7, y0 = 12; let pos = 0, s = '';
+  for (const { c, k, src } of cells) {
+    const col = src === 'body' ? (pos + k <= cl ? 'fg' : 'warn') : pos < cl ? 'warn' : 'accent';
+    const parts = []; for (let b = 0; b < k;) { const p = pos + b, r = Math.floor(p / PER), q = p % PER, w = Math.min(k - b, PER - q); parts.push([r, q, w]); b += w; }
+    const big = parts.reduce((a, b) => (b[2] > a[2] ? b : a));
+    for (const pt of parts) { const [r, q, w] = pt, x = x0 + q * cw, y = y0 + r * (ch + gap); s += R(x + .8, y, w * cw - 1.6, ch, null, col === 'fg' ? 'muted' : col, 3, col === 'fg' ? 1.2 : 1.5); for (let j = 1; j < w; j++) s += L(x + j * cw, y + ch - 8, x + j * cw, y + ch, col === 'fg' ? 'muted' : col, 1); if (pt === big) s += T(x + w * cw / 2, y + 22.5, c, col, k === 1 ? 14.5 : 17, 'middle', k === 1 ? MONO : {}); }
+    pos += k;
+  }
+  if (cl <= pos) { const r = cl && cl % PER === 0 ? cl / PER - 1 : Math.floor(cl / PER), q = cl - r * PER, x = x0 + q * cw, y = y0 + r * (ch + gap); s += L(x, y - 6, x, y + ch + 6, 'warn', 3); }
+  const H = y0 + rowsN * (ch + gap); setH($('#fig2'), Math.max(H, 60), 14 + PER * cw); $('#fig2').innerHTML = s;
+  /* 真的让服务器去读 */
+  const out = serve(makeSite(), stream, 0), [a, b] = out;
+  const card = (t, x) => { if (!x) return ''; const r = x.r; const shown = r.state === 'ok' ? (r.bodyBytes.length ? r.body.replace(/\ufffd+/g, '▯') : '（没有正文）') : '';
+    return `<p class="h">${t}</p><p class="jt" style="margin-bottom:8px">${esc(r.first)}</p>` + (r.state === 'ok' ? `<p class="jt" style="margin-bottom:8px">${esc(shown)}</p>` : '') + `<p class="empty ${x.res && x.res.code < 300 ? '' : 'err'}" style="font-size:16px">${x.res ? `回 ${x.res.code}：${esc(x.res.log[x.res.log.length - 1] === '后面的字节也不敢信了，断开连接' ? x.res.log.join('，') : x.res.log.find((w) => /失败|存好|取出|必填/.test(w)) || x.res.log[x.res.log.length - 1])}` : `没有回答：${esc(r.why)}，服务器一直在等`}</p>`; };
+  $('#o2a').innerHTML = card('服务器读到的第 1 条', a);
+  $('#o2b').innerHTML = b ? card('服务器读到的第 2 条', b) : follow ? '<p class="h">服务器读到的第 2 条</p><p class="empty err">轮不到它，服务器还在等第 1 条的正文。</p>' : cl < n ? '' : '<p class="h">服务器读到的第 2 条</p><p class="empty">没有别的请求了。</p>';
+  $('#r2a').textContent = chars; $('#r2b').textContent = n; $('#r2c').textContent = cl;
+  const word = (x) => (!x ? '没有回答' : x.res ? String(x.res.code) : '没有回答');
+  $('#r2d').textContent = word(a); $('#r2e').textContent = follow ? word(b) : '没有发';
+  $('#r2d').parentElement.className = 'ro' + (a && a.res && a.res.code < 300 ? '' : ' warn'); $('#r2e').parentElement.className = 'ro' + (!follow || (b && b.res && b.res.code < 300) ? '' : ' warn');
+}
+$('#t2').value = TOY.lin.body; $('#n2t').value = TOY.lin.name;
+['#t2', '#n2t'].forEach((q) => $(q).addEventListener('input', () => draw2(true))); $('#c2').addEventListener('input', () => draw2()); $('#n2').addEventListener('input', () => draw2());
+$('#c2c').addEventListener('click', () => { $('#c2').value = [...J({ name: $('#n2t').value, body: $('#t2').value })].length; draw2(); });
+$('#c2b').addEventListener('click', () => draw2(true));
+
+/* ———— 03 逐字符读 JSON ———— */
+const PRE3 = { full: ['完整的一条', J(TOY.full)], two: ['两条留言', J([TOY.lin, TOY.chen])], ...Object.fromEntries(TOY.jerr.map(([s], i) => ['e' + i, [['单引号', '中文引号', '多一个逗号', '漏了逗号', '引号没转义', '断了半截', '一张网页'][i], s]])) };
+let play3 = 0;
+function draw3() {
+  const s = $('#t3').value; $('#x3').max = s.length; let n = Math.min(+$('#x3').value, s.length); if (/[\ud800-\udbff]/.test(s[n - 1] || '') && n < s.length) n++; $('#x3').value = n; $('#x3v').textContent = `${n} / ${s.length}`;
+  const o = scanJSON(s, n), at = o.err ? o.err.at : -1, show = (t) => esc(t);
+  const w = /[\udc00-\udfff]/.test(s[n - 1] || '') ? 2 : 1; let h = '';
+  if (o.err && at < s.length) h = show(s.slice(0, at)) + `<span class="bad">${show(s[at])}</span>` + `<span class="un">${show(s.slice(at + 1))}</span>`;
+  else h = show(s.slice(0, Math.max(n - w, 0))) + (n ? `<span class="cur">${show(s.slice(n - w, n))}</span>` : '') + `<span class="un">${show(s.slice(n))}</span>` + (o.err ? '<span class="bad"> </span>' : '');
+  $('#j3').innerHTML = h;
+  /* 树：和文章图 5 同一套画法 */
+  const nw = narrow(), W3 = nw ? 350 : 480, rows = o.rows, lh = 29, ind = nw ? 20 : 34, Y = (i) => 6 + i * lh + 14; let g = '';
+  const fit = (t, w) => { let a = 0, r = ''; for (const c of t) { a += c > '\u2e7f' ? 14 : 8.6; if (a > w) return r + '…'; r += c; } return r; };
+  rows.forEach((r, i) => {
+    const x = 12 + r.d * ind; if (r.p !== null) { const px = 12 + (r.d - 1) * ind + 9; g += L(px, Y(r.p) + 11, px, Y(i)) + L(px, Y(i), x - 2, Y(i)); }
+    let kx = x + 4; if (r.key !== null) { if (typeof r.key === 'number') { g += T(kx, Y(i) + 5, `第 ${r.key} 个`, 'muted', 14); kx += 52; } else { const t = fit(r.open ? J(r.key).slice(0, -1) : J(r.key), nw ? 100 : 150); g += T(kx, Y(i) + 5, t, 'accent', 14, 'start', MONO); kx += [...t].reduce((a, c) => a + (c > '\u2e7f' ? 14 : 8.6), 0) + 10; } }
+    if (!r.kind) return; const boxy = r.kind === '对象' || r.kind === '数组', t = boxy ? (r.kind === '对象' ? (r.done ? '{ }' : '{') : r.done ? '[ ]' : '[') : r.kind === '字符串' ? (r.done ? J(r.val) : J(r.val).slice(0, -1)) : String(r.val);
+    g += T(kx, Y(i) + 5, fit(t, W3 - 66 - kx), r.done ? 'fg' : 'accent', 14, 'start', { ...MONO, ...(boxy ? BOLD : {}) }) + T(W3 - 8, Y(i) + 5, r.kind, boxy ? 'fg' : 'muted', 15, 'end', boxy ? BOLD : {});
+  });
+  if (!rows.length) g = T(W3 / 2, 34, '还没有长出东西', 'muted', 15, 'middle');
+  setH($('#fig3'), Math.max(6 + rows.length * lh + 4, 60), W3); $('#fig3').innerHTML = g;
+  $('#r3a').textContent = o.depth.length ? o.depth.join(' › ') : o.done ? '全部读完' : '最外面'; $('#r3b').textContent = o.next;
+  $('#r3c').textContent = o.err ? (at >= s.length ? `读到末尾：${o.err.why}` : `第 ${at + 1} 个字符：${o.err.why}`) : o.done && n === s.length ? '合法的 JSON' : '到这里都没问题';
+  $('#r3cw').className = 'ro' + (o.err ? ' warn' : ''); $('#b3b').disabled = n === 0; $('#b3f').disabled = n >= s.length || !!(o.err);
+  if (play3 && (o.err || n >= s.length)) stop3();
+}
+function stop3() { clearInterval(play3); play3 = 0; $('#b3p').textContent = '连续读'; }
+function load3(k, n) { stop3(); $('#t3').value = PRE3[k][1]; const len = PRE3[k][1].length; $('#x3').max = len; $('#x3').value = n ?? (k[0] === 'e' ? len : 0); press('#p3', k); draw3(); }
+const go3 = (d) => { $('#x3').value = +$('#x3').value + d; draw3(); };
+seg('#p3', Object.entries(PRE3).map(([k, v]) => [k, v[0]]), (k) => load3(k));
+$('#t3').addEventListener('input', () => { stop3(); $('#x3').max = $('#t3').value.length; $('#x3').value = $('#t3').value.length; press('#p3', ''); draw3(); });
+$('#x3').addEventListener('input', () => { stop3(); draw3(); });
+$('#b3f').addEventListener('click', () => { stop3(); go3(1); }); $('#b3b').addEventListener('click', () => { stop3(); const s = $('#t3').value, o = scanJSON(s, +$('#x3').value); if (o.err && o.err.at < s.length) $('#x3').value = o.err.at; else { const k = +$('#x3').value; $('#x3').value = k - (/[\udc00-\udfff]/.test(s[k - 1] || '') ? 2 : 1); } draw3(); });
+$('#b3e').addEventListener('click', () => { stop3(); $('#x3').value = $('#t3').value.length; draw3(); });
+$('#b3p').addEventListener('click', () => { if (play3) { stop3(); return; } if (scanJSON($('#t3').value, +$('#x3').value).err || +$('#x3').value >= $('#t3').value.length) $('#x3').value = 0; play3 = setInterval(() => go3(1), 90); $('#b3p').textContent = '停'; draw3(); });
+
+/* ———— 04 分诊 ———— */
+const H0 = 'Host: ' + TOY.host, CT = 'Content-Type: application/json', P4 = (b) => build('POST /api/post HTTP/1.1', [H0, CT, `Content-Length: ${nb(b)}`], b);
+const CASES = [
+  { q: build('GET /api/messages HTTP/1.1', [H0, 'Accept: application/json']), who: ['none'], re: ['none'], why: '2 开头，办成了。取留言重发多少次都没关系，只是没必要。' },
+  { q: P4(TOY.jerr[5][0]), who: ['me'], re: ['no'], why: '正文少了后半截，服务器每次读到的都是同一段坏 JSON。先把正文改对。' },
+  { q: build('GET /api/message HTTP/1.1', [H0, 'Accept: application/json']), who: ['me'], re: ['no'], why: '路径少写了一个 s，发多少遍也不会冒出这个地址。' },
+  { q: build('DELETE /api/messages/1 HTTP/1.1', [H0]), who: ['me'], re: ['no'], why: '401 是「不知道你是谁」。带上密钥再发。' },
+  { q: build('DELETE /api/messages/1 HTTP/1.1', [H0, 'Authorization: Bearer sk-member-1']), who: ['me'], re: ['no'], why: '403 是「知道你是谁，答案是不行」。密钥没错，是这个身份不能删留言。' },
+  { q: P4(J(TOY.lin)), setup: (S) => { for (let i = 0; i < 10; i++) S.hits.push(-1); }, who: ['me'], re: ['wait'], why: '请求本身没写错，是发得太密。按 Retry-After 等够时间，同一条请求就过了。' },
+  { q: build('GET /api/stats HTTP/1.1', [H0]), who: ['srv'], re: ['wait', 'no'], why: '500 说不准：可能是偶然的，试一两次说得过去。这一条是代码里真有 bug，所以怎么发都是 500，得等对方修。' },
+  { q: build('GET /api/messages HTTP/1.1', [H0, 'Accept: application/json']), setup: (S) => { S.upAt = 4; }, who: ['srv'], re: ['wait'], why: '服务器在重启，4 s 后就好。等一等，同一条请求就成了。' },
+  { q: build('GET /api/post HTTP/1.1', [H0]), who: ['me'], re: ['no'], why: '地址对，方法不对：写留言要用 POST。响应里的 Allow 写着它接受什么。' },
+  { q: P4(J(TOY.lin)), lost: true, who: ['unk'], re: ['check'], why: '没收到回答，不等于没办成。这一条其实已经存进去了，回答丢在路上；每重发一次就多一条一模一样的留言。先取一次留言看看在不在。' },
+];
+const ans4 = CASES.map(() => ({ who: null, re: null, sent: false })); let c4 = 0;
+function run4(k) { const S = makeSite(), c = CASES[k]; if (c.setup) c.setup(S); const b = enc(c.q), one = (t) => serve(S, b, t)[0].res; const r0 = one(0); return { r0, later: () => [1, 5, 12].map((t) => [t, one(t)]), S }; }
+const ok4 = (k) => CASES[k].who.includes(ans4[k].who) && CASES[k].re.includes(ans4[k].re);
+function draw4() {
+  const c = CASES[c4], a = ans4[c4], r = run4(c4), split = c.q.indexOf('\r\n\r\n'), lines = c.q.slice(0, split).split('\r\n'), both = a.who && a.re;
+  $('#p4').innerHTML = CASES.map((_, i) => `<button data-v="${i}" aria-pressed="${i === c4}" class="${ans4[i].who && ans4[i].re ? (ok4(i) ? 'right' : 'wrong') : ''}">${i + 1}</button>`).join('');
+  $('#q4').innerHTML = wire(lines[0], lines.slice(1), c.q.slice(split + 4));
+  $('#a4').innerHTML = c.lost ? '<p class="empty err">等了 10 s，什么也没收到，连接断了。</p>' : wireRes(r.r0);
+  press('#w4', a.who); press('#g4', a.re);
+  const X = [8, 92, 176, 260]; let g = '';
+  const first = [0, c.lost ? null : r.r0]; const seq = a.sent ? [first, ...r.later()] : [first];
+  [0, 1, 5, 12].forEach((t, i) => { g += T(X[i] + 24, 18, `${t} s`, 'muted', 14, 'middle'); const x = seq[i]; if (!x) { g += R(X[i], 28, 48, 30, null, 'line', 5, 1.4) + T(X[i] + 24, 48.5, '?', 'muted', 15, 'middle'); return; } const code = x[1] ? x[1].code : null; g += code && code < 300 ? R(X[i], 28, 48, 30, 'accent', null, 5) + T(X[i] + 24, 48.5, String(code), 'bg', 15, 'middle', BOLD) : R(X[i], 28, 48, 30, null, 'warn', 5, 1.6) + T(X[i] + 24, 48.5, code ? String(code) : '无', 'warn', 15, 'middle', BOLD); });
+  $('#fig4').innerHTML = g;
+  $('#s4t').innerHTML = both ? `<b class="${ok4(c4) ? '' : 'err'}">${ok4(c4) ? '判断对了。' : '再想想。'}</b>${ok4(c4) || a.sent ? c.why : '按「真的重发看看」，看实际会怎样。'}` : a.sent ? c.why : '先回答上面两个问题。';
+  $('#r4a').textContent = `${CASES.filter((_, i) => ok4(i)).length} / ${CASES.length}`;
+  $('#r4b').textContent = a.sent ? `${r.S.msgs.length} 条` : '–'; $('#r4b').parentElement.className = 'ro' + (a.sent && c.lost ? ' warn' : '');
+}
+seg('#p4', null, (v) => { c4 = +v; draw4(); }); seg('#w4', null, (v) => { ans4[c4].who = v; draw4(); }); seg('#g4', null, (v) => { ans4[c4].re = v; draw4(); });
+$('#go4').addEventListener('click', () => { ans4[c4].sent = true; draw4(); });
+
+/* ———— 05 两句话 ———— */
+let chat5 = [], last5 = null, key5 = 'ok', bars5 = [];
+function send5(text) {
+  text = text.trim(); if (!text) return;
+  const me = { role: 'user', content: text }, hist = $('#k5h').checked ? chat5.filter((m) => !m.bad).map(({ role, content }) => ({ role, content })) : [];
+  const messages = [...hist, me], body = J({ model: TOY.model, max_tokens: 100, messages });
+  const headers = ['Host: api.anthropic.com', ...(key5 === 'none' ? [] : ['Authorization: Bearer ' + (key5 === 'ok' ? TOY.key : TOY.key.slice(0, -1) + '5')]), 'anthropic-version: ' + TOY.ver, CT, `Content-Length: ${nb(body)}`], start = 'POST /v1/messages HTTP/1.1';
+  const r = readRequest(enc(build(start, headers, body))), res = llmServer(r), good = res.code === 200;
+  chat5.push({ ...me, bad: !good }); chat5.push({ role: 'assistant', content: good ? res.text : `${res.code}：${JSON.parse(res.body).error.message}`, bad: !good });
+  bars5.push({ n: nb(body), q: nb(text), hist: hist.length }); last5 = { start, headers, body, messages, res, q: nb(text) }; draw5();
+}
+function draw5() {
+  const x = last5; $('#q5').innerHTML = x ? wire(x.start, x.headers, x.body) : '<p class="empty">还没有发过。</p>'; $('#a5').innerHTML = x ? wireRes(x.res, true) : '<p class="empty">还没有。</p>';
+  $('#d5').innerHTML = chat5.map((m) => `<div class="say ${m.role === 'user' ? 'me' : 'it'}${m.bad && m.role !== 'user' ? ' bad' : ''}"><b>${m.role}</b>${esc(m.content)}</div>`).join('') || '<p class="empty">说点什么。</p>';
+  $('#r5a').textContent = x ? x.res.code : '–'; $('#r5a').parentElement.className = 'ro' + (x && x.res.code !== 200 ? ' warn' : ''); $('#r5b').textContent = x ? `${x.messages.length} 个` : '–'; $('#r5c').textContent = x ? `${x.q} B` : '–'; $('#r5d').textContent = x ? `${nb(x.body)} B` : '–';
+  const nw = narrow(), W5 = nw ? 340 : 480, show = bars5.slice(nw ? -5 : -8), off = bars5.length - show.length, mx = Math.max(300, ...show.map((b) => b.n)), base = 164, W = 44, sc = 112 / mx; let g = L(20, base, W5 - 10, base);
+  show.forEach((b, i) => { const X = 34 + i * 55, h = b.n * sc, hq = b.q * sc; g += R(X, base - h, W, h, 'line', null, 3) + R(X, base - hq, W, hq, 'accent', null, 2) + T(X + W / 2, base - h - 7, String(b.n), 'fg', 14, 'middle') + T(X + W / 2, base + 19, `第 ${off + i + 1} 句`, 'muted', 13, 'middle'); });
+  g += T(20, 18, nw ? '请求正文（B）' : '每次提问的请求正文（B）', 'muted', 14) + R(W5 - 180, 7, 13, 13, 'accent', null, 2) + T(W5 - 162, 18, '新说的话', 'accent', 14) + R(W5 - 90, 7, 13, 13, 'line', null, 2) + T(W5 - 72, 18, '其余', 'muted', 14);
+  setH($('#fig5'), 192, W5); $('#fig5').innerHTML = g;
+}
+function reset5(first) { chat5 = []; bars5 = []; last5 = null; llmSeq = 0; if (first) { send5(TOY.q1); $('#t5').value = TOY.q2; } else { $('#t5').value = TOY.q1; draw5(); } }
+$('#c5').innerHTML = [TOY.q1, TOY.q2, '我在合肥。', '我叫什么？', '我在哪里？'].map((s) => `<button class="btn">${s}</button>`).join('');
+$('#c5').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) $('#t5').value = b.textContent; });
+const fire5 = () => { send5($('#t5').value); $('#t5').value = chat5.length === 2 ? TOY.q2 : ''; };
+$('#go5').addEventListener('click', fire5); $('#t5').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) fire5(); });
+$('#re5').addEventListener('click', () => reset5(false)); seg('#k5', null, (v) => { key5 = v; press('#k5', v); });
+
+load1('get'); draw2(true); load3('full', 71); draw4(); reset5(true);
+let wasNarrow = narrow(); addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); draw2(); draw3(); draw5(); } });
+</script>
+<script>/* 图形尺寸上限：每张图按自身宽高比收窄并居中，高度不超过视口 62%（最多 620px）；文字、控件、读数仍铺满 */
+(()=>{const sel='.lab svg,.lab canvas,figure svg,figure canvas,.clip video';
+let busy=false;const fit=()=>{let redraw=false;let vh=innerHeight;try{if(window.top!==window)vh=window.top.innerHeight}catch(e){}const H=Math.min(vh*.62,620);document.querySelectorAll(sel).forEach(el=>{if(el.parentElement.closest('svg')||el.closest('button,label,.seg,.ro'))return;let w,h;if(el.tagName.toLowerCase()==='svg'){const vb=el.viewBox&&el.viewBox.baseVal;if(!vb||!vb.width)return;w=vb.width;h=vb.height}else if(el.tagName==='VIDEO'){w=16;h=9}else{w=el.width;h=el.height}if(!w||!h)return;const mw=Math.round(H*w/h)+'px';if(el.tagName==='CANVAS'&&el.style.maxWidth!==mw)redraw=true;el.style.maxWidth=mw;el.style.marginInline='auto';if(getComputedStyle(el).display==='inline')el.style.display='block'});
+/* 画布的高度由实验自己按宽度算：尺寸变了就让实验重画一次 */if(redraw&&!busy){busy=true;dispatchEvent(new Event('resize'));busy=false}};
+fit();addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,600)})();</script>
+</body>
+</html>
