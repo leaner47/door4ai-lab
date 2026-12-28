@@ -125,8 +125,9 @@ N['realtable'] = '\n'.join(f'| {lab} | ${sg(score(REAL[0][1], REAL[0][3], c), 0)
 G2A = ETA * (1 - PK[1]); G2B = G2A / (D - 1); G2 = ETA + G2A + G2B
 assert abs(math.exp(G2) / (math.exp(G2) + D - 1) - PK[2]) < 1e-9
 N |= {'g2a': f3(G2A), 'g2r': f3(1 - PK[1]), 'g2b': f3(G2B), 'g2': f3(G2), 'e2': f'{math.exp(G2):.0f}', 'p2f': f3(PK[2]), 'e4r': f'{E4:.0f}'}
-# 第五步：两个平均值里，冷门的人占多少（其余 2% 左右是常被提到的四个人）
-N |= {'cs': pt(sum(w * (1 - w) ** (N_SENT - 1) for w in WORLD[4:])), 'cm': pt(sum(w * (1 - w) ** N_SENT for w in WORLD[4:]))}
+# 第五步：两个平均值里，冷门的人占多少（cs、cm），常被提到的四个人占多少（hs、hm）
+N |= {'cs': pt(sum(w * (1 - w) ** (N_SENT - 1) for w in WORLD[4:])), 'cm': pt(sum(w * (1 - w) ** N_SENT for w in WORLD[4:])),
+      'hs': pt(sum(w * (1 - w) ** (N_SENT - 1) for w in WORLD[:4])), 'hm': pt(sum(w * (1 - w) ** N_SENT for w in WORLD[:4]))}
 # 第六步：读一遍时的错误拆成三块；第七步：两次都说同一天
 part = lambda f: sum(w * (1 - PK[c]) for w, c in zip(WORLD, CNT) if f(w, c)) * 100
 N |= {'e1a': f'{part(lambda w, c: c == 0):.1f}', 'e1b': f'{part(lambda w, c: c == 1):.1f}', 'e1c': f'{part(lambda w, c: w > W_COLD):.1f}',
