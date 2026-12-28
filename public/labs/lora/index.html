@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>LoRA 实验室</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
 :root{
   --bg:#f7f3ea; --paper:#fffdf8; --fg:#1d2126; --muted:#5f6670; --line:#d9d6cd;
@@ -27,7 +28,10 @@ section{margin-top:64px}
 h2{font-size:22px;margin:0 0 6px;font-weight:700;text-wrap:balance}
 h2 .n{color:var(--accent);font-weight:600;margin-right:10px;font-size:18px}
 p{margin:12px 0}
-.formula{font-size:20px;text-align:center;margin:18px 0;letter-spacing:.02em}
+.eq{margin:18px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq .katex-display{margin:0}
+.katex{font-size:1.08em}
+.eq .katex-display>.katex{font-size:1.22em}
 .lab{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px;margin:20px 0}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:14px}
 .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -54,7 +58,7 @@ svg text{font-family:var(--sans)}
 .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;font-variant-numeric:tabular-nums}
 .ro{border-top:2px solid var(--line);padding-top:6px}
 .ro b{display:block;font-size:20px;font-weight:600}
-.ro span{font-size:12px;color:var(--muted)}
+.ro>span{font-size:12px;color:var(--muted)}
 .ro.warn{border-color:var(--warn)} .ro.warn b{color:var(--warn)}
 .ro.acc{border-color:var(--accent)} .ro.acc b{color:var(--accent)}
 .ro.ok{border-color:var(--ok)} .ro.ok b{color:var(--ok)}
@@ -66,116 +70,124 @@ td.num,th.num{text-align:right}
 tr.tot td{font-weight:600}
 .tw{overflow-x:auto}
 .prog{font-size:13px;color:var(--muted)}
-.clip{margin:20px 0}
-.clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#111214}
+.stack{display:grid;gap:14px;align-content:start}
+.two+.two{margin-top:18px}
+@media (max-width:640px){#tab5{font-size:12.5px}#tab5 th,#tab5 td{padding:6px 3px}}
 </style>
 <script>if(window.self!==window.top)document.documentElement.classList.add("embedded");try{var t=localStorage.getItem("d4a-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <div class="wrap">
 <header class="lab-intro">
-  <div class="eyebrow">微调 · 低秩 · ΔW = B·A · SVD · QLoRA</div>
+  <div class="eyebrow">微调 · 低秩 · B · A · SVD · QLoRA</div>
   <h1>LoRA 实验室</h1>
-  <p class="lede">矩阵的秩是什么，微调的改动为什么近似低秩，LoRA 省下多少参数和显存。下面的网络都在浏览器里真实训练，大模型的数字由公开架构参数算出。</p>
+  <p class="lede">矩阵的秩是什么，微调的改动为什么近似低秩，LoRA 省下多少参数和显存。小网络都在浏览器里真实训练，大模型的数字由公开的架构参数算出。</p>
 </header>
 
 <section id="s0">
   <h2><span class="n">00</span>矩阵的秩是什么</h2>
-  <p>一列数 <i>u</i>（<i>d</i> 个）乘一行数 <i>v</i>（<i>d</i> 个），得到一个 <i>d</i> × <i>d</i> 的矩阵 <i>u v</i><sup>T</sup>，第 <i>i</i> 行第 <i>j</i> 列就是 <i>u<sub>i</sub> v<sub>j</sub></i>。它看起来有 <i>d</i>² 个数，其实只由 2<i>d</i> 个数决定，每一行都是同一行 <i>v</i> 的倍数，这叫秩 1。把 <i>r</i> 个这样的矩阵叠起来，得到的就是秩 <i>r</i> 的矩阵。拖动 <i>r</i>，看一个 16 × 16 的矩阵由几个外积叠成。</p>
+  <p>竖着的一列数 \(u\) 乘横着的一行数 \(v\)，得到一张表 \(u\,v^{\top}\)，第 \(i\) 行第 \(j\) 列就是 \(u_i\,v_j\)。它的每一行都是同一行 \(v\) 的倍数，这叫秩 1。把 \(r\) 张这样的表对应格子相加，得到的矩阵秩最多是 \(r\)。</p>
+  <p>先看「文中的 4 × 4」：左边两张表是文中两条样本各自的梯度，\(u\) 是差 \(\delta\)，\(v\) 是输入 \(x\)。把 \(r\) 从 2 拖到 1，看右边那张大表的四行什么时候又变回同一行的倍数。再换成「随机 16 × 16」，把 \(r\) 从 1 拖到 16。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="r0">秩 r</label><input id="r0" type="range" min="1" max="16" value="2"><b id="r0v"></b></div>
-      <div class="btns"><button class="btn" id="seed0">换一组 u、v</button></div>
+      <div class="ctrl"><label>矩阵</label><div class="seg" id="mode0"><button data-v="toy" aria-pressed="true">文中的 4 × 4</button><button data-v="rand" aria-pressed="false">随机 16 × 16</button></div></div>
+      <div class="ctrl"><label for="r0">秩 \(r\)</label><input id="r0" type="range" min="1" max="2" value="2"><b id="r0v"></b></div>
+      <div class="btns"><button class="btn" id="seed0" disabled>换一组 \(u\)、\(v\)</button></div>
     </div>
-    <svg id="fig0" viewBox="0 0 800 260" role="img" aria-label="r 个秩 1 矩阵叠加成一个秩 r 矩阵的热力图"></svg>
+    <div class="key" id="key0"></div>
+    <svg id="fig0" viewBox="0 0 800 260" role="img" aria-label="r 个秩 1 矩阵叠加成一个秩 r 矩阵"></svg>
     <div class="readout">
-      <div class="ro acc"><b id="r0rank">–</b><span>叠加结果的数值秩（页内 SVD 算出）</span></div>
-      <div class="ro"><b id="r0n">–</b><span>决定它的数字个数 r × (d + d)</span></div>
-      <div class="ro"><b id="r0full">256</b><span>矩阵本身的格子数 d × d</span></div>
+      <div class="ro acc"><b id="r0rank">–</b><span>加起来之后的秩（页面里的 SVD 算出）</span></div>
+      <div class="ro"><b id="r0n">–</b><span id="r0nl">决定它的数字个数</span></div>
+      <div class="ro"><b id="r0full">–</b><span>矩阵的格子数</span></div>
     </div>
-    <p class="note">r 很小时，右边的大矩阵虽然 256 个格子都有值，但只由几十个数决定，这是「低秩」的意思。r 到 16 时它才成为一个「随便什么都能是」的矩阵。</p>
+    <p class="note">4 × 4 用秩 2 要 16 个数，和直接记 16 个格子一样多，没有省。16 × 16 用秩 2 只要 64 个数，格子有 256 个。矩阵越大，低秩越划算。</p>
   </div>
 </section>
 
 <section id="s1">
-  <h2><span class="n">01</span>ΔW = B·A：微调只学一个低秩修正</h2>
-  <p>一个 <i>d</i> × <i>k</i> 的权重矩阵 <i>W</i>，全量微调要动它全部 <i>d</i> × <i>k</i> 个数。LoRA 把 <i>W</i> 冻住，另外学两个瘦长的矩阵：<i>B</i> 是 <i>d</i> × <i>r</i>，<i>A</i> 是 <i>r</i> × <i>k</i>，乘起来 <i>B·A</i> 正好是 <i>d</i> × <i>k</i>，叠在 <i>W</i> 上当修正。可训练参数只有 <i>r</i> × (<i>d</i> + <i>k</i>) 个。</p>
-  <p class="formula"><i>h</i> = <i>W x</i> + <i>B A x</i>　　<i>W</i>：<i>d</i> × <i>k</i>（冻结）　<i>B</i>：<i>d</i> × <i>r</i>　<i>A</i>：<i>r</i> × <i>k</i></p>
+  <h2><span class="n">01</span>参数计数器：\(d \times k\) 和 \(r \times (d + k)\)</h2>
+  <p>一个 \(d\) 行 \(k\) 列的权重矩阵 \(W\)，全量微调要动它全部 \(d \times k\) 个数。LoRA 把 \(W\) 冻住，另外学两个瘦长的矩阵：\(B\) 是 \(d\) 行 \(r\) 列，\(A\) 是 \(r\) 行 \(k\) 列。输出由两路相加：</p>
+  <div class="eq">\[ h = Wx + B(Ax) \]</div>
+  <p>\(BA\) 乘出来正好是 \(d\) 行 \(k\) 列，和 \(W\) 一样大，可以看成叠在 \(W\) 上的修正量 \(\Delta W\)。要训练的只有 \(r \times (d + k)\) 个数。先把 \(d\)、\(k\) 都拖到最左边的 4、\(r\) 拖到 1，就是文中的例子：16 对 8；再一格一格往右拖，看占比怎么往下掉。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="d1">d</label><input id="d1" type="range" min="0" max="6" value="3"><b id="d1v"></b></div>
-      <div class="ctrl"><label for="k1">k</label><input id="k1" type="range" min="0" max="6" value="3"><b id="k1v"></b></div>
-      <div class="ctrl"><label for="rr1">r</label><input id="rr1" type="range" min="0" max="8" value="3"><b id="rr1v"></b></div>
+      <div class="ctrl"><label for="d1">\(d\)</label><input id="d1" type="range" min="0" max="7" value="4"><b id="d1v"></b></div>
+      <div class="ctrl"><label for="k1">\(k\)</label><input id="k1" type="range" min="0" max="7" value="4"><b id="k1v"></b></div>
+      <div class="ctrl"><label for="rr1">\(r\)</label><input id="rr1" type="range" min="0" max="8" value="3"><b id="rr1v"></b></div>
     </div>
     <svg id="fig1" viewBox="0 0 800 300" role="img" aria-label="W、B、A 三个矩阵的形状对比"></svg>
     <div class="readout">
-      <div class="ro warn"><b id="r1full">–</b><span>全量：d × k 个参数</span></div>
-      <div class="ro acc"><b id="r1lora">–</b><span>LoRA：r × (d + k) 个参数</span></div>
+      <div class="ro warn"><b id="r1full">–</b><span>全量：\(d \times k\) 个参数</span></div>
+      <div class="ro acc"><b id="r1lora">–</b><span>LoRA：\(r \times (d + k)\) 个参数</span></div>
       <div class="ro acc"><b id="r1pct">–</b><span>LoRA 占全量的比例</span></div>
-      <div class="ro warn"><b id="r1mem">–</b><span>全量微调这一个矩阵的显存（16 B/参数）</span></div>
-      <div class="ro acc"><b id="r1memL">–</b><span>LoRA：冻结权重 2 B/参数 + 可训练 16 B/参数</span></div>
+      <div class="ro warn"><b id="r1mem">–</b><span>全量微调这一个矩阵的显存（每参数 16&nbsp;B）</span></div>
+      <div class="ro acc"><b id="r1memL">–</b><span>LoRA：冻住的每参数 2&nbsp;B + 可训练的每参数 16&nbsp;B</span></div>
     </div>
-    <p class="note">显存按混合精度 + Adam 的常规记法算：每个可训练参数要存 bf16 权重、bf16 梯度、fp32 主权重、Adam 的两个状态，共 16 B；冻结的权重只存一份 bf16，2 B。d、k 越大，r 相对越小，省得越狠。</p>
+    <p class="note">显存按上一讲的算法：可训练的参数要存 BF16 权重、BF16 梯度、FP32 主权重、Adam 的 \(m\) 和 \(v\)，共 16 B；冻住的只存一份 BF16 权重，2 B。秩最大只能到 \(d\)、\(k\) 里较小的那个，所以 \(d\) 或 \(k\) 是 4 时，\(r\) 拖过 4 就不再变。</p>
   </div>
 </section>
 
 <section id="s2">
-  <h2><span class="n">02</span>真的微调一次，ΔW 长什么样</h2>
-  <p>LoRA 的前提是：微调带来的权重变化 Δ<i>W</i> 本身就近似低秩。用一个小网络验证：先在任务 A 上把它训好（这是「预训练」），再全量微调到任务 B，取中间一层 32 × 32 权重的变化 Δ<i>W</i>，在页内做 SVD。奇异值从大到小排，前 <i>r</i> 个占的能量越多，说明 <i>r</i> 个外积就能把它还原得越好。对照组是预训练好的 <i>W</i> 本身和一个随机矩阵。</p>
+  <h2><span class="n">02</span>真的微调一次，\(\Delta W\) 长什么样</h2>
+  <p>LoRA 的前提是：微调带来的改动 \(\Delta W\) 本身就近似低秩。这里用一个 2209 个参数的小网络验证，分三步：先在任务 A（一条正弦曲线）上把它训好，当作「预训练」；再全量微调到任务 B（同一条曲线左移一段）；最后取中间一个 32 × 32 矩阵的改动 \(\Delta W\)，把它拆成 32 张秩 1 的表，从大到小排好。</p>
+  <p>每张表的大小叫奇异值 \(\sigma_i\)。奇异值的平方加起来，等于矩阵里每个数的平方加起来，叫能量。前 \(r\) 个占的能量越多，说明只留 \(r\) 张表就越像原来的矩阵。用来对照的是预训练好的 \(W\) 自己，和一个随机矩阵。拖动 \(r\)，看下面两张热力图：左边是真实的 \(\Delta W\)，右边是只用前 \(r\) 张表拼回来的。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label for="r2">保留前 r 个奇异值</label><input id="r2" type="range" min="1" max="32" value="4"><b id="r2v"></b></div>
+      <div class="ctrl"><label for="r2">保留前 \(r\) 个奇异值</label><input id="r2" type="range" min="1" max="32" value="4"><b id="r2v"></b></div>
       <div class="ctrl"><span class="prog" id="p2"></span></div>
     </div>
-    <div class="key"><span><i style="background:var(--accent)"></i>ΔW（微调的改动）</span><span><i style="background:var(--warn)"></i>W（预训练权重）</span><span><i style="background:var(--muted)"></i>随机矩阵</span></div>
+    <div class="key"><span><i style="background:var(--accent)"></i>\(\Delta W\)（微调的改动）</span><span><i style="background:var(--warn)"></i>\(W\)（预训练权重）</span><span><i style="background:var(--muted)"></i>随机矩阵</span></div>
     <div class="two">
-      <div><svg id="fig2a" viewBox="0 0 400 240" role="img" aria-label="三个矩阵的奇异值谱"></svg><p class="cap">奇异值 σ<sub>i</sub> / σ<sub>1</sub>，从大到小</p></div>
-      <div><svg id="fig2b" viewBox="0 0 400 240" role="img" aria-label="保留前 r 个奇异值后的重建误差"></svg><p class="cap">只保留前 r 个奇异值时的相对重建误差</p></div>
+      <div><svg id="fig2a" viewBox="0 0 400 240" role="img" aria-label="三个矩阵的奇异值谱"></svg><p class="cap">奇异值 \(\sigma_i / \sigma_1\)，从大到小</p></div>
+      <div><svg id="fig2b" viewBox="0 0 400 240" role="img" aria-label="保留前 r 个奇异值后的重建误差"></svg><p class="cap">只保留前 \(r\) 个时，和原矩阵差多少（1 是全丢）</p></div>
     </div>
     <div class="two">
-      <div><svg id="fig2c" viewBox="0 0 320 160" role="img" aria-label="真实的 ΔW 热力图"></svg><p class="cap">真实的 ΔW（32 × 32）</p></div>
-      <div><svg id="fig2d" viewBox="0 0 320 160" role="img" aria-label="秩 r 近似的 ΔW 热力图"></svg><p class="cap">只用前 r 个外积叠出来的 ΔW</p></div>
+      <div><svg id="fig2c" viewBox="0 0 320 160" role="img" aria-label="真实的 ΔW 热力图"></svg><p class="cap">真实的 \(\Delta W\)（蓝是正数，橙是负数）</p></div>
+      <div><svg id="fig2d" viewBox="0 0 320 160" role="img" aria-label="秩 r 近似的 ΔW 热力图"></svg><p class="cap">只用前 \(r\) 张秩 1 的表拼出来的</p></div>
     </div>
     <div class="readout">
-      <div class="ro acc"><b id="r2e">–</b><span>ΔW：前 r 个奇异值占的能量</span></div>
-      <div class="ro warn"><b id="r2w">–</b><span>W：前 r 个奇异值占的能量</span></div>
-      <div class="ro"><b id="r2r">–</b><span>随机矩阵：前 r 个占的能量</span></div>
-      <div class="ro acc"><b id="r2k">–</b><span>ΔW 达到 90% 能量需要的 r</span></div>
+      <div class="ro acc"><b id="r2e">–</b><span>\(\Delta W\)：前 \(r\) 个奇异值占的能量</span></div>
+      <div class="ro warn"><b id="r2w">–</b><span>\(W\)：前 \(r\) 个奇异值占的能量</span></div>
+      <div class="ro"><b id="r2r">–</b><span>随机矩阵：前 \(r\) 个占的能量</span></div>
+      <div class="ro acc"><b id="r2k">–</b><span>\(\Delta W\) 达到 90% 能量需要的 \(r\)</span></div>
     </div>
-    <p class="note">ΔW 的奇异值掉得很快，前几个就占了绝大部分；随机矩阵的奇异值几乎一样大，要留一半以上才够。LoRA 论文在 GPT-3 175B 上观察到同样的事：r = 1 的 LoRA 已经接近 r = 64。</p>
+    <p class="note">蓝线掉得最快，前几个就占了绝大部分；随机矩阵的奇异值一个个差不多大，要留一半以上才够。橙线说明 \(W\) 自己并不低秩：低秩的是改动，不是模型本身。</p>
   </div>
 </section>
 
 <section id="s3">
-  <h2><span class="n">03</span>全量微调 vs LoRA：同一个底座，适应任务 B</h2>
-  <p>从同一个在任务 A 上预训练好的网络出发，四种方法同时把它适应到任务 B：全量微调（全部 2209 个参数都动），以及只在两个 32 × 32 矩阵上加 LoRA，秩分别为 1、2、4。看训练误差怎么下降，以及各自改动了多少参数。</p>
+  <h2><span class="n">03</span>全量微调和 LoRA 比赛：同一个底座，适应任务 B</h2>
+  <p>四种做法从同一个在任务 A 上训好的网络出发，同时适应任务 B。全量微调放开全部 2209 个参数。另外三种冻住整个网络，只在中间两个 32 × 32 矩阵旁边各加一对 \(B\)、\(A\)，秩分别是 1、2、4：\(r = 1\) 时，每个矩阵加 \(1 \times (32 + 32) = 64\) 个数，两个一共 128 个。</p>
+  <p>点「开始微调」。左边看误差往下掉，纵轴每一格是 10 倍；右边看四条曲线怎么从任务 A 的形状挪到虚线（任务 B）上。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="btns"><button class="btn pri" id="run3" disabled>开始微调</button><button class="btn" id="reset3">重置</button></div>
       <div class="ctrl"><span class="prog" id="p3"></span></div>
     </div>
-    <div class="key"><span><i style="background:var(--warn)"></i>全量</span><span><i style="background:var(--accent);opacity:.45"></i>LoRA r = 1</span><span><i style="background:var(--accent);opacity:.7"></i>LoRA r = 2</span><span><i style="background:var(--accent)"></i>LoRA r = 4</span><span><i style="background:var(--muted)"></i>任务 B 目标</span></div>
+    <div class="key"><span><i style="background:var(--warn)"></i>全量</span><span><i style="background:var(--accent);opacity:.45"></i>LoRA \(r = 1\)</span><span><i style="background:var(--accent);opacity:.7"></i>LoRA \(r = 2\)</span><span><i style="background:var(--accent)"></i>LoRA \(r = 4\)</span><span><i style="background:var(--muted)"></i>任务 B 目标</span></div>
     <div class="two">
-      <div><svg id="fig3a" viewBox="0 0 400 280" role="img" aria-label="四种方法的训练误差曲线（对数坐标）"></svg><p class="cap">任务 B 上的训练误差 MSE 随步数（对数坐标）</p></div>
+      <div><svg id="fig3a" viewBox="0 0 400 280" role="img" aria-label="四种方法的训练误差曲线（对数坐标）"></svg><p class="cap">任务 B 上的误差（差的平方取平均）随步数</p></div>
       <div><svg id="fig3b" viewBox="0 0 400 280" role="img" aria-label="当前拟合出的曲线"></svg><p class="cap">当前拟合出的曲线（虚线是任务 B）</p></div>
     </div>
     <div class="readout">
       <div class="ro"><b id="r3n">0</b><span>已训练步数</span></div>
-      <div class="ro warn"><b id="r3f">–</b><span>全量：误差（2209 个参数，lr 0.003）</span></div>
-      <div class="ro acc"><b id="r3a">–</b><span>LoRA r = 1：误差（128 个参数，lr 0.03）</span></div>
-      <div class="ro acc"><b id="r3b">–</b><span>LoRA r = 2：误差（256 个参数）</span></div>
-      <div class="ro acc"><b id="r3c">–</b><span>LoRA r = 4：误差（512 个参数）</span></div>
+      <div class="ro warn"><b id="r3f">–</b><span>全量：误差（2209 个参数，学习率 0.003）</span></div>
+      <div class="ro acc"><b id="r3a">–</b><span>LoRA \(r = 1\)：误差（128 个参数，学习率 0.03）</span></div>
+      <div class="ro acc"><b id="r3b">–</b><span>LoRA \(r = 2\)：误差（256 个参数）</span></div>
+      <div class="ro acc"><b id="r3c">–</b><span>LoRA \(r = 4\)：误差（512 个参数）</span></div>
     </div>
-    <p class="note">r = 1 只动 5.8% 的参数，误差也能降到全量的同一量级；r 越大越接近全量。LoRA 通常用比全量大一个量级的学习率，这里也是。</p>
+    <p class="note">\(r = 1\) 只训 5.8% 的参数，误差也从 0.45 降到了 0.0001 以下；\(r\) 越大，越接近全量微调。LoRA 用的学习率是全量的 10 倍，和文中引用的大模型实验一样。</p>
   </div>
 </section>
 
 <section id="s4">
   <h2><span class="n">04</span>合并与切换：一个底座，两个 LoRA</h2>
-  <p>LoRA 训好以后有两种用法。一是算 <i>W′</i> = <i>W</i> + <i>B·A</i>，把修正合并进原矩阵，形状不变，推理时和原模型一样快；二是不合并，底座只放一份，不同任务各带一对小小的 <i>B</i>、<i>A</i>，随时换。下面用同一个底座分别训了任务 B 和任务 C 的 LoRA（r = 4），点按钮切换。</p>
+  <p>LoRA 训好以后有两种用法。一是合并：算 \(W' = W + BA\)，存成一个和原来一样大的矩阵，推理时和原模型一样快。二是切换：不合并，底座只放一份，不同任务各带一对小小的 \(B\)、\(A\)，随时换。</p>
+  <p>下面的底座只学过任务 A，另外分别训好了任务 B 和任务 C 的 LoRA（都是 \(r = 4\)）。先点三个按钮，看蓝线跟着哪一条虚线走；再勾上「先合并」，蓝线应该纹丝不动，看「最大差」那个读数。</p>
   <div class="lab">
     <div class="ctrls">
       <div class="ctrl"><label>当前</label><div class="seg" id="sel4"><button data-v="base" aria-pressed="true">只有底座</button><button data-v="B" aria-pressed="false">底座 + LoRA B</button><button data-v="C" aria-pressed="false">底座 + LoRA C</button></div></div>
-      <label class="toggle"><input type="checkbox" id="merge4">先合并进 W 再算</label>
+      <label class="toggle"><input type="checkbox" id="merge4">先合并进 \(W\) 再算</label>
       <div class="ctrl"><span class="prog" id="p4"></span></div>
     </div>
     <div class="key"><span><i style="background:var(--accent)"></i>网络输出</span><span><i style="background:var(--muted)"></i>任务 A</span><span><i style="background:var(--warn)"></i>任务 B</span><span><i style="background:var(--ok)"></i>任务 C</span></div>
@@ -187,32 +199,65 @@ tr.tot td{font-weight:600}
       <div class="ro acc"><b id="r4d">–</b><span>合并前后输出的最大差</span></div>
       <div class="ro acc"><b id="r4n">512</b><span>换一个任务要换的参数个数（全量要换 2209）</span></div>
     </div>
-    <p class="note">合并前后输出只差浮点误差，说明合并不损失任何东西，也不多花一次矩阵乘法。切换任务只换 512 个数，底座纹丝不动，这就是一个底座服务很多个 LoRA 的做法。</p>
+    <p class="note">合并前后只差浮点误差，说明合并不损失任何东西。切换任务只换 512 个数，底座一个数都没动，一个底座就能服务很多个 LoRA。</p>
   </div>
 </section>
 
 <section id="s5">
   <h2><span class="n">05</span>Llama-3-8B：各层投影加 LoRA 要多少参数</h2>
-  <p>按公开架构参数算：Llama-3-8B 的 <i>d</i> = 4096，32 层，32 个 query 头、8 个 KV 头、每头 128 维，所以 q、o 投影是 4096 × 4096，k、v 投影是 4096 × 1024；MLP 三个矩阵是 4096 × 14336。全模型 8.03 B 参数（含 128256 词的输入与输出嵌入）。</p>
+  <p>按公开的架构参数算：隐藏维度 4096，32 层，32 个查询头、8 个 KV 头、每头 128 维，MLP 中间维度 14336。形状写成「输出 × 输入」，\(d\) 是前一个数，\(k\) 是后一个数。所以 \(W_Q\)、\(W_O\) 是 4096 × 4096，\(W_K\)、\(W_V\) 是 1024 × 4096。全模型 8,030,261,248 个参数。</p>
+  <p>打开时是文中算过的那一组：\(r = 16\)，只加注意力的四个矩阵，一共 13,631,488 个参数。换 \(r\)、勾上 MLP，看参数量和三种做法的显存怎么变。</p>
   <div class="lab">
     <div class="ctrls">
-      <div class="ctrl"><label>秩 r</label><div class="seg" id="r5"><button data-v="8" aria-pressed="false">8</button><button data-v="16" aria-pressed="true">16</button><button data-v="64" aria-pressed="false">64</button></div></div>
+      <div class="ctrl"><label>秩 \(r\)</label><div class="seg" id="r5"><button data-v="8" aria-pressed="false">8</button><button data-v="16" aria-pressed="true">16</button><button data-v="64" aria-pressed="false">64</button></div></div>
       <label class="toggle"><input type="checkbox" id="mlp5">MLP 的三个矩阵也加 LoRA</label>
     </div>
     <div class="tw"><table id="tab5"></table></div>
     <div class="readout">
       <div class="ro warn"><b id="r5full">–</b><span>全量微调：可训练参数</span></div>
-      <div class="ro warn"><b id="r5fmem">–</b><span>全量微调显存，16 B/参数（不含激活）</span></div>
+      <div class="ro warn"><b id="r5fmem">–</b><span>全量微调的显存，每参数 16&nbsp;B</span></div>
       <div class="ro acc"><b id="r5lora">–</b><span>LoRA：可训练参数</span></div>
       <div class="ro acc"><b id="r5pct">–</b><span>占全模型参数的比例</span></div>
-      <div class="ro acc"><b id="r5lmem">–</b><span>LoRA 显存：bf16 底座 + 可训练参数 16 B</span></div>
-      <div class="ro ok"><b id="r5qmem">–</b><span>QLoRA：4 bit 底座（0.5 B/参数）+ 同样的 LoRA</span></div>
+      <div class="ro acc"><b id="r5lmem">–</b><span>LoRA 的显存：BF16 底座 + 可训练部分每参数 16&nbsp;B</span></div>
+      <div class="ro ok"><b id="r5qmem">–</b><span>QLoRA：4 位底座（层里的矩阵每参数 4.127 位）+ 同样的 LoRA</span></div>
     </div>
-    <p class="note">全量微调连权重带优化器状态要 128 GB 以上，单张 80 GB 的卡放不下；LoRA 把可训练部分压到百分之一以下，大头变成了只读的底座；QLoRA 再把底座压成 4 bit，一张 24 GB 的消费级显卡就能微调 8B 模型。显存估算都不含激活值。</p>
+    <p class="note">全量微调要 128.5 GB，单张 80 GB 的卡放不下。LoRA 的大头是只读的底座，\(r\) 从 8 换到 64，显存也只多不到 1 GB。QLoRA 再把层里的矩阵压成 4 位，嵌入表、输出矩阵和 RMSNorm 的参数不压，还是 BF16，底座从 16.06 GB 变成 5.70 GB。三个数都不含激活值。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">06</span>把文中的 LoRA 一步一步训一遍</h2>
+  <p>\(W\)、\(x\)、\(t\) 和 \(A\) 的起点都是文中那组数，损失是 \(L = \frac12 \sum_i (h_i - t_i)^2\)，两条样本时加起来。蓝色是 \(B\)、\(A\) 现在的值，绿色是它们这时收到的梯度：</p>
+  <div class="eq">\[ \frac{\partial L}{\partial B} = \delta\,(Ax)^{\top} \qquad \frac{\partial L}{\partial A} = (B^{\top}\delta)\,x^{\top} \]</div>
+  <p>点「走一步」，每个数减去「学习率 × 梯度」。先照着文中走两步：第一步 \(A\) 的梯度全是 0，只有 \(B\) 动；第二步两个都动。然后换一个起点，或者换成两条样本（学习率会跟着换成文中用的 0.05），再走一遍，看损失停在哪里。</p>
+  <div class="lab">
+    <div class="ctrls">
+      <div class="ctrl"><label>起点</label><div class="seg" id="init6"><button data-v="b0" aria-pressed="true">\(B\) 为 0，\(A\) 随机</button><button data-v="zero" aria-pressed="false">两个都是 0</button><button data-v="a0" aria-pressed="false">\(A\) 为 0，\(B\) 随机</button><button data-v="rand" aria-pressed="false">两个都随机</button></div></div>
+      <div class="ctrl"><label>样本</label><div class="seg" id="smp6"><button data-v="1" aria-pressed="true">1 条</button><button data-v="2" aria-pressed="false">2 条</button></div></div>
+      <div class="ctrl"><label>秩 \(r\)</label><div class="seg" id="r6"><button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button></div></div>
+      <div class="ctrl"><label for="lr6">学习率</label><input id="lr6" type="range" min="0.01" max="0.3" step="0.01" value="0.1"><b id="lr6v"></b></div>
+      <div class="btns"><button class="btn pri" id="step6">走一步</button><button class="btn" id="ten6">走 10 步</button><button class="btn" id="reset6">回到起点</button></div>
+    </div>
+    <div class="two">
+      <div class="stack">
+        <svg id="fig6a" viewBox="0 0 480 220" role="img" aria-label="B、A 现在的值和各自的梯度"></svg>
+        <svg id="fig6b" viewBox="0 0 480 180" role="img" aria-label="修正量 ΔW 和合并后的权重"></svg>
+      </div>
+      <div><svg id="fig6c" viewBox="0 0 480 330" role="img" aria-label="损失随步数的变化"></svg></div>
+    </div>
+    <div class="readout">
+      <div class="ro"><b id="r6n">0</b><span>走了几步</span></div>
+      <div class="ro acc"><b id="r6l">–</b><span>现在的损失</span></div>
+      <div class="ro ok"><b id="r6g">–</b><span>下一步谁会动</span></div>
+      <div class="ro acc"><b id="r6m">–</b><span>合并前后输出的最大差</span></div>
+    </div>
+    <p class="note">两条样本、\(r = 1\) 时，损失停在 1.38 附近，走多少步都下不去；换成 \(r = 2\)，能一直降到 0。把学习率拖到 0.2，损失会忽高忽低；拖到 0.3，越走越大，那就是步子太大了。</p>
   </div>
 </section>
 
 </div>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/katex/auto-render.min.js"></script>
 <script>
 // ======== 共用核心：小网络（tanh MLP）、全量 / LoRA 微调、Adam、Jacobi SVD。浏览器与 node 共用同一份。========
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -323,11 +368,13 @@ function energyCurve(s) { const tot = s.reduce((a, b) => a + b * b, 0); let acc 
 function numRank(s) { const tol = (s[0] || 0) * 1e-6; return s.filter((v) => v > tol).length; }
 
 // ======== 页面 ========
+/* 公式：行内 \( … \)，独立 \[ … \] */
+try { renderMathInElement(document.body, { delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-const sup = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
-const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return `${m}×10${sup(+e)}`; };
+const tex = (s) => katex.renderToString(s, { throwOnError: false });
+const sci = (v) => { if (!isFinite(v)) return '–'; if (v === 0) return '0'; if (v >= 0.01 && v < 1000) return v < 1 ? v.toFixed(3) : v.toFixed(2); const [m, e] = v.toExponential(1).split('e'); return tex(`\\mathbf{${m} \\times 10^{${+e}}}`); };
+const neg = (v) => String(v).replace('-', '−'); // 负号用 −，不用连字符
 const fmtInt = (n) => n.toLocaleString('en-US');
 const fmtBig = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + ' B' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e3 ? (n / 1e3).toFixed(1) + ' K' : String(n);
 const fmtBytes = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? (b / 1e3).toFixed(1) + ' KB' : b + ' B';
@@ -335,72 +382,86 @@ const pct = (x) => x >= 0.1 ? (x * 100).toFixed(1) + '%' : x >= 0.001 ? (x * 100
 function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); return () => el.querySelector('[aria-pressed=true]').dataset.v; }
 function vb(id, w, h, nw, nh) { const el = $(id), n = el.clientWidth > 0 && el.clientWidth < 600, W = n ? nw : w, Hh = n ? nh : h; el.setAttribute('viewBox', `0 0 ${W} ${Hh}`); return [W, Hh]; }
 function polyline(pts, col, w = 2, extra = '') { if (!pts.length) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`; }
-function logAxis(lo, hi, X0, X1, Y, mu, li, fs = 12) { let s = ''; const step = hi - lo > 8 ? 2 : 1; for (let e = Math.ceil(lo); e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/><text x="${X0 - 6}" y="${Y(e) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">10${sup(e)}</text>`; return s; }
+function logAxis(lo, hi, X0, X1, Y, mu, li, fs = 15) { let s = ''; const step = hi - lo > 8 ? 2 : 1; for (let e = Math.ceil(lo); e <= Math.floor(hi); e += step) s += `<line x1="${X0}" y1="${Y(e)}" x2="${X1}" y2="${Y(e)}" stroke="${li}"/>` + tx(X0 - 6, Y(e) + 5, [['10', ''], [neg(e), 'p']], mu, fs, 'end'); return s; }
 // 热力图：正数用 col，负数用 neg，透明度按 |v|/max
 function heatmap(M, rows, cols, x0, y0, w, h, col, neg) { let m = 0; for (let i = 0; i < M.length; i++) m = Math.max(m, Math.abs(M[i])); const cw = w / cols, rh = h / rows; let s = ''; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const v = m > 0 ? M[i * cols + j] / m : 0; s += `<rect x="${(x0 + j * cw).toFixed(2)}" y="${(y0 + i * rh).toFixed(2)}" width="${(cw * 0.92).toFixed(2)}" height="${(rh * 0.92).toFixed(2)}" fill="${v >= 0 ? col : neg}" fill-opacity="${Math.abs(v).toFixed(3)}"/>`; } return s; }
 
+/* 文中的算例，由 labs-src/lora/toy.py 写入 */
+const TOY = /*TOY*/{"W": [[1.0, 0.0, 2.0, 0.0], [0.0, 1.0, 0.0, 1.0], [1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 2.0]], "x": [[1.0, 2.0, -1.0, 2.0], [0.0, 1.0, 1.0, 0.0]], "t": [[0.0, 2.0, 2.0, 4.0], [1.0, 1.0, 0.0, 0.0]], "d": [[-1.0, 2.0, 1.0, -1.0], [1.0, 0.0, 1.0, 1.0]], "A": [[0.2, 0.5, -0.4, 0.2], [0.3, 0.6, 0.3, 0.4]], "Br": [[-0.5, 0.4], [0.6, -0.3], [0.3, 0.5], [-0.4, 0.2]], "eta": 0.1, "eta2": 0.05}/*END*/;
+// 数字：最多 k 位小数，去掉末尾的 0，负号用 −
+const dec = (v, k = 3) => { let s = (+v).toFixed(k); if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, ''); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+// SVG 文字：parts = [[文字, 样式]]，i 斜体变量，s 下标，p 上标
+function tx(x, y, parts, col, fs = 15, anchor = 'middle') { let off = 0, s = ''; (typeof parts === 'string' ? [[parts, '']] : parts).forEach(([t, k]) => { const want = k === 's' ? 4 : k === 'p' ? -6 : 0; s += `<tspan${want !== off ? ` dy="${want - off}"` : ''}${k === 'i' ? ' font-style="italic"' : ''}${k === 's' || k === 'p' ? ` font-size="${(fs * 0.72).toFixed(1)}"` : ''}>${t}</tspan>`; off = want; }); return `<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" font-size="${fs}" fill="${col}" text-anchor="${anchor}">${s}</text>`; }
+// 带数字的表：底色深浅按 |数| / 最大值，和文章里的图同一套画法
+function numGrid(M, rows, cols, x, y, cw, ch, col, fg, fs = 15, k = 3) { let m = 0; for (let i = 0; i < rows * cols; i++) m = Math.max(m, Math.abs(M[i])); let s = ''; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const v = M[i * cols + j]; s += `<rect x="${(x + j * cw + 1).toFixed(1)}" y="${(y + i * ch + 1).toFixed(1)}" width="${(cw - 2).toFixed(1)}" height="${(ch - 2).toFixed(1)}" rx="3" fill="${col}" fill-opacity="${(0.06 + 0.34 * (m ? Math.abs(v) / m : 0)).toFixed(2)}"/>` + tx(x + (j + 0.5) * cw, y + (i + 0.5) * ch + fs * 0.35, dec(v, k), fg, fs); } return s; }
+
 /* ---------- 00 秩 ---------- */
-let seed0 = 1;
+let seed0 = 1; const keep0 = { toy: 2, rand: 2 };
+const get0 = seg('#mode0', (v) => { const el = $('#r0'); el.max = v === 'toy' ? 2 : 16; el.value = keep0[v]; $('#seed0').disabled = v === 'toy'; draw0(); });
 function draw0() {
-  const D = 16, r = +$('#r0').value; $('#r0v').textContent = r;
-  const g = rng(seed0 * 7 + 3), us = [], vs = [];
-  for (let t = 0; t < D; t++) { us.push(Float64Array.from({ length: D }, () => gauss(g))); vs.push(Float64Array.from({ length: D }, () => gauss(g))); }
-  const M = new Float64Array(D * D); for (let t = 0; t < r; t++) for (let i = 0; i < D; i++) for (let j = 0; j < D; j++) M[i * D + j] += us[t][i] * vs[t][j];
-  const acc = css('--accent'), warn = css('--warn'), mu = css('--muted');
-  const [W, Hh] = vb('#fig0', 800, 260, 420, 420), narrow = W < 600;
+  const toy = get0() === 'toy', D = toy ? 4 : 16, r = +$('#r0').value; keep0[toy ? 'toy' : 'rand'] = r; $('#r0v').textContent = r;
+  let us = [], vs = [];
+  if (toy) { us = TOY.d; vs = TOY.x; }
+  else { const g = rng(seed0 * 7 + 3); for (let t = 0; t < D; t++) { us.push(Float64Array.from({ length: D }, () => gauss(g))); vs.push(Float64Array.from({ length: D }, () => gauss(g))); } }
+  const one = (t) => { const T = new Float64Array(D * D); for (let i = 0; i < D; i++) for (let j = 0; j < D; j++) T[i * D + j] = us[t][i] * vs[t][j]; return T; };
+  const M = new Float64Array(D * D); for (let t = 0; t < r; t++) one(t).forEach((v, i) => M[i] += v);
+  const acc = css('--accent'), warn = css('--warn'), mu = css('--muted'), ok = css('--ok'), fg = css('--fg');
+  const [W] = vb('#fig0', 800, 260, 420, toy ? 450 : 390), narrow = W < 600;
+  const name = (t) => toy ? [['δ', 'i'], [t + 1, 's'], ['x', 'i'], [t + 1, 's'], ['⊤', 'p']] : [['u', 'i'], [t + 1, 's'], ['v', 'i'], [t + 1, 's'], ['⊤', 'p']];
+  const paint = (T, x, y, sz) => toy ? numGrid(T, D, D, x, y, sz / D, sz / D, ok, fg, Math.min(17, sz / D * 0.42)) : heatmap(T, D, D, x, y, sz, sz, acc, warn);
   let s = '';
-  // 左：r 个秩 1 小块（最多画 8 个，再多用 … 表示）
-  const show = Math.min(r, narrow ? 4 : 5), tile = narrow ? 64 : 70, gap = narrow ? 8 : 10, extra = r > show ? 74 : 0;
-  const tilesW = show * tile + (show - 1) * gap + extra, bigS = narrow ? 230 : 220, bigX = narrow ? (W - bigS) / 2 : W - bigS - 20, bigY = narrow ? 170 : 20;
-  const tx0 = narrow ? (W - tilesW) / 2 : 20, ty = narrow ? 30 : 80;
+  const show = Math.min(r, narrow ? 4 : 5), tile = toy ? (narrow ? 148 : 160) : narrow ? 64 : 70, gap = toy ? 34 : narrow ? 14 : 18, extra = r > show ? 74 : 0;
+  const tilesW = show * tile + (show - 1) * gap + extra, bigS = narrow ? 210 : 216, mid = narrow ? 0 : (W - tilesW - bigS - 56) / 2, bigX = narrow ? (W - bigS) / 2 : mid + tilesW + 56, bigY = narrow ? (toy ? 212 : 150) : 16;
+  const tx0 = narrow ? (W - tilesW) / 2 : mid, ty = narrow ? 30 : toy ? 46 : 80;
   for (let t = 0; t < show; t++) {
-    const T = new Float64Array(D * D); for (let i = 0; i < D; i++) for (let j = 0; j < D; j++) T[i * D + j] = us[t][i] * vs[t][j];
     const x = tx0 + t * (tile + gap);
-    s += heatmap(T, D, D, x, ty, tile, tile, acc, warn);
-    s += `<text x="${x + tile / 2}" y="${ty - 8}" font-size="13" fill="${mu}" text-anchor="middle">u${t + 1}v${t + 1}ᵀ</text>`;
-    if (t < show - 1) s += `<text x="${x + tile + gap / 2}" y="${ty + tile / 2 + 6}" font-size="16" fill="${mu}" text-anchor="middle">+</text>`;
+    s += paint(one(t), x, ty, tile) + tx(x + tile / 2, ty - 10, name(t), mu, 16);
+    if (t < show - 1) s += tx(x + tile + gap / 2, ty + tile / 2 + 6, '+', mu, 18);
   }
-  if (r > show) s += `<text x="${tx0 + tilesW - extra + 10}" y="${ty + tile / 2 + 6}" font-size="16" fill="${mu}">+ … (${r - show})</text>`;
-  s += narrow ? `<text x="${W / 2}" y="${bigY - 10}" font-size="16" fill="${mu}" text-anchor="middle">=</text>` : `<text x="${bigX - 22}" y="${bigY + bigS / 2 + 6}" font-size="20" fill="${mu}" text-anchor="middle">=</text>`;
-  s += heatmap(M, D, D, bigX, bigY, bigS, bigS, acc, warn);
-  s += `<text x="${bigX + bigS / 2}" y="${bigY + bigS + 16}" font-size="13" fill="${mu}" text-anchor="middle">16 × 16，秩 ${r}</text>`;
+  if (r > show) s += tx(tx0 + tilesW - extra + 10, ty + tile / 2 + 6, `+ … (${r - show})`, mu, 16, 'start');
+  s += narrow ? tx(W / 2, bigY - 10, '=', mu, 18) : tx(bigX - 28, bigY + bigS / 2 + 6, '=', mu, 20);
+  s += paint(M, bigX, bigY, bigS) + tx(bigX + bigS / 2, bigY + bigS + 20, `${D} × ${D}，${r} 张加起来`, mu, 15);
   $('#fig0').innerHTML = s;
+  $('#key0').innerHTML = toy ? '<span>格子里的数是文中的梯度，底色越深，绝对值越大</span>' : '<span><i style="background:var(--accent)"></i>正数</span><span><i style="background:var(--warn)"></i>负数</span><span>颜色越深，绝对值越大</span>';
   $('#r0rank').textContent = numRank(svd(M, D, D).s);
-  $('#r0n').textContent = r * 2 * D;
+  $('#r0n').textContent = r * 2 * D; $('#r0nl').innerHTML = `决定它的数字个数：${tex(`${r} \\times (${D} + ${D})`)}`; $('#r0full').textContent = D * D;
 }
 $('#r0').addEventListener('input', draw0); $('#seed0').addEventListener('click', () => { seed0++; draw0(); });
 
 /* ---------- 01 参数计数器 ---------- */
-const DIMS = [512, 1024, 2048, 4096, 8192, 12288, 16384], RANKS = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+const DIMS = [4, 512, 1024, 2048, 4096, 8192, 12288, 16384], RANKS = [1, 2, 4, 8, 16, 32, 64, 128, 256];
 function draw1() {
-  const d = DIMS[+$('#d1').value], k = DIMS[+$('#k1').value], r = RANKS[+$('#rr1').value];
+  const d = DIMS[+$('#d1').value], k = DIMS[+$('#k1').value], r = Math.min(RANKS[+$('#rr1').value], d, k);
   $('#d1v').textContent = d; $('#k1v').textContent = k; $('#rr1v').textContent = r;
   const full = d * k, lora = r * (d + k);
   $('#r1full').textContent = fmtBig(full); $('#r1lora').textContent = fmtBig(lora); $('#r1pct').textContent = pct(lora / full);
   $('#r1mem').textContent = fmtBytes(full * 16); $('#r1memL').textContent = fmtBytes(full * 2 + lora * 16);
   const acc = css('--accent'), warn = css('--warn'), mu = css('--muted'), fg = css('--fg');
-  const [W, Hh] = vb('#fig1', 800, 300, 420, 440), narrow = W < 600;
-  const Smax = narrow ? 200 : 220, unit = Smax / Math.max(d, k); // 最长的一条边画成 Smax 像素，形状按真实比例
+  const [W] = vb('#fig1', 800, 300, 420, 440), narrow = W < 600;
+  const Smax = narrow ? 200 : 190, unit = Math.min(Smax / Math.max(d, k), narrow ? Math.min(284 / (d + r), 340 / (k + r)) : 630 / (3 * k + r)); // 最长的一条边画成 Smax 像素，形状按真实比例，太细的画成最小宽度
   const wd = Math.max(d * unit, 6), wk = Math.max(k * unit, 6), wr = Math.max(r * unit, 3);
-  const y0 = 40 + (Smax - wd) / 2, fs = narrow ? 15 : 14;
-  let s = '';
+  const y0 = narrow ? 44 : 44 + (Smax - wd) / 2, fs = 15;
   const box = (x, y, w, h, col, op, dash) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${dash ? 'none' : col}" fill-opacity="${op}" stroke="${col}" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`;
-  const txt = (x, y, t, col, anchor = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" fill="${col}" text-anchor="${anchor}">${t}</text>`;
-  const xW = 20;
-  s += box(xW, y0, wk, wd, warn, .25) + txt(xW + wk / 2, y0 - 12, `W  ${d} × ${k}`, fg) + txt(xW + wk / 2, y0 + wd + 20, `全量 ${fmtBig(full)} 个`, warn);
-  const xp = xW + wk + 26; s += `<text x="${xp}" y="${y0 + wd / 2 + 8}" font-size="24" fill="${mu}" text-anchor="middle">+</text>`;
-  const xB = xp + 26; s += box(xB, y0, wr, wd, acc, .35) + txt(xB + wr / 2, y0 - 12, `B  ${d} × ${r}`, acc, narrow ? 'end' : 'middle');
+  const shape = (n, a, b) => [[n, 'i'], [`  ${a} × ${b}`, '']];
+  let s = '';
+  // 矩阵很窄时文字比矩阵宽：文字从左边缘起排
+  const lab = (x, w, y, parts, col, need) => w >= need ? tx(x + w / 2, y, parts, col, fs) : tx(x, y, parts, col, fs, 'start');
+  const xW = 14, colW = Math.max(wk, 124);
+  s += box(xW, y0, wk, wd, warn, 0.25) + lab(xW, wk, y0 - 12, shape('W', d, k), fg, 124) + lab(xW, wk, y0 + wd + 22, `全量 ${fmtBig(full)} 个`, warn, 124);
+  const xp = xW + colW + 16; s += tx(xp, y0 + wd / 2 + 8, '+', mu, 22);
   if (narrow) {
-    const yA = y0 + wd + 70, xA = 60; // 第二行：× A
-    s += `<text x="${xA - 24}" y="${yA + wr / 2 + 7}" font-size="20" fill="${mu}" text-anchor="middle">×</text>`;
-    s += box(xA, yA, wk, wr, acc, .35) + txt(xA + wk / 2, yA - 12, `A  ${r} × ${k}`, acc) + txt(xA + wk / 2, yA + wr + 22, `B、A 共 ${fmtBig(lora)} 个`, acc);
+    const xB = xp + 24; s += box(xB, y0, wr, wd, acc, 0.35) + tx(xB, y0 - 12, shape('B', d, r), acc, fs, 'start');
+    const yA = y0 + wd + 76, xA = 60; // 第二行：× A
+    s += tx(xA - 24, yA + wr / 2 + 7, '×', mu, 20);
+    s += box(xA, yA, wk, wr, acc, 0.35) + lab(xA, wk, yA - 12, shape('A', r, k), acc, 110) + lab(xA, wk, yA + wr + 22, [['B', 'i'], ['、', ''], ['A', 'i'], [` 共 ${fmtBig(lora)} 个`, '']], acc, 140);
   } else {
-    const xx = xB + wr + 22; s += `<text x="${xx}" y="${y0 + wd / 2 + 8}" font-size="20" fill="${mu}" text-anchor="middle">×</text>`;
-    const xA = xx + 22, yA = y0 + wd / 2 - wr / 2;
-    s += box(xA, yA, wk, wr, acc, .35) + txt(xA + wk / 2, yA - 12, `A  ${r} × ${k}`, acc) + txt(xA + wk / 2, yA + wr + 20, `B、A 共 ${fmtBig(lora)} 个`, acc);
-    const xe = xA + wk + 30, xD = xe + 30;
-    s += `<text x="${xe}" y="${y0 + wd / 2 + 8}" font-size="20" fill="${mu}" text-anchor="middle">→</text>`;
-    s += box(xD, y0, wk, wd, acc, 0, true) + txt(xD + wk / 2, y0 - 12, `ΔW = B·A  ${d} × ${k}`, acc);
+    const xB = xp + 26, colB = Math.max(wr, 104); s += box(xB, y0, wr, wd, acc, 0.35) + tx(xB, y0 - 12, shape('B', d, r), acc, fs, 'start');
+    const xx = xB + (wr > 40 ? wr + 18 : 30); s += tx(xx, y0 + wd / 2 + 8, '×', mu, 20);
+    const yA = y0 + wd / 2 - wr / 2, xA = yA - y0 < 24 ? Math.max(xx + 20, xB + colB + 4) : xx + 20; // 两个标签同一高度时错开
+    s += box(xA, yA, wk, wr, acc, 0.35) + lab(xA, wk, Math.max(yA - 12, y0 - 12), shape('A', r, k), acc, 110) + lab(xA, wk, yA + wr + 22, [['B', 'i'], ['、', ''], ['A', 'i'], [` 共 ${fmtBig(lora)} 个`, '']], acc, 140);
+    const xD = 800 - 14 - Math.max(wk, 150), xe = xD - 20;
+    if (xe > xA + Math.max(wk, 140) + 14) s += tx(xe, y0 + wd / 2 + 7, '→', mu, 18);
+    s += box(xD, y0, wk, wd, acc, 0, true) + lab(xD, wk, y0 - 12, [['Δ', ''], ['W', 'i'], [' = ', ''], ['BA', 'i'], [`  ${d} × ${k}`, '']], acc, 150);
   }
   $('#fig1').innerHTML = s;
 }
@@ -437,15 +498,15 @@ function draw2() {
   const sets = [[S.svdD, acc], [S.svdW, warn], [S.svdR, mu]];
   // a: 奇异值谱
   { const W = 400, Hh = 240, pl = 40, pr = 10, pt = 12, pb = 28, X = (i) => pl + (i + 0.5) / H * (W - pl - pr), Y = (v) => pt + (1 - v) * (Hh - pt - pb);
-    let s = ''; [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text>`);
-    [1, 8, 16, 24, 32].forEach((i) => s += `<text x="${X(i - 1)}" y="${Hh - 8}" font-size="12" fill="${mu}" text-anchor="middle">${i}</text>`);
+    let s = ''; [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="15" fill="${mu}" text-anchor="end">${neg(v)}</text>`);
+    [1, 8, 16, 24, 32].forEach((i) => s += `<text x="${X(i - 1)}" y="${Hh - 8}" font-size="15" fill="${mu}" text-anchor="middle">${i}</text>`);
     s += `<rect x="${X(-0.5)}" y="${pt}" width="${X(r - 0.5) - X(-0.5)}" height="${Hh - pt - pb}" fill="${acc}" fill-opacity=".08"/>`;
     sets.forEach(([sv, col]) => { s += polyline(sv.s.map((v, i) => [X(i), Y(v / sv.s[0])]), col, 2); sv.s.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v / sv.s[0])}" r="2.5" fill="${col}"/>`); });
     $('#fig2a').innerHTML = s; }
   // b: 重建误差曲线 sqrt(1 - E(r))
   { const W = 400, Hh = 240, pl = 40, pr = 10, pt = 12, pb = 28, X = (i) => pl + i / H * (W - pl - pr), Y = (v) => pt + (1 - v) * (Hh - pt - pb);
-    let s = ''; [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text>`);
-    [0, 8, 16, 24, 32].forEach((i) => s += `<text x="${X(i)}" y="${Hh - 8}" font-size="12" fill="${mu}" text-anchor="middle">${i}</text>`);
+    let s = ''; [0, 0.5, 1].forEach((v) => s += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="${li}"/><text x="${pl - 6}" y="${Y(v) + 5}" font-size="15" fill="${mu}" text-anchor="end">${neg(v)}</text>`);
+    [0, 8, 16, 24, 32].forEach((i) => s += `<text x="${X(i)}" y="${Hh - 8}" font-size="15" fill="${mu}" text-anchor="middle">${i}</text>`);
     s += `<line x1="${X(r)}" y1="${pt}" x2="${X(r)}" y2="${Hh - pb}" stroke="${acc}" stroke-dasharray="4 3"/>`;
     sets.forEach(([sv, col]) => { const e = energyCurve(sv.s); const pts = [[X(0), Y(1)], ...e.map((v, i) => [X(i + 1), Y(Math.sqrt(Math.max(0, 1 - v)))])]; s += polyline(pts, col, 2); });
     $('#fig2b').innerHTML = s; }
@@ -483,23 +544,23 @@ function run3() {
 function draw3() {
   const acc = css('--accent'), warn = css('--warn'), mu = css('--muted'), li = css('--line');
   const cols = [warn, acc, acc, acc], ops = [1, 0.45, 0.7, 1];
-  const W = 400, Hh = 280, pl = 44, pr = 10, pt = 10, pb = 28, lo = -5, hi = 0;
+  const W = 400, Hh = 280, pl = 46, pr = 16, pt = 10, pb = 28, lo = -5, hi = 0;
   const X = (t) => pl + t / FT * (W - pl - pr), Y = (v) => pt + (hi - Math.max(lo, Math.min(hi, Math.log10(Math.max(v, 1e-12))))) / (hi - lo) * (Hh - pt - pb);
   let s = logAxis(lo, hi, pl, W - pr, (e) => pt + (hi - e) / (hi - lo) * (Hh - pt - pb), mu, li);
-  [0, FT / 2, FT].forEach((t) => s += `<text x="${X(t)}" y="${Hh - 8}" font-size="12" fill="${mu}" text-anchor="middle">${t}</text>`);
+  [0, FT / 2, FT].forEach((t) => s += `<text x="${X(t)}" y="${Hh - 8}" font-size="15" fill="${mu}" text-anchor="middle">${t}</text>`);
   if (s3.ts) s3.ts.forEach((t, i) => s += polyline(t.hist.map((v, k) => [X(k), Y(v)]), cols[i], 2, `stroke-opacity="${ops[i]}"`));
   else s += `<text x="${W / 2}" y="${Hh / 2}" font-size="16" fill="${mu}" text-anchor="middle">等预训练完成…</text>`;
   $('#fig3a').innerHTML = s;
   const Xf = (x) => pl + (x + 1) / 2 * (W - pl - pr), Yf = (y) => pt + (1.5 - y) / 3 * (Hh - pt - pb);
   s = '';
-  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="12" fill="${mu}" text-anchor="end">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 5}" font-size="15" fill="${mu}" text-anchor="end">${neg(v)}</text>`);
   s += `<line x1="${pl}" y1="${Yf(0)}" x2="${W - pr}" y2="${Yf(0)}" stroke="${li}"/>`;
-  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${Hh - 8}" font-size="12" fill="${mu}" text-anchor="middle">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${Hh - 8}" font-size="15" fill="${mu}" text-anchor="middle">${neg(v)}</text>`);
   s += polyline(XS.map((x, k) => [Xf(x), Yf(TASKS.B.ys[k])]), mu, 1.5, 'stroke-dasharray="5 4"');
   if (s3.ts) s3.ts.forEach((t, i) => { const y = forward(t.net, XS); s += polyline(XS.map((x, k) => [Xf(x), Yf(Math.max(-1.5, Math.min(1.5, y[k])))]), cols[i], 2.2, `stroke-opacity="${ops[i]}"`); });
   $('#fig3b').innerHTML = s;
   $('#r3n').textContent = s3.ts ? s3.ts[0].n : 0;
-  ['#r3f', '#r3a', '#r3b', '#r3c'].forEach((id, i) => $(id).textContent = s3.ts ? sci(s3.ts[i].hist[s3.ts[i].hist.length - 1]) : '–');
+  ['#r3f', '#r3a', '#r3b', '#r3c'].forEach((id, i) => $(id).innerHTML = s3.ts ? sci(s3.ts[i].hist[s3.ts[i].hist.length - 1]) : '–');
 }
 $('#run3').addEventListener('click', run3); $('#reset3').addEventListener('click', reset3);
 
@@ -511,9 +572,9 @@ function draw4() {
   const [W, Hh] = vb('#fig4', 800, 280, 420, 300), pl = 40, pr = 12, pt = 12, pb = 28;
   const Xf = (x) => pl + (x + 1) / 2 * (W - pl - pr), Yf = (y) => pt + (1.5 - y) / 3 * (Hh - pt - pb), fs = W < 600 ? 15 : 12;
   let s = '';
-  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${pl - 6}" y="${Yf(v) + 4}" font-size="${fs}" fill="${mu}" text-anchor="end">${neg(v)}</text>`);
   s += `<line x1="${pl}" y1="${Yf(0)}" x2="${W - pr}" y2="${Yf(0)}" stroke="${li}"/>`;
-  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${Hh - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${v}</text>`);
+  [-1, 0, 1].forEach((v) => s += `<text x="${Xf(v)}" y="${Hh - 8}" font-size="${fs}" fill="${mu}" text-anchor="middle">${neg(v)}</text>`);
   [[TASKS.A, mu], [TASKS.B, warn], [TASKS.C, ok]].forEach(([t, c]) => s += polyline(XS.map((x, k) => [Xf(x), Yf(t.ys[k])]), c, 1.5, 'stroke-dasharray="5 4"'));
   const sel = get4(), ready = S.base && (sel === 'base' || (sel === 'B' ? S.lB : S.lC));
   if (ready) {
@@ -521,20 +582,22 @@ function draw4() {
     const use = $('#merge4').checked ? merged(net) : net;
     const y = forward(use, XS), yu = forward(net, XS), ym = forward(merged(net), XS); let d = 0; for (let k = 0; k < NPT; k++) d = Math.max(d, Math.abs(yu[k] - ym[k]));
     s += polyline(XS.map((x, k) => [Xf(x), Yf(Math.max(-1.5, Math.min(1.5, y[k])))]), acc, 2.6);
-    ['A', 'B', 'C'].forEach((t, i) => $(['#r4a', '#r4b', '#r4c'][i]).textContent = sci(mse(use, XS, TASKS[t].ys)));
-    $('#r4d').textContent = net.lora ? sci(d) : '0（没有 LoRA）';
+    ['A', 'B', 'C'].forEach((t, i) => $(['#r4a', '#r4b', '#r4c'][i]).innerHTML = sci(mse(use, XS, TASKS[t].ys)));
+    $('#r4d').innerHTML = net.lora ? sci(d) : '0（没有 LoRA）';
   } else { s += `<text x="${W / 2}" y="${Hh / 2}" font-size="16" fill="${mu}" text-anchor="middle">训练中…</text>`; ['#r4a', '#r4b', '#r4c', '#r4d'].forEach((id) => $(id).textContent = '–'); }
   $('#fig4').innerHTML = s;
 }
 
 /* ---------- 05 Llama-3-8B ---------- */
-// 公开架构参数（config.json）：hidden 4096，层数 32，注意力头 32，KV 头 8，头维 128，MLP 中间维 14336，词表 128256，输入输出嵌入不共享
+// 公开架构参数（config.json）：hidden 4096，层数 32，注意力头 32，KV 头 8，头维 128，MLP 中间维 14336，词表 128256，输入输出嵌入不共享。形状写成 输出 × 输入
 const L3 = { d: 4096, L: 32, kv: 8 * 128, ff: 14336, vocab: 128256 };
 const PROJ = [
-  ['q_proj', L3.d, L3.d, 'attn'], ['k_proj', L3.d, L3.kv, 'attn'], ['v_proj', L3.d, L3.kv, 'attn'], ['o_proj', L3.d, L3.d, 'attn'],
-  ['gate_proj', L3.d, L3.ff, 'mlp'], ['up_proj', L3.d, L3.ff, 'mlp'], ['down_proj', L3.ff, L3.d, 'mlp'],
+  ['W_Q', L3.d, L3.d, 'attn'], ['W_K', L3.kv, L3.d, 'attn'], ['W_V', L3.kv, L3.d, 'attn'], ['W_O', L3.d, L3.d, 'attn'],
+  ['W_{\\text{gate}}', L3.ff, L3.d, 'mlp'], ['W_{\\text{up}}', L3.ff, L3.d, 'mlp'], ['W_{\\text{down}}', L3.d, L3.ff, 'mlp'],
 ];
-const TOTAL8B = L3.L * (PROJ.reduce((s, p) => s + p[1] * p[2], 0) + 2 * L3.d) + 2 * L3.vocab * L3.d + L3.d; // 线性层 + 每层两个 RMSNorm + 输入/输出嵌入 + 末尾 RMSNorm
+const LIN8B = L3.L * PROJ.reduce((s, p) => s + p[1] * p[2], 0); // 各层注意力、MLP 的矩阵，QLoRA 只压这些
+const TOTAL8B = LIN8B + L3.L * 2 * L3.d + 2 * L3.vocab * L3.d + L3.d; // 再加每层两个 RMSNorm、输入/输出嵌入、末尾一个 RMSNorm
+const NF4 = 4 + 8 / 64 + 32 / (64 * 256); // QLoRA 的 NF4 + 双重量化：每 64 个权重一个 8 位 scale，每 256 个 scale 再共用一个 32 位的
 const get5 = seg('#r5', draw5);
 $('#mlp5').addEventListener('change', draw5);
 function draw5() {
@@ -543,20 +606,87 @@ function draw5() {
   PROJ.forEach(([name, a, b, kind]) => {
     const on = kind === 'attn' || mlp, full = a * b, lora = r * (a + b);
     if (on) { fullSum += full; loraSum += lora; }
-    rows += `<tr style="${on ? '' : 'opacity:.45'}"><td>${name}</td><td>${a} × ${b}</td><td class="num">${fmtInt(full)}</td><td class="num">${on ? fmtInt(lora) : '–'}</td><td class="num">${on ? pct(lora / full) : '–'}</td></tr>`;
+    rows += `<tr style="${on ? '' : 'opacity:.45'}"><td>${tex(name)}</td><td>${a} × ${b}</td><td class="num">${fmtInt(full)}</td><td class="num">${on ? fmtInt(lora) : '–'}</td><td class="num">${on ? pct(lora / full) : '–'}</td></tr>`;
   });
   rows += `<tr class="tot"><td>每层合计</td><td></td><td class="num">${fmtInt(fullSum)}</td><td class="num">${fmtInt(loraSum)}</td><td class="num">${pct(loraSum / fullSum)}</td></tr>`;
   rows += `<tr class="tot"><td>× 32 层</td><td></td><td class="num">${fmtInt(fullSum * 32)}</td><td class="num">${fmtInt(loraSum * 32)}</td><td class="num">${pct(loraSum / fullSum)}</td></tr>`;
-  $('#tab5').innerHTML = `<thead><tr><th>矩阵</th><th>形状</th><th class="num">全量参数</th><th class="num">LoRA 参数 r × (d + k)</th><th class="num">占比</th></tr></thead><tbody>${rows}</tbody>`;
+  $('#tab5').innerHTML = `<thead><tr><th>矩阵</th><th>形状</th><th class="num">全量参数</th><th class="num">LoRA 参数</th><th class="num">占比</th></tr></thead><tbody>${rows}</tbody>`;
   const lora = loraSum * 32;
   $('#r5full').textContent = fmtBig(TOTAL8B); $('#r5fmem').textContent = fmtBytes(TOTAL8B * 16);
   $('#r5lora').textContent = fmtBig(lora); $('#r5pct').textContent = pct(lora / TOTAL8B);
   $('#r5lmem').textContent = fmtBytes(TOTAL8B * 2 + lora * 16);
-  $('#r5qmem').textContent = fmtBytes(TOTAL8B * 0.5 + lora * 16);
+  $('#r5qmem').textContent = fmtBytes(LIN8B * NF4 / 8 + (TOTAL8B - LIN8B) * 2 + lora * 16);
 }
 
+/* ---------- 06 文中的 LoRA，一步一步训 ---------- */
+const s6 = { B: [], A: [], r: 1, n: 0, hist: [], bad: false };
+const get6 = { init: seg('#init6', reset6), smp: seg('#smp6', (v) => { $('#lr6').value = v === '2' ? TOY.eta2 : TOY.eta; reset6(); }), r: seg('#r6', reset6) };
+const flat = (M) => M.flat();
+function eval6() { // 损失与两个矩阵的梯度；h = Wx + B(Ax)，几条样本相加
+  const { B, A, r } = s6, S = +get6.smp(), gB = new Array(4 * r).fill(0), gA = new Array(r * 4).fill(0); let L = 0, md = 0;
+  for (let q = 0; q < S; q++) {
+    const x = TOY.x[q], t = TOY.t[q], s = [], h = [], back = [];
+    for (let k = 0; k < r; k++) { s[k] = 0; for (let j = 0; j < 4; j++) s[k] += A[k * 4 + j] * x[j]; }
+    for (let i = 0; i < 4; i++) { h[i] = 0; for (let j = 0; j < 4; j++) h[i] += TOY.W[i][j] * x[j]; for (let k = 0; k < r; k++) h[i] += B[i * r + k] * s[k]; }
+    const dl = h.map((v, i) => v - t[i]); L += dl.reduce((a, v) => a + v * v, 0) / 2;
+    for (let k = 0; k < r; k++) { back[k] = 0; for (let i = 0; i < 4; i++) { back[k] += B[i * r + k] * dl[i]; gB[i * r + k] += dl[i] * s[k]; } for (let j = 0; j < 4; j++) gA[k * 4 + j] += back[k] * x[j]; }
+    // 合并后的 W′ 乘 x，和分两条路算的比
+    const Wm = merge6(); for (let i = 0; i < 4; i++) { let v = 0; for (let j = 0; j < 4; j++) v += Wm[i * 4 + j] * x[j]; md = Math.max(md, Math.abs(v - h[i])); }
+  }
+  return { L, gB, gA, md };
+}
+function delta6() { const { B, A, r } = s6, M = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < r; k++) M[i * 4 + j] += B[i * r + k] * A[k * 4 + j]; return M; }
+function merge6() { const M = delta6(), W = flat(TOY.W); return M.map((v, i) => v + W[i]); }
+function reset6() {
+  const r = s6.r = +get6.r(), init = get6.init(), z = (n) => new Array(n).fill(0);
+  s6.B = init === 'a0' || init === 'rand' ? TOY.Br.flatMap((row) => row.slice(0, r)) : z(4 * r);
+  s6.A = init === 'b0' || init === 'rand' ? flat(TOY.A.slice(0, r)) : z(4 * r);
+  s6.n = 0; s6.bad = false; s6.hist = [eval6().L]; draw6();
+}
+function step6(n) {
+  const lr = +$('#lr6').value;
+  for (let i = 0; i < n && !s6.bad; i++) {
+    const { gB, gA } = eval6(); s6.B = s6.B.map((v, k) => v - lr * gB[k]); s6.A = s6.A.map((v, k) => v - lr * gA[k]);
+    s6.n++; const L = eval6().L; s6.hist.push(L); if (!(L < 1e6)) s6.bad = true;
+  }
+  draw6();
+}
+function draw6() {
+  if (!s6.hist.length) { reset6(); return; }
+  $('#lr6v').textContent = (+$('#lr6').value).toFixed(2);
+  const { B, A, r } = s6, { L, gB, gA, md } = eval6();
+  const acc = css('--accent'), warn = css('--warn'), ok = css('--ok'), mu = css('--muted'), fg = css('--fg'), li = css('--line');
+  const big = Math.max(...B.map(Math.abs), ...gB.map(Math.abs), ...A.map(Math.abs), ...gA.map(Math.abs)), k = big >= 100 ? 0 : big >= 10 ? 1 : 3, show = !s6.bad;
+  const cw = 47, ch = 36; let s = '';
+  if (show) {
+    const xg = 8 + r * cw + 14, xa = 288;
+    s += tx(8 + r * cw / 2, 24, [['B', 'i']], acc, 17) + numGrid(B, 4, r, 8, 34, cw, ch, acc, fg, 15, k);
+    s += tx(xg + r * cw / 2, 24, '梯度', ok, 15) + numGrid(gB, 4, r, xg, 34, cw, ch, ok, fg, 15, k);
+    s += tx(xa + 2 * cw - 4, 24, [['A', 'i']], acc, 17) + numGrid(A, r, 4, xa - 4, 34, cw, ch, acc, fg, 15, k);
+    s += tx(xa + 2 * cw - 4, 132, '梯度', ok, 15) + numGrid(gA, r, 4, xa - 4, 140, cw, ch, ok, fg, 15, k);
+    $('#fig6a').innerHTML = s;
+    s = tx(8 + 2 * cw + 8, 20, [['Δ', ''], ['W', 'i'], [' = ', ''], ['BA', 'i']], acc, 17) + numGrid(delta6(), 4, 4, 8, 30, 52, ch, acc, fg, 15, k);
+    s += tx(368, 20, [['W', 'i'], ['′ = ', ''], ['W', 'i'], [' + ', ''], ['BA', 'i']], warn, 17) + numGrid(merge6(), 4, 4, 264, 30, 52, ch, warn, fg, 15, k);
+    $('#fig6b').innerHTML = s;
+  } else { $('#fig6a').innerHTML = tx(240, 110, '损失越走越大：学习率太大，点「回到起点」', warn, 16); $('#fig6b').innerHTML = ''; }
+  // 损失曲线
+  const nx = Math.max(10, s6.n), hi = Math.min(12, Math.max(4, ...s6.hist.filter(isFinite)) * 1.05), X = (i) => 40 + i / nx * 426, Y = (v) => 34 + (1 - Math.min(hi, isFinite(v) ? v : hi) / hi) * 246;
+  s = tx(8, 18, '损失', mu, 15, 'start');
+  const st = hi > 8 ? 4 : hi > 4.5 ? 2 : 1; for (let v = 0; v <= hi; v += st) s += `<line x1="40" y1="${Y(v)}" x2="466" y2="${Y(v)}" stroke="${li}"/>` + tx(32, Y(v) + 5, String(v), mu, 15, 'end');
+  [0, Math.round(nx / 2), nx].forEach((v) => s += tx(X(v), 302, String(v), mu, 15));
+  s += tx(466, 324, '走了几步', mu, 15, 'end') + polyline(s6.hist.map((v, i) => [X(i), Y(v)]), acc, 2.4);
+  if (s6.n <= 40) s6.hist.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.4" fill="${acc}"/>`);
+  else s += `<circle cx="${X(s6.n)}" cy="${Y(L)}" r="3.8" fill="${acc}"/>`;
+  $('#fig6c').innerHTML = s;
+  const mvB = gB.some((v) => Math.abs(v) > 1e-9), mvA = gA.some((v) => Math.abs(v) > 1e-9);
+  $('#r6n').textContent = s6.n; $('#r6l').innerHTML = s6.bad ? '发散了' : L < 1e-9 ? '0' : L < 0.001 ? sci(L) : dec(L, 3);
+  $('#r6g').innerHTML = s6.bad ? '–' : mvB && mvA ? `${tex('B')} 和 ${tex('A')}` : mvB ? `只有 ${tex('B')}` : mvA ? `只有 ${tex('A')}` : '谁都不动';
+  $('#r6m').innerHTML = s6.bad ? '–' : sci(md);
+}
+$('#step6').addEventListener('click', () => step6(1)); $('#ten6').addEventListener('click', () => step6(10)); $('#reset6').addEventListener('click', reset6); $('#lr6').addEventListener('input', draw6);
+
 /* ---------- 启动与重绘 ---------- */
-const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); };
+const all = () => { draw0(); draw1(); draw2(); draw3(); draw4(); draw5(); draw6(); };
 all();
 runJobs(0);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
